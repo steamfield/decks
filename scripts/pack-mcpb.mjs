@@ -1,11 +1,15 @@
 /**
  * Builds the Claude Desktop extension `decks.mcpb` from the packed `@steamfield/decks`.
  *
- * Usage: node scripts/pack-mcpb.mjs [--out path]   (default dist/decks.mcpb at the repo root)
+ * Usage: node scripts/pack-mcpb.mjs [--tarball path] [--out path]
+ *   --tarball  the packed package to bundle (default: build and pack packages/decks)
+ *   --out      where to write the bundle (default dist/decks.mcpb at the repo root)
  *
  * The bundle is a production npm install of the packed package plus React, with the native
  * binaries for every target platform merged in, so one file runs on macOS (arm64, x64) and
- * Windows x64 whichever machine builds it.
+ * Windows x64 whichever machine builds it. `natives.json` beside the manifest lists, per
+ * target, the native packages the lockfile says it needs, so a test of the bundle can check
+ * them without the lockfile (which mcpb leaves out).
  */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -28,23 +32,11 @@ import { parseArgs, promisify } from "node:util";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const mcpbBin = join(root, "node_modules/.bin/mcpb");
 
-/** The platforms the bundle runs on, with the native packages each must have. */
+/** The platforms the bundle runs on. */
 const targets = [
-  {
-    os: "darwin",
-    cpu: "arm64",
-    natives: ["@rolldown/binding-darwin-arm64", "lightningcss-darwin-arm64"],
-  },
-  {
-    os: "darwin",
-    cpu: "x64",
-    natives: ["@rolldown/binding-darwin-x64", "lightningcss-darwin-x64"],
-  },
-  {
-    os: "win32",
-    cpu: "x64",
-    natives: ["@rolldown/binding-win32-x64-msvc", "lightningcss-win32-x64-msvc"],
-  },
+  { os: "darwin", cpu: "arm64" },
+  { os: "darwin", cpu: "x64" },
+  { os: "win32", cpu: "x64" },
 ];
 
 /** Runs `bin args` in `cwd`; a failure carries the command and its output. */
@@ -63,6 +55,17 @@ async function command(cwd, bin, args) {
   }
 }
 
+/** Whether `path` exists; errors other than its absence are thrown. */
+async function exists(path) {
+  try {
+    await stat(path);
+    return true;
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 /** Builds packages/decks and packs it into `dir`; returns the tarball's path. */
 async function packPackage(dir) {
   const packageDir = join(root, "packages/decks");
@@ -78,11 +81,10 @@ async function packPackage(dir) {
 }
 
 /** The bundle's package.json: the packed package and the root's React. */
-async function bundlePackageJson(tarball, version) {
+async function bundlePackageJson(tarball) {
   const { devDependencies } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   return {
     name: "decks-mcpb",
-    version,
     private: true,
     dependencies: {
       "@steamfield/decks": `file:${tarball}`,
@@ -92,15 +94,30 @@ async function bundlePackageJson(tarball, version) {
   };
 }
 
-/** Whether `path` exists; errors other than its absence are thrown. */
-async function exists(path) {
-  try {
-    await stat(path);
-    return true;
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
+/** Whether an npm `os` or `cpu` list (with `!` exclusions) admits `value`; absent admits all. */
+function admits(list, value) {
+  if (!list) return true;
+  if (list.includes(`!${value}`)) return false;
+  const allowed = list.filter((item) => !item.startsWith("!"));
+  return allowed.length === 0 || allowed.includes(value);
+}
+
+/**
+ * The lockfile paths (like `node_modules/@rolldown/binding-darwin-x64`) of every optional
+ * package that declares a platform and that `target` installs.
+ */
+function nativesFor(lockfile, target) {
+  return Object.entries(lockfile.packages)
+    .filter(
+      ([path, entry]) =>
+        path &&
+        entry.optional &&
+        (entry.os || entry.cpu) &&
+        admits(entry.os, target.os) &&
+        admits(entry.cpu, target.cpu),
+    )
+    .map(([path]) => path)
+    .sort();
 }
 
 /**
@@ -148,11 +165,26 @@ async function mergeTarget(staging, target) {
   for (const name of await packageDirs(targetModules))
     if (!(await exists(join(stagingModules, name))))
       await cp(join(targetModules, name), join(stagingModules, name), { recursive: true });
-  for (const native of target.natives)
-    assert(
-      await exists(join(stagingModules, native, "package.json")),
-      `The bundle has no ${native} for ${target.os}-${target.cpu}.`,
-    );
+}
+
+/**
+ * Checks that every target's native packages, as the lockfile lists them, are in `staging`,
+ * and writes the lists to natives.json.
+ *
+ * @throws {AssertionError} Naming the target and the packages it lacks.
+ */
+async function checkNatives(staging) {
+  const lockfile = JSON.parse(await readFile(join(staging, "package-lock.json"), "utf8"));
+  const natives = {};
+  for (const target of targets) {
+    const name = `${target.os}-${target.cpu}`;
+    natives[name] = nativesFor(lockfile, target);
+    const missing = [];
+    for (const path of natives[name])
+      if (!(await exists(join(staging, path, "package.json")))) missing.push(path);
+    assert.deepEqual(missing, [], `The bundle lacks native packages for ${name}.`);
+  }
+  await writeFile(join(staging, "natives.json"), `${JSON.stringify(natives, null, 2)}\n`);
 }
 
 /** Writes the bundle's manifest, with the package version, and its icon into `staging`. */
@@ -166,22 +198,27 @@ async function writeManifest(staging, version) {
   await copyFile(join(source, "icon.png"), join(staging, "icon.png"));
 }
 
-/** Builds decks.mcpb at `out` and returns its size in bytes. */
-async function packBundle(out) {
+/**
+ * Builds decks.mcpb at `out` from `tarball` (or a fresh pack of packages/decks) and returns
+ * its size in bytes.
+ */
+async function packBundle(tarball, out) {
   const scratch = await mkdtemp(join(tmpdir(), "decks-mcpb-"));
   try {
-    const { version } = JSON.parse(
-      await readFile(join(root, "packages/decks/package.json"), "utf8"),
-    );
-    const tarball = await packPackage(scratch);
+    const packed = tarball ?? (await packPackage(scratch));
     const staging = join(scratch, "bundle");
     await mkdir(staging);
     await writeFile(
       join(staging, "package.json"),
-      `${JSON.stringify(await bundlePackageJson(tarball, version), null, 2)}\n`,
+      `${JSON.stringify(await bundlePackageJson(packed), null, 2)}\n`,
     );
     await command(staging, "npm", ["install", "--omit=dev", "--no-audit", "--no-fund"]);
     for (const target of targets) await mergeTarget(staging, target);
+    await checkNatives(staging);
+    // The version of the package actually bundled, which --tarball may not have built here.
+    const { version } = JSON.parse(
+      await readFile(join(staging, "node_modules/@steamfield/decks/package.json"), "utf8"),
+    );
     await writeManifest(staging, version);
     await command(staging, mcpbBin, ["validate", join(staging, "manifest.json")]);
     await mkdir(dirname(out), { recursive: true });
@@ -192,7 +229,9 @@ async function packBundle(out) {
   }
 }
 
-const { values } = parseArgs({ options: { out: { type: "string" } } });
+const { values } = parseArgs({
+  options: { tarball: { type: "string" }, out: { type: "string" } },
+});
 const out = resolve(values.out ?? join(root, "dist/decks.mcpb"));
-const size = await packBundle(out);
+const size = await packBundle(values.tarball && resolve(values.tarball), out);
 console.log(`Wrote ${out} (${(size / 1024 / 1024).toFixed(1)} MB)`);

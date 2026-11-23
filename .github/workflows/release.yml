@@ -62,7 +62,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,10 +77,22 @@ jobs:
       - run: bun run build
         working-directory: packages/decks
       - run: node scripts/release-publish.mjs pack packages/decks dist/release
+      # The Claude Desktop extension, built and tested from the exact tarball npm gets. It goes
+      # in its own artifact so publish still finds only the package in release-package.
+      - name: Pack and test decks.mcpb
+        run: |
+          tarball="dist/release/$(node -p "require('./dist/release/release.json').filename")"
+          node scripts/pack-mcpb.mjs --tarball "$tarball" --out dist/release-mcpb/decks.mcpb
+          node scripts/mcpb-e2e.mjs --bundle dist/release-mcpb/decks.mcpb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-package
           path: dist/release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-mcpb
+          path: dist/release-mcpb/
           if-no-files-found: error
 
   publish:
@@ -121,21 +133,25 @@ jobs:
   github-release:
     needs: publish
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: write # the GitHub release
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # Packed before the release exists, so a failed pack never leaves a release without it.
-      - run: bun run pack:mcpb
+          name: release-mcpb
+          path: dist/release-mcpb
       # The asset keeps the name decks.mcpb, so releases/latest/download/decks.mcpb is the newest.
-      - name: Create the GitHub release
-        run: >
-          gh release create "${GITHUB_REF_NAME}" dist/decks.mcpb --repo "${GITHUB_REPOSITORY}"
-          --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes
-          $( case "${GITHUB_REF_NAME}" in *-*) echo --prerelease ;; esac )
+      # A rerun after the release was created uploads the bundle again instead of failing.
+      - name: Create the GitHub release with decks.mcpb
+        run: |
+          bundle=dist/release-mcpb/decks.mcpb
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$bundle" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$bundle" --repo "${GITHUB_REPOSITORY}" \
+              --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes \
+              $( case "${GITHUB_REF_NAME}" in *-*) echo --prerelease ;; esac )
+          fi
         env:
           GH_TOKEN: ${{ github.token }}

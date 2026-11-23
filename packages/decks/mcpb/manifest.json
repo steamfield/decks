@@ -30,31 +30,31 @@
     "runtimes": { "node": ">=22.12.0" }
   },
   "tools": [
-    { "name": "decks_guide", "description": "How to write a good deck: an overview or one topic." },
+    { "name": "decks_guide", "description": "Read tips on making a clear, good-looking deck." },
     {
       "name": "list_decks",
-      "description": "List the decks in the folder with their slide counts."
+      "description": "See which decks you have and how many slides each has."
     },
-    { "name": "create_deck", "description": "Create a new deck, conventional or story." },
-    { "name": "list_files", "description": "List the files in a deck." },
-    { "name": "read_file", "description": "Read one file in a deck." },
+    { "name": "create_deck", "description": "Create a new deck from a starter layout." },
+    { "name": "list_files", "description": "See the files that make up a deck." },
+    { "name": "read_file", "description": "Read one of a deck's files." },
     {
       "name": "write_file",
-      "description": "Create or replace a file in a deck; slide prose is checked first."
+      "description": "Save changes to a deck, after checking the slide wording reads well."
     },
-    { "name": "delete_file", "description": "Delete one file in a deck." },
-    {
-      "name": "check_deck",
-      "description": "Check slide names, speaker notes and prose in every deck."
-    },
+    { "name": "delete_file", "description": "Remove one of a deck's files." },
+    { "name": "check_deck", "description": "Look for problems in your decks after a change." },
     {
       "name": "preview_deck",
-      "description": "Open a live preview of a deck in the browser."
+      "description": "Open the deck in your browser; it updates as Claude edits it."
     },
-    { "name": "screenshot_slide", "description": "See one slide at a click step as an image." },
+    {
+      "name": "screenshot_slide",
+      "description": "Take a picture of one slide to check how it looks."
+    },
     {
       "name": "export_deck",
-      "description": "Save a deck as one offline HTML file or a PDF in the Exports folder."
+      "description": "Save the deck as a web page or PDF you can send, in the Exports folder."
     }
   ]
 }

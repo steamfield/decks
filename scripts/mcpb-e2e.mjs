@@ -1,29 +1,29 @@
 /**
- * End-to-end test of the Claude Desktop extension: packs decks.mcpb, unpacks it, starts the
- * server exactly as its manifest tells Claude Desktop to, and drives the tools a user's
- * conversation would through a real MCP client.
+ * End-to-end test of the Claude Desktop extension: packs decks.mcpb (or takes one), unpacks
+ * it, starts the server exactly as its manifest tells Claude Desktop to, and drives the tools a
+ * user's conversation would through a real MCP client.
  *
- * Usage: node scripts/mcpb-e2e.mjs   (prints PASS/FAIL per step; exits 1 on any failure)
+ * Usage: node scripts/mcpb-e2e.mjs [--bundle path]
+ *   --bundle  test this .mcpb instead of packing one
+ * Prints PASS/FAIL per step and exits 1 on any failure.
  */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { promisify } from "node:util";
+import { parseArgs, promisify } from "node:util";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const { values } = parseArgs({ options: { bundle: { type: "string" } } });
 const scratch = await mkdtemp(join(tmpdir(), "decks-mcpb-e2e-"));
-const bundle = join(scratch, "decks.mcpb");
+const bundle = values.bundle ? resolve(values.bundle) : join(scratch, "decks.mcpb");
 const unpacked = join(scratch, "unpacked");
 const folder = join(scratch, "My Decks");
 
-/** Every native binary a target platform needs, by the package that ships it. */
-const natives = ["darwin-arm64", "darwin-x64", "win32-x64-msvc"].flatMap((target) => [
-  `@rolldown/binding-${target}`,
-  `lightningcss-${target}`,
-]);
+/** The platforms the bundle runs on, as natives.json names them. */
+const targets = ["darwin-arm64", "darwin-x64", "win32-x64"];
 
 let passed = 0;
 let failed = 0;
@@ -219,19 +219,36 @@ async function exercise(manifest) {
     await step("closing the client stops the preview", () => stoppedAnswering(previewUrl));
 }
 
+/**
+ * Checks every native package natives.json lists for each target is in the unpacked bundle,
+ * and that each list has at least the rolldown and lightningcss bindings, so an empty list
+ * cannot pass.
+ */
+async function checkNatives() {
+  const natives = JSON.parse(await readFile(join(unpacked, "natives.json"), "utf8"));
+  assert.deepEqual(Object.keys(natives).sort(), [...targets].sort());
+  for (const [target, paths] of Object.entries(natives)) {
+    for (const required of ["node_modules/@rolldown/binding-", "node_modules/lightningcss-"])
+      assert(
+        paths.some((path) => path.startsWith(required)),
+        `natives.json lists no ${required}* for ${target}: ${paths.join(", ")}`,
+      );
+    const missing = [];
+    for (const path of paths)
+      if (!(await exists(join(unpacked, path, "package.json")))) missing.push(path);
+    assert.deepEqual(missing, [], `The bundle lacks native packages for ${target}.`);
+  }
+}
+
 try {
-  await step("pack decks.mcpb", () =>
-    command("node", [join(root, "scripts/pack-mcpb.mjs"), "--out", bundle]),
-  );
+  if (!values.bundle)
+    await step("pack decks.mcpb", () =>
+      command("node", [join(root, "scripts/pack-mcpb.mjs"), "--out", bundle]),
+    );
   await step("mcpb unpack", () =>
     command(join(root, "node_modules/.bin/mcpb"), ["unpack", bundle, unpacked]),
   );
-  await step("the bundle holds macOS and Windows native binaries", async () => {
-    const missing = [];
-    for (const name of natives)
-      if (!(await exists(join(unpacked, "node_modules", name, "package.json")))) missing.push(name);
-    assert.deepEqual(missing, []);
-  });
+  await step("the bundle holds every target's native packages", checkNatives);
   const manifest = JSON.parse(await readFile(join(unpacked, "manifest.json"), "utf8"));
   await exercise(manifest);
 } catch {
