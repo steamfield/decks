@@ -10,6 +10,8 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/node/tsconfig.json",
     "test": "vitest run",
+    "pack:mcpb": "node scripts/pack-mcpb.mjs",
+    "test:mcpb": "node scripts/mcpb-e2e.mjs",
     "test:tarball": "node scripts/tarball-e2e.mjs",
     "check": "bun run lint && bun run typecheck && bun run test && bun run test:e2e && bun run test:tarball",
     "check:isolated": "node scripts/check-isolated.mjs",
