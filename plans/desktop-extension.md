@@ -86,7 +86,7 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
 
 ### Phase 1: the MCP server writes, checks and previews a deck (MVP)
 
-Scaffold: 31ed198329394a5714451493fa5a3bc5c10bc7d2
+Scaffold: 2b1b5efba6c5daba28a3753d03c9bb2b2a7fdff3
 Demo: `bun run decks mcp --folder /tmp/decks-demo` registered in `claude_desktop_config.json`, or `rr rd-test packages/node/src/mcp`.
 Test cases:
 - workspace: a missing folder is created with `decks.json` `{"_config":{"decksDir":"."}}` and a `node_modules` link to `packagesDir()`.
