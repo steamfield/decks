@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { glob } from "tinyglobby";
 import { DeckError } from "../dev/errors";
 import { runDecks } from "./cli-runner";
-import { deckFile } from "./workspace";
+import { deckEntry, deckFile } from "./workspace";
 
 /**
  * Every file in the deck as a sorted posix path, without node_modules, dist and dotfiles at any
@@ -120,7 +120,7 @@ function parseJsonLine(line: string): unknown {
  * @throws {DeckError} When the deck or the file does not exist.
  */
 export async function deleteDeckFile(root: string, deck: string, file: string): Promise<void> {
-  const path = deckFile(root, deck, file);
+  const path = deckEntry(root, deck, file);
   try {
     // unlink on a directory fails with EPERM on macOS and EISDIR elsewhere; name it either way.
     if ((await lstat(path)).isDirectory())

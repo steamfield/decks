@@ -108,25 +108,49 @@ export async function listDecks(
  * The absolute path of a registered deck, or of `file` inside it.
  *
  * @throws {DeckError} When the deck is not registered, or `file` is empty, absolute, leaves the
- * deck (by `..` or through a symlink), or is under node_modules or dist.
+ * deck (by `..` or through a symlink), is a link to nothing, or is under node_modules or dist.
  */
 export function deckFile(root: string, deck: string, file?: string): string {
   const deckDir = registeredDeckDir(root, deck);
   if (file === undefined) return deckDir;
   const path = resolve(deckDir, insideDeckPath(file));
-  if (!isWithin(realExistingPart(deckDir), realExistingPart(path)))
-    throw new DeckError(`File path "${file}" leaves the deck directory through a symlink.`);
+  const real = realExistingPart(path);
+  // Reading or writing through a link to nothing would create or read its target, wherever it is.
+  if (real === undefined)
+    throw new DeckError(
+      `File path "${file}" is a link to something that does not exist, and Decks does not follow broken links. delete_file removes the link.`,
+    );
+  assertWithin(deckDir, real, file);
   return path;
 }
 
 /**
- * The real path of the deepest part of `path` that exists, so a symlink anywhere along it is
- * followed.
+ * Like `deckFile`, for removing `file` itself: only the folder holding it must stay in the deck,
+ * so a broken link can be deleted (unlinking never touches a link's target).
  *
- * @throws {DeckError} When that part is a symlink to nothing: writing through it would create
- * its target, wherever that is.
+ * @throws {DeckError} As `deckFile`, except for a link to nothing.
  */
-function realExistingPart(path: string): string {
+export function deckEntry(root: string, deck: string, file: string): string {
+  const deckDir = registeredDeckDir(root, deck);
+  const path = resolve(deckDir, insideDeckPath(file));
+  const parent = realExistingPart(dirname(path));
+  if (parent === undefined)
+    throw new DeckError(`The folder holding "${file}" is a link to something that does not exist.`);
+  assertWithin(deckDir, parent, file);
+  return path;
+}
+
+function assertWithin(deckDir: string, real: string, file: string): void {
+  const realDeck = realExistingPart(deckDir);
+  if (realDeck === undefined || !isWithin(realDeck, real))
+    throw new DeckError(`File path "${file}" leaves the deck directory through a symlink.`);
+}
+
+/**
+ * The real path of the deepest part of `path` that exists, so a symlink anywhere along it is
+ * followed; undefined when that part is a symlink to nothing.
+ */
+function realExistingPart(path: string): string | undefined {
   let existing = path;
   while (!lstatSync(existing, { throwIfNoEntry: false }) && dirname(existing) !== existing)
     existing = dirname(existing);
@@ -134,12 +158,7 @@ function realExistingPart(path: string): string {
     return realpathSync(existing);
   } catch (cause) {
     if (errorCode(cause) !== "ENOENT") throw cause;
-    throw new DeckError(
-      `"${existing}" is a link to something that does not exist. Remove it and write the file again.`,
-      undefined,
-      undefined,
-      { cause },
-    );
+    return undefined;
   }
 }
 

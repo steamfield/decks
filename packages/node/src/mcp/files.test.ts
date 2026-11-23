@@ -1,5 +1,5 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { existsSync, lstatSync } from "node:fs";
+import { readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DeckError } from "../dev/errors";
@@ -87,6 +87,13 @@ describe("writeDeckFile", () => {
 });
 
 describe("deleteDeckFile", () => {
+  test("deletes a link to something that does not exist", async () => {
+    const root = await folderWithDeck();
+    await symlink(join(root, "outside", "x.md"), join(root, "talk", "notes.md"));
+    await deleteDeckFile(root, "talk", "notes.md");
+    expect(lstatSync(join(root, "talk", "notes.md"), { throwIfNoEntry: false })).toBeUndefined();
+  });
+
   test("refuses a directory, naming it", async () => {
     const root = await folderWithDeck();
     await expect(deleteDeckFile(root, "talk", "slides")).rejects.toThrow(

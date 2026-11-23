@@ -3,7 +3,6 @@ import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { DeckError } from "../dev/errors";
 import { repoPath } from "../dev/server.test-support";
 import { createCapture } from "./capture";
-import { runDecks } from "./cli-runner";
 import { folderWithDeck } from "./mcp.test-support";
 
 // Each capture starts the CLI in a child before it finds Chromium missing.

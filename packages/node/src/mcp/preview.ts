@@ -92,7 +92,8 @@ async function stop(child: ChildProcessWithoutNullStreams): Promise<void> {
 }
 
 /**
- * The previews for the decks in `root`. `openUrl` is called once per newly started server.
+ * The previews for the decks in `root`. `openUrl` is called on every successful `open`, since
+ * the user may have closed the tab; a deck's server is started once and reused.
  *
  * `open` returns the deck's served URL, starting `decks dev` for it unless one is already
  * running or starting; a deck whose server has exited is started again on the next `open`.
