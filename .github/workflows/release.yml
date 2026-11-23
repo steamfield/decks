@@ -121,13 +121,21 @@ jobs:
   github-release:
     needs: publish
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write # the GitHub release
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Packed before the release exists, so a failed pack never leaves a release without it.
+      - run: bun run pack:mcpb
+      # The asset keeps the name decks.mcpb, so releases/latest/download/decks.mcpb is the newest.
       - name: Create the GitHub release
         run: >
-          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag
-          --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release create "${GITHUB_REF_NAME}" dist/decks.mcpb --repo "${GITHUB_REPOSITORY}"
+          --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes
           $( case "${GITHUB_REF_NAME}" in *-*) echo --prerelease ;; esac )
         env:
           GH_TOKEN: ${{ github.token }}
