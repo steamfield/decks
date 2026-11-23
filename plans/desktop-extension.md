@@ -165,7 +165,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/cli/commands/export.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/commands/shot.ts | packages/node/src/cli/commands/export-html.test.ts | opus | running | deliver/desktop-extension-2a | html export tests pass, existing export/browser tests still pass |
-| b | M | packages/node/src/mcp/capture.ts | contracts, packages/node/src/mcp/cli-runner.ts, packages/node/src/dev/browser.ts | packages/node/src/mcp/capture.test.ts | opus | pending | deliver/desktop-extension-2b | capture tests pass |
+| b | M | packages/node/src/mcp/capture.ts, packages/node/src/mcp/capture-install.test.ts | contracts, packages/node/src/mcp/cli-runner.ts, packages/node/src/dev/browser.ts | packages/node/src/mcp/capture.test.ts | opus | pending | deliver/desktop-extension-2b | capture tests pass |
 
 Contracts added in the phase 2 scaffold:
 
@@ -248,3 +248,4 @@ Depends on: phase 2
 - Gate flake: cli.test.ts "recovers after the next valid save" failed once in the full gate (watcher wait, 10 s) and never in 608 earlier logs; passed alone 3x, with the mcp and dev tests 3x, and in a full rerun. Logged, not changed.
 - Claude Desktop's binary run with ELECTRON_RUN_AS_NODE=1 started the app, so its RunAsNode fuse is probably off. If Desktop runs extensions on that binary, every CLI child would start the app. Open risk, verified in the final exercise by installing the bundle; the fallback is running CLI work in-process.
 - Phase 1 boundary review: #1-#5 fixed (console to stderr, signals and abort, per-deck load problems with chdir to the folder, mcp command tests, user-facing text); #6 adopted as runDecks(root, args, stdin, signal?) with a server-owned AbortController; #7 added to the lane 3a brief.
+- Lane 2b review: all four accepted. Brief change: only the in-flight Chromium install is memoized (a later missing-Chromium failure installs again; Playwright skips a present browser). Install failures and aborts become DeckErrors a Desktop user can act on; lane 2b owns a new capture-install.test.ts.
