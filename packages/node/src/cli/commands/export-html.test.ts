@@ -48,6 +48,19 @@ describe("decks export --html", () => {
     expect(errors).toEqual([]);
   });
 
+  it("warns that files in public/ are left out of the HTML file", async () => {
+    const { dir } = await fixture(onTestFinished, {
+      ...slides,
+      "public/logo.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>",
+      "public/data/rates.csv": "year,rate\n2026,4\n",
+    });
+    const command = cli(dir, ["export", ".", "--html", "--out", "talk.html"]);
+    expect((await command.exit)[0]).toBe(0);
+    expect(command.output().stderr).toBe(
+      "decks export: public/ files are not inlined, so 2 file(s) there will be missing from the HTML file.\n",
+    );
+  });
+
   it("refuses --final, which only applies to a PDF", async () => {
     const { dir } = await fixture(onTestFinished, slides);
     const command = cli(dir, ["export", ".", "--html", "--final"]);

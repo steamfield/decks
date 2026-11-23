@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -70,11 +70,11 @@ export const exportDeck = defineCommand({
 
 /** Builds the deck as one HTML file with every script, style and asset inlined, then copies it to `out`. */
 async function exportHtml(deck: ResolvedDeck, out: string): Promise<void> {
-  // Vite takes production mode (minified React, production JSX) only from NODE_ENV, and keeps
-  // an inherited one such as `test` or `development`. A file meant to be sent is always a
-  // production build, as `next build` does it.
-  const inheritedNodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = "production";
+  const publicFiles = await countPublicFiles(deck);
+  if (publicFiles > 0)
+    console.warn(
+      `decks export: public/ files are not inlined, so ${publicFiles} file(s) there will be missing from the HTML file.`,
+    );
   let outDir: string | undefined;
   try {
     outDir = await mkdtemp(join(tmpdir(), "decks-export-"));
@@ -82,9 +82,21 @@ async function exportHtml(deck: ResolvedDeck, out: string): Promise<void> {
     await mkdir(dirname(out), { recursive: true });
     await copyFile(join(outDir, "index.html"), out);
   } finally {
-    if (inheritedNodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = inheritedNodeEnv;
     if (outDir) await rm(outDir, { recursive: true, force: true });
+  }
+}
+
+/** Counts the files under the deck's `public/` directory, which Vite copies beside the build instead of inlining; 0 when it does not exist. */
+async function countPublicFiles(deck: ResolvedDeck): Promise<number> {
+  try {
+    const entries = await readdir(join(deck.dir, "public"), {
+      recursive: true,
+      withFileTypes: true,
+    });
+    return entries.filter((entry) => entry.isFile()).length;
+  } catch (cause) {
+    if (cause instanceof Error && "code" in cause && cause.code === "ENOENT") return 0;
+    throw cause;
   }
 }
 
