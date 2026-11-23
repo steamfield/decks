@@ -6,12 +6,18 @@ import { DeckError } from "../dev/errors";
 import { runDecks } from "./cli-runner";
 import { deckFile } from "./workspace";
 
-/** Every file in the deck as a sorted posix path, without node_modules, dist and dotfiles. */
+/**
+ * Every file in the deck as a sorted posix path, without node_modules, dist and dotfiles at any
+ * depth. Symlinked directories are not followed, so nothing outside the deck is listed.
+ *
+ * @throws {DeckError} When the deck is not registered.
+ */
 export async function listFiles(root: string, deck: string): Promise<string[]> {
   const files = await glob("**/*", {
     cwd: deckFile(root, deck),
-    ignore: ["node_modules/**", "dist/**"],
+    ignore: ["**/node_modules/**", "**/dist/**"],
     dot: false,
+    followSymbolicLinks: false,
   });
   return files.sort();
 }
@@ -19,7 +25,7 @@ export async function listFiles(root: string, deck: string): Promise<string[]> {
 /**
  * The text of one deck file.
  *
- * @throws {DeckError} When the deck or the file does not exist.
+ * @throws {DeckError} When the deck or the file does not exist, or `file` is a directory.
  */
 export async function readDeckFile(root: string, deck: string, file: string): Promise<string> {
   try {
@@ -63,8 +69,7 @@ async function lintWrite(root: string, path: string, content: string): Promise<v
 /** The reason in a hook `deny` decision on stdout, if the hook printed one. */
 function denyReason(stdout: string): string | undefined {
   for (const line of stdout.split("\n")) {
-    if (!line.startsWith("{")) continue;
-    const output: unknown = JSON.parse(line);
+    const output = parseJsonLine(line);
     const decision =
       typeof output === "object" && output !== null
         ? Reflect.get(output, "hookSpecificOutput")
@@ -75,6 +80,20 @@ function denyReason(stdout: string): string | undefined {
       return reason;
   }
   return undefined;
+}
+
+/**
+ * A line of stdout as JSON, or undefined when it is other output, such as a deck config's
+ * console.log of an object, which prints `{ a: 1 }` and is not JSON.
+ */
+function parseJsonLine(line: string): unknown {
+  if (!line.startsWith("{")) return undefined;
+  try {
+    return JSON.parse(line);
+  } catch (cause) {
+    if (cause instanceof SyntaxError) return undefined;
+    throw cause;
+  }
 }
 
 /**
@@ -90,8 +109,22 @@ export async function deleteDeckFile(root: string, deck: string, file: string): 
   }
 }
 
-/** A missing file as a DeckError naming it; any other failure passes through unchanged. */
+/**
+ * A missing file, or a directory given as one, as a DeckError naming it; any other failure
+ * passes through unchanged.
+ */
 function missingFileError(cause: unknown, deck: string, file: string): unknown {
-  if (!(cause instanceof Error) || !("code" in cause) || cause.code !== "ENOENT") return cause;
-  return new DeckError(`No file "${file}" in deck "${deck}".`, undefined, undefined, { cause });
+  const code = cause instanceof Error && "code" in cause ? cause.code : undefined;
+  if (code === "ENOENT")
+    return new DeckError(`No file "${file}" in deck "${deck}".`, undefined, undefined, { cause });
+  if (code === "EISDIR")
+    return new DeckError(
+      `"${file}" in deck "${deck}" is a directory, not a file.`,
+      undefined,
+      undefined,
+      {
+        cause,
+      },
+    );
+  return cause;
 }

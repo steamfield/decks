@@ -5,7 +5,17 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, readlink, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, join, posix, resolve, win32 } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  posix,
+  relative,
+  resolve,
+  sep,
+  win32,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadDeck } from "../dev/config";
 import { DeckError } from "../dev/errors";
@@ -13,6 +23,7 @@ import { scanSlides } from "../mdx/slides";
 
 const registryText = `${JSON.stringify({ _config: { decksDir: "." } })}\n`;
 const reservedSegments = new Set(["node_modules", "dist"]);
+const drivePrefix = /^[A-Za-z]:/;
 
 /** The folder used when the user has not chosen one: Documents/Decks in their home directory. */
 export function defaultDecksFolder(): string {
@@ -40,6 +51,9 @@ export function packagesDir(): string {
 /**
  * Creates the folder if needed, writes its decks.json when absent, and links node_modules to
  * `packagesDir()` unless a real node_modules directory is already there.
+ *
+ * @throws {Error} When the folder cannot be created or written (the system error, such as
+ * EACCES), or when `packagesDir()` finds no packages.
  */
 export async function prepareWorkspace(root: string): Promise<void> {
   await mkdir(root, { recursive: true });
@@ -68,7 +82,12 @@ async function linkPackages(link: string): Promise<void> {
   await symlink(target, link, "junction");
 }
 
-/** Every deck registered in the folder's decks.json, by name, with its visible slide count. */
+/**
+ * Every deck registered in the folder's decks.json, by name, with its visible slide count.
+ *
+ * @throws {DeckError} When decks.json is missing or malformed, or a deck's config or slides
+ * fail to load.
+ */
 export async function listDecks(root: string): Promise<{ name: string; slides: number }[]> {
   const decks = await Promise.all(
     registeredDecks(root).map(async ({ name, dir }) => ({
@@ -82,13 +101,37 @@ export async function listDecks(root: string): Promise<{ name: string; slides: n
 /**
  * The absolute path of a registered deck, or of `file` inside it.
  *
- * @throws {DeckError} When the deck is not registered, or `file` is absolute, leaves the deck,
- * or is under node_modules or dist.
+ * @throws {DeckError} When the deck is not registered, or `file` is empty, absolute, leaves the
+ * deck (by `..` or through a symlink), or is under node_modules or dist.
  */
 export function deckFile(root: string, deck: string, file?: string): string {
   const deckDir = registeredDeckDir(root, deck);
   if (file === undefined) return deckDir;
-  return resolve(deckDir, insideDeckPath(file));
+  const path = resolve(deckDir, insideDeckPath(file));
+  if (!isWithin(realExistingPart(deckDir), realExistingPart(path)))
+    throw new DeckError(`File path "${file}" leaves the deck directory through a symlink.`);
+  return path;
+}
+
+/**
+ * The real path of the deepest part of `path` that exists, so a symlink anywhere along it is
+ * followed. A dangling symlink resolves to the path itself, which then fails the deck check.
+ */
+function realExistingPart(path: string): string {
+  let existing = path;
+  while (!lstatSync(existing, { throwIfNoEntry: false }) && dirname(existing) !== existing)
+    existing = dirname(existing);
+  try {
+    return realpathSync(existing);
+  } catch (cause) {
+    if (errorCode(cause) !== "ENOENT") throw cause;
+    return existing;
+  }
+}
+
+function isWithin(dir: string, path: string): boolean {
+  const inside = relative(dir, path);
+  return inside === "" || (!isAbsolute(inside) && inside.split(sep)[0] !== "..");
 }
 
 function registeredDeckDir(root: string, deck: string): string {
@@ -104,9 +147,11 @@ function registeredDeckDir(root: string, deck: string): string {
 /** `file` as a normalised posix path that stays in its deck and out of node_modules and dist. */
 function insideDeckPath(file: string): string {
   const posixFile = file.replaceAll("\\", "/");
-  if (posix.isAbsolute(posixFile) || win32.isAbsolute(file))
+  // win32.isAbsolute misses a drive-relative path like "D:notes.md", which still names a drive.
+  if (posix.isAbsolute(posixFile) || win32.isAbsolute(file) || drivePrefix.test(file))
     throw new DeckError(`File path "${file}" is absolute. Give a path relative to the deck.`);
   const inside = posix.normalize(posixFile);
+  if (inside === ".") throw new DeckError(`File path "${file}" names the deck itself, not a file.`);
   const segments = inside.split("/");
   if (segments[0] === "..") throw new DeckError(`File path "${file}" leaves the deck directory.`);
   if (segments.some((segment) => reservedSegments.has(segment)))
