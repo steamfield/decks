@@ -27,10 +27,12 @@ export interface DevServer {
   close(): Promise<void>;
 }
 
-function config(
-  deck: ResolvedDeck,
-  plugins: PluginOption[] = [reactDecks(deck), deck.config.vite?.plugins ?? []],
-): InlineConfig {
+/** The plugins a build or preview of the deck runs: Decks' own, then the deck config's. */
+function deckPlugins(deck: ResolvedDeck): PluginOption[] {
+  return [reactDecks(deck), deck.config.vite?.plugins ?? []];
+}
+
+function config(deck: ResolvedDeck, plugins: PluginOption[] = deckPlugins(deck)): InlineConfig {
   const require = createRequire(import.meta.url);
   const sourceMotion = import.meta.url.endsWith(".ts")
     ? require.resolve("@react-decks/motion")
@@ -156,10 +158,10 @@ export async function build(
 ): Promise<void> {
   await guardOutput(deck, options.outDir);
   await viteBuild({
-    // The plugin's recommended config inlines every asset (fonts, images) and dynamic import.
-    ...(options.singleFile
-      ? config(deck, [reactDecks(deck), deck.config.vite?.plugins ?? [], viteSingleFile()])
-      : config(deck)),
+    // singleFile inlines the scripts, the styles, every asset they import (fonts and images
+    // included) and dynamic imports into index.html. Web Workers stay separate files, and
+    // public/ is copied as usual: `decks export --html` inlines the public files it references.
+    ...config(deck, [...deckPlugins(deck), ...(options.singleFile ? [viteSingleFile()] : [])]),
     logLevel: "silent",
     customLogger: createLogger("silent"),
     base: options.base ?? deck.config.vite?.base ?? "./",
