@@ -1,0 +1,60 @@
+{
+  "manifest_version": "0.4",
+  "name": "decks",
+  "display_name": "Decks",
+  "description": "Write, check, preview and export animated slide decks with Claude. Decks are saved as files in a folder you choose.",
+  "author": { "name": "Steamfield" },
+  "homepage": "https://decks.steamfield.io",
+  "documentation": "https://decks.steamfield.io/docs/claude-desktop/",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "node_modules/@steamfield/decks/dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/node_modules/@steamfield/decks/dist/cli.js", "mcp"],
+      "env": { "DECKS_FOLDER": "${user_config.decks_folder}" }
+    }
+  },
+  "user_config": {
+    "decks_folder": {
+      "type": "directory",
+      "title": "Decks folder",
+      "description": "Where your decks are saved. Leave empty for Documents/Decks.",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": { "node": ">=22.12.0" }
+  },
+  "tools": [
+    { "name": "decks_guide", "description": "How to write a good deck: an overview or one topic." },
+    {
+      "name": "list_decks",
+      "description": "List the decks in the folder with their slide counts."
+    },
+    { "name": "create_deck", "description": "Create a new deck, conventional or story." },
+    { "name": "list_files", "description": "List the files in a deck." },
+    { "name": "read_file", "description": "Read one file in a deck." },
+    {
+      "name": "write_file",
+      "description": "Create or replace a file in a deck; slide prose is checked first."
+    },
+    { "name": "delete_file", "description": "Delete one file in a deck." },
+    {
+      "name": "check_deck",
+      "description": "Check slide names, speaker notes and prose in every deck."
+    },
+    {
+      "name": "preview_deck",
+      "description": "Open a live preview of a deck in the browser."
+    },
+    { "name": "screenshot_slide", "description": "See one slide at a click step as an image." },
+    {
+      "name": "export_deck",
+      "description": "Save a deck as one offline HTML file or a PDF in the Exports folder."
+    }
+  ]
+}

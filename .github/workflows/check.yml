@@ -78,9 +78,20 @@ jobs:
           playwright: "true"
       - run: bun run test:tarball
 
+  # The Claude Desktop extension: packs decks.mcpb, unpacks it and drives its tools.
+  mcpb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run test:mcpb
+
   # One name for branch protection and for the release to depend on.
   ok:
-    needs: [static, unit, e2e, tarball]
+    needs: [static, unit, e2e, tarball, mcpb]
     if: always()
     runs-on: ubuntu-latest
     steps:
