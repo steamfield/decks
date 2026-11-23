@@ -73,7 +73,7 @@ Ask Claude to export the deck. There are two kinds of file:
 | Ask for | You get |
 | --- | --- |
 | An HTML file (the default) | One file that plays the deck in any web browser, offline, with its animations. Double-click it to present. The fonts and images are inside the file, so you can email it or copy it to a USB stick on its own. |
-| A PDF | A document with one page for each step of each slide, for printing or for someone who wants to read the deck. |
+| A PDF | A document with one page per slide, each showing everything on that slide, for printing or for someone who wants to read the deck. |
 
 Both are saved in the `Exports` folder inside your Decks folder, named after the deck, and that folder opens in Finder (on a Mac) or File Explorer (on Windows) when the file is ready. Exporting again replaces the earlier file.
 

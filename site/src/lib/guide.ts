@@ -22,12 +22,19 @@ export function guideData(id: string, body: string): DocData {
     title,
     description: summary.length > 160 ? `${summary.slice(0, 157).trimEnd()}...` : summary,
     group:
-      id === "overview" || id === "getting-started/quickstart"
+      id === "overview" || id === "getting-started/quickstart" || id === "claude-desktop"
         ? "getting-started"
         : id === "cli" || id === "config"
           ? "reference"
           : "guides",
-    order: id === "overview" ? 0 : id === "getting-started/quickstart" ? 1 : 100,
+    order:
+      id === "overview"
+        ? 0
+        : id === "getting-started/quickstart"
+          ? 1
+          : id === "claude-desktop"
+            ? 2
+            : 100,
   };
 }
 

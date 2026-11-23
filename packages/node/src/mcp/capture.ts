@@ -127,8 +127,9 @@ export function createCapture(
     async exportDeck(deck, format, signal) {
       const out = join(root, "Exports", `${deck}.${format}`);
       await mkdir(dirname(out), { recursive: true });
-      const html = format === "html" ? ["--html"] : [];
-      await runCapture(["export", deck, ...html, "--out", out], signal);
+      // A shared PDF is read, not presented: one page per slide at its last click.
+      const kind = format === "html" ? ["--html"] : ["--final"];
+      await runCapture(["export", deck, ...kind, "--out", out], signal);
       return out;
     },
   };
