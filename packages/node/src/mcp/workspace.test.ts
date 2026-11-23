@@ -67,6 +67,14 @@ describe("deckFile", () => {
     expect(deckFile(root, "talk")).toBe(join(root, "talk"));
   });
 
+  test("rejects a path that leaves the deck through a symlink inside it", async () => {
+    const root = await folderWithDeck();
+    await mkdir(join(root, "outside"));
+    await symlink(join(root, "outside"), join(root, "talk", "linked"), "junction");
+    expect(() => deckFile(root, "talk", "linked/secret.txt")).toThrow(DeckError);
+    expect(() => deckFile(root, "talk", "linked/secret.txt")).toThrow("linked/secret.txt");
+  });
+
   test("rejects an unregistered deck and names the registered ones", async () => {
     const root = await folderWithDeck();
     expect(() => deckFile(root, "nope")).toThrow(DeckError);
@@ -77,6 +85,9 @@ describe("deckFile", () => {
     "../other/slides/01.mdx",
     "slides/../../escape.mdx",
     "/etc/hosts",
+    "D:notes.md",
+    "",
+    ".",
     "node_modules/react/index.js",
     "dist/index.html",
   ])("rejects the path %s", async (file) => {
