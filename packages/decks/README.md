@@ -20,7 +20,7 @@ With npm, `npm i @steamfield/decks react react-dom` and `npx -p @steamfield/deck
 | `@steamfield/decks/kit/styles.css` | The kit stylesheet and self-hosted Inter |
 | `@steamfield/decks/node` | `defineDeck` for `deck.config.ts`, and the programmatic `dev` and `build` |
 
-The `decks` command: `dev`, `build`, `new`, `check`, `lint`, `export` (PDF), `shot` (PNG), `film` (a contact sheet of one step's motion), `inspect` (content that leaves the canvas or clips its text), `hook` and `init`. `decks init` sets a project up for coding agents: it enables the Decks Claude Code plugin (skills, a deck-author agent and prose hooks) and copies the same skills to `.agents/skills/` for Codex.
+The `decks` command: `dev`, `build`, `new`, `check`, `lint`, `export` (PDF), `shot` (PNG), `film` (a contact sheet of one step's motion), `inspect` (content that leaves the canvas or clips its text), `hook` and `init`. `decks init` sets a project up for coding agents: it enables the Decks Claude Code plugin (skills, a deck-author agent and prose hooks) and copies the same skills to `.agents/skills/` for Codex. Codex can install them as a plugin instead: `codex plugin marketplace add steamfield/decks`, then `codex plugin add decks@steamfield`.
 
 The guide for this version is installed with the package in `node_modules/@steamfield/decks/docs/`; start with `docs/README.md`. Source, issues and the changelog: https://github.com/steamfield/decks.
 

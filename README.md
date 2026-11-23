@@ -1,6 +1,6 @@
 # Decks
 
-Decks is a React slide framework for animated, data-driven talks, built to be written with coding agents. A deck is a directory of MDX slides and React components; slides are drawn on a 1920x1080 canvas that scales to any window, clicks step through motion inside a slide, and a story stage pins one visualization per slide and advances it in beats while a prose card carries the argument. It ships as one npm package, [`@steamfield/decks`](packages/decks/README.md), with a `decks` command, and a Claude Code plugin that teaches an agent to build a good deck.
+Decks is a React slide framework for animated, data-driven talks, built to be written with coding agents. A deck is a directory of MDX slides and React components; slides are drawn on a 1920x1080 canvas that scales to any window, clicks step through motion inside a slide, and a story stage pins one visualization per slide and advances it in beats while a prose card carries the argument. It ships as one npm package, [`@steamfield/decks`](packages/decks/README.md), with a `decks` command, and a plugin for Claude Code and Codex that teaches an agent to build a good deck.
 
 ```sh
 bun add @steamfield/decks react react-dom

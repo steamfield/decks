@@ -53,6 +53,8 @@ Sets a project up for coding agents. It enables the Decks Claude Code plugin in 
 claude plugin install decks@steamfield --scope project
 ```
 
+Codex reads the copied skills from `.agents/skills/`. To install them as a Codex plugin instead, see [Working with an agent](agents.md#set-up).
+
 ## Share image
 
 `decks build` writes `og.png` (slide 1 at 1200x630) into the build when the deck has no `public/og.png`, so link previews show the cover. Without a Chromium the build prints one warning and skips it.

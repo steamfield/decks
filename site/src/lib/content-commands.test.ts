@@ -129,6 +129,24 @@ describe("every current command matches the CLI", () => {
     expect(site.quickstart).toContain("bunx -p @steamfield/decks decks init");
   });
 
+  it("offers the Codex plugin from the marketplace the guide names", () => {
+    const marketplace = JSON.parse(read(".agents/plugins/marketplace.json"));
+    expect(marketplace.name).toBe("steamfield");
+    expect(marketplace.plugins).toContainEqual(
+      expect.objectContaining({
+        name: "decks",
+        source: { source: "local", path: "./plugins/decks" },
+      }),
+    );
+    const manifest = JSON.parse(read("plugins/decks/plugin.json"));
+    expect(manifest.name).toBe("decks");
+    expect(manifest.version).toBe(JSON.parse(read("packages/decks/package.json")).version);
+    for (const doc of ["docs/guide/agents.md", "plugins/decks/README.md"]) {
+      expect(read(doc)).toContain("codex plugin marketplace add steamfield/decks");
+      expect(read(doc)).toContain("codex plugin add decks@steamfield");
+    }
+  });
+
   it("labels retained blog articles as historical and points readers at current docs", () => {
     const articles = readdirSync("src/content/blog").map((file) => ({
       file,

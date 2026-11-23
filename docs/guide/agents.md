@@ -4,14 +4,23 @@ Decks is built for coding agents: you describe a talk, the agent writes it as MD
 
 ## Set up
 
-Run `decks init` once in the project, then have each collaborator install the plugin:
+Run `decks init` once in the project, then have each Claude Code collaborator install the plugin:
 
 ```sh
 bunx -p @steamfield/decks decks init
 claude plugin install decks@steamfield --scope project
 ```
 
-`decks init` enables the Decks Claude Code plugin, copies its skills to `.agents/skills/` for Codex, and adds a Decks section to `AGENTS.md`. The same skills work in Claude Code and Codex. See [`decks init`](cli.md#decks-init---force) for what it writes.
+`decks init` enables the Decks Claude Code plugin, copies its skills to `.agents/skills/` for Codex, and adds a Decks section to `AGENTS.md`. The same skills work in Claude Code and Codex, and Codex needs no step past `decks init`. See [`decks init`](cli.md#decks-init---force) for what it writes.
+
+Codex can also install the skills as a plugin, which makes them available in every project, including ones that don't depend on `@steamfield/decks`:
+
+```sh
+codex plugin marketplace add steamfield/decks
+codex plugin add decks@steamfield
+```
+
+Use one or the other in a project. With both, Codex loads each skill twice. The Codex plugin carries the skills only; the `deck-author` agent and the prose hooks are Claude Code's.
 
 The plugin's skills load as the agent needs them: `working-with-decks` first, `building-a-deck` to scaffold and structure a talk, `writing-slides` for slide prose, `deck-data` for any figure, `deck-motion` for builds and transitions, `deck-design` and `visualization` for layout and charts.
 

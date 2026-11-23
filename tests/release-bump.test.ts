@@ -8,7 +8,7 @@ import { isolatedGitEnv, repoRoot, tempDir } from "./release-workflow.test-suppo
 const exec = promisify(execFile);
 const script = resolve(repoRoot, "scripts/release.mjs");
 
-// A throwaway repo shaped like this one: the two version files, a changelog and a bun workspace.
+// A throwaway repo shaped like this one: the three version files, a changelog and a bun workspace.
 async function fixture() {
   const root = await tempDir("release-bump-");
   const env = isolatedGitEnv();
@@ -26,6 +26,10 @@ async function fixture() {
   );
   await writeFile(
     `${root}/plugins/decks/.claude-plugin/plugin.json`,
+    `{\n  "name": "decks",\n  "version": "1.0.0"\n}\n`,
+  );
+  await writeFile(
+    `${root}/plugins/decks/plugin.json`,
     `{\n  "name": "decks",\n  "version": "1.0.0"\n}\n`,
   );
   await writeFile(`${root}/CHANGELOG.md`, "# Changelog\n\n## 1.0.0\n\nFirst.\n");
@@ -57,7 +61,7 @@ const writeChangelog = (root: string, version: string) =>
     `# Changelog\n\n## ${version}\n\nNext.\n\n## 1.0.0\n\nFirst.\n`,
   );
 
-it("rewrites the package, the plugin and the lockfile, allowing the changelog as the only dirt", async () => {
+it("rewrites the package, both plugin manifests and the lockfile, allowing the changelog as the only dirt", async () => {
   const { root, bump } = await fixture();
   await writeChangelog(root, "1.1.0");
   const result = await bump("1.1.0");
@@ -66,6 +70,9 @@ it("rewrites the package, the plugin and the lockfile, allowing the changelog as
     '"version": "1.1.0"',
   );
   expect(await readFile(`${root}/plugins/decks/.claude-plugin/plugin.json`, "utf8")).toContain(
+    '"version": "1.1.0"',
+  );
+  expect(await readFile(`${root}/plugins/decks/plugin.json`, "utf8")).toContain(
     '"version": "1.1.0"',
   );
   expect(await readFile(`${root}/bun.lock`, "utf8")).toContain('"version": "1.1.0"');
