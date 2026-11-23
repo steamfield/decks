@@ -86,6 +86,7 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
 
 ### Phase 1: the MCP server writes, checks and previews a deck (MVP)
 
+Scaffold: 31ed198329394a5714451493fa5a3bc5c10bc7d2
 Demo: `bun run decks mcp --folder /tmp/decks-demo` registered in `claude_desktop_config.json`, or `rr rd-test packages/node/src/mcp`.
 Test cases:
 - workspace: a missing folder is created with `decks.json` `{"_config":{"decksDir":"."}}` and a `node_modules` link to `packagesDir()`.
@@ -112,8 +113,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/mcp/workspace.ts, packages/node/src/mcp/files.ts | contracts, packages/node/src/cli/commands/hook.ts, packages/node/src/cli/registry.ts | packages/node/src/mcp/workspace.test.ts, packages/node/src/mcp/files.test.ts | opus | pending | | workspace and files tests pass, typecheck clean |
-| b | M | packages/node/src/mcp/preview.ts, packages/node/src/mcp/guide.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/cli-process.test-support.ts, packages/node/src/cli/commands/init.ts | packages/node/src/mcp/preview.test.ts, packages/node/src/mcp/guide.test.ts | opus | pending | | preview and guide tests pass, typecheck clean |
+| a | M | packages/node/src/mcp/workspace.ts, packages/node/src/mcp/files.ts | contracts, packages/node/src/cli/commands/hook.ts, packages/node/src/cli/registry.ts | packages/node/src/mcp/workspace.test.ts, packages/node/src/mcp/files.test.ts | opus | running | deliver/desktop-extension-1a | workspace and files tests pass, typecheck clean |
+| b | M | packages/node/src/mcp/preview.ts, packages/node/src/mcp/guide.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/cli-process.test-support.ts, packages/node/src/cli/commands/init.ts | packages/node/src/mcp/preview.test.ts, packages/node/src/mcp/guide.test.ts | opus | running | deliver/desktop-extension-1b | preview and guide tests pass, typecheck clean |
 
 #### Lane a brief
 
