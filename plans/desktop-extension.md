@@ -151,6 +151,7 @@ Test cases:
 
 Demo: through the server, `screenshot_slide` returns the slide as an image and `export_deck` writes `Exports/<deck>.html`, which plays when double-clicked.
 Depends on: phase 1
+Scaffold: 31598c43b7869752eb405b035c7a2e7d879fadeb
 Test cases:
 - export --html writes one file that references no file beside it (no script src, no stylesheet link, no `assets/`).
 - export --html plays from a file:// URL with no server: heading visible, `settled()`, no console errors.
