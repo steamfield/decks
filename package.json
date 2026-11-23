@@ -13,7 +13,7 @@
     "pack:mcpb": "node scripts/pack-mcpb.mjs",
     "test:mcpb": "node scripts/mcpb-e2e.mjs",
     "test:tarball": "node scripts/tarball-e2e.mjs",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run test:e2e && bun run test:tarball",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run test:e2e && bun run test:tarball && bun run test:mcpb",
     "check:isolated": "node scripts/check-isolated.mjs",
     "decks": "NODE_OPTIONS=--conditions=@steamfield/decks/source tsx packages/node/src/cli/cli.ts",
     "test:e2e": "NODE_OPTIONS=--conditions=@steamfield/decks/source playwright test",

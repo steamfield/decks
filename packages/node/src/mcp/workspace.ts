@@ -121,7 +121,10 @@ export function deckFile(root: string, deck: string, file?: string): string {
 
 /**
  * The real path of the deepest part of `path` that exists, so a symlink anywhere along it is
- * followed. A dangling symlink resolves to the path itself, which then fails the deck check.
+ * followed.
+ *
+ * @throws {DeckError} When that part is a symlink to nothing: writing through it would create
+ * its target, wherever that is.
  */
 function realExistingPart(path: string): string {
   let existing = path;
@@ -131,7 +134,12 @@ function realExistingPart(path: string): string {
     return realpathSync(existing);
   } catch (cause) {
     if (errorCode(cause) !== "ENOENT") throw cause;
-    return existing;
+    throw new DeckError(
+      `"${existing}" is a link to something that does not exist. Remove it and write the file again.`,
+      undefined,
+      undefined,
+      { cause },
+    );
   }
 }
 

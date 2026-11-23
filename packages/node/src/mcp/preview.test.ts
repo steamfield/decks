@@ -16,7 +16,7 @@ async function previewsFor(root: string) {
 
 describe("createPreviews", () => {
   test(
-    "serves a deck, opens its URL once and reuses the server on a second open",
+    "serves a deck, reuses the server on a second open and opens the URL each time",
     async ({ onTestFinished }) => {
       const root = await folderWithDeck();
       const { previews, opened } = await previewsFor(root);
@@ -25,7 +25,7 @@ describe("createPreviews", () => {
       expect(url).toMatch(/^http:\/\//);
       expect((await fetch(url)).status).toBe(200);
       expect(await previews.open("talk")).toBe(url);
-      expect(opened).toEqual([url]);
+      expect(opened).toEqual([url, url]);
     },
     timeout,
   );
@@ -38,7 +38,7 @@ describe("createPreviews", () => {
       onTestFinished(() => previews.close());
       const [first, second] = await Promise.all([previews.open("talk"), previews.open("talk")]);
       expect(second).toBe(first);
-      expect(opened).toEqual([first]);
+      expect(opened).toEqual([first, first]);
     },
     timeout,
   );

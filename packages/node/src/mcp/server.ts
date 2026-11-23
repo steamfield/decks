@@ -39,13 +39,14 @@ function cliResult(args: string[], { code, output }: { code: number; output: str
 }
 
 /**
- * Runs `decks check`; when it reports prose hits, also runs `decks lint <deck>` and appends its
- * hits, because the check only counts them and the model cannot run the lint itself.
+ * Runs `decks check`; when it reports prose hits, also runs `decks lint` and appends its hits,
+ * because the check only counts them and the model cannot run the lint itself. Both cover every
+ * deck in the folder, so hits in another deck are named too.
  */
-async function checkDeck(root: string, deck: string, signal: AbortSignal) {
+async function checkDeck(root: string, signal: AbortSignal) {
   const check = await runDecks(root, ["check"], "", signal);
   if (check.code === 0 || !/prose hit/.test(check.output)) return cliResult(["check"], check);
-  const lint = await runDecks(root, ["lint", deck], "", signal);
+  const lint = await runDecks(root, ["lint"], "", signal);
   return text(`${check.output.trim()}\n\n${lint.output.trim()}`, true);
 }
 
@@ -231,7 +232,7 @@ export function createDecksServer(options: {
       tool(async () => {
         await ready();
         deckFile(root, deck);
-        return checkDeck(root, deck, cancelled(signal));
+        return checkDeck(root, cancelled(signal));
       }),
   );
   server.registerTool(

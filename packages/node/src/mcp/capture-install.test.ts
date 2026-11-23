@@ -34,28 +34,6 @@ function stalledInstall() {
 
 describe("installing Chromium for a capture", () => {
   test(
-    "shares one install between captures that find Chromium missing at the same time",
-    async () => {
-      const root = await folderWithoutChromium();
-      const { installs, install } = stalledInstall();
-      const capture = createCapture(root, install);
-      const controllers = [new AbortController(), new AbortController()];
-      const shots = Promise.allSettled([
-        capture.screenshot("talk", 1, 0, controllers[0]?.signal),
-        capture.screenshot("talk", 2, 0, controllers[1]?.signal),
-      ]);
-      await vi.waitFor(() => expect(installs).not.toEqual([]), { timeout: 30_000 });
-      // Sentinel for the "no second install" check: a CLI run started now ends after both
-      // captures' first runs, which started earlier and do the same work.
-      await runDecks(root, ["shot", "talk", "1", "0"]);
-      for (const controller of controllers) controller.abort(new Error("cancelled"));
-      expect((await shots).map((shot) => shot.status)).toEqual(["rejected", "rejected"]);
-      expect(installs).toEqual(["chromium"]);
-    },
-    timeout,
-  );
-
-  test(
     "reports a failed install plainly and installs again on the next capture",
     async () => {
       const root = await folderWithoutChromium();

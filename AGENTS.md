@@ -68,9 +68,10 @@ bun run lint                         # biome
 bun run typecheck                    # tsc
 bun run test [path]                  # vitest (unit, dom, examples projects)
 bun run test:e2e [spec]              # playwright
-bun run check                        # the gate: lint, typecheck, test, test:e2e
+bun run check                        # the gate: lint, typecheck, test, test:e2e, test:tarball, test:mcpb
 bun run check:isolated               # the gate in a copy outside the repo
 bun run test:tarball                 # pack @steamfield/decks, install it outside the repo, build and serve a deck
+bun run pack:mcpb                    # the Claude Desktop extension, dist/decks.mcpb (test:mcpb packs and drives it)
 bun run decks dev|build|new|check|lint|export|shot|init <deck>   # the CLI, from source
 node scripts/parity.mjs <alias>      # compare a ported deck with its Slidev baseline in .parity/
 bun run release <x.y.z[-rc.N]>       # bump every place the version lives; never commits, tags or pushes
@@ -95,7 +96,7 @@ Need a new export? Give the exact line in the hand-off. Need a dependency? Ask.
 CI (`.github/workflows/ci.yml`, on pushes to `main` and pull requests) calls
 `.github/workflows/check.yml`: `bun run check` split into parallel jobs, namely lint and
 typecheck, unit/dom tests in 3 shards (`bun run test --shard=N/3`), browser tests in 3 shards
-(`bun run test:e2e --shard=N/3`) and the tarball test. A failed e2e shard uploads its
+(`bun run test:e2e --shard=N/3`), the tarball test and the `.mcpb` bundle test. A failed e2e shard uploads its
 `test-results/` (actual screenshots, traces) as an artifact. Playwright's Linux screenshot
 baselines (`*-chromium-linux.png`) come from that artifact, because the runner's rendering is
 the one that has to match; the `-darwin` ones come from a Mac.

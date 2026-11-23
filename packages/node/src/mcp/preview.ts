@@ -144,7 +144,12 @@ export function createPreviews(
           new DeckError("Previews are closed; the Decks server is shutting down."),
         );
       const running = urls.get(deck);
-      if (running !== undefined) return running;
+      // The user may have closed the tab, or asks again in a later chat: open it each time.
+      if (running !== undefined)
+        return running.then((served) => {
+          announce(served);
+          return served;
+        });
       const url = start(deck);
       urls.set(deck, url);
       return url;

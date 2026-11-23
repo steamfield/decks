@@ -75,6 +75,13 @@ describe("deckFile", () => {
     expect(() => deckFile(root, "talk", "linked/secret.txt")).toThrow("linked/secret.txt");
   });
 
+  test("rejects a path through a symlink whose target does not exist", async () => {
+    const root = await folderWithDeck();
+    await symlink(join(root, "outside", "made.txt"), join(root, "talk", "notes.md"));
+    expect(() => deckFile(root, "talk", "notes.md")).toThrow(DeckError);
+    expect(() => deckFile(root, "talk", "notes.md")).toThrow("does not exist");
+  });
+
   test("rejects an unregistered deck and names the registered ones", async () => {
     const root = await folderWithDeck();
     expect(() => deckFile(root, "nope")).toThrow(DeckError);

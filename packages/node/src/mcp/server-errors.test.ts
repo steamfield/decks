@@ -65,6 +65,24 @@ describe("the Decks MCP server's error results", () => {
     cliTimeout,
   );
 
+  test(
+    "names prose hits in another deck when check_deck finds them",
+    async () => {
+      const root = await folderWithDeck({ "slides/02-point.mdx": "# Costs fell — fast.\n" }, "old");
+      await folderWithDeck({}, "new", root);
+      await writeFile(
+        join(root, "decks.json"),
+        JSON.stringify({ _config: { decksDir: "." }, old: { dir: "old" }, new: { dir: "new" } }),
+      );
+      const { call } = await connect(root);
+
+      const checked = await call("check_deck", { deck: "new" });
+      expect(checked.isError).toBe(true);
+      expect(checked.text).toMatch(/old\/slides\/02-point\.mdx.*em-dash/);
+    },
+    cliTimeout,
+  );
+
   test("reports a write the prose lint cannot check, without the repair advice", async () => {
     const root = await folderWithDeck({
       "deck.config.ts": 'throw new Error("config exploded");\n',
