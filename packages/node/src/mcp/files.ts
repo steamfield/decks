@@ -1,5 +1,5 @@
 /** Listing, reading, writing and deleting the files of one deck, for the MCP file tools. */
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { glob } from "tinyglobby";
 import { DeckError } from "../dev/errors";
@@ -102,9 +102,14 @@ function parseJsonLine(line: string): unknown {
  * @throws {DeckError} When the deck or the file does not exist.
  */
 export async function deleteDeckFile(root: string, deck: string, file: string): Promise<void> {
+  const path = deckFile(root, deck, file);
   try {
-    await unlink(deckFile(root, deck, file));
+    // unlink on a directory fails with EPERM on macOS and EISDIR elsewhere; name it either way.
+    if ((await lstat(path)).isDirectory())
+      throw new DeckError(`"${file}" in deck "${deck}" is a directory, not a file.`);
+    await unlink(path);
   } catch (cause) {
+    if (cause instanceof DeckError) throw cause;
     throw missingFileError(cause, deck, file);
   }
 }

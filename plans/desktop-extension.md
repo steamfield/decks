@@ -113,8 +113,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/mcp/workspace.ts, packages/node/src/mcp/files.ts | contracts, packages/node/src/cli/commands/hook.ts, packages/node/src/cli/registry.ts | packages/node/src/mcp/workspace.test.ts, packages/node/src/mcp/files.test.ts | opus | running | deliver/desktop-extension-1a | workspace and files tests pass, typecheck clean |
-| b | M | packages/node/src/mcp/preview.ts, packages/node/src/mcp/guide.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/cli-process.test-support.ts, packages/node/src/cli/commands/init.ts | packages/node/src/mcp/preview.test.ts, packages/node/src/mcp/guide.test.ts | opus | running | deliver/desktop-extension-1b | preview and guide tests pass, typecheck clean |
+| a | M | packages/node/src/mcp/workspace.ts, packages/node/src/mcp/files.ts | contracts, packages/node/src/cli/commands/hook.ts, packages/node/src/cli/registry.ts | packages/node/src/mcp/workspace.test.ts, packages/node/src/mcp/files.test.ts | opus | merged | deliver/desktop-extension-1a | workspace and files tests pass, typecheck clean |
+| b | M | packages/node/src/mcp/preview.ts, packages/node/src/mcp/guide.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/cli-process.test-support.ts, packages/node/src/cli/commands/init.ts | packages/node/src/mcp/preview.test.ts, packages/node/src/mcp/guide.test.ts | opus | merged | deliver/desktop-extension-1b | preview and guide tests pass, typecheck clean |
 
 #### Lane a brief
 
@@ -148,15 +148,56 @@ Test cases:
 
 ### Phase 2: screenshots and exports
 
-Demo: ask the server for `screenshot_slide` and `export_deck` on a new deck; open `Exports/<deck>.html` from Finder by double-click.
+Demo: through the server, `screenshot_slide` returns the slide as an image and `export_deck` writes `Exports/<deck>.html`, which plays when double-clicked.
 Depends on: phase 1
+Test cases:
+- export --html writes one file that references no file beside it (no script src, no stylesheet link, no `assets/`).
+- export --html plays from a file:// URL with no server: heading visible, `settled()`, no console errors.
+- export --html --final is refused, naming --final.
+- capture: `screenshot` returns a 1280x720 PNG.
+- capture: a slide the deck lacks is a DeckError with the CLI's "Unknown slide 9".
+- capture: `exportDeck(deck, "html")` writes `<root>/Exports/<deck>.html` and returns its path; `"pdf"` writes a PDF there.
+- capture: with no Chromium, the installer runs once, the capture is retried once, and a capture that still fails is a DeckError naming Chromium.
+- server: the tool list adds `screenshot_slide` and `export_deck`; `screenshot_slide` returns PNG image content; `export_deck` returns the path and reveals it once.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/cli/commands/export.ts, packages/node/src/dev/server.ts | contracts | | opus | pending | | html export tests pass |
-| b | M | packages/node/src/dev/browser.ts, packages/node/src/mcp/capture.ts | contracts | | opus | pending | | capture and browser tests pass |
+| a | M | packages/node/src/cli/commands/export.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/commands/shot.ts | packages/node/src/cli/commands/export-html.test.ts | opus | pending | | html export tests pass, existing export/browser tests still pass |
+| b | M | packages/node/src/mcp/capture.ts | contracts, packages/node/src/mcp/cli-runner.ts, packages/node/src/dev/browser.ts | packages/node/src/mcp/capture.test.ts | opus | pending | | capture tests pass |
 
-(Test cases and briefs written during phase 1.)
+Contracts added in the phase 2 scaffold:
+
+```ts
+// capture.ts
+export async function installPlaywrightChromium(): Promise<void>; // runs playwright-core's own installer for chromium in a child
+export function revealInFileManager(path: string): void;          // open -R / explorer /select, / xdg-open of the parent; errors ignored
+export function createCapture(root: string, installChromium?: () => Promise<void>): {
+  screenshot(deck: string, slide: number, click: number): Promise<Buffer>;
+  exportDeck(deck: string, format: "html" | "pdf"): Promise<string>;
+};
+// server.ts options gain reveal?: (path: string) => void
+```
+
+#### Lane 2a brief
+
+- Goal: `decks export <deck> --html [--out file.html]` writes the deck as one self-contained HTML file.
+- Interface: `exportDeck` in `cli/commands/export.ts`; `build(deck, options)` in `dev/server.ts` gains `singleFile?: boolean`, which adds `viteSingleFile()` from `vite-plugin-singlefile` (already a dependency) to the build's plugins. Fonts and images must be inlined too (the plugin's recommended config sets `assetsInlineLimit` and `inlineDynamicImports`; check the built file has no `assets/` reference and no `<script src>`).
+- Behavior: `--html` builds into a temp dir with `base: "./"`, `ogImage: false`, `singleFile: true`, then copies its `index.html` to the output and prints the path. Default output is `<dirname of outDir>/<name>.html`, mirroring the PDF default. `--html` with `--final` throws `DeckError("--final applies to PDF exports only; drop it or drop --html.")`. Without `--html` nothing changes, including that a PDF export needs Chromium and an HTML one does not (launch the browser only for PDF). Update the command's description to mention HTML.
+- Out of scope: zipping, a presenter view in the HTML file, changes to `decks build`.
+- Done when: `rr rd-test packages/node/src/cli/commands/export-html.test.ts` passes (the file:// test needs Chromium; run it locally with `bun run test` if rr skips browsers), `rr rd-test packages/node/src/dev/browser.test.ts` still passes, typecheck clean, check-lane clean.
+
+#### Lane 2b brief
+
+- Goal: screenshots and exports for the MCP server, run through the CLI, with Chromium installed on demand.
+- Interface: `capture.ts` contracts above. Use `runDecks` from `cli-runner.ts`.
+- Behavior:
+  - `screenshot(deck, slide, click)`: `decks shot <deck> <slide> <click> --out <temp png> --width 1280 --height 720`, read the PNG, remove the temp dir. Temp dir from `mkdtemp(join(tmpdir(), "decks-shot-"))`.
+  - `exportDeck(deck, format)`: `decks export <deck> [--html] --out <root>/Exports/<deck>.<html|pdf>`; return that absolute path.
+  - Any non-zero exit: `DeckError` with the CLI output (trimmed). When that output contains "Chromium is not installed", call `installChromium()` and run the command once more; install at most once per `createCapture` instance (memoize the promise; forget it if it rejects). A retry that still fails is the DeckError with its output.
+  - `installPlaywrightChromium()`: spawn `process.execPath` with `<playwright-core package dir>/cli.js install chromium` and `decksEnv()`; reject with an Error carrying the output on non-zero exit.
+  - `revealInFileManager(path)`: `open -R <path>` on darwin, `explorer /select,<path>` on win32, `xdg-open <dirname>` elsewhere; detached, ignored stdio, errors ignored.
+- Out of scope: inspect, contact sheets, choosing sizes.
+- Done when: `rr rd-test packages/node/src/mcp/capture.test.ts` passes (locally with `bun run test` for the Chromium group if rr skips browsers), typecheck clean, check-lane clean.
 
 ### Phase 3: the bundle, release and the install guide
 
@@ -166,10 +207,38 @@ Depends on: phase 2
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | L | scripts/pack-mcpb.mjs, scripts/mcpb-e2e.mjs, packages/decks/mcpb/, .github/workflows/release.yml, .github/workflows/check.yml | contracts, scripts/tarball-e2e.mjs | | opus | pending | | pack and its e2e pass; per-platform native installs merged into one bundle |
-| b | M | docs/guide/claude-desktop.md, plugins/decks/skills/working-with-decks/SKILL.md | contracts, docs/guide/agents.md | | opus | pending | | guide reviewed, site docs build |
+| b | M | docs/guide/claude-desktop.md, docs/guide/README.md, docs/guide/cli.md, plugins/decks/skills/working-with-decks/SKILL.md, plugins/decks/README.md | contracts, docs/guide/agents.md | | opus | pending | | guide written, site docs build |
 
-(Test cases and briefs written during phase 2.)
+#### Lane 3a brief
+
+- Goal: `bun run pack:mcpb [--out path]` builds `decks.mcpb` (default `dist/decks.mcpb` at the repo root), `bun run test:mcpb` proves it works, CI runs that test, and a release attaches the bundle.
+- Pack steps: build and `npm pack` `packages/decks` (as `scripts/tarball-e2e.mjs` does); in a temp staging dir write a `package.json` depending on that tarball plus `react` and `react-dom` at the root's versions; `npm install --omit=dev`. The bundle must run on darwin-arm64, darwin-x64 and win32-x64 whatever host builds it: for each target, `npm install` the same manifest into a scratch dir with `--os`/`--cpu` and copy into the staging `node_modules` every package directory the target install has that staging lacks (the per-platform optional binaries of rolldown, lightningcss, oxc-parser and any others). Assert each target's rolldown binding is present. Write `manifest.json` from `packages/decks/mcpb/manifest.json` with the package version filled in, copy `packages/decks/mcpb/icon.png`, run `mcpb validate` and `mcpb pack <staging> <out>` from `@anthropic-ai/mcpb` (a root devDependency; call its bin from node_modules).
+- Manifest (`manifest_version` "0.4"): name `decks`, display_name `Decks`, description, author Steamfield, homepage https://decks.steamfield.io, documentation https://decks.steamfield.io/docs/claude-desktop/, license Apache-2.0, icon `icon.png`, `server`: `{ type: "node", entry_point: "node_modules/@steamfield/decks/dist/cli.js", mcp_config: { command: "node", args: ["${__dirname}/node_modules/@steamfield/decks/dist/cli.js", "mcp"], env: { DECKS_FOLDER: "${user_config.decks_folder}" } } }`, `user_config.decks_folder`: `{ type: "directory", title: "Decks folder", description: "Where your decks are saved. Leave empty for Documents/Decks.", required: false }`, `compatibility`: `{ platforms: ["darwin", "win32"], runtimes: { node: ">=22.12.0" } }`, `tools`: the eleven tools with one-line descriptions.
+- Icon: `packages/decks/mcpb/icon.png`, 512x512, the Decks mark from `site/src/lib/brand.ts` (`markShapes(markColors())` in a 32x32 viewBox) rendered once with Playwright and committed; say in `packages/decks/mcpb/README.md` (one paragraph) how it was made and what the folder is.
+- `scripts/mcpb-e2e.mjs`: pack into a temp dir, `mcpb unpack` it, start the server exactly as the manifest says (substitute `${__dirname}` and set `DECKS_FOLDER` to a temp folder) with the SDK's `StdioClientTransport`, then: list tools (eleven), `create_deck`, `write_file` a slide, `check_deck` passes, `export_deck` html writes the file; and the unpacked bundle holds the three targets' rolldown bindings. Print PASS/FAIL lines like the tarball test, exit non-zero on failure, clean up.
+- CI: add an `mcpb` job to `.github/workflows/check.yml` running `bun run test:mcpb` (model it on the tarball job). In `release.yml`'s `github-release` job, run `bun run pack:mcpb` and attach `dist/decks.mcpb` to the GitHub release as `decks.mcpb`, so https://github.com/steamfield/decks/releases/latest/download/decks.mcpb always serves the newest one.
+- The orchestrator adds `"pack:mcpb": "node scripts/pack-mcpb.mjs"` and `"test:mcpb": "node scripts/mcpb-e2e.mjs"` to the root package.json in the phase 3 scaffold.
+- Out of scope: signing, Linux, auto-update.
+- Done when: `bun run test:mcpb` passes locally, `actionlint`-clean YAML if available, check-lane clean.
+
+#### Lane 3b brief
+
+- Goal: a guide a non-technical person can follow to make a deck in Claude Desktop or Cowork, plus the reference entries.
+- `docs/guide/claude-desktop.md` (title "Decks in Claude Desktop"), plain words, no jargon without a gloss, short steps: what you get; what you need (the Claude Desktop app for Mac or Windows; Google Chrome is not needed, the first screenshot or PDF downloads a browser engine of about 150 MB); install (download https://github.com/steamfield/decks/releases/latest/download/decks.mcpb; double-click it, or open Claude Desktop, Settings, Extensions, drag it in, Install; the app warns before installing an extension, explain it); choose where decks are saved (Documents/Decks by default; macOS asks to allow access to Documents, say yes); your first deck (three example prompts, including one that hands over a spreadsheet's numbers); see it (the preview opens in the browser and updates as Claude edits; arrow keys, P for presenter view); share it (ask for an HTML export: one file in Decks/Exports that plays offline by double-click and can be emailed; or a PDF); Cowork (Customize, Plugins, Add marketplace, `steamfield/decks`, install Decks; keep the extension installed for previews and exports; give Cowork the same Decks folder); ChatGPT and Codex (ChatGPT chat cannot run Decks yet; the Codex desktop app with the Decks plugin can, link to agents.md); updating (download the new file and install it over the old one); troubleshooting (Claude says the folder can't be opened; a screenshot is slow the first time; the preview didn't open).
+- `docs/guide/README.md`: add the page to its index. `docs/guide/cli.md`: add `decks mcp [--folder]` and document `--html` on `decks export`.
+- `plugins/decks/skills/working-with-decks/SKILL.md`: a short section: when the Decks tools (`create_deck`, `write_file`, `check_deck`, `preview_deck`, `screenshot_slide`, `export_deck`) are available, use them instead of the CLI and file tools, and call `screenshot_slide` to see a slide before saying it is done.
+- `plugins/decks/README.md`: one paragraph pointing Cowork users at the guide.
+- Check the site builds the new page (`site/AGENTS.md` says the docs collection reads `docs/guide/*.md`); if it needs registering in a nav file, report the file and line instead of editing it.
+- Follow the repo's prose rules (no em dashes, no hype); the `writer` skill's docs persona.
+- Out of scope: screenshots in the guide, site landing changes.
+- Done when: the site's docs build passes with the page (`cd site && bun run build` or its docs test), check-lane clean.
 
 ## Log
 
 - Plan critique (opus): accepted 1 (hook fails open, CLAUDE_PROJECT_DIR), 2 (packagesDir under bun's linker, absolute tsx), 3 (fs.allow, render test), 4 (parallel create and open), 5 (ELECTRON_RUN_AS_NODE; folder prepared lazily so the Documents prompt surfaces), 6 (reserved names; check_deck checks the whole folder), 7 (server and command are scaffold wiring, done inline; hook decides lint scope), 8 (phase 3 owns the workflows, sized L, per-platform installs).
+- Lanes 1a and 1b were first dispatched into worktrees cut from main (which had moved); recreated at ../decks-lane-1a and ../decks-lane-1b from the landing branch. check-lane uses base dedd232 (the plan commit after scaffold 2b1b5ef).
+- Lane 1a accepted choices: decks.json written with `wx`; a link already pointing at packagesDir is kept; a plain file named node_modules is left; malformed decks.json is a DeckError naming the path.
+- Lane 1a review: all five accepted (symlink escape, drive-relative path, nested dist/node_modules in listFiles, non-JSON stdout in the hook output, "" and "." and EISDIR, missing @throws); tests added in 9479c6b.
+- Lane 1b accepted choices: reference topics match `^[a-z0-9-]+/references/[A-Za-z0-9-]+\.md$`; output after the URL is drained; render test passed without an fs.allow change, so dev/server.ts is untouched.
+- Lane 1b review: all five accepted (open after close leaks a server, URL split across chunks, utf8 decoding, openUrl throwing, docs); test added in fe02fca.
+- Phase 2 change: Chromium is installed on demand by capture.ts (Playwright's installer) instead of a system-Chrome fallback in browser.ts, which would break the existing no-Chromium tests and change CLI behavior.

@@ -87,6 +87,14 @@ describe("writeDeckFile", () => {
 });
 
 describe("deleteDeckFile", () => {
+  test("refuses a directory, naming it", async () => {
+    const root = await folderWithDeck();
+    await expect(deleteDeckFile(root, "talk", "slides")).rejects.toThrow(
+      '"slides" in deck "talk" is a directory',
+    );
+    expect(existsSync(join(root, "talk/slides/01-cover.mdx"))).toBe(true);
+  });
+
   test("removes a file", async () => {
     const root = await folderWithDeck({ "slides/02-old.mdx": "# Old\n" });
     await deleteDeckFile(root, "talk", "slides/02-old.mdx");
