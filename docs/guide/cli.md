@@ -17,7 +17,7 @@ Checks the whole project and exits 1 if anything is wrong, one problem per line:
 | `alias collision` | An alias equals another deck's directory name. |
 | `<alias>: <message>` | The deck's config failed to load. |
 | `no slides: <alias>` | The deck has no visible slides (`dev` and `build` would refuse it). |
-| `<alias>: slide name: <file>` | A slide file is not `NN-slug.mdx`, or two share a number. |
+| `<alias>: slide name: <file> (<reason>)` | A slide file is not `NN-slug.mdx`, or two share a number; the reason says which. |
 | `<alias>: notes: <file> has [click] cues for N click(s), but the slide has M` | A visible slide's notes use `[click]` markers, and they cover a different number of clicks than the slide has, so cues would highlight on the wrong step. Notes with no markers are not checked. |
 | `N error-level prose hit(s)` | `decks lint` finds error-level patterns. |
 
@@ -29,9 +29,11 @@ Scans deck prose for AI-rhetoric patterns: MDX prose, JSX text and literal props
 
 The agent hooks. `hook lint` reads a Claude Code PreToolUse payload or a Codex `apply_patch` payload on standard input and denies a write that adds an error-level pattern to deck prose. `hook prompt` adds the deck-writing reminder when a prompt asks to write or revise a deck. `decks init` and the Decks Claude Code plugin wire them up; you rarely run them by hand.
 
-## `decks export <deck> [--out file.pdf] [--final]`
+## `decks export <deck> [--out file.pdf] [--final] [--html]`
 
 Builds the deck, opens its print view (`#/print`) in Chromium and writes a PDF with one page per click step of every visible slide, each settled. `--final` prints one page per slide at its last click. The default path is `<name>.pdf` beside the build directory (`dist/<name>.pdf` with the default `outDir`), so `decks build` never deletes it. It needs a Chromium for `playwright-core`; without one it exits 1 and prints `npx playwright install chromium`.
+
+`--html` writes the deck as one self-contained HTML file instead (default `<name>.html` in the same place; `--out` names another). Scripts, styles and fonts are inlined, and so are the files in the deck's `public/` that it references as `"/<path>"` in quotes or in `url()`, so the file plays offline when opened from disk and can be sent on its own. A `public/` file still referenced after inlining is named in a warning. `--html` needs no browser and refuses `--final`. `--out` pointing at an existing directory is refused for either format.
 
 ## `decks shot <deck> <slide> [clicks] [--out file.png] [--width 1920] [--height 1080]`
 
@@ -54,6 +56,10 @@ claude plugin install decks@steamfield --scope project
 ```
 
 Codex reads the copied skills from `.agents/skills/`. To install them as a Codex plugin instead, see [Working with an agent](agents.md#set-up).
+
+## `decks mcp [--folder <dir>]`
+
+Serves the Decks tools over MCP on standard input and output, for a client such as Claude Desktop, which starts it through the Decks extension ([Decks in Claude Desktop](claude-desktop.md)). The tools create, edit, check, preview, screenshot and export decks in one folder: `--folder`, else the `DECKS_FOLDER` environment variable, else `Documents/Decks` in your home directory. The folder is a Decks project with each deck at `<folder>/<name>/`; it is set up on the first tool call, and exports go to `<folder>/Exports/`. The first screenshot or PDF installs Playwright's Chromium if it is missing.
 
 ## Share image
 

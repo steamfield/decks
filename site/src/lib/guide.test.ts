@@ -21,6 +21,13 @@ describe("the package guide on the site", () => {
     expect(() => guideData("untitled", "Missing a title.")).toThrow("Guide untitled");
   });
 
+  it("lists the Claude Desktop guide under getting started, after the quickstart", () => {
+    expect(guideData("claude-desktop", "# Decks in Claude Desktop\n\nInstall it.")).toMatchObject({
+      group: "getting-started",
+      order: 2,
+    });
+  });
+
   it("renders the guide without a duplicate title and links to site routes", async () => {
     const file = resolve("../docs/guide/getting-started.md");
     const processor = await createSatteriMarkdownProcessor({

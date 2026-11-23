@@ -1,0 +1,60 @@
+{
+  "manifest_version": "0.4",
+  "name": "decks",
+  "display_name": "Decks",
+  "description": "Write, check, preview and export animated slide decks with Claude. Decks are saved as files in a folder you choose.",
+  "author": { "name": "Steamfield" },
+  "homepage": "https://decks.steamfield.io",
+  "documentation": "https://decks.steamfield.io/docs/claude-desktop/",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "node_modules/@steamfield/decks/dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/node_modules/@steamfield/decks/dist/cli.js", "mcp"],
+      "env": { "DECKS_FOLDER": "${user_config.decks_folder}" }
+    }
+  },
+  "user_config": {
+    "decks_folder": {
+      "type": "directory",
+      "title": "Decks folder",
+      "description": "Where your decks are saved. Leave empty for Documents/Decks.",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": { "node": ">=22.12.0" }
+  },
+  "tools": [
+    { "name": "decks_guide", "description": "Read tips on making a clear, good-looking deck." },
+    {
+      "name": "list_decks",
+      "description": "See which decks you have and how many slides each has."
+    },
+    { "name": "create_deck", "description": "Create a new deck from a starter layout." },
+    { "name": "list_files", "description": "See the files that make up a deck." },
+    { "name": "read_file", "description": "Read one of a deck's files." },
+    {
+      "name": "write_file",
+      "description": "Save changes to a deck, after checking the slide wording reads well."
+    },
+    { "name": "delete_file", "description": "Remove one of a deck's files." },
+    { "name": "check_deck", "description": "Look for problems in your decks after a change." },
+    {
+      "name": "preview_deck",
+      "description": "Open the deck in your browser; it updates as Claude edits it."
+    },
+    {
+      "name": "screenshot_slide",
+      "description": "Take a picture of one slide to check how it looks."
+    },
+    {
+      "name": "export_deck",
+      "description": "Save the deck as a web page or PDF you can send, in the Exports folder."
+    }
+  ]
+}

@@ -94,11 +94,11 @@ export const check = defineCommand({
       const prefixes = files.map((file) => basename(file).match(/^(\d{2})-/)?.[1]);
       for (const [index, file] of files.entries()) {
         const prefix = prefixes[index];
-        if (
-          !/^\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.mdx$/.test(basename(file)) ||
-          (prefix !== undefined && prefixes.filter((value) => value === prefix).length > 1)
-        )
-          problems.push(`${deck.alias}: slide name: ${join(deck.dir, file)}`);
+        const path = `${deck.alias}: slide name: ${join(deck.dir, file)}`;
+        if (!/^\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.mdx$/.test(basename(file)))
+          problems.push(`${path} (name it NN-words.mdx, like 03-results.mdx)`);
+        else if (prefixes.filter((value) => value === prefix).length > 1)
+          problems.push(`${path} (another slide also starts with ${prefix}; renumber one)`);
       }
     }
     const { errors } = await lintDecks(present, { errorsOnly: true });

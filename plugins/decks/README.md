@@ -24,6 +24,14 @@ claude plugin update decks@steamfield --scope project
 
 To try this checkout directly, run `claude --plugin-dir ./plugins/decks` from this repo.
 
+## Cowork and Claude Desktop
+
+Cowork users install this plugin from the `steamfield/decks` marketplace (Customize, Plugins,
+Add marketplace) for the skills, and keep the Decks extension installed in Claude Desktop for
+the tools that create, preview and export decks.
+[Decks in Claude Desktop](https://decks.steamfield.io/docs/claude-desktop/) walks through
+both, with no project or terminal needed.
+
 ## Codex
 
 The same directory is a Codex plugin: `plugin.json` at its root is the portable manifest,

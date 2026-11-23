@@ -103,7 +103,9 @@ it("prefixes every config loader error with its alias and continues checking oth
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("q3: decks/quarterly/deck.config.ts: title is required");
   expect(result.stderr).toContain('q3: decks/quarterly/deck.config.ts: unknown key "titel"');
-  expect(result.stderr).toContain("q3: slide name: decks/quarterly/slides/2-intro.mdx");
+  expect(result.stderr).toContain(
+    "q3: slide name: decks/quarterly/slides/2-intro.mdx (name it NN-words.mdx",
+  );
 });
 
 it.each(["2-intro.mdx", "02-Uppercase.mdx", "02-no spaces.mdx"])(
@@ -124,7 +126,9 @@ it("reports every slide sharing a numeric prefix, including hidden slides", asyn
   const result = await run(dir);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("q3: slide name: decks/quarterly/slides/01-cover.mdx");
-  expect(result.stderr).toContain("q3: slide name: decks/quarterly/slides/01-other.mdx");
+  expect(result.stderr).toContain(
+    "q3: slide name: decks/quarterly/slides/01-other.mdx (another slide also starts with 01; renumber one)",
+  );
 });
 
 it("passes a clean deck and fails on an error-level prose hit", async () => {
