@@ -84,6 +84,14 @@ describe("createPreviews", () => {
     timeout,
   );
 
+  test("refuses to start a preview once closed", async () => {
+    const root = await folderWithDeck();
+    const { previews, opened } = await previewsFor(root);
+    await previews.close();
+    await expect(previews.open("talk")).rejects.toThrow(DeckError);
+    expect(opened).toEqual([]);
+  });
+
   test(
     "reports the CLI's error when the dev server exits before serving",
     async () => {
