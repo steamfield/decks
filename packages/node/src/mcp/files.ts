@@ -47,23 +47,41 @@ export async function writeDeckFile(
   deck: string,
   file: string,
   content: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   const path = deckFile(root, deck, file);
-  await lintWrite(root, path, content);
+  await lintWrite(root, file, path, content, signal);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content);
 }
 
-/** Runs `decks hook lint` on a planned write; the hook decides which files it lints. */
-async function lintWrite(root: string, path: string, content: string): Promise<void> {
+/**
+ * Runs `decks hook lint` on a planned write of the deck file `file` at `path`; the hook decides
+ * which files it lints.
+ */
+async function lintWrite(
+  root: string,
+  file: string,
+  path: string,
+  content: string,
+  signal?: AbortSignal,
+): Promise<void> {
   const payload = { tool_name: "Write", tool_input: { file_path: path, content }, cwd: root };
-  const lint = await runDecks(root, ["hook", "lint"], JSON.stringify(payload));
+  const lint = await runDecks(root, ["hook", "lint"], JSON.stringify(payload), signal);
   if (lint.code !== 0)
     throw new DeckError(
-      `The prose lint could not check ${path}, so it was not written.\n${lint.output}`,
+      `The prose lint could not check ${file}, so it was not written: ${withoutRepairAdvice(lint.output)}`,
     );
   const reason = denyReason(lint.stdout);
   if (reason !== undefined) throw new DeckError(reason);
+}
+
+/**
+ * The hook's failure message without its advice to restore the scanner, which speaks to someone
+ * repairing the Decks install, not to the model or the user of the MCP server.
+ */
+function withoutRepairAdvice(output: string): string {
+  return output.replace(/ ?Restore the scanner[^\n]*?\.(?=\s|$)/, "").trim();
 }
 
 /** The reason in a hook `deny` decision on stdout, if the hook printed one. */
