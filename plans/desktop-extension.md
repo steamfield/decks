@@ -207,6 +207,7 @@ export function createCapture(root: string, installChromium?: () => Promise<void
 Demo: `bun run pack:mcpb` writes `dist/decks.mcpb`; drag it into Claude Desktop; follow `docs/guide/claude-desktop.md`.
 Depends on: phase 2
 Scaffold: d6e9795c30bd523b6fdb7ed2787d727c4a1483b8
+Tag: desktop-extension-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
