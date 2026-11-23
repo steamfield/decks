@@ -23,9 +23,11 @@ describe("decks export --html", () => {
   it("writes one file that loads nothing beside it", async () => {
     const html = await readFile(await exportHtml(), "utf8");
     expect(html).toContain("<script");
+    // The markup outside inline scripts and styles: their code may quote tags in strings.
+    const markup = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, "<$1></$1>");
     expect(html).not.toMatch(/(src|href)="\.?\/?assets\//);
-    expect(html).not.toMatch(/<script[^>]+src=/);
-    expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href=/);
+    expect(markup).not.toMatch(/<script[^>]+src=/);
+    expect(markup).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href=/);
   });
 
   it.skipIf(skipBrowserTests)("plays from a file:// URL with no server", async () => {
