@@ -3,8 +3,7 @@
  * output off the server's stdout, which carries the MCP protocol, and keeps the CLI the one
  * owner of its rules.
  */
-import { spawn } from "node:child_process";
-import { once } from "node:events";
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
@@ -44,17 +43,20 @@ export function decksEnv(): NodeJS.ProcessEnv {
 /**
  * Runs `decks <args>` in `root` to completion.
  *
+ * @param signal Aborting it kills the child; the promise then rejects once the child has exited.
  * @returns The exit code, stdout alone, and stdout and stderr interleaved as `output`, all
  * without terminal colour codes.
- * @throws {Error} When the child cannot be started at all (the Node binary is missing).
+ * @throws {Error} When the child cannot be started at all (the Node binary is missing), or the
+ * AbortError when `signal` aborts.
  */
 export async function runDecks(
   root: string,
   args: string[],
   stdin = "",
+  signal?: AbortSignal,
 ): Promise<{ code: number; stdout: string; output: string }> {
   const { command, args: argv } = decksCommand(args);
-  const child = spawn(command, argv, { cwd: root, env: decksEnv() });
+  const child = spawn(command, argv, { cwd: root, env: decksEnv(), signal });
   let stdout = "";
   let output = "";
   child.stdout.on("data", (chunk) => {
@@ -64,11 +66,28 @@ export async function runDecks(
   child.stderr.on("data", (chunk) => {
     output += String(chunk);
   });
-  child.stdin.end(stdin);
-  const [code] = await once(child, "close");
+  const code = await exitCode(child, stdin);
   return {
-    code: typeof code === "number" ? code : 1,
+    code: code ?? 1,
     stdout: stripVTControlCharacters(stdout),
     output: stripVTControlCharacters(output),
   };
+}
+
+/** Feeds stdin and waits for the child to close; an error rejects once the child is gone. */
+function exitCode(running: ChildProcessWithoutNullStreams, stdin: string): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    let failure: Error | undefined;
+    running.once("error", (error) => {
+      failure = error;
+      // A child that never started has nothing left to wait for.
+      if (running.pid === undefined) reject(error);
+    });
+    running.once("close", (code: number | null) => (failure ? reject(failure) : resolve(code)));
+    running.stdin.on("error", (error: NodeJS.ErrnoException) => {
+      // A child killed or exiting before it reads stdin closes the pipe; its exit reports why.
+      if (error.code !== "EPIPE") failure ??= error;
+    });
+    running.stdin.end(stdin);
+  });
 }

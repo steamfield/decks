@@ -1,3 +1,8 @@
+/**
+ * `decks mcp`: serves the Decks MCP tools over stdio for a client such as Claude Desktop, and
+ * stops the server and its previews when the client goes away.
+ */
+import { Console } from "node:console";
 import { resolve } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { defineCommand } from "citty";
@@ -22,11 +27,17 @@ export const mcp = defineCommand({
     },
   },
   async run({ args }) {
+    // stdout carries the protocol, and list_decks runs deck configs in this process: a config's
+    // console.log must not land in the stream.
+    globalThis.console = new Console({ stdout: process.stderr, stderr: process.stderr });
     const root = resolve(args.folder ?? folderFromEnv() ?? defaultDecksFolder());
     const { server, close } = createDecksServer({ root });
     const transport = new StdioServerTransport();
     // The client closes stdin when it shuts the server down; previews must not outlive it.
     process.stdin.once("end", () => void close());
+    // A client that stops the server with a signal instead gets the same cleanup, then an exit.
+    for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const)
+      process.once(signal, () => void close().then(() => process.exit(0)));
     await server.connect(transport);
   },
 });

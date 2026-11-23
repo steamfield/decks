@@ -53,7 +53,7 @@ describe("the Decks MCP server", () => {
     cliTimeout,
   );
 
-  test.each(["Q3 Review", "dist", "Exports", "node_modules"])(
+  test.each(["Q3 Review", "dist", "exports", "Exports", "node_modules"])(
     "refuses the deck name %s, naming it",
     async (name) => {
       const { call } = await connect(await newFolder());

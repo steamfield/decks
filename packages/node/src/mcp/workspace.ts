@@ -83,17 +83,23 @@ async function linkPackages(link: string): Promise<void> {
 }
 
 /**
- * Every deck registered in the folder's decks.json, by name, with its visible slide count.
+ * Every deck registered in the folder's decks.json, by name, with its visible slide count, or
+ * with the `problem` that kept its config or slides from loading, so one broken deck does not
+ * hide the others.
  *
- * @throws {DeckError} When decks.json is missing or malformed, or a deck's config or slides
- * fail to load.
+ * @throws {DeckError} When decks.json is missing or malformed.
  */
-export async function listDecks(root: string): Promise<{ name: string; slides: number }[]> {
+export async function listDecks(
+  root: string,
+): Promise<{ name: string; slides?: number; problem?: string }[]> {
   const decks = await Promise.all(
-    registeredDecks(root).map(async ({ name, dir }) => ({
-      name,
-      slides: (await scanSlides(await loadDeck(join(root, dir), name))).length,
-    })),
+    registeredDecks(root).map(async ({ name, dir }) => {
+      try {
+        return { name, slides: (await scanSlides(await loadDeck(join(root, dir), name))).length };
+      } catch (cause) {
+        return { name, problem: cause instanceof Error ? cause.message : String(cause) };
+      }
+    }),
   );
   return decks.sort((a, b) => a.name.localeCompare(b.name));
 }

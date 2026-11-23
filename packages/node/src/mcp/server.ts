@@ -31,10 +31,29 @@ async function tool(body: () => Promise<string | ReturnType<typeof text>>) {
   }
 }
 
-/** Runs a CLI command as a tool result: its output, and an error when it exits non-zero. */
-async function cli(root: string, args: string[]) {
-  const { code, output } = await runDecks(root, args);
+/** A CLI run's output as a tool result, and an error when it exited non-zero. */
+function cliResult(args: string[], { code, output }: { code: number; output: string }) {
   return text(output.trim() || (code === 0 ? "Done." : `decks ${args[0]} failed.`), code !== 0);
+}
+
+/**
+ * Runs `decks check`; when it reports prose hits, also runs `decks lint <deck>` and appends its
+ * hits, because the check only counts them and the model cannot run the lint itself.
+ */
+async function checkDeck(root: string, deck: string, signal: AbortSignal) {
+  const check = await runDecks(root, ["check"], "", signal);
+  if (check.code === 0 || !/prose hit/.test(check.output)) return cliResult(["check"], check);
+  const lint = await runDecks(root, ["lint", deck], "", signal);
+  return text(`${check.output.trim()}\n\n${lint.output.trim()}`, true);
+}
+
+/** How to give Claude access to a folder it was refused, on this platform. */
+function accessHint(): string {
+  const allow =
+    process.platform === "darwin"
+      ? "allow Claude access to it in System Settings > Privacy & Security > Files and Folders"
+      : "check the folder's permissions";
+  return ` To fix it, ${allow}, or choose another folder in the Decks extension's settings.`;
 }
 
 /**
@@ -45,18 +64,34 @@ async function cli(root: string, args: string[]) {
 function workspace(root: string) {
   let preparing: Promise<void> | undefined;
   return () => {
-    preparing ??= prepareWorkspace(root).catch((cause: unknown) => {
-      preparing = undefined;
-      const reason = cause instanceof Error ? cause.message : String(cause);
-      throw new DeckError(
-        `Cannot use the decks folder ${root}: ${reason}. If Claude was refused access to it, allow it in System Settings > Privacy & Security > Files and Folders, or choose another folder in the Decks extension's settings.`,
-        undefined,
-        undefined,
-        { cause },
-      );
-    });
+    preparing ??= prepareWorkspace(root).then(
+      () => {
+        // DeckError messages show paths relative to the working directory; from the decks
+        // folder they read as the user sees them, `talk/slides/01-cover.mdx`. The server
+        // works in one folder, so it owns the process's directory.
+        process.chdir(root);
+      },
+      (cause: unknown) => {
+        preparing = undefined;
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        const code = cause instanceof Error && "code" in cause ? cause.code : undefined;
+        const hint = code === "EACCES" || code === "EPERM" ? accessHint() : "";
+        throw new DeckError(
+          `Cannot use the decks folder ${root}: ${reason}.${hint}`,
+          undefined,
+          undefined,
+          { cause },
+        );
+      },
+    );
     return preparing;
   };
+}
+
+/** One list_decks line: the deck with its slide count, or why it could not be loaded. */
+function deckLine({ name, slides, problem }: { name: string; slides?: number; problem?: string }) {
+  if (problem !== undefined) return `${name} (cannot load: ${problem})`;
+  return `${name} (${slides} ${slides === 1 ? "slide" : "slides"})`;
 }
 
 function instructions(root: string) {
@@ -78,6 +113,9 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
   // `decks new` reads, changes and rewrites decks.json, so two at once would lose a deck.
   let creating: Promise<unknown> = Promise.resolve();
   const previews = createPreviews(root, options.openUrl ?? openInBrowser);
+  // Aborted by close(), so a CLI child still running when the server stops is killed with it.
+  const shutdown = new AbortController();
+  const cancelled = (request: AbortSignal) => AbortSignal.any([shutdown.signal, request]);
   const server = new McpServer(
     { name: "decks", version: "1.0.0" },
     { instructions: instructions(root) },
@@ -102,7 +140,7 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         await ready();
         const decks = await listDecks(root);
         if (!decks.length) return `No decks yet in ${root}. create_deck makes one.`;
-        return decks.map((entry) => `${entry.name} (${entry.slides} slides)`).join("\n");
+        return decks.map(deckLine).join("\n");
       }),
   );
   server.registerTool(
@@ -115,7 +153,7 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         story: z.boolean().default(false),
       },
     },
-    ({ name, story }) =>
+    ({ name, story }, { signal }) =>
       tool(async () => {
         if (!deckName.test(name))
           throw new DeckError(
@@ -124,11 +162,12 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         if (reservedNames.has(name))
           throw new DeckError(`Deck name "${name}" is reserved. Choose another name.`);
         await ready();
-        const created = creating.then(() =>
-          cli(root, ["new", name, ...(story ? ["--story"] : [])]),
-        );
+        const args = ["new", name, ...(story ? ["--story"] : [])];
+        const created = creating.then(() => runDecks(root, args, "", cancelled(signal)));
         creating = created.catch(() => undefined);
-        return created;
+        const result = await created;
+        if (result.code !== 0) return cliResult(args, result);
+        return `Created ${name}. Its slides are in ${name}/slides; preview_deck opens it.`;
       }),
   );
   server.registerTool(
@@ -156,10 +195,10 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         "Create or replace one file in a deck. Slide prose is linted first, and a write with error-level patterns is refused with the report.",
       inputSchema: { deck, path, content: z.string() },
     },
-    ({ deck, path, content }) =>
+    ({ deck, path, content }, { signal }) =>
       tool(async () => {
         await ready();
-        await writeDeckFile(root, deck, path, content);
+        await writeDeckFile(root, deck, path, content, cancelled(signal));
         return `Wrote ${path}.`;
       }),
   );
@@ -180,11 +219,11 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         "Check for problems after every change: slide file names, speaker-note cues and slide prose. It checks every deck in the folder, so a problem may name another deck.",
       inputSchema: { deck },
     },
-    ({ deck }) =>
+    ({ deck }, { signal }) =>
       tool(async () => {
         await ready();
         deckFile(root, deck);
-        return cli(root, ["check"]);
+        return checkDeck(root, deck, cancelled(signal));
       }),
   );
   server.registerTool(
@@ -206,6 +245,7 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
   return {
     server,
     async close() {
+      shutdown.abort();
       await previews.close();
       await server.close();
     },

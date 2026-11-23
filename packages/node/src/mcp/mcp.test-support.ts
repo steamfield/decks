@@ -52,15 +52,20 @@ export async function folderWithDeck(
   return root;
 }
 
-/** A client connected in-process to a server for `root`; `opened` records every opened URL. */
+/**
+ * A client connected in-process to a server for `root`; `opened` records every opened URL.
+ * The server moves the process into `root`, so the test's working directory is restored after.
+ */
 export async function connect(root: string) {
   const opened: string[] = [];
+  const cwd = process.cwd();
   const { server, close } = createDecksServer({ root, openUrl: (url) => opened.push(url) });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test", version: "1.0.0" });
   await server.connect(serverTransport);
   await client.connect(clientTransport);
   onTestFinished(async () => {
+    process.chdir(cwd);
     await client.close();
     await close();
   });
