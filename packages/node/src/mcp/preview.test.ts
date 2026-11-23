@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { launchBrowser } from "../dev/browser";
 import { DeckError } from "../dev/errors";
 import { skipBrowserTests } from "../dev/server.test-support";
-import { folderWithDeck } from "./mcp.test-support";
+import { folderWithDeck, outsideFolder } from "./mcp.test-support";
 import { createPreviews } from "./preview";
 
 // A preview starts a real dev server for a deck in a fresh folder, whose optimizer runs once.
@@ -46,7 +46,11 @@ describe("createPreviews", () => {
   test.skipIf(skipBrowserTests)(
     "renders the deck with the framework's assets, which live outside the folder",
     async ({ onTestFinished }) => {
-      const root = await folderWithDeck({ "slides/01-cover.mdx": "# Quarterly review\n" });
+      const root = await folderWithDeck(
+        { "slides/01-cover.mdx": "# Quarterly review\n" },
+        "talk",
+        await outsideFolder(),
+      );
       const { previews } = await previewsFor(root);
       onTestFinished(() => previews.close());
       const url = await previews.open("talk");

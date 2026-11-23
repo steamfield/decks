@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -16,11 +17,26 @@ export async function scratch() {
 }
 
 /**
+ * A decks folder outside the repo, as a user's would be, with node_modules linked to the
+ * repo's the way the server links it to its own.
+ */
+export async function outsideFolder() {
+  const dir = await mkdtemp(join(tmpdir(), "decks-mcp-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  await symlink(repoPath("node_modules"), join(dir, "node_modules"), "junction");
+  return dir;
+}
+
+/**
  * A decks folder registering one deck, written directly rather than through `decks new`, so a
  * test that only needs files does not pay for a CLI start.
  */
-export async function folderWithDeck(files: Record<string, string> = {}, name = "talk") {
-  const root = await scratch();
+export async function folderWithDeck(
+  files: Record<string, string> = {},
+  name = "talk",
+  root?: string,
+) {
+  root ??= await scratch();
   await writeFile(
     join(root, "decks.json"),
     `${JSON.stringify({ _config: { decksDir: "." }, [name]: { dir: name } }, null, 2)}\n`,
