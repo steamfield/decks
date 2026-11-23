@@ -218,6 +218,7 @@ Depends on: phase 2
 - `scripts/mcpb-e2e.mjs`: pack into a temp dir, `mcpb unpack` it, start the server exactly as the manifest says (substitute `${__dirname}` and set `DECKS_FOLDER` to a temp folder) with the SDK's `StdioClientTransport`, then: list tools (eleven), `create_deck`, `write_file` a slide, `check_deck` passes, `export_deck` html writes the file; and the unpacked bundle holds the three targets' rolldown bindings. Print PASS/FAIL lines like the tarball test, exit non-zero on failure, clean up.
 - CI: add an `mcpb` job to `.github/workflows/check.yml` running `bun run test:mcpb` (model it on the tarball job). In `release.yml`'s `github-release` job, run `bun run pack:mcpb` and attach `dist/decks.mcpb` to the GitHub release as `decks.mcpb`, so https://github.com/steamfield/decks/releases/latest/download/decks.mcpb always serves the newest one.
 - The orchestrator adds `"pack:mcpb": "node scripts/pack-mcpb.mjs"` and `"test:mcpb": "node scripts/mcpb-e2e.mjs"` to the root package.json in the phase 3 scaffold.
+- The e2e also calls `decks_guide` (no topic, and one `skill/references/x.md` topic) and `preview_deck`, then fetches the preview URL and one framework module it imports, so the flat npm `node_modules` behind the folder link is served by Vite.
 - Out of scope: signing, Linux, auto-update.
 - Done when: `bun run test:mcpb` passes locally, `actionlint`-clean YAML if available, check-lane clean.
 
@@ -242,3 +243,6 @@ Depends on: phase 2
 - Lane 1b accepted choices: reference topics match `^[a-z0-9-]+/references/[A-Za-z0-9-]+\.md$`; output after the URL is drained; render test passed without an fs.allow change, so dev/server.ts is untouched.
 - Lane 1b review: all five accepted (open after close leaks a server, URL split across chunks, utf8 decoding, openUrl throwing, docs); test added in fe02fca.
 - Phase 2 change: Chromium is installed on demand by capture.ts (Playwright's installer) instead of a system-Chrome fallback in browser.ts, which would break the existing no-Chromium tests and change CLI behavior.
+- Gate flake: cli.test.ts "recovers after the next valid save" failed once in the full gate (watcher wait, 10 s) and never in 608 earlier logs; passed alone 3x, with the mcp and dev tests 3x, and in a full rerun. Logged, not changed.
+- Claude Desktop's binary run with ELECTRON_RUN_AS_NODE=1 started the app, so its RunAsNode fuse is probably off. If Desktop runs extensions on that binary, every CLI child would start the app. Open risk, verified in the final exercise by installing the bundle; the fallback is running CLI work in-process.
+- Phase 1 boundary review: #1-#5 fixed (console to stderr, signals and abort, per-deck load problems with chdir to the folder, mcp command tests, user-facing text); #6 adopted as runDecks(root, args, stdin, signal?) with a server-owned AbortController; #7 added to the lane 3a brief.
