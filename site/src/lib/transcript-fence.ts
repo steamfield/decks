@@ -1,8 +1,10 @@
 // The package guide's `transcript="<deck>/<turn>"` fences (src/data/guide-transcripts.ts),
-// rendered as the landing's terminal: the prompt, muted tool calls with their output, and the
-// agent's reply with its lead word set heavier. Static HTML; the docs ship no islands.
+// rendered as the landing's chat: the prompt in a bubble, one quiet line per tool call with its
+// output, and the agent's reply with its lead word set heavier. Static HTML; the docs ship no
+// islands.
 import { defineHastPlugin, type HastPluginEntry } from "satteri";
 import type { ShikiTransformer } from "shiki";
+import { toolLabels } from "../data/agent-session";
 import {
   parseTranscript,
   parseTranscriptBody,
@@ -28,20 +30,24 @@ const isElement = (node: unknown): node is HastElement =>
 const textOf = (node: HastNode): string =>
   node.type === "text" ? node.value : node.children.map(textOf).join("");
 
-/** A glyph that is drawn but never read or copied, as in the landing's terminal. */
-const glyph = (value: string) => el("span", { ariaHidden: "true" }, [text(value)]);
+/** Drawn but never read or copied: the call's status pip. */
+const pip = el("span", { dataPip: "", ariaHidden: "true" }, [text("✓")]);
+
+/** A lone pass mark says what the call's pip already does, as on the landing. */
+const passOnly = (line: TranscriptLine) => line.kind === "output" && line.text.trim() === "✓";
 
 function lineElement(line: TranscriptLine): HastElement {
   switch (line.kind) {
     case "prompt":
-      return el("p", { dataLine: "prompt" }, [glyph("❯ "), text(line.text)]);
+      return el("p", { dataLine: "prompt" }, [text(line.text)]);
     case "call":
       return el("p", { dataLine: "call" }, [
-        glyph("● "),
-        text(line.args ? `${line.name} ${line.args}` : line.name),
+        pip,
+        el("span", { dataTool: "" }, [text(toolLabels[line.name]?.label ?? line.name)]),
+        ...(line.args ? [text(" "), el("span", { dataArgs: "" }, [text(line.args)])] : []),
       ]);
     case "output":
-      return el("p", { dataLine: "output" }, [glyph("  ⎿ "), text(line.text)]);
+      return el("p", { dataLine: "output" }, [text(line.text)]);
     case "reply":
       return el("p", { dataLine: "reply" }, [
         el("strong", {}, [text(line.lead)]),
@@ -59,7 +65,7 @@ export const transcriptMeta: ShikiTransformer = {
   },
 };
 
-/** Replaces a marked, framed fence with the terminal figure; the code frame goes with it. */
+/** Replaces a marked, framed fence with the chat figure; the code frame goes with it. */
 export const transcriptFences: HastPluginEntry = () =>
   defineHastPlugin({
     name: "transcript-fences",
@@ -76,10 +82,10 @@ export const transcriptFences: HastPluginEntry = () =>
           node as never,
           el("figure", { className: ["transcript-fence", "not-prose"], dataTranscript: marked }, [
             el("figcaption", {}, [
-              el("span", { className: ["terminal-dots"], ariaHidden: "true" }),
+              el("span", { className: ["window-dots"], ariaHidden: "true" }),
               text("Scripted agent session"),
             ]),
-            el("div", { dataLines: "" }, lines.map(lineElement)),
+            el("div", { dataLines: "" }, lines.filter((line) => !passOnly(line)).map(lineElement)),
           ]) as never,
         );
       },

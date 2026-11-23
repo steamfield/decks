@@ -39,29 +39,38 @@ function record() {
     if (data?.type === "decks:state" && data.settled)
       log.push({ kind: "deck", slide: data.slide, beat: data.beat, beats: data.beats });
   });
-  const kindOf = (node: Element): "prompt" | "tool" | "lead" => {
-    if (node.matches('[data-part="message"][data-from="user"]')) return "prompt";
+  // A turn starts when its prompt starts typing into the composer: the session enters the turn
+  // (and asks for its hold) then. The bubble lands in the transcript only once the prompt is sent.
+  const kindOf = (node: Element): "tool" | "lead" | null => {
+    if (node.matches('[data-part="message"][data-from="user"]')) return null;
     if (node.matches('[data-part="message"]')) return "lead";
     return "tool";
   };
   const watch = () => {
-    const turnsList = document.querySelector(
-      '[role="group"][aria-label="Agent session transcript"] [data-part="turns"]',
-    );
-    if (!turnsList) throw new Error("the hero has no session transcript");
-    for (const node of turnsList.children) log.push({ kind: kindOf(node) });
+    const group = document.querySelector('[role="group"][aria-label="Agent session transcript"]');
+    const turnsList = group?.querySelector('[data-part="turns"]');
+    const demo = group?.parentElement;
+    if (!turnsList || !demo) throw new Error("the hero has no session transcript");
+    const idle = () => {
+      const composer = demo.querySelector('[data-part="composer"]');
+      return !composer || composer.querySelector('[data-part="placeholder"]') !== null;
+    };
+    // The page arrives with turn 1's prompt already in the composer.
+    let wasIdle = idle();
+    if (!wasIdle) log.push({ kind: "prompt" });
+    new MutationObserver(() => {
+      const now = idle();
+      if (wasIdle && !now) log.push({ kind: "prompt" });
+      wasIdle = now;
+    }).observe(demo, { childList: true, subtree: true });
     // The thinking dots come and go between a prompt and its first call; they are not a step.
-    const steps = (nodes: NodeList) =>
-      [...nodes].filter(
-        (node): node is Element =>
-          node instanceof Element && !node.matches('[data-part="thinking"]'),
-      );
     new MutationObserver((records) => {
-      // A replay drops every entry but the first prompt, which stays mounted: turn 1 again.
-      if (records.some((change) => steps(change.removedNodes).length > 0))
-        log.push({ kind: "prompt" });
       for (const change of records)
-        for (const node of steps(change.addedNodes)) log.push({ kind: kindOf(node) });
+        for (const node of change.addedNodes) {
+          if (!(node instanceof Element) || node.matches('[data-part="thinking"]')) continue;
+          const kind = kindOf(node);
+          if (kind) log.push({ kind });
+        }
     }).observe(turnsList, { childList: true });
   };
   document.addEventListener("DOMContentLoaded", watch);

@@ -24,6 +24,22 @@ claude plugin update decks@steamfield --scope project
 
 To try this checkout directly, run `claude --plugin-dir ./plugins/decks` from this repo.
 
+## Codex
+
+The same directory is a Codex plugin: `plugin.json` at its root is the portable manifest,
+and the repo's `.agents/plugins/marketplace.json` lists it as `decks@steamfield`. It carries
+the seven skills only; the agent and hooks stay Claude Code's, and the manifest sets an empty
+hook list so Codex doesn't load `hooks/hooks.json`.
+
+```sh
+codex plugin marketplace add steamfield/decks
+codex plugin add decks@steamfield
+```
+
+A project that ran `decks init` already has these skills in `.agents/skills/`; use one or
+the other there, or Codex loads each skill twice. `codex plugin marketplace upgrade steamfield`
+picks up a new release.
+
 The plugin contains seven skills (`building-a-deck`, `writing-slides`, `deck-design`,
 `deck-motion`, `visualization`, `deck-data`, `working-with-decks`), the `deck-author`
 agent, and hooks that check prose before writes and remind agents of slide-writing

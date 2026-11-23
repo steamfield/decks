@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Agent setup
+
+- The Decks plugin installs in Codex: `codex plugin marketplace add steamfield/decks`, then `codex plugin add decks@steamfield`. It carries the seven skills; the agent and hooks stay Claude Code's. `decks init` still copies the skills to `.agents/skills/`, so a project that ran it needs no plugin. `bun run release` bumps the new manifest, `plugins/decks/plugin.json`, and the release workflow checks it.
+
 ## 1.3.1
 
 ### Package (`@steamfield/decks`)

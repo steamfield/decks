@@ -34,6 +34,7 @@
   --sf-demo-subtle-bg: var(--color-panel);
   --sf-demo-border-subtle: var(--color-line);
   --sf-demo-caret: var(--color-data);
+  --sf-demo-accent-strong: var(--color-data);
   --sf-demo-shadow: none;
   --sf-window-dot: var(--color-line-strong);
 

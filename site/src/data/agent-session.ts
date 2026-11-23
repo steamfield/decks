@@ -18,14 +18,26 @@ export type Turn = {
 
 const ok = [{ text: "✓", tone: "ok" as const }];
 
+/**
+ * How the chat names each tool the session calls: past tense once it has run, present while it
+ * runs. The hero's tool rows and the guide's transcript fences both read it.
+ */
+export const toolLabels: Readonly<Record<string, { label: string; runningLabel: string }>> = {
+  Skill: { label: "Loaded skills", runningLabel: "Loading skills" },
+  Read: { label: "Read", runningLabel: "Reading" },
+  Write: { label: "Wrote", runningLabel: "Writing" },
+  Edit: { label: "Edited", runningLabel: "Editing" },
+  Bash: { label: "Ran", runningLabel: "Running" },
+};
+
+const opening =
+  "Turn build-times.csv into a 5-slide talk for Thursday's all-hands: our builds went from 14 minutes to 4.";
+
 export const agentSession: DemoScript = {
   id: "agent-hero",
   steps: [
-    {
-      kind: "user",
-      text: "Turn build-times.csv into a 5-slide talk for Thursday's all-hands: our builds went from 14 minutes to 4.",
-      typingMs: 0,
-    },
+    // Already in the composer at first paint, so the hero opens on the ask being sent.
+    { kind: "user", text: opening, preTyped: opening },
     { kind: "tool-call", name: "Skill", args: "building-a-deck, deck-data" },
     { kind: "tool-call", name: "Read", args: "data/build-times.csv" },
     {
@@ -43,7 +55,6 @@ export const agentSession: DemoScript = {
     {
       kind: "user",
       text: "Open with a reel: 'Builds were slow.', then 'flaky.', then 'fast.'",
-      typingMs: 800,
     },
     { kind: "tool-call", name: "Write", args: "slides/07-reel.mdx (word-swap)" },
     { kind: "tool-call", name: "Bash", args: "decks check", output: ok },
@@ -56,7 +67,6 @@ export const agentSession: DemoScript = {
     {
       kind: "user",
       text: "Make the drop hit harder: show what each change saved, scoreboard style.",
-      typingMs: 800,
     },
     { kind: "tool-call", name: "Read", args: "data/changes.csv" },
     { kind: "tool-call", name: "Write", args: "slides/08-saved.mdx (bar-board)" },
@@ -67,7 +77,7 @@ export const agentSession: DemoScript = {
       text: "A scoreboard of the minutes each change saved, with cached deps leading at 5 of the 10.",
     },
 
-    { kind: "user", text: "Check every slide at presenter size.", typingMs: 800 },
+    { kind: "user", text: "Check every slide at presenter size." },
     {
       kind: "tool-call",
       name: "Bash",
@@ -83,7 +93,7 @@ export const agentSession: DemoScript = {
       text: "The close was clipped at the bottom, so it keeps three bullets and the rest moved to the notes.",
     },
 
-    { kind: "user", text: "Ship it.", typingMs: 800 },
+    { kind: "user", text: "Ship it." },
     {
       kind: "tool-call",
       name: "Bash",

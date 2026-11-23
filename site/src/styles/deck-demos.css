@@ -42,7 +42,7 @@
 }
 /* One toolbar row at the docs column's width, as the landing's motion showcase does. */
 @container deck-player (min-width: 480px) and (max-width: 899px) {
-  .deck-demo-stage .player-toolbar {
+  .deck-demo-stage .player-toolbar[data-single-example] {
     grid-template-columns: 1fr auto auto;
   }
   .deck-demo-stage :is(.player-position, .player-transport, .player-actions) {

@@ -119,8 +119,13 @@ export const setReduced = (reduced: boolean) => setMedia("reduce", reduced);
 /** Moves the session to phone width (or back), which swaps its script. */
 export const setPhone = (phone: boolean) => setMedia("max-width", phone);
 
-/** Fake timers and the media stand-in for every test in the calling file. */
+/**
+ * Fake timers and the media stand-in for every test in the calling file. Each test renders the
+ * session frame by frame through up to a minute and a half of its clock, which outlasts
+ * Vitest's 5 s default when the whole suite shares the machine.
+ */
 export function withSessionEnvironment() {
+  vi.setConfig({ testTimeout: 30_000 });
   beforeEach(() => {
     vi.useFakeTimers({
       toFake: [
@@ -145,7 +150,9 @@ export const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms)
 
 /** The playing transcript (the still one, for reduced motion, sits beside it). */
 const live = () => screen.getByRole("group", { name: LIVE_TRANSCRIPT });
-export const playing = (text: string) => within(live()).queryByText(text);
+/** Text sent in the conversation: a prompt still typing in the composer (hidden from assistive tech) doesn't count. */
+export const playing = (text: string) =>
+  within(live()).queryByText(text, { ignore: '[aria-hidden="true"] *, script, style' });
 
 /** The lead lines on screen so far: every turn's lead is "Done.". */
 export const leads = () => within(live()).queryAllByText("Done.").length;
@@ -169,6 +176,13 @@ export async function until(done: () => boolean, meanwhile: () => void = () => {
 export const prompt = (turn: number) => {
   const step = agentSession.steps.filter((s) => s.kind === "user")[turn];
   if (step?.kind !== "user") throw new Error(`no prompt ${turn}`);
+  return step.text;
+};
+
+/** The agent's reply in a turn, after its lead line. */
+export const reply = (turn: number) => {
+  const step = agentSession.steps.filter((s) => s.kind === "agent-text")[turn];
+  if (step?.kind !== "agent-text") throw new Error(`no reply ${turn}`);
   return step.text;
 };
 

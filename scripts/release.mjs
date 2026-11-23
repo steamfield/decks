@@ -14,7 +14,12 @@ const refuse = (message) => {
 };
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
 
-const files = ["packages/decks/package.json", "plugins/decks/.claude-plugin/plugin.json"];
+// The package, then the plugin's Claude Code manifest and its portable one (Codex).
+const files = [
+  "packages/decks/package.json",
+  "plugins/decks/.claude-plugin/plugin.json",
+  "plugins/decks/plugin.json",
+];
 const version = process.argv[2];
 if (!version || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version))
   refuse("usage: bun run release <x.y.z[-rc.N]> (no leading v)");

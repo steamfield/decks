@@ -300,14 +300,14 @@ html:not(.js) .js-only {
   display: none;
 }
 
-/* A guide transcript fence (src/lib/transcript-fence.ts): the landing's terminal, static. */
+/* A guide transcript fence (src/lib/transcript-fence.ts): the landing's chat, static. */
 .transcript-fence {
   @apply border-line bg-canvas my-7 overflow-hidden rounded-md border;
 }
 .transcript-fence > figcaption {
   @apply border-line bg-panel text-muted flex items-center gap-3 border-b px-4 py-2 text-xs;
 }
-.transcript-fence .terminal-dots {
+.transcript-fence .window-dots {
   flex: 0 0 auto;
   width: 40px;
   height: 10px;
@@ -317,27 +317,34 @@ html:not(.js) .js-only {
     radial-gradient(circle at 35px 5px, var(--color-line-strong) 4px, transparent 4.5px);
 }
 .transcript-fence [data-lines] {
-  @apply px-4 py-3 font-mono text-[13px] leading-relaxed;
+  @apply flex flex-col px-4 py-4 text-sm leading-relaxed;
 }
 .transcript-fence [data-lines] > p {
   @apply m-0 break-words whitespace-pre-wrap;
 }
-.transcript-fence [data-line="prompt"] {
-  @apply text-ink;
+/* The viewer's turn: a bubble on the right, the corner nearest the reply squared off. */
+.transcript-fence [data-lines] > [data-line="prompt"] {
+  @apply border-line bg-panel text-ink mb-3 max-w-[88%] self-end border px-3 py-2;
+  border-radius: 12px 12px 4px 12px;
 }
-.transcript-fence [data-line="call"],
+.transcript-fence [data-line="call"] {
+  @apply text-muted flex items-baseline gap-2 text-[13px];
+}
+.transcript-fence [data-args] {
+  @apply text-ink-2 font-mono text-xs;
+}
+.transcript-fence [data-pip] {
+  @apply text-muted text-[10px] font-bold;
+  user-select: none;
+}
 .transcript-fence [data-line="output"] {
-  @apply text-muted;
+  @apply text-muted pl-5 font-mono text-xs;
 }
-.transcript-fence [data-line="reply"] {
-  @apply text-ink-2;
+.transcript-fence [data-lines] > [data-line="reply"] {
+  @apply text-ink-2 mt-3;
 }
 .transcript-fence [data-line="reply"] strong {
   @apply text-ink font-semibold;
-}
-.transcript-fence [data-line="prompt"] > span[aria-hidden],
-.transcript-fence [data-line="call"] > span[aria-hidden] {
-  user-select: none;
 }
 
 /* Sticky docs sidebars: the header scrolls away, so they pin 1.5rem from the top and scroll

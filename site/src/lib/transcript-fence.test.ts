@@ -26,23 +26,24 @@ const FENCE = [
 ].join("\n");
 
 describe("a transcript fence", () => {
-  it("renders the prompt, the tool call, its output and the reply as terminal lines", async () => {
+  it("renders the prompt, the tool call, its output and the reply as chat lines", async () => {
     const { code } = await render(FENCE);
     expect(code).toMatch(
       /<figure class="transcript-fence not-prose" data-transcript="agent-hero\/check">/,
     );
+    expect(code).toMatch(/<p data-line="prompt">Check every slide\.<\/p>/);
     expect(code).toMatch(
-      /<p data-line="prompt"><span aria-hidden="true">❯ <\/span>Check every slide\.<\/p>/,
+      /<p data-line="call"><span data-pip="" aria-hidden="true">✓<\/span><span data-tool="">Ran<\/span> <span data-args="">decks inspect agent-hero<\/span><\/p>/,
     );
-    expect(code).toMatch(
-      /<p data-line="call"><span aria-hidden="true">● <\/span>Bash decks inspect agent-hero<\/p>/,
-    );
-    expect(code).toMatch(
-      /<p data-line="output"><span aria-hidden="true">\s+⎿ <\/span>slide 6: clipped at the bottom<\/p>/,
-    );
+    expect(code).toMatch(/<p data-line="output">slide 6: clipped at the bottom<\/p>/);
     expect(code).toMatch(
       /<p data-line="reply"><strong>Done\.<\/strong> The close was clipped\.<\/p>/,
     );
+  });
+
+  it("leaves out a lone pass mark, which the call's pip already shows", async () => {
+    const { code } = await render(FENCE.replace("  slide 6: clipped at the bottom", "  ✓"));
+    expect(code).not.toMatch(/data-line="output"/);
   });
 
   it("replaces the code frame and leaves ordinary fences framed", async () => {

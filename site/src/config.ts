@@ -139,7 +139,7 @@ export const site = {
   requirements: [
     {
       label: "Agent",
-      text: `${agents.join(" and ")}. Run decks init, then install the Claude Code plugin once per collaborator.`,
+      text: `${agents.join(" and ")}. Run decks init, then install the Claude Code plugin once per collaborator. Codex reads the skills init copies, or installs them as a plugin.`,
     },
     {
       label: "Slides",

@@ -30,6 +30,9 @@ const messages = () =>
   reported.map(([, error]) => (error instanceof Error ? error.message : error));
 
 /** How long the transcript takes from a turn's lead line to the next prompt. */
+// A reply streaming, then the next prompt typed and sent, well inside the deck's 15 s budget.
+const CARRY_ON_MS = 8000;
+
 async function leadToPrompt(turn: number) {
   await until(() => leads() === turn + 1);
   const leadAt = Date.now();
@@ -45,7 +48,7 @@ describe("AgentSession's stage", () => {
     expect(messages()).toEqual([
       `The deck did not settle go 2.0 within ${STAGE_TIMEOUT_MS / 1000} s`,
     ]);
-    for (const turn of [1, 2, 3]) expect(await leadToPrompt(turn)).toBeLessThan(5000);
+    for (const turn of [1, 2, 3]) expect(await leadToPrompt(turn)).toBeLessThan(CARRY_ON_MS);
     expect(d.sent).toEqual([]);
     // The start poster is still what shows, and the stage's name says so.
     expect(stage(stageLabels[0] ?? "")).toBeInTheDocument();
@@ -61,9 +64,9 @@ describe("AgentSession's stage", () => {
     await until(
       () => playing(prompt(1)) !== null,
       () => {},
-      5000,
+      CARRY_ON_MS,
     );
-    for (const turn of [1, 2]) expect(await leadToPrompt(turn)).toBeLessThan(5000);
+    for (const turn of [1, 2]) expect(await leadToPrompt(turn)).toBeLessThan(CARRY_ON_MS);
     expect(d.sent).toHaveLength(failedAt);
     expect(messages()).toEqual(["The deck failed go 2.0: slide 2 failed to load"]);
     expect(stage(stageLabels[0] ?? "")).toBeInTheDocument();

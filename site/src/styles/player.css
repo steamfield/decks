@@ -326,6 +326,14 @@
   border-top: 1px solid var(--color-line);
   padding: 20px 24px;
 }
+/* Without captions only the fullscreen error and the announcer remain. */
+.player-caption[data-captions="off"] {
+  border-top: 0;
+  padding: 0;
+}
+.player-caption[data-captions="off"] > [role="status"] {
+  padding: 12px 24px;
+}
 .caption-copy-stack {
   display: grid;
 }

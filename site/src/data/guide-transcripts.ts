@@ -7,7 +7,7 @@
 //     ✓                                   a tool call's output, indented two spaces
 //   Done. What the agent says.            the lead word, then the rest
 //
-// The site renders it as the landing's terminal (src/lib/transcript-fence.ts). For the hero's
+// The site renders it as the landing's chat (src/lib/transcript-fence.ts). For the hero's
 // session (`agent-hero`), src/data/guide-transcripts.test.ts keeps each fence equal to its turn in
 // src/data/agent-session.ts.
 

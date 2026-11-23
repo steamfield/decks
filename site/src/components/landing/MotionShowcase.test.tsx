@@ -56,3 +56,17 @@ it("keeps the displayed file until the deck reports the next slide on screen", a
   expect(within(screen.getByRole("figure")).getByText(carve)).toBeVisible();
   expect(within(screen.getByRole("figure")).queryByText(cover)).toBeNull();
 });
+
+it("leaves the slide's words to the deck and the rail, with no caption under it", () => {
+  const examples = loadExamples().filter((item) => item.name === site.motionShowcase.example);
+  const [example] = examples;
+  const [title] = example?.slideTitles ?? [];
+  if (!title) throw new Error("Missing motion showcase slide titles");
+  render(
+    <MotionShowcase examples={examples}>
+      <figure />
+    </MotionShowcase>,
+  );
+  expect(screen.getAllByText(title)).toHaveLength(1);
+  expect(within(screen.getByRole("navigation", { name: "Slides" })).getByText(title)).toBeVisible();
+});

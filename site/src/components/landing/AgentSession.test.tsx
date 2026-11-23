@@ -11,6 +11,7 @@ import {
   playing,
   prompt,
   renderSession,
+  reply,
   setReduced,
   shows,
   stage,
@@ -59,13 +60,16 @@ describe("AgentSession", () => {
     expect(stage(stageLabels[1] ?? "")).toBeInTheDocument();
   });
 
-  it("keeps the transcript on the lead line until the deck has played the result", async () => {
+  it("streams the whole reply while the deck plays, and holds the next prompt until it ends", async () => {
     const { deck: d } = await mount();
     d.hold();
     await until(() => leads() === 1);
     // Inside the deck's 15 s budget, after which the transcript carries on without it.
     await advance(10_000);
+    expect(playing(reply(0))).not.toBeNull();
     expect(playing(prompt(1))).toBeNull();
+    // Nothing of the next prompt has typed into the composer yet.
+    expect(screen.queryByText(prompt(1).slice(0, 1))).toBeNull();
     await d.settleAll();
     await until(() => playing(prompt(1)) !== null);
   });

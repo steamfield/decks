@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "decks",
+  "version": "1.3.1",
+  "description": "Skills for writing React and MDX slide decks with @steamfield/decks.",
+  "author": { "name": "Steamfield", "url": "https://decks.steamfield.io" },
+  "homepage": "https://decks.steamfield.io/docs/agents/",
+  "repository": "https://github.com/steamfield/decks",
+  "license": "Apache-2.0",
+  "keywords": ["slides", "presentations", "react", "mdx"],
+  "extensions": {
+    "com.openai": {
+      "hooks": { "hooks": {} },
+      "interface": {
+        "displayName": "Decks",
+        "shortDescription": "Write React and MDX slide decks with @steamfield/decks.",
+        "developerName": "Steamfield",
+        "websiteURL": "https://decks.steamfield.io"
+      }
+    }
+  }
+}

@@ -79,7 +79,7 @@ const files = loadProjectFiles();
             <div class="agent-session-static">
               <StaticTranscript
                 script={phoneScript}
-                layout="terminal"
+                layout="chat"
                 labels={{ transcript: STILL_TRANSCRIPT }}
               />
               <img
@@ -136,7 +136,7 @@ const files = loadProjectFiles();
 
   <Section
     id="install"
-    title="Install it, then ask your agent for a deck."
+    title="Add the package, run decks init, and describe the talk to your agent."
     lede={`The ${site.packageName} package adds slide components, agent guidance and a story-deck scaffold to your project.`}
   >
     <div class="getting-started-grid">
@@ -184,7 +184,7 @@ const files = loadProjectFiles();
     id="examples"
     tone="band"
     title="Every example is a deck you can open and edit."
-    lede="The player below plays each example deck as built, and each row under it says how that deck was made."
+    lede="Pick a deck to play it here. The row under each one says who wrote it and how."
   >
     <DeckPlayer client:visible examples={examples} gallery />
     {hero && <DeckProse example={hero} />}

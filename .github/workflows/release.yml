@@ -34,12 +34,17 @@ jobs:
         run: |
           version=$(node -p "require('./packages/decks/package.json').version")
           plugin=$(node -p "require('./plugins/decks/.claude-plugin/plugin.json').version")
+          codex=$(node -p "require('./plugins/decks/plugin.json').version")
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "::error title=Tag does not match package.json::Tag ${GITHUB_REF_NAME} points at a commit whose packages/decks/package.json version is ${version}. Run bun run release X.Y.Z, commit, and tag that commit. Delete the bad tag with: git push origin :refs/tags/${GITHUB_REF_NAME}"
             exit 1
           fi
           if [ "${plugin}" != "${version}" ]; then
             echo "::error title=Plugin version mismatch::plugins/decks/.claude-plugin/plugin.json is ${plugin} but the package is ${version}. Run bun run release ${version}, commit, and tag that commit."
+            exit 1
+          fi
+          if [ "${codex}" != "${version}" ]; then
+            echo "::error title=Plugin version mismatch::plugins/decks/plugin.json is ${codex} but the package is ${version}. Run bun run release ${version}, commit, and tag that commit."
             exit 1
           fi
       - name: Verify the tag is on main
