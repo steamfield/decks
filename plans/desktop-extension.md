@@ -210,7 +210,7 @@ Scaffold: d6e9795c30bd523b6fdb7ed2787d727c4a1483b8
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | L | scripts/pack-mcpb.mjs, scripts/mcpb-e2e.mjs, packages/decks/mcpb/manifest.json, packages/decks/mcpb/README.md, .github/workflows/release.yml, .github/workflows/check.yml | contracts, scripts/tarball-e2e.mjs | | opus | running | deliver/desktop-extension-3a | pack and its e2e pass; per-platform native installs merged into one bundle |
+| a | L | scripts/pack-mcpb.mjs, scripts/mcpb-e2e.mjs, packages/decks/mcpb/manifest.json, packages/decks/mcpb/README.md, .github/workflows/release.yml, .github/workflows/check.yml | contracts, scripts/tarball-e2e.mjs | | opus | merged | deliver/desktop-extension-3a | pack and its e2e pass; per-platform native installs merged into one bundle |
 | b | M | docs/guide/claude-desktop.md, docs/guide/README.md, docs/guide/cli.md, plugins/decks/skills/working-with-decks/SKILL.md, plugins/decks/README.md | contracts, docs/guide/agents.md | | opus | merged | deliver/desktop-extension-3b | guide written, site docs build |
 
 #### Lane 3a brief
