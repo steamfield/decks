@@ -25,7 +25,7 @@ export function MotionShowcase({
   }, []);
   return (
     <div className="motion-showcase">
-      <DeckPlayer examples={examples} autoplay={!reading} onSlide={showSlide} />
+      <DeckPlayer examples={examples} autoplay={!reading} onSlide={showSlide} captions={false} />
       <div
         ref={sources}
         onFocusCapture={() => setReading(true)}

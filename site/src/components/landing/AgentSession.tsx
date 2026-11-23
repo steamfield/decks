@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { site } from "../../config";
-import { agentSession, phoneScript, turns } from "../../data/agent-session";
+import { agentSession, phoneScript, toolLabels, turns } from "../../data/agent-session";
 import { track } from "../../lib/analytics";
 import { Events } from "../../lib/events";
 import type { Poster } from "../../lib/player/example";
@@ -30,14 +30,21 @@ export const LIVE_TRANSCRIPT = "Agent session transcript";
 /** The whole transcript's name, shown under reduced motion. */
 export const STILL_TRANSCRIPT = "Agent session transcript, every turn";
 
-// The terminal preset, with each prompt typed in its script's `typingMs` (turn 1's is 0, so it
-// is already submitted at first paint) and agent text shown a line at a time, so the lead line
-// is whole when the transcript pauses on it.
+// The chat preset, quickened so five turns fit a hero loop. Turn 1's prompt is already in the
+// composer at first paint (it is all `preTyped`) and sends at once; later prompts type at a
+// person's pace with the preset's jitter, and replies stream a word at a time.
 const timing: Partial<Timing> = {
-  ...presets.terminal,
-  typeMsPerChar: (step) => (step.typingMs ?? 0) / Math.max(1, step.text.length),
-  streamUnit: "line",
+  ...presets.chat,
+  startDelay: 0,
+  typeMsPerChar: 34,
+  submitHoldMs: [250, 450],
+  thinkingAfterUser: [600, 900],
+  toolMs: () => 800,
+  gapMs: [200, 400],
+  readMs: [600, 900],
 };
+
+const PLACEHOLDER = "Ask for a change…";
 
 const PHONE = "(max-width: 767px)";
 const subscribePhone = (change: () => void) => {
@@ -67,9 +74,9 @@ type Props = {
 const STAGE_SIZES = "(min-width: 1024px) 540px, 100vw";
 
 /**
- * The landing hero: a scripted agent session in a terminal beside the deck it builds. Each turn
- * holds the deck on its starting state while the prompt and tool calls run, pauses the transcript
- * on the agent's lead line, plays the result on the deck, and resumes once the deck has settled.
+ * The landing hero: a scripted chat with an agent beside the deck it builds. Each turn holds the
+ * deck on its starting state while the prompt types and the tool calls run, plays the result on
+ * the deck as the agent's reply streams in, and holds the next prompt until the deck has settled.
  * After the deck's first failure the transcript runs on alone and the stage keeps what it shows.
  */
 export function AgentSession({ src, href, posters, children }: Props) {
@@ -87,6 +94,10 @@ export function AgentSession({ src, href, posters, children }: Props) {
     seeking: false,
     /** The play the transcript is waiting on, or null. */
     waiting: null as symbol | null,
+    /** What the transcript does once that play ends: enter the next turn, or start the finished hold. */
+    next: null as (() => void) | null,
+    /** The prompt step the transcript rewound to while it waited; its replayed start is not a new turn. */
+    resumeAt: null as number | null,
     userPaused: false,
     /** The deck failed once; the session no longer drives or waits for it. */
     failed: false,
@@ -99,9 +110,19 @@ export function AgentSession({ src, href, posters, children }: Props) {
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scriptRef = useRef(script);
   const controlsRef = useRef<ReturnType<typeof useAgentDemo>["controls"] | null>(null);
+  const timelineRef = useRef<ReturnType<typeof useAgentDemo>["timeline"] | null>(null);
 
   const stopWaiting = () => {
     flags.current.waiting = null;
+    flags.current.next = null;
+    flags.current.resumeAt = null;
+  };
+
+  /** Runs what waited on the deck. */
+  const proceed = () => {
+    const next = flags.current.next;
+    flags.current.next = null;
+    next?.();
   };
 
   /** The deck missed its deadline or reported an error: stop driving it, once, loudly. */
@@ -130,24 +151,24 @@ export function AgentSession({ src, href, posters, children }: Props) {
     }
   };
 
+  // The reply streams while the deck plays its result, so the transcript doesn't stop on a half
+  // reply. What comes next (the next prompt, or the finished hold) waits for the deck instead.
   const land = (turn: number) => {
-    const controls = controlsRef.current;
     const target = turns[turn];
-    if (!stage.current || !controls || !target || flags.current.failed) return;
+    if (!stage.current || !target || flags.current.failed) return;
     const token = Symbol(target.label);
     flags.current.waiting = token;
-    controls.pause();
     const resume = () => {
       if (flags.current.waiting !== token) return;
-      stopWaiting();
+      flags.current.waiting = null;
       // A viewer's pause outlasts the deck: only the play button resumes it.
-      if (!flags.current.userPaused) controls.play();
+      if (!flags.current.userPaused && flags.current.next) proceed();
     };
     stage.current.play(target.result, { dwellMs: dwellFor(turn) }).then(
       (result) => {
         // A jump or a replay stops waiting before it cancels the play, so a cancelled play
         // still waited on was superseded by something else (a new script, the stage going away)
-        // and the transcript resumes as it would after the result.
+        // and the transcript goes on as it would after the result.
         if (!result.cancelled && flags.current.waiting === token) setBuilt(turn);
         resume();
       },
@@ -158,11 +179,43 @@ export function AgentSession({ src, href, posters, children }: Props) {
     );
   };
 
+  /**
+   * Pauses the transcript until the playing result ends, then runs `next`. The clock has already
+   * entered the prompt at `index`, so it steps back to just before it: the composer stays empty
+   * while the deck plays, and the prompt types from its first character once the wait ends.
+   */
+  const after = (index: number, next: () => void) => {
+    const controls = controlsRef.current;
+    if (!flags.current.waiting || !controls) return next();
+    flags.current.next = next;
+    flags.current.resumeAt = index;
+    controls.pause();
+    const start = timelineRef.current?.steps[index]?.start ?? 0;
+    flags.current.seeking = true;
+    try {
+      controls.seek(Math.max(0, start - 1));
+    } finally {
+      flags.current.seeking = false;
+    }
+  };
+
   const onStepStart = (index: number, step: Step) => {
     if (flags.current.seeking) return;
+    if (flags.current.resumeAt === index) {
+      flags.current.resumeAt = null;
+      return;
+    }
     const turn = turnOf(scriptRef.current, index);
-    if (step.kind === "user") enterTurn(turn);
-    else if (step.kind === "agent-text") land(turn);
+    // Only the turn after the one playing waits; a script that starts over takes the stage.
+    if (step.kind === "user" && turn === flags.current.turn + 1)
+      after(index, () => {
+        enterTurn(turn);
+        controlsRef.current?.play();
+      });
+    else if (step.kind === "user") {
+      stopWaiting();
+      enterTurn(turn);
+    } else if (step.kind === "agent-text") land(turn);
   };
 
   const restart = () => {
@@ -172,20 +225,27 @@ export function AgentSession({ src, href, posters, children }: Props) {
     controlsRef.current?.replay();
   };
 
-  const onComplete = () => {
-    if (!flags.current.completed) {
-      flags.current.completed = true;
-      track(Events.agentDemoCompleted);
-    }
+  const holdFinished = () => {
     clearTimeout(hold.current);
     hold.current = setTimeout(() => {
       if (!flags.current.userPaused) restart();
     }, FINISHED_HOLD_MS);
   };
 
+  const onComplete = () => {
+    if (!flags.current.completed) {
+      flags.current.completed = true;
+      track(Events.agentDemoCompleted);
+    }
+    if (!flags.current.waiting) return holdFinished();
+    // The clock has nothing left to pause; the hold starts once the last result has played.
+    flags.current.next = holdFinished;
+  };
+
   const demo = useAgentDemo(script, {
     scriptKey: phone ? "agent-hero-phone" : "agent-hero",
     timing,
+    composer: true,
     beforeStart: "start",
     onStepStart,
     onComplete,
@@ -193,6 +253,7 @@ export function AgentSession({ src, href, posters, children }: Props) {
   useLayoutEffect(() => {
     scriptRef.current = script;
     controlsRef.current = demo.controls;
+    timelineRef.current = demo.timeline;
   });
   useEffect(
     () => () => {
@@ -224,8 +285,11 @@ export function AgentSession({ src, href, posters, children }: Props) {
     flags.current.userPaused = false;
     setUserPaused(false);
     stage.current?.resume();
-    if (demo.complete) restart();
-    else if (!flags.current.waiting) controls.play();
+    // Something waiting on a result still playing goes on when it ends.
+    if (flags.current.waiting && flags.current.next) return;
+    if (flags.current.next) proceed();
+    else if (demo.complete) restart();
+    else controls.play();
   };
   const replay = () => {
     flags.current.userPaused = false;
@@ -280,7 +344,9 @@ export function AgentSession({ src, href, posters, children }: Props) {
     : (copy.stageLabels[built + 1] ?? copy.stageLabels[0] ?? "");
 
   return (
-    <div className="agent-session" ref={demo.ref}>
+    // The live transcript follows this clock through `position`, so it never counts itself as
+    // playing and would hold its entrance animations on their first frame; this says when to run.
+    <div className="agent-session" ref={demo.ref} data-playing={demo.playing || undefined}>
       <DemoWindow className="agent-session-window brand-top js-only" controls={bar}>
         <div className="agent-session-body">
           <div className="agent-session-transcript">
@@ -288,15 +354,17 @@ export function AgentSession({ src, href, posters, children }: Props) {
               className="agent-session-live"
               script={script}
               scriptKey={phone ? "agent-hero-phone" : "agent-hero"}
-              layout="terminal"
+              layout="chat"
               timing={timing}
+              tools={toolLabels}
               position={{ ms: demo.view.elapsed }}
-              labels={{ transcript: LIVE_TRANSCRIPT }}
+              labels={{ transcript: LIVE_TRANSCRIPT, placeholder: PLACEHOLDER }}
             />
             <StaticTranscript
               className="agent-session-still"
               script={script}
-              layout="terminal"
+              layout="chat"
+              tools={toolLabels}
               labels={{ transcript: STILL_TRANSCRIPT }}
             />
           </div>

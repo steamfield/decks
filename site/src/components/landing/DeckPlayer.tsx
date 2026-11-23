@@ -158,6 +158,7 @@ export function DeckPlayer({
   gallery = false,
   range,
   onSlide,
+  captions = true,
 }: {
   examples: Example[];
   initial?: number;
@@ -170,6 +171,8 @@ export function DeckPlayer({
    */
   range?: Range;
   onSlide?: (slide: number) => void;
+  /** Show the slide's copy under the rail. Off where the page already shows it (the motion showcase). */
+  captions?: boolean;
 }) {
   const [index, setIndex] = useState(initial);
   const example = examples[index] ?? examples[0];
@@ -751,31 +754,35 @@ export function DeckPlayer({
             ))}
           </nav>
         )}
-        <div className="player-caption">
-          <div className="caption-copy-stack">
-            <div className="caption-current">
-              <p className="caption-lead">{caption.lead}</p>
-              {caption.body && <p className="caption-body">{caption.body}</p>}
-            </div>
-            {example.states.map((state) => (
-              <div
-                className="caption-measure"
-                aria-hidden="true"
-                key={`${state.slide}-${state.beat}`}
-              >
-                <p className="measure-lead">{state.lead || titles[state.slide - 1]}</p>
-                {state.body && <p className="measure-body">{state.body}</p>}
+        <div className="player-caption" data-captions={captions ? undefined : "off"}>
+          {captions && (
+            <>
+              <div className="caption-copy-stack">
+                <div className="caption-current">
+                  <p className="caption-lead">{caption.lead}</p>
+                  {caption.body && <p className="caption-body">{caption.body}</p>}
+                </div>
+                {example.states.map((state) => (
+                  <div
+                    className="caption-measure"
+                    aria-hidden="true"
+                    key={`${state.slide}-${state.beat}`}
+                  >
+                    <p className="measure-lead">{state.lead || titles[state.slide - 1]}</p>
+                    {state.body && <p className="measure-body">{state.body}</p>}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          {example.featured?.hint && (
-            <p
-              className="player-interaction-hint"
-              aria-hidden={phase !== "ready"}
-              data-visible={phase === "ready"}
-            >
-              {example.featured.hint}
-            </p>
+              {example.featured?.hint && (
+                <p
+                  className="player-interaction-hint"
+                  aria-hidden={phase !== "ready"}
+                  data-visible={phase === "ready"}
+                >
+                  {example.featured.hint}
+                </p>
+              )}
+            </>
           )}
           {fullscreenError && <p role="status">{fullscreenError}</p>}
           <p className="sr-only" aria-live="polite">

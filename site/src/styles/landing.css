@@ -4,7 +4,7 @@
  * canvas. Depth comes from a surface ladder and hairlines: canvas (page,
  * hero, slide), band (alternate sections), raised (controls, and panels inside
  * a band). The open examples menu is the one shadow. Decorative marks are the
- * brand rule, the hero's dot grid and the terminal frame's window dots. Radii: 8px for the player and panels, 6px for
+ * brand rule, the hero's dot grid and the session window's dots. Radii: 8px for the player and panels, 6px for
  * controls, 4px for chips. One container: header, hero, player and sections
  * share a single left edge.
  */
@@ -790,7 +790,8 @@ html[data-page="landing"] :focus-visible {
   }
 }
 @container deck-player (min-width: 480px) and (max-width: 899px) {
-  .motion-showcase .player-toolbar {
+  /* Matches player.css's single-example rule, which loads later, so this one has to outrank it. */
+  .motion-showcase .player-toolbar[data-single-example] {
     grid-template-columns: 1fr auto auto;
   }
   .motion-showcase :is(.player-position, .player-transport, .player-actions) {
@@ -827,7 +828,7 @@ html:not(.js) .motion-showcase :is(.player-loading, .player-status) {
 }
 
 /*
- * The hero's agent session: one terminal window holding the transcript beside the
+ * The hero's agent session: one chat app window holding the conversation beside the
  * deck it builds, the stage about 60% of the width. The title bar carries the only
  * controls: the step strip, play/pause and replay.
  */
@@ -835,7 +836,8 @@ html:not(.js) .motion-showcase :is(.player-loading, .player-status) {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  --sf-font-size: 12px;
+  --sf-font-size: 13.5px;
+  --sf-demo-prose-font: var(--font-sans);
 }
 /* A window one step above the canvas, with its title bar one step above that, edged like the
    install block beside it; dividers inside stay at the quieter line. The window clips its overflow,
@@ -903,33 +905,111 @@ html:not(.js) .motion-showcase :is(.player-loading, .player-status) {
   position: relative;
   border-right: 1px solid var(--color-line);
 }
+/* The live transcript is driven by the session's clock (AgentSession.tsx), which marks the
+   session playing; the library would otherwise keep its entrances paused on their first frame. */
+.agent-session[data-playing] .agent-session-live[data-paused],
+.agent-session[data-playing] .agent-session-live[data-paused] * {
+  animation-play-state: running;
+}
+/* The conversation scrolls above a composer pinned to the column's foot. */
 .agent-session-transcript > [data-part="agent-demo"] {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 .agent-session [data-part="transcript"] {
-  height: 100%;
+  flex: 1 1 0;
+  height: auto;
 }
 .agent-session [data-part="turns"] {
-  padding: 12px 14px;
+  gap: 14px;
+  padding: 16px 16px 8px;
 }
-.agent-session [data-part="message"][data-from="user"] {
+/* The viewer's turns: a raised bubble on the right, the corner by the composer squared off. */
+.agent-session [data-part="message"][data-from="user"] [data-part="text"] {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-color: var(--color-line);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--color-raised);
   color: var(--color-ink);
 }
-.agent-session [data-part="tool-call"],
-.agent-session [data-part="tool-label"] {
-  color: var(--color-muted);
-  font-weight: 400;
-}
-.agent-session [data-from="agent"] [data-part="text"] {
+/* The agent's turns: plain prose on the window, its lead line in the ink. */
+.agent-session [data-part="message"][data-from="agent"] [data-part="text"] {
   color: var(--color-ink-2);
+  line-height: 1.55;
 }
 .agent-session [data-part="lead"] {
   color: var(--color-ink);
   font-weight: 600;
+}
+/* Tool calls: one quiet line each, secondary to the conversation, run together as one block. */
+.agent-session [data-part="tool-call"] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.agent-session [data-part="tool-call"] + [data-part="tool-call"] {
+  margin-top: -8px;
+}
+.agent-session [data-part="tool-header"] {
+  gap: 8px;
+  padding: 0;
+  font-size: 12.5px;
+}
+.agent-session [data-part="tool-status"] {
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+}
+.agent-session [data-part="tool-label"] {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.agent-session [data-part="tool-args"] {
+  color: var(--color-ink-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.agent-session [data-part="tool-body"] {
+  padding: 2px 0 0 22px;
+  border-top: 0;
+  font-size: 12px;
+}
+/* A lone pass mark says what the status pip already does. */
+.agent-session [data-part="tool-body"]:has([data-part="output"] > [data-tone="ok"]:only-child) {
+  display: none;
+}
+.agent-session [data-part="thinking"] {
+  padding-block: 4px;
+}
+.agent-session [data-part="composer"] {
+  margin: 8px 12px 12px;
+  padding: 8px 8px 8px 12px;
+  border-color: var(--color-line-strong);
+  border-radius: 10px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.agent-session [data-part="placeholder"] {
+  color: var(--color-muted);
+}
+/* The send key lights up only with something to send. */
+.agent-session [data-part="submit"] {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--color-action);
+  color: var(--color-action-ink);
+}
+.agent-session [data-part="composer"]:has([data-part="placeholder"]) [data-part="submit"] {
+  background: var(--color-raised);
+  color: var(--color-muted);
 }
 .agent-session-stage {
   padding: 12px;
