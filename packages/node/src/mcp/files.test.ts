@@ -13,6 +13,8 @@ describe("listFiles", () => {
       ".DS_Store": "",
       "dist/index.html": "<html></html>",
       "node_modules/local/index.js": "",
+      "components/dist/built.js": "",
+      "vendor/node_modules/dep/index.js": "",
     });
     expect(await listFiles(root, "talk")).toEqual([
       "data/rows.ts",
@@ -26,6 +28,13 @@ describe("readDeckFile", () => {
   test("returns a file's text", async () => {
     const root = await folderWithDeck();
     expect(await readDeckFile(root, "talk", "slides/01-cover.mdx")).toBe("# Cover\n");
+  });
+
+  test("names a directory given as a file", async () => {
+    const root = await folderWithDeck();
+    await expect(readDeckFile(root, "talk", "slides")).rejects.toThrow(
+      '"slides" in deck "talk" is a directory',
+    );
   });
 
   test("names a missing file", async () => {
@@ -56,6 +65,16 @@ describe("writeDeckFile", () => {
     await expect(write).rejects.toThrow(DeckError);
     await expect(write).rejects.toThrow(/em-dash/);
     expect(await readFile(join(root, "talk/slides/01-cover.mdx"), "utf8")).toBe("# Cover\n");
+  });
+
+  test("writes a slide even when the deck config prints an object", async () => {
+    const root = await folderWithDeck({
+      "deck.config.ts": 'console.log({ a: 1 });\nexport default { title: "Talk" };\n',
+    });
+    await writeDeckFile(root, "talk", "slides/02-results.mdx", "# Revenue doubled.\n");
+    expect(await readFile(join(root, "talk/slides/02-results.mdx"), "utf8")).toBe(
+      "# Revenue doubled.\n",
+    );
   });
 
   test("writes a data file without linting it", async () => {
