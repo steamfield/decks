@@ -19,10 +19,12 @@ describe("the Decks MCP server", () => {
       "create_deck",
       "decks_guide",
       "delete_file",
+      "export_deck",
       "list_decks",
       "list_files",
       "preview_deck",
       "read_file",
+      "screenshot_slide",
       "write_file",
     ]);
   });

@@ -3,8 +3,10 @@
  * results. Wiring only; the work lives in the modules it calls.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { DeckError } from "../dev/errors";
+import { createCapture, revealInFileManager } from "./capture";
 import { runDecks } from "./cli-runner";
 import { deleteDeckFile, listFiles, readDeckFile, writeDeckFile } from "./files";
 import { readGuide } from "./guide";
@@ -21,7 +23,7 @@ const text = (body: string, isError = false) => ({
 });
 
 /** Runs a tool body; a DeckError becomes an error result with its message. */
-async function tool(body: () => Promise<string | ReturnType<typeof text>>) {
+async function tool(body: () => Promise<string | CallToolResult>): Promise<CallToolResult> {
   try {
     const result = await body();
     return typeof result === "string" ? text(result) : result;
@@ -104,7 +106,11 @@ function instructions(root: string) {
 }
 
 /** The server for the decks folder `root`, and a `close` that also stops every preview. */
-export function createDecksServer(options: { root: string; openUrl?: (url: string) => void }): {
+export function createDecksServer(options: {
+  root: string;
+  openUrl?: (url: string) => void;
+  reveal?: (path: string) => void;
+}): {
   server: McpServer;
   close(): Promise<void>;
 } {
@@ -112,6 +118,8 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
   const ready = workspace(root);
   // `decks new` reads, changes and rewrites decks.json, so two at once would lose a deck.
   let creating: Promise<unknown> = Promise.resolve();
+  const capture = createCapture(root);
+  const reveal = options.reveal ?? revealInFileManager;
   const previews = createPreviews(root, options.openUrl ?? openInBrowser);
   // Aborted by close(), so a CLI child still running when the server stops is killed with it.
   const shutdown = new AbortController();
@@ -239,6 +247,47 @@ export function createDecksServer(options: { root: string; openUrl?: (url: strin
         deckFile(root, deck);
         const url = await previews.open(deck);
         return `The deck is open at ${url} and updates as files change.`;
+      }),
+  );
+
+  server.registerTool(
+    "screenshot_slide",
+    {
+      description:
+        "See one slide as an image, at a click step (0 is before any click). Look at every slide you change before calling it done. The first screenshot may download a browser engine of about 150 MB.",
+      inputSchema: {
+        deck,
+        slide: z.number().int().min(1).describe("The slide number, from 1"),
+        click: z.number().int().min(0).default(0),
+      },
+    },
+    ({ deck, slide, click }, { signal }) =>
+      tool(async () => {
+        await ready();
+        deckFile(root, deck);
+        const png = await capture.screenshot(deck, slide, click, cancelled(signal));
+        return {
+          content: [
+            { type: "image" as const, data: png.toString("base64"), mimeType: "image/png" },
+          ],
+          isError: false,
+        };
+      }),
+  );
+  server.registerTool(
+    "export_deck",
+    {
+      description:
+        "Save the deck to share it: html is one file that plays offline in any browser and can be emailed; pdf is one page per slide. Both go in the Exports folder, which opens when done.",
+      inputSchema: { deck, format: z.enum(["html", "pdf"]).default("html") },
+    },
+    ({ deck, format }, { signal }) =>
+      tool(async () => {
+        await ready();
+        deckFile(root, deck);
+        const path = await capture.exportDeck(deck, format, cancelled(signal));
+        reveal(path);
+        return `Saved ${path}.`;
       }),
   );
 

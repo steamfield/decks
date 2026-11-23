@@ -1,0 +1,55 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { runCommand } from "citty";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { launchBrowser } from "../../dev/browser";
+import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { exportDeck } from "./export";
+
+const slides = {
+  "slides/01-cover.mdx": "# Quarterly review\n",
+  "slides/02-steps.mdx": "<Step at={1}>Costs fell</Step>\n",
+};
+
+async function exportHtml() {
+  const { dir } = await fixture(onTestFinished, slides);
+  const out = join(dir, "out", "talk.html");
+  await runCommand(exportDeck, { rawArgs: [dir, "--html", "--out", out] });
+  return out;
+}
+
+describe("decks export --html", () => {
+  it("writes one file that loads nothing beside it", async () => {
+    const html = await readFile(await exportHtml(), "utf8");
+    expect(html).toContain("<script");
+    expect(html).not.toMatch(/(src|href)="\.?\/?assets\//);
+    expect(html).not.toMatch(/<script[^>]+src=/);
+    expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href=/);
+  });
+
+  it.skipIf(skipBrowserTests)("plays from a file:// URL with no server", async () => {
+    const out = await exportHtml();
+    const browser = await launchBrowser();
+    onTestFinished(() => browser.close());
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.goto(`${pathToFileURL(out).href}#/1`);
+    await page.waitForFunction(
+      "window.__deck !== undefined && window.__deck.settled().then(() => true)",
+    );
+    expect(await page.getByRole("heading", { name: "Quarterly review" }).isVisible()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  it("refuses --final, which only applies to a PDF", async () => {
+    const { dir } = await fixture(onTestFinished, slides);
+    const command = cli(dir, ["export", ".", "--html", "--final"]);
+    expect((await command.exit)[0]).toBe(1);
+    expect(command.output().stderr).toContain("--final");
+  });
+});

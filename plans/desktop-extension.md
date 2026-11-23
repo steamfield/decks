@@ -173,8 +173,8 @@ Contracts added in the phase 2 scaffold:
 export async function installPlaywrightChromium(): Promise<void>; // runs playwright-core's own installer for chromium in a child
 export function revealInFileManager(path: string): void;          // open -R / explorer /select, / xdg-open of the parent; errors ignored
 export function createCapture(root: string, installChromium?: () => Promise<void>): {
-  screenshot(deck: string, slide: number, click: number): Promise<Buffer>;
-  exportDeck(deck: string, format: "html" | "pdf"): Promise<string>;
+  screenshot(deck: string, slide: number, click: number, signal?: AbortSignal): Promise<Buffer>;
+  exportDeck(deck: string, format: "html" | "pdf", signal?: AbortSignal): Promise<string>;
 };
 // server.ts options gain reveal?: (path: string) => void
 ```
@@ -190,7 +190,7 @@ export function createCapture(root: string, installChromium?: () => Promise<void
 #### Lane 2b brief
 
 - Goal: screenshots and exports for the MCP server, run through the CLI, with Chromium installed on demand.
-- Interface: `capture.ts` contracts above. Use `runDecks` from `cli-runner.ts`.
+- Interface: `capture.ts` contracts above. Use `runDecks(root, args, stdin, signal)` from `cli-runner.ts`, passing the method's signal through. The server tools (`screenshot_slide`, `export_deck` in server.ts) are already wired in the scaffold; `server-capture.test.ts` passes once both phase 2 lanes land (its HTML export needs lane 2a).
 - Behavior:
   - `screenshot(deck, slide, click)`: `decks shot <deck> <slide> <click> --out <temp png> --width 1280 --height 720`, read the PNG, remove the temp dir. Temp dir from `mkdtemp(join(tmpdir(), "decks-shot-"))`.
   - `exportDeck(deck, format)`: `decks export <deck> [--html] --out <root>/Exports/<deck>.<html|pdf>`; return that absolute path.
