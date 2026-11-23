@@ -10,6 +10,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -338,6 +339,20 @@ export function AgentSession({ src, href, posters, children }: Props) {
     </div>
   );
 
+  // The whole transcript never changes while the clock runs; render it once per script.
+  const still = useMemo(
+    () => (
+      <StaticTranscript
+        className="agent-session-still"
+        script={script}
+        layout="chat"
+        tools={toolLabels}
+        labels={{ transcript: STILL_TRANSCRIPT }}
+      />
+    ),
+    [script],
+  );
+
   const finishedLabel = copy.stageLabels.at(-1) ?? "";
   const label = demo.reduced
     ? finishedLabel
@@ -360,13 +375,7 @@ export function AgentSession({ src, href, posters, children }: Props) {
               position={{ ms: demo.view.elapsed }}
               labels={{ transcript: LIVE_TRANSCRIPT, placeholder: PLACEHOLDER }}
             />
-            <StaticTranscript
-              className="agent-session-still"
-              script={script}
-              layout="chat"
-              tools={toolLabels}
-              labels={{ transcript: STILL_TRANSCRIPT }}
-            />
+            {still}
           </div>
           <div className="agent-session-stage">
             {/* The server's HTML can't know the motion preference, so until hydration the

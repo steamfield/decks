@@ -119,8 +119,13 @@ export const setReduced = (reduced: boolean) => setMedia("reduce", reduced);
 /** Moves the session to phone width (or back), which swaps its script. */
 export const setPhone = (phone: boolean) => setMedia("max-width", phone);
 
-/** Fake timers and the media stand-in for every test in the calling file. */
+/**
+ * Fake timers and the media stand-in for every test in the calling file. Each test renders the
+ * session frame by frame through up to a minute and a half of its clock, which outlasts
+ * Vitest's 5 s default when the whole suite shares the machine.
+ */
 export function withSessionEnvironment() {
+  vi.setConfig({ testTimeout: 30_000 });
   beforeEach(() => {
     vi.useFakeTimers({
       toFake: [
