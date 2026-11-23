@@ -164,8 +164,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/cli/commands/export.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/commands/shot.ts | packages/node/src/cli/commands/export-html.test.ts | opus | pending | | html export tests pass, existing export/browser tests still pass |
-| b | M | packages/node/src/mcp/capture.ts | contracts, packages/node/src/mcp/cli-runner.ts, packages/node/src/dev/browser.ts | packages/node/src/mcp/capture.test.ts | opus | pending | | capture tests pass |
+| a | M | packages/node/src/cli/commands/export.ts, packages/node/src/dev/server.ts | contracts, packages/node/src/cli/commands/shot.ts | packages/node/src/cli/commands/export-html.test.ts | opus | running | deliver/desktop-extension-2a | html export tests pass, existing export/browser tests still pass |
+| b | M | packages/node/src/mcp/capture.ts | contracts, packages/node/src/mcp/cli-runner.ts, packages/node/src/dev/browser.ts | packages/node/src/mcp/capture.test.ts | opus | pending | deliver/desktop-extension-2b | capture tests pass |
 
 Contracts added in the phase 2 scaffold:
 
