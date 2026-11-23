@@ -8,7 +8,8 @@ import { stripVTControlCharacters } from "node:util";
 import { DeckError } from "../dev/errors";
 import { decksCommand, decksEnv } from "./cli-runner";
 
-const servedUrl = /http:\/\/\S+/;
+// Followed by whitespace, so a URL cut at a chunk boundary is not taken before its end arrives.
+const servedUrl = /http:\/\/\S+(?=\s)/;
 const startTimeoutMs = 60_000;
 
 /** The opener command for the current platform. */
@@ -52,8 +53,8 @@ function firstUrl(child: ChildProcessWithoutNullStreams, deck: string): Promise<
       child.stderr.resume();
       settle();
     };
-    const onData = (chunk: Buffer) => {
-      output += String(chunk);
+    const onData = (chunk: string) => {
+      output += chunk;
       const url = servedUrl.exec(stripVTControlCharacters(output))?.[0];
       if (url !== undefined) finish(() => resolve(url));
     };
@@ -72,6 +73,9 @@ function firstUrl(child: ChildProcessWithoutNullStreams, deck: string): Promise<
       child.kill("SIGTERM");
       finish(() => reject(failed(`printed no URL within ${startTimeoutMs / 1000} s`)));
     }, startTimeoutMs);
+    // Decoded as a stream, so a character split across two chunks arrives whole.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
     child.on("close", onClose);
@@ -87,16 +91,34 @@ async function stop(child: ChildProcessWithoutNullStreams): Promise<void> {
   await exited;
 }
 
-/** The previews for the decks in `root`. `openUrl` is called once per newly started server. */
+/**
+ * The previews for the decks in `root`. `openUrl` is called once per newly started server.
+ *
+ * `open` returns the deck's served URL, starting `decks dev` for it unless one is already
+ * running or starting; a deck whose server has exited is started again on the next `open`.
+ * `close` stops every server it started and waits for each to exit.
+ *
+ * @throws {DeckError} From `open`, when the child exits first, cannot start or prints no URL
+ * within 60 s (the message carries the CLI's output), or when called after `close`.
+ */
 export function createPreviews(
   root: string,
   openUrl: (url: string) => void,
 ): { open(deck: string): Promise<string>; close(): Promise<void> } {
   const urls = new Map<string, Promise<string>>();
   const children = new Set<ChildProcessWithoutNullStreams>();
+  let closed = false;
 
   const forget = (deck: string, url: Promise<string>) => {
     if (urls.get(deck) === url) urls.delete(deck);
+  };
+
+  const announce = (served: string) => {
+    try {
+      openUrl(served);
+    } catch {
+      // The URL also reaches the client, and the server runs either way: keep it cached.
+    }
   };
 
   const start = (deck: string): Promise<string> => {
@@ -104,7 +126,7 @@ export function createPreviews(
     const child = spawn(command, args, { cwd: root, env: decksEnv(), stdio: "pipe" });
     children.add(child);
     const url = firstUrl(child, deck).then((served) => {
-      openUrl(served);
+      announce(served);
       return served;
     });
     child.once("close", () => {
@@ -117,6 +139,10 @@ export function createPreviews(
 
   return {
     open(deck) {
+      if (closed)
+        return Promise.reject(
+          new DeckError("Previews are closed; the Decks server is shutting down."),
+        );
       const running = urls.get(deck);
       if (running !== undefined) return running;
       const url = start(deck);
@@ -124,6 +150,7 @@ export function createPreviews(
       return url;
     },
     async close() {
+      closed = true;
       await Promise.all([...children].map(stop));
     },
   };
