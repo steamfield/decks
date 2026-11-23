@@ -16,6 +16,10 @@ This package uses MDX slides and React components; a Slidev/Vue deck with `slide
 
 Read [project layout and CLI](references/project.md) for file discovery, imports and commands. Use `decks` through the project's package manager or local bin; the commands below assume it is on PATH. Run from the project directory containing `decks.json`. A deck argument can also be a directory.
 
+## With the Decks tools
+
+In Claude Desktop or Cowork with the Decks extension, the tools `create_deck`, `write_file`, `check_deck`, `preview_deck`, `screenshot_slide` and `export_deck` are available. Use them instead of the `decks` CLI and your own file tools: they work in the user's Decks folder, where the steps above about `node_modules` do not apply. Read the skills below through `decks_guide` with the skill's name as the topic. Run `check_deck` after each change, and call `screenshot_slide` to see every slide you changed before saying it is done. `export_deck` saves an HTML file (the default) or a PDF when the user wants to share the deck.
+
 ## Load the skill for the work
 
 These are plugin skills, invoked as `decks:<name>`. Follow their linked references before authoring the relevant part.
