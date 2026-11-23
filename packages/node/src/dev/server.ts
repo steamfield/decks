@@ -11,6 +11,7 @@ import {
   type PluginOption,
   build as viteBuild,
 } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
 import { createRelay } from "../remote/relay";
 import { buildRemotePage } from "../remote/remote-page";
 import { startRemoteServer } from "../remote/remote-server";
@@ -151,11 +152,14 @@ export async function dev(
 
 export async function build(
   deck: ResolvedDeck,
-  options: { outDir: string; base?: string; ogImage?: boolean },
+  options: { outDir: string; base?: string; ogImage?: boolean; singleFile?: boolean },
 ): Promise<void> {
   await guardOutput(deck, options.outDir);
   await viteBuild({
-    ...config(deck),
+    // The plugin's recommended config inlines every asset (fonts, images) and dynamic import.
+    ...(options.singleFile
+      ? config(deck, [reactDecks(deck), deck.config.vite?.plugins ?? [], viteSingleFile()])
+      : config(deck)),
     logLevel: "silent",
     customLogger: createLogger("silent"),
     base: options.base ?? deck.config.vite?.base ?? "./",
