@@ -373,7 +373,7 @@ Depends on: phase 2
 | a | M | packages/kit/src/data-templates/quadrant.tsx, packages/kit/src/data-templates/quadrant.module.css, packages/kit/src/data-templates/quadrant.test.tsx, examples/data-templates/slides/17-quadrant.mdx | | | sol | running | | |
 | b | M | packages/kit/src/data-templates/scatter.tsx, packages/kit/src/data-templates/scatter.module.css, packages/kit/src/data-templates/scatter-layout.ts, packages/kit/src/data-templates/scatter.test.tsx, packages/kit/src/data-templates/scatter-layout.test.ts, examples/data-templates/slides/18-scatter.mdx | | | sol | running | | |
 | c | M | packages/kit/src/data-templates/gantt.tsx, packages/kit/src/data-templates/gantt.module.css, packages/kit/src/data-templates/gantt.test.tsx, examples/data-templates/slides/19-gantt.mdx | | | sol | merged | | |
-| d | M | packages/kit/src/data-templates/heat-grid.tsx, packages/kit/src/data-templates/heat-grid.module.css, packages/kit/src/data-templates/heat-grid-layout.ts, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/heat-grid-layout.test.ts, examples/data-templates/slides/20-heat-grid.mdx | | | sol | running | | |
+| d | M | packages/kit/src/data-templates/heat-grid.tsx, packages/kit/src/data-templates/heat-grid.module.css, packages/kit/src/data-templates/heat-grid-layout.ts, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/heat-grid-layout.test.ts, examples/data-templates/slides/20-heat-grid.mdx | | | sol | merged | | |
 
 Scaffold additions for this phase: the four names in the props union, the dispatcher, the core
 table (all fixed 2) and the beats fixtures; stubs. Reads, Tests, shared rules and Done-when are
