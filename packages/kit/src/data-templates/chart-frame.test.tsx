@@ -5,7 +5,7 @@ import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, installTheme, resolveTheme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import { valueAxis } from "./value-axis";
-import { categoryLeft, ValuePlot } from "./value-plot";
+import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
 
 beforeEach(() => installTheme(resolveTheme()));
 
@@ -36,6 +36,27 @@ it("frames the chart with its source, the accent edge, the value ticks and the s
   expect(screen.queryByText("Tue")).not.toBeInTheDocument();
 });
 
+it("heads the panel with the finding and names the figure after it", async () => {
+  await setup(
+    () => {
+      const frame = useChartFrame();
+      return (
+        <ChartFrame frame={frame} accent="violet" title="Ferries carry the week" source="Log">
+          <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue"]} spread="bands" ticks={false}>
+            <p>Marks</p>
+          </ValuePlot>
+        </ChartFrame>
+      );
+    },
+    { instant: true },
+  );
+  expect(screen.getByRole("figure", { name: "Ferries carry the week" })).toHaveTextContent(
+    "Ferries carry the week",
+  );
+  // Every mark prints its own value here, so the axis prints none.
+  expect(screen.queryByText("40")).not.toBeInTheDocument();
+});
+
 it("wipes the panel across on its click and back when stepping back", async () => {
   const view = await setup(() => <Framed at={1} />);
   const panel = () => screen.getByText("Marks").closest("[style]");
@@ -56,4 +77,12 @@ it.each([
   places.forEach((place, index) => {
     expect(place).toBeCloseTo(lefts[index] ?? Number.NaN, 10);
   });
+});
+
+it.each([
+  [2, 12],
+  [4, 10],
+  [8, 5],
+])("gives each of %s bands room for %s characters", (bands, limit) => {
+  expect(bandLabelLimit(bands)).toBe(limit);
 });

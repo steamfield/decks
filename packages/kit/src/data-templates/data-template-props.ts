@@ -6,6 +6,11 @@ import type { Datum, TemplateBase } from "../motion-templates/motion-template-pr
 
 /** Props every data template takes on top of `at` and `accent`. */
 export interface DataBase extends TemplateBase {
+  /**
+   * The finding the chart supports, as a sentence of up to 70 characters, shown as the panel's
+   * heading. Leave it out when the slide's own headline already says it.
+   */
+  readonly title?: string;
   /** The credit line under the chart, up to 60 characters. */
   readonly source: string;
 }
@@ -29,7 +34,7 @@ export type DataTemplateProps = DataBase &
   (
     | ({
         readonly template: "line-trend";
-        /** 2 to 24 category labels in order, up to 10 characters each. */
+        /** 2 to 24 category labels in order, up to 6 characters each. */
         readonly x: readonly string[];
         /** 1 to 4 series, drawn one per click in this order; values at least 0, one per `x`. */
         readonly series: readonly Series[];

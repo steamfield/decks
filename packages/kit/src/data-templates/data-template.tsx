@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ColumnGrowth } from "./column-growth";
 import type { DataTemplateProps } from "./data-template-props";
 import { LineTrend } from "./line-trend";
-import { requireAccent } from "./validate";
+import { requireAccent, requireText } from "./validate";
 import { Waterfall } from "./waterfall";
 
 /**
@@ -12,13 +12,15 @@ import { Waterfall } from "./waterfall";
  * one mark that makes the point. Each template is one readable file in this folder, shipped in
  * the package's docs/data-templates/ as a reference for custom charts.
  *
- * @throws {Error} When `template` is not a data template's name or `accent` is not a theme hue.
+ * @throws {Error} When `template` is not a data template's name `accent` is not a theme hue, or `title` is
+ *   blank or too long.
  */
 export function DataTemplate(props: DataTemplateProps): ReactNode {
   // Timelines are built once per mount; new data gets a fresh mount.
   const key = JSON.stringify(props);
   const name: string = props.template;
   if (props.accent !== undefined) requireAccent(name, props.accent);
+  if (props.title !== undefined) requireText(name, "title", props.title, 70);
   switch (props.template) {
     case "line-trend":
       return <LineTrend key={key} {...props} />;
