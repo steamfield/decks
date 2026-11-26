@@ -73,25 +73,22 @@
   grid-row: 1 / -1;
 }
 .todayLine {
+  /* Today uses the shared line layer, fully uncovered for its top-down scale. */
   position: absolute;
   inset: 0;
+  --line-wipe: 1;
+  pointer-events: none;
 }
 .bar {
   height: 50%;
   max-height: 1em;
-  border-radius: var(--od-data-radius);
   background-color: var(--od-data-mark);
 }
 .rule {
   stroke: var(--od-data-rule);
-  stroke-width: 0.025em;
-}
-.todayLine {
-  /* Today uses the shared line layer, fully uncovered for its top-down scale. */
-  --line-wipe: 1;
-  pointer-events: none;
+  stroke-width: 0.04em;
 }
 .todayStroke {
   stroke: var(--od-data-label);
-  stroke-width: 0.025em;
+  stroke-width: 0.06em;
 }

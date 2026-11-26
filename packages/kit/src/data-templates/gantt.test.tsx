@@ -157,6 +157,19 @@ it("focuses the first task by default without adding a Today marker", async () =
   expect(screen.queryByText("Today")).toBeNull();
 });
 
+it("prints the built chart without Today or a focused task at the build click", async () => {
+  await show({ at: 1, today: 2.5 }, { click: 1, context: "print" });
+  const chart = within(screen.getByRole("figure"));
+  const bars = chart.getAllByRole("img");
+  expect(bars.map((bar) => Number(gsap.getProperty(bar, "scaleX")))).toEqual([1, 1, 1]);
+  expect(chart.getByText("Today")).not.toBeVisible();
+  expect(chart.queryByRole("note")).toBeNull();
+  expect(chart.queryByRole("img", { current: true })).toBeNull();
+  expect(chart.getByRole("img", { name: "Dock work: Jan to Mar" })).toHaveStyle({
+    backgroundColor: theme().data.mark,
+  });
+});
+
 it.each(["print", "slide"] as const)(
   "shows the final pose when opened at the last click in %s",
   async (context) => {
@@ -219,7 +232,7 @@ it.each<[Partial<DataProps<"gantt">>, string]>([
   [{ ticks: ["January", "Feb"] }, 'ticks[0] must be at most 6 characters, got "January"'],
   [{ tasks: [dock] }, "tasks must have 2 to 7 entries, got 1 entry"],
   [{ tasks: [...maxTasks, dock] }, "tasks must have 2 to 7 entries, got 8 entries"],
-  [{ tasks: missingTask }, "tasks[1].label must contain text, got undefined"],
+  [{ tasks: missingTask }, "tasks[1] must be a task with a label, start and end, got undefined"],
   [{ tasks: [dock, { ...trials, label: "" }] }, 'tasks[1].label must contain text, got ""'],
   [
     { tasks: [dock, { ...trials, label: "x".repeat(19) }] },

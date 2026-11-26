@@ -19,7 +19,9 @@ function validate({ ticks, tasks, today, focus = 0 }: DataProps<"gantt">): void 
   requireCount(name, "tasks", tasks, 2, 7);
   for (const [index, task] of tasks.entries()) {
     const prop = `tasks[${index}]`;
-    requireText(name, `${prop}.label`, task?.label, 18);
+    if (!task || typeof task !== "object")
+      invalid(name, prop, "be a task with a label, start and end", task);
+    requireText(name, `${prop}.label`, task.label, 18);
     const { start, end } = task;
     requireAmount(name, `${prop}.start`, start);
     if (start >= ticks.length) invalid(name, `${prop}.start`, `be below ${ticks.length}`, start);
@@ -64,6 +66,7 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
   const focusColor = ink(accent ?? data.accent, 3);
   const percent = (time: number) => (time / ticks.length) * 100;
   const headings = shownLabels(ticks.length);
+  // Leave a gap between adjacent headings when both use their full width.
   const headingWidth = `${percent((headings[1] ?? 1) * 0.96)}%`;
   const todayX = percent(today ?? 0);
 
@@ -155,8 +158,7 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
       >
         <div className={styles.heading} ref={heading} aria-hidden="true">
           {headings.map((index) => {
-            // Interior labels can borrow the space of skipped ticks. Edge labels have only
-            // the panel padding beyond the plot.
+            // Beyond the plot, a centred edge heading can use 0.7em of the panel padding.
             const edge = index === 0 || index === ticks.length - 1;
             return (
               <span
