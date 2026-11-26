@@ -29,8 +29,8 @@ In scope:
 - The MDX click counter knows `<DataTemplate>` from `@steamfield/decks/kit`.
 - One demo slide per template in a new deck, `examples/data-templates`, a guide page with a live demo per
   template, the agent catalog in the plugin's visualization skill, a landing-page section.
-- In the OpenChart repository (`~/Projects/openchart`): a completion signal, duration and ease
-  inputs, and a documented mark-attribute contract. In Decks: OpenChart 9.0.0 to the release
+- In the OpenChart repository (`~/Projects/openchart`): a completion signal and a documented
+  mark-attribute contract (9.2 already takes a duration and a named ease). In Decks: OpenChart 9.0.0 to the release
   carrying them, the kit's timer replaced by the signal, and a map recipe in the guide.
 
 Out of scope: chart choreography inside OpenChart (step reveal, a seekable entrance), combo charts, small multiples, legends, tooltips,
@@ -456,9 +456,8 @@ Depends on: phase 3
 
 OpenChart work runs beside the lanes and outside this table, because it is another repository:
 one Codex run in `~/Projects/openchart` on a branch `feat/embedder-animation-hooks`, following
-that repo's own `CONVENTIONS.md` and `CONTRIBUTING.md`, adding `settled()`, duration and
-cubic-bezier ease inputs for enter and update, and the documented mark-attribute contract (RFC
-0012, OpenChart). The orchestrator reviews it there and leaves it unpushed for the user, who
+that repo's own `CONVENTIONS.md` and `CONTRIBUTING.md`, adding `settled()` and the documented mark-attribute contract (RFC 0012, OpenChart). Started
+early as foreman run `oc-settled` (branch `foreman/oc-settled`), since nothing in Decks blocks it. The orchestrator reviews it there and leaves it unpushed for the user, who
 releases OpenChart. In Decks, inline: `bun update` the two OpenChart packages to the newest
 published 9.2.x, adjust `open-chart.tsx` for 9.1's on-by-default motion, and run the chart
 browser specs. Replacing the timer in `chart-entrance.ts` with `settled()` waits for the

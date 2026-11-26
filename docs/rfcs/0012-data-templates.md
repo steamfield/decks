@@ -180,20 +180,21 @@ which mark arrives on which click, the focus beat, and the tokens the motion run
 chart type goes to OpenChart when it is a chart a dashboard would also draw from a spec and Decks
 would show it whole; it stays a Decks template when its point is the build.
 
-Under that rule this build changes OpenChart in three ways, in the OpenChart repository:
+Under that rule this build changes OpenChart in two ways, in the OpenChart repository:
 
 - A completion signal. A chart instance reports when its entrance or an update has finished
   (`settled()` returning a promise, and the React handle exposing it). Any embedder that
   screenshots, exports or sequences a chart needs it; the kit's `chart-entrance.ts` guesses with
   a timer today and is wrong by the stagger.
-- Timing inputs. Enter and update take a duration and a cubic-bezier ease, so an embedder's
-  motion tokens apply. The presets stay as they are.
 - A documented contract for the mark attributes that already exist (`data-series`, `data-key`,
   `data-mark-id`), so outside code may select marks without reading the source.
 
 Decks then moves to the release that carries them (9.2.x today brings update tweens for ten more
 marks, sankey, bar list and map transitions, and a seekable playback), replaces the timer with
-the signal and passes the deck's tokens. 9.1 turned motion on by default and plays the entrance
+the signal and passes the deck's durations through the `duration` and named `ease` inputs 9.2
+already has. A free cubic-bezier ease is left out: OpenChart generates its entrance CSS, its GIF
+frames and its canvas entrance from one table of named curves, and a fourth path for arbitrary
+curves costs more than the difference between `snappy` and the deck's `ease.snap` is worth. 9.1 turned motion on by default and plays the entrance
 when the chart becomes visible, so `open-chart.tsx` keeps forcing `animation: false` outside the
 live slide, and the chart browser specs are the check. Decks can only depend on a published
 OpenChart, so the kit's adoption of the signal lands after that release.
