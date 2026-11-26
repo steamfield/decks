@@ -38,6 +38,102 @@ const fixtures: { readonly [Name in DataTemplateName]: DataProps<Name> } = {
     ],
     end: "Close",
   },
+  "stacked-bars": {
+    template: "stacked-bars",
+    source,
+    groups: ["Q1", "Q2"],
+    segments: [
+      { label: "Ferries", values: [10, 14] },
+      { label: "Tours", values: [4, 9] },
+    ],
+  },
+  "data-table": {
+    template: "data-table",
+    source,
+    columns: ["Route", "Trips"],
+    rows: [
+      ["Harbour", "42"],
+      ["River", "35"],
+    ],
+    highlight: { row: 0 },
+  },
+  slope: {
+    template: "slope",
+    source,
+    from: "2024",
+    to: "2025",
+    rows: [
+      { label: "Harbour", from: 30, to: 42 },
+      { label: "River", from: 28, to: 35 },
+    ],
+  },
+  funnel: {
+    template: "funnel",
+    source,
+    stages: [
+      { label: "Visited", value: 100 },
+      { label: "Booked", value: 40 },
+    ],
+  },
+  quadrant: {
+    template: "quadrant",
+    source,
+    x: { low: "Cheap", high: "Costly" },
+    y: { low: "Slow", high: "Fast" },
+    items: [
+      { label: "Ferry", x: 0.2, y: 0.8 },
+      { label: "Bus", x: 0.6, y: 0.3 },
+    ],
+  },
+  scatter: {
+    template: "scatter",
+    source,
+    x: "Distance",
+    y: "Fare",
+    points: [
+      { x: 1, y: 2 },
+      { x: 2, y: 3, label: "Harbour" },
+      { x: 3, y: 5 },
+    ],
+  },
+  gantt: {
+    template: "gantt",
+    source,
+    ticks: ["Jan", "Feb", "Mar"],
+    tasks: [
+      { label: "Dredge", start: 0, end: 1 },
+      { label: "Dock", start: 1, end: 3 },
+    ],
+  },
+  "heat-grid": {
+    template: "heat-grid",
+    source,
+    columns: ["Mon", "Tue"],
+    rows: [
+      { label: "Harbour", values: [4, 9] },
+      { label: "River", values: [2, 6] },
+    ],
+    focus: { row: 0, column: 1 },
+  },
+  "progress-goal": { template: "progress-goal", source, label: "Trips", value: 84, goal: 100 },
+  "market-size": {
+    template: "market-size",
+    source,
+    markets: [
+      { label: "All travel", value: 900 },
+      { label: "Ferries", value: 120 },
+    ],
+  },
+  mekko: {
+    template: "mekko",
+    source,
+    segments: ["Day", "Night"],
+    columns: [
+      { label: "Harbour", values: [30, 12] },
+      { label: "River", values: [20, 5] },
+    ],
+    focus: { column: 0, segment: 1 },
+  },
 };
 
 /** How many clicks the table says a template's beats take, for the fixture's props. */

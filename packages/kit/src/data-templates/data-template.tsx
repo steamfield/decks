@@ -1,8 +1,19 @@
 import { DATA_TEMPLATE_NAMES } from "@react-decks/core";
 import type { ReactNode } from "react";
 import { ColumnGrowth } from "./column-growth";
+import { DataTable } from "./data-table";
 import type { DataTemplateProps } from "./data-template-props";
+import { Funnel } from "./funnel";
+import { Gantt } from "./gantt";
+import { HeatGrid } from "./heat-grid";
 import { LineTrend } from "./line-trend";
+import { MarketSize } from "./market-size";
+import { Mekko } from "./mekko";
+import { ProgressGoal } from "./progress-goal";
+import { Quadrant } from "./quadrant";
+import { Scatter } from "./scatter";
+import { Slope } from "./slope";
+import { StackedBars } from "./stacked-bars";
 import { requireAccent, requireAffix, requireClick, requireText } from "./validate";
 import { Waterfall } from "./waterfall";
 
@@ -20,8 +31,8 @@ export function DataTemplate(props: DataTemplateProps): ReactNode {
   if (props.accent !== undefined) requireAccent(name, props.accent);
   if (props.title !== undefined) requireText(name, "title", props.title, 70);
   requireText(name, "source", props.source, 60);
-  if (props.prefix !== undefined) requireAffix(name, "prefix", props.prefix);
-  if (props.suffix !== undefined) requireAffix(name, "suffix", props.suffix);
+  if ("prefix" in props && props.prefix !== undefined) requireAffix(name, "prefix", props.prefix);
+  if ("suffix" in props && props.suffix !== undefined) requireAffix(name, "suffix", props.suffix);
   // Timelines are built once per mount; new data gets a fresh mount.
   const key = JSON.stringify(props);
   switch (props.template) {
@@ -31,6 +42,28 @@ export function DataTemplate(props: DataTemplateProps): ReactNode {
       return <ColumnGrowth key={key} {...props} />;
     case "waterfall":
       return <Waterfall key={key} {...props} />;
+    case "stacked-bars":
+      return <StackedBars key={key} {...props} />;
+    case "data-table":
+      return <DataTable key={key} {...props} />;
+    case "slope":
+      return <Slope key={key} {...props} />;
+    case "funnel":
+      return <Funnel key={key} {...props} />;
+    case "quadrant":
+      return <Quadrant key={key} {...props} />;
+    case "scatter":
+      return <Scatter key={key} {...props} />;
+    case "gantt":
+      return <Gantt key={key} {...props} />;
+    case "heat-grid":
+      return <HeatGrid key={key} {...props} />;
+    case "progress-goal":
+      return <ProgressGoal key={key} {...props} />;
+    case "market-size":
+      return <MarketSize key={key} {...props} />;
+    case "mekko":
+      return <Mekko key={key} {...props} />;
     default:
       // A slide that sets `clicks:` skips the click counter, so a wrong name can reach here.
       throw new Error(

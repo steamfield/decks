@@ -78,7 +78,8 @@ that throw "not implemented". `packages/kit/src/index.ts`, `packages/core/src/in
 
 Demo: `bun run decks dev data-templates`, slides "Line trend", "Column growth" and "Waterfall"; step each forward and back.
 Scaffold: 8938e9fbb6b6df1034f39bc7c18b9a4d2bc86e2e
-Test cases: per lane, the behaviour list in its brief; shared modules: value-axis ticks for 42, 7, 50, 1234, 0.9, 0.11 and a throw for 0; validate messages for each check; axis-labels for 2, 8, 9 and 24 labels; chart-frame shows the source and takes the accent; the beats test for the three names.
+Tag: data-templates-phase-1
+Test cases: per lane, the behaviour list in its brief; shared modules: value-axis ticks for 42, 7, 50, 1234, 0.9, 0.11 and a throw for 0; validate messages for each check; axis-labels for 2, 8, 9 and 24 labels; chart-frame shows the source and names the figure; the beats test for the three names.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -94,8 +95,9 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   checks, `numberFormat`/`useNumberLocale` from `../motion-templates/format-number` and
   `useTemplateMotion` from `../motion-templates/use-template-motion`; do not write a second copy
   of any of them, and do not edit them. If one is missing something, ask.
-- The component validates every prop first, `at` before the rest and then in prop order, through `validate.ts`, then calls
-  the pure layout function in `<name>-layout.ts`, which returns percentages and has its own unit
+- The dispatcher (`data-template.tsx`) already validates `at`, `accent`, `title`, `source`,
+  `prefix` and `suffix`; a template validates only its own props, in prop order, through
+  `validate.ts`, then calls the pure layout function in `<name>-layout.ts`, which returns percentages and has its own unit
   test file. The component holds markup and the timeline only.
 - Every tween is `fromTo` with tokens from `@react-decks/motion`; value marks and counters use
   `ease.snap`. Marks start at the time `addFrameEntrance` returns.
@@ -117,12 +119,21 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   when every mark prints its value; band-axis labels are validated with `bandLabelLimit(bands)`;
   a bar or column is about half its band and never wider than 5.5em. The demo slide uses
   `at={0}`, a `title` that states a finding, and data that makes it true. Before hand-off the
-  lane screenshots every click with `bun run decks shot data-templates 1 <click> --out <file>`,
+  lane screenshots every click with `bun run decks shot data-templates <slide> <click> --out <file>`
+  (its slide is the last in the deck: 4 while the three phase 1 slides are the only others),
   looks at each image and fixes what a designer would not sign off: collisions, cramped or
   orphaned labels, unreadable dimmed text, slabs, dead space.
-- Accessible shape: a `figure`; the marks are a list whose items carry an `aria-label` with the
-  label and the formatted value; the focus item gets `aria-current="true"` once the focus beat
-  is reached (`useSlide().clicks`), and loses it stepping back.
+- Shared parts every template uses as the three landed templates do (read `column-growth.tsx`
+  and `waterfall.tsx` first, they are the pattern): `ChartFrame` with `title`, a `label` (the
+  figure's accessible name when there is no title, such as "Column chart, 5 periods") and
+  `hidden` (true before the `at` click, from `useSlide().clicks`); `formatValue(value, format,
+  { prefix, suffix, signed })` for every printed value; `addStepBack(tl, { marks, texts }, at,
+  timing)` for the focus beat's step-back; `ValuePlot`'s `labelRow` ref when a label must be
+  animated; `valueAxis(ticks)` when the template picks its own ticks.
+- Accessible shape: the frame is the `figure`; each mark is `role="img"` with `aria-label`
+  `"<label>: <formatted value>"` (where a brief says "list item", it means this), printed
+  duplicates of that text are `aria-hidden`; the focus mark gets `aria-current="true"` once the
+  focus beat is reached (`useSlide().clicks`) and loses it stepping back.
 - Tests follow `bar-board.test.tsx`: hidden before `at` and built from it, reversed with
   `previous()`; mid-build values are between start and end and never overshoot; the focus beat
   marks the right item and steps the rest back, and reverses; print shows the end state; every
