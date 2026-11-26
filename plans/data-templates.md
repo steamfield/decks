@@ -494,7 +494,7 @@ release that has it and is listed as open in the final report if that has not ha
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/data-templates/progress-goal.tsx, packages/kit/src/data-templates/progress-goal.module.css, packages/kit/src/data-templates/progress-goal.test.tsx, examples/data-templates/slides/21-progress-goal.mdx | | | sol | running | | |
 | b | M | packages/kit/src/data-templates/market-size.tsx, packages/kit/src/data-templates/market-size.module.css, packages/kit/src/data-templates/market-size-layout.ts, packages/kit/src/data-templates/market-size.test.tsx, packages/kit/src/data-templates/market-size-layout.test.ts, examples/data-templates/slides/22-market-size.mdx | | | sol | merged | | |
-| c | M | packages/kit/src/data-templates/mekko.tsx, packages/kit/src/data-templates/mekko.module.css, packages/kit/src/data-templates/mekko-layout.ts, packages/kit/src/data-templates/mekko.test.tsx, packages/kit/src/data-templates/mekko-layout.test.ts, examples/data-templates/slides/23-mekko.mdx | | | sol | running | | |
+| c | M | packages/kit/src/data-templates/mekko.tsx, packages/kit/src/data-templates/mekko.module.css, packages/kit/src/data-templates/mekko-layout.ts, packages/kit/src/data-templates/mekko.test.tsx, packages/kit/src/data-templates/mekko-layout.test.ts, examples/data-templates/slides/23-mekko.mdx | | | sol | merged | | |
 
 Scaffold additions for this phase: the three names in the props union, the dispatcher, the core
 table (`progress-goal` fixed 1; `market-size` is `list markets +0`; `mekko` fixed 2) and the
