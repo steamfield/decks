@@ -1,0 +1,20 @@
+---
+title: South shipped 99.1% of orders on time.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="data-table"
+  at={0}
+  title="South shipped 99.1% of orders on time."
+  columns={["Region", "Orders", "On time"]}
+  rows={[
+    ["North", "8,420", "97.4%"],
+    ["South", "10,850", "99.1%"],
+    ["East", "6,740", "96.8%"],
+    ["West", "9,220", "98.3%"],
+  ]}
+  highlight={{ row: 1, column: 2 }}
+  source="October shipping log. Illustrative figures"
+/>

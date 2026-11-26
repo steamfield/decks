@@ -1,0 +1,21 @@
+---
+title: Riverside draws the most riders on Saturdays.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="heat-grid"
+  at={0}
+  title="Riverside draws the most riders on Saturdays."
+  columns={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}
+  rows={[
+    { label: "Market", values: [102, 112, 126, 145, 174, 208] },
+    { label: "Library", values: [92, 103, 114, 134, 155, 187] },
+    { label: "Oak Park", values: [84, 97, 116, 133, 168, 202] },
+    { label: "East Pier", values: [72, 86, 102, 121, 152, 192] },
+    { label: "Riverside", values: [78, 88, 108, 133, 176, 248] },
+  ]}
+  focus={{ row: 4, column: 5 }}
+  source="Boardings by stop and day. Illustrative figures"
+/>
