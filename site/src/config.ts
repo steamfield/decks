@@ -65,6 +65,15 @@ export const site = {
       label: `Browse all ${count} motion templates`,
     }),
   },
+  dataShowcase: {
+    example: "data-templates",
+    heading: "Each chart in this deck is one MDX tag.",
+    lede: "The charts build one click at a time. The theme’s data tokens set their colors and font weights.",
+    templates: (count: number) => ({
+      href: "/docs/data-templates/",
+      label: `Browse all ${count} data templates`,
+    }),
+  },
   /** The H1. */
   tagline: "Build animated presentations with coding agents.",
   description:
@@ -155,7 +164,7 @@ export const site = {
     },
     {
       label: "Charts",
-      text: "OpenChart 9.0.0 (@opendata-ai/openchart-react).",
+      text: "OpenChart 9.2.1 (@opendata-ai/openchart-react).",
     },
   ] as Requirement[],
   /** Section 3: a few words per file `decks init` and `decks new my-talk --story` write. */

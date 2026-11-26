@@ -6,6 +6,7 @@ import { loadDeck } from "@steamfield/decks/node";
 import { describe, expect, it } from "vitest";
 import { resolveTheme } from "../../packages/kit/src/theme/theme-resolve.ts";
 import { site } from "./config";
+import { dataTemplateNames } from "./data/data-showcase";
 import { demoPlayer } from "./data/demo-examples";
 import {
   deckDir,
@@ -128,6 +129,12 @@ describe("live demos in the package guide", () => {
 
   it("has demos", () => {
     expect(guideDemos().length).toBeGreaterThan(0);
+  });
+
+  it("shows a single-slide demo for every data template in the data templates guide", () => {
+    const demos = guideDemos().filter((demo) => demo.page === "data-templates.md");
+    expect(demos.map((demo) => demo.deck)).toEqual(demos.map(() => site.dataShowcase.example));
+    expect(demos.map(demoName).sort()).toEqual(dataTemplateNames().sort());
   });
 
   it.each(guideDemos().map((demo) => ({ ...demo, name: `${demo.page} ${demoName(demo)}` })))(
