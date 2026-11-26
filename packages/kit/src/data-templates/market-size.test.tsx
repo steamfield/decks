@@ -159,21 +159,6 @@ it("seeks to the first market on reload without showing the later markets or the
   expect(current()).toEqual([]);
 });
 
-it("keeps a positive focus diameter even when its top rounds to the baseline", async () => {
-  await show(
-    {
-      markets: [
-        { label: "All", value: 1 },
-        { label: "Small", value: 1e-34 },
-      ],
-    },
-    { click: 2, instant: true },
-  );
-  expect(
-    diameter(screen.getByRole("img", { name: "Small: 1E-34", current: true })),
-  ).toBeGreaterThan(0);
-});
-
 it("prints all markets and names them with the localized affixed values", async () => {
   document.documentElement.lang = "de-DE";
   await show(

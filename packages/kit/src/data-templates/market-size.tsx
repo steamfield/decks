@@ -9,16 +9,10 @@ import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
 import styles from "./market-size.module.css";
-import { marketSizeLayout } from "./market-size-layout";
+import { CIRCLE_LEFT, LABEL_LEFT, marketSizeLayout, marketSizeShift } from "./market-size-layout";
 import { addLineWipe, PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireCount, requireText } from "./validate";
-import { valueAxis } from "./value-axis";
-import { ValuePlot } from "./value-plot";
-
-const CIRCLE_LEFT = 25;
-const LABEL_LEFT = 59;
-const axis = valueAxis([0, 100]);
 
 function validate({ template, markets }: DataProps<"market-size">) {
   requireCount(template, "markets", markets, 2, 3);
@@ -75,8 +69,6 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
   );
   const accentInk = ink(accent, 3);
   const last = markets.length - 1;
-  const outerHeight = layout[0]?.height ?? 0;
-
   useLayoutEffect(() => {
     const field = list.current;
     if (!field) return;
@@ -87,12 +79,15 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
       const labels = boxes.map((box) => box?.getBoundingClientRect());
       const labelWidth = Math.max(...labels.map((label) => label?.width ?? 0));
       // Reserve the widest final label across all beats so the circles never shift on click.
-      const left = (width * CIRCLE_LEFT) / 100 - (height * outerHeight) / 200;
-      const right = (width * LABEL_LEFT) / 100 + labelWidth;
-      setPlacement({
-        shift: ((width - left - right) / width) * 50,
-        labelHeights: labels.map((label) => ((label?.height ?? 0) / height) * 100),
-      });
+      const shift = marketSizeShift(width, height, labelWidth);
+      const labelHeights = labels.map((label) => ((label?.height ?? 0) / height) * 100);
+      setPlacement((current) =>
+        current.shift === shift &&
+        current.labelHeights.length === labelHeights.length &&
+        current.labelHeights.every((labelHeight, index) => labelHeight === labelHeights[index])
+          ? current
+          : { shift, labelHeights },
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -100,7 +95,7 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
     observer.observe(field);
     for (const box of boxes) if (box) observer.observe(box);
     return () => observer.disconnect();
-  }, [parts, outerHeight]);
+  }, [parts]);
 
   function grow(tl: gsap.core.Timeline, index: number, start: number) {
     const part = parts[index];
@@ -144,72 +139,70 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
       hidden={clicks < at}
     >
       <div className={styles.plot}>
-        <ValuePlot axis={axis} labels={[]} spread="points" ticks={false}>
-          <ol className={styles.markets} ref={list} style={{ translate: `${placement.shift}% 0` }}>
-            {layout.map(({ height, circleTop, labelTop }, index) => {
-              const market = markets[index];
-              const format = formats[index];
-              const part = parts[index];
-              if (!market || !format || !part) return null;
-              const { label, value } = market;
-              const grown = progress[index] ?? 0;
-              const focused = index === last;
-              const shown = clicks >= at + index;
-              const display = (amount: number) => formatValue(amount, format, { prefix, suffix });
-              const finalValue = display(value);
-              return (
-                <li key={value} className={styles.market} aria-hidden={!shown || undefined}>
+        <ol className={styles.markets} ref={list} style={{ translate: `${placement.shift}% 0` }}>
+          {layout.map(({ height, circleTop, labelTop }, index) => {
+            const market = markets[index];
+            const format = formats[index];
+            const part = parts[index];
+            if (!market || !format || !part) return null;
+            const { label, value } = market;
+            const grown = progress[index] ?? 0;
+            const focused = index === last;
+            const shown = clicks >= at + index;
+            const display = (amount: number) => formatValue(amount, format, { prefix, suffix });
+            const finalValue = display(value);
+            return (
+              <li key={value} className={styles.market} aria-hidden={!shown || undefined}>
+                <span
+                  className={focused ? styles.circle : `${styles.circle} ${styles.outline}`}
+                  // Progress is the fraction of the final area, so diameter follows its square root.
+                  style={{ height: `${height * Math.sqrt(grown)}%`, left: `${CIRCLE_LEFT}%` }}
+                >
                   <span
-                    className={focused ? styles.circle : `${styles.circle} ${styles.outline}`}
-                    // Progress is the fraction of the final area, so diameter follows its square root.
-                    style={{ height: `${height * Math.sqrt(grown)}%`, left: `${CIRCLE_LEFT}%` }}
-                  >
-                    <span
-                      className={styles.fill}
-                      role="img"
-                      aria-label={`${label}: ${finalValue}`}
-                      aria-current={focused && shown && grown === 1 ? "true" : undefined}
-                      style={{
-                        backgroundColor: focused ? accentInk : data.mark,
-                        opacity: focused ? 1 : Number(data["step-back"]),
-                      }}
-                    />
-                  </span>
-                  <PlotLines wipe={part.wipe}>
-                    <line
-                      className={styles.leader}
-                      x1={CIRCLE_LEFT}
-                      y1={circleTop}
-                      x2={LABEL_LEFT - 1}
-                      y2={labelTop}
-                    />
-                  </PlotLines>
-                  <div
-                    className={styles.text}
-                    ref={part.text}
-                    aria-hidden="true"
+                    className={styles.fill}
+                    role="img"
+                    aria-label={`${label}: ${finalValue}`}
+                    aria-current={focused && shown && grown === 1 ? "true" : undefined}
                     style={{
-                      top: `${labelTop}%`,
-                      left: `${LABEL_LEFT}%`,
-                      visibility: grown === 0 ? "hidden" : undefined,
+                      backgroundColor: focused ? accentInk : data.mark,
+                      opacity: focused ? 1 : Number(data["step-back"]),
                     }}
+                  />
+                </span>
+                <PlotLines wipe={part.wipe}>
+                  <line
+                    className={styles.leader}
+                    x1={CIRCLE_LEFT}
+                    y1={circleTop}
+                    x2={LABEL_LEFT - 1}
+                    y2={labelTop}
+                  />
+                </PlotLines>
+                <div
+                  className={styles.text}
+                  ref={part.text}
+                  aria-hidden="true"
+                  style={{
+                    top: `${labelTop}%`,
+                    left: `${LABEL_LEFT}%`,
+                    visibility: grown === 0 ? "hidden" : undefined,
+                  }}
+                >
+                  <span className={styles.name} ref={part.name}>
+                    {label}
+                  </span>
+                  <span
+                    className={styles.value}
+                    data-value={finalValue}
+                    style={{ color: focused ? accentInk : undefined }}
                   >
-                    <span className={styles.name} ref={part.name}>
-                      {label}
-                    </span>
-                    <span
-                      className={styles.value}
-                      data-value={finalValue}
-                      style={{ color: focused ? accentInk : undefined }}
-                    >
-                      <span>{display(value * grown)}</span>
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </ValuePlot>
+                    <span>{display(value * grown)}</span>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </ChartFrame>
   );

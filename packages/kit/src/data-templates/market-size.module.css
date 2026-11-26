@@ -1,13 +1,11 @@
 /** The circles, their leaders and their labels share one plot box. */
 .plot {
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+  /* Leave room for labels centred on the highest and lowest circle tops. */
+  margin: 1.2em 0.4em calc(1.3em + 3px);
   container-type: inline-size;
-}
-.plot :has(> .markets) {
-  border-bottom-color: transparent;
 }
 .markets,
 .markets .market {
@@ -21,7 +19,6 @@
   top: auto;
   height: 100%;
   max-height: 49cqw;
-  container-type: size;
 }
 .market::marker {
   font-size: 0;
@@ -57,21 +54,6 @@
   gap: 0.12em;
   line-height: 1.05;
   overflow-wrap: anywhere;
-}
-@container (width <= 900px) {
-  .text {
-    font-size: 0.43em;
-  }
-}
-@container (width > 900px) and (height <= 420px) {
-  .text {
-    /* A shallow plot has room beside each name for its value. */
-    width: 41%;
-    grid-template-columns: 43% minmax(0, 1fr);
-    align-items: baseline;
-    gap: 0.35em;
-    font-size: 0.55em;
-  }
 }
 .name {
   font-size: 0.78em;
