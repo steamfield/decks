@@ -1,5 +1,6 @@
 /**
- * A plot box with a value axis on its left and a row of category labels under it. Templates
+ * A plot box with a value axis on its left, a faint rule across it at each tick and a row of
+ * category labels under it. Templates
  * place their marks inside it in percent: `bottom` or `height` against the axis ceiling, `left`
  * from `categoryLeft`.
  */
@@ -76,7 +77,7 @@ export function ValuePlot({
   );
   const printed = shown ?? labels.map((_, index) => index);
   return (
-    <div className={ticks ? styles.plot : `${styles.plot} ${styles.bare}`}>
+    <div className={styles.plot}>
       <div className={styles.above}>{above}</div>
       {ticks ? (
         <div className={styles.ticks} aria-hidden="true">
@@ -88,7 +89,21 @@ export function ValuePlot({
           <span className={styles.reserve}>{format.format(axis.ceiling)}</span>
         </div>
       ) : null}
-      <div className={styles.marks}>{children}</div>
+      <div className={styles.marks}>
+        {ticks
+          ? axis.ticks
+              .slice(1)
+              .map((tick) => (
+                <span
+                  key={tick}
+                  className={styles.rule}
+                  aria-hidden="true"
+                  style={{ bottom: `${(tick / axis.ceiling) * 100}%` }}
+                />
+              ))
+          : null}
+        {children}
+      </div>
       <div className={styles.aside}>{aside}</div>
       <div className={styles.labels} aria-hidden="true">
         {printed.map((index) => (

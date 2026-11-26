@@ -43,6 +43,10 @@ describe("theme resolution", () => {
     [{ shape: { radius: "12" } }, "shape.radius"],
     [{ shape: { hairline: "red" } }, "shape.hairline"],
     [{ shape: { radius: "12px; color: red" } }, "shape.radius"],
+    [{ data: { accent: "teal" } }, "data.accent"],
+    [{ data: { radius: "round" } }, "data.radius"],
+    [{ data: { "step-back": "40%" } }, "data.step-back"],
+    [{ data: { colour: "#ffffff" } }, "data.colour"],
   ])("rejects malformed tokens in %j", (override, problem) => {
     expect(() => resolveTheme(override)).toThrow(String(problem));
   });
@@ -60,5 +64,28 @@ describe("theme resolution", () => {
     expect(resolveTheme({ shape: { radius: "0.5rem", hairline: "0" } }).shape.radius).toBe(
       "0.5rem",
     );
+  });
+  it("gives every data template one set of tokens that follows the rest of the theme", () => {
+    const base = resolveTheme();
+    expect(base.data).toMatchObject({
+      accent: "cyan",
+      fall: base.ramps.rose[2],
+      "step-back": "0.4",
+    });
+    const light = resolveTheme({
+      surfaces: { surface: "#ffffff" },
+      shape: { dim: "0.3" },
+      data: { accent: "violet", fall: "#b91c1c", radius: "8px" },
+    });
+    expect(light.data).toMatchObject({ accent: "violet", panel: "#ffffff", "step-back": "0.3" });
+    const css = themeCss(light);
+    for (const property of [
+      "--od-data-panel: #ffffff;",
+      "--od-data-fall: #b91c1c;",
+      "--od-data-radius: 8px;",
+      "--od-data-step-back: 0.3;",
+    ])
+      expect(css).toContain(property);
+    expect(css).not.toContain("--od-data-accent");
   });
 });

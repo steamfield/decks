@@ -19,7 +19,7 @@
   /* The same headroom as the marks, so a tick and a mark at one value share a height. */
   margin-top: var(--headroom);
   font-variant-numeric: tabular-nums;
-  color: var(--od-text-muted);
+  color: var(--od-data-label);
 }
 /* Each tick hangs on its value; the invisible widest label holds the column open. */
 .ticks span {
@@ -44,8 +44,7 @@
   grid-row: 2;
   position: relative;
   margin-top: var(--headroom);
-  border-left: 0.06em solid var(--od-border-axis);
-  border-bottom: 0.06em solid var(--od-border-axis);
+  border-bottom: 0.06em solid var(--od-data-baseline);
 }
 .marks,
 .aside {
@@ -54,9 +53,11 @@
 .marks {
   grid-column-start: 2;
 }
-/* Without ticks only the baseline is left, and it runs the plot's full width. */
-.bare .marks {
-  border-left: 0;
+/* A rule at each tick carries the eye from the axis to a mark; fainter than the baseline. */
+.rule {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 0.04em solid var(--od-data-rule);
 }
 .aside {
   grid-column-start: 3;
@@ -68,7 +69,7 @@
   grid-column: 2;
   position: relative;
   height: 1.3em;
-  color: var(--od-text-muted);
+  color: var(--od-data-label);
 }
 .labels span {
   position: absolute;

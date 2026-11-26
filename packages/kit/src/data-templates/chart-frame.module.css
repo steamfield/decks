@@ -7,26 +7,26 @@
   gap: 0.5em;
   font-family: var(--od-font-sans);
 }
-/* The same panel as the bar board, so every data figure reads as one family. */
+/* Every colour here is a `data` theme token, so a deck's theme.json restyles all templates. */
 .panel {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 0.8em 0.75em 0.5em;
-  /* The accent edge; its colour is set inline from the accent prop. */
-  border-left: 0.2em solid;
-  background: var(--od-surface);
+  border-radius: var(--od-data-radius);
+  background: var(--od-data-panel);
   font-size: 1.1em;
-  color: var(--od-text);
+  color: var(--od-data-value);
 }
 /* The finding leads the panel: the chart under it is the evidence. */
 .title {
   margin: 0 0 0.5em;
   max-width: 24em;
   font-size: 1.05em;
-  font-weight: 800;
+  font-weight: var(--od-data-title-weight);
   line-height: 1.15;
+  color: var(--od-data-title);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -37,7 +37,7 @@
   margin: -0.25em 0;
   font-size: 0.6em;
   font-weight: 500;
-  color: var(--od-text-muted);
+  color: var(--od-data-source);
 }
 .source p {
   margin: 0;
