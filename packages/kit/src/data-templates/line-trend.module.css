@@ -23,18 +23,19 @@
   translate: 0 -50%;
   font-size: 0.8em;
   font-weight: 500;
+  color: var(--od-data-label);
   line-height: 1;
   white-space: nowrap;
 }
 .value {
   margin-inline-start: 0.35em;
-  font-weight: 800;
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
   font-variant-numeric: tabular-nums;
 }
 .annotations {
   position: absolute;
   inset: 0;
-  container-type: size;
   pointer-events: none;
   z-index: 2;
 }
@@ -53,30 +54,21 @@
   position: absolute;
   bottom: 0;
   width: 0.025em;
-  height: 0.6em;
   translate: -50% 0;
   background: currentColor;
 }
 .caption {
-  position: absolute;
-  top: 0;
-  left: 0.15em;
   width: max-content;
-  max-block-size: 100cqh;
+  max-width: min(100%, 12em);
   overflow: clip;
 }
-.below .leader {
-  bottom: auto;
-  top: 0;
-}
-.before .caption {
-  left: auto;
-  right: 0.15em;
+.noteBefore .caption {
+  margin-left: auto;
   text-align: right;
 }
 .note {
   display: block;
-  color: var(--od-text);
+  color: var(--od-data-label);
   font-size: 0.8em;
   font-weight: 500;
   line-height: 1.1;

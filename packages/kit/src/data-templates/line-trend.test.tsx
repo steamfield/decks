@@ -19,7 +19,6 @@ const maxSeries = Array.from({ length: 4 }, (_, i) => ({
   label: `Ferry service ${i + 1}!`,
   values: maxLabels.map((_, j) => i + j),
 }));
-
 beforeEach(() => installTheme(resolveTheme()));
 
 function show(props: Partial<DataProps<"line-trend">> = {}, options?: Parameters<typeof setup>[1]) {
@@ -72,15 +71,16 @@ it("shows the axis on the first beat and holds the end label until the wipe fini
   expect(screen.getByText("River ferry")).not.toBeVisible();
 });
 
-it("accents the focus series, adds its formatted value and note, dims the rest, and reverses", async () => {
-  const view = await show({ at: 1, focus: 1, note, prefix: "€", suffix: "k", accent: "violet" });
+it("uses the theme's focus hue and step-back opacity, and reverses the value and note", async () => {
+  installTheme(resolveTheme({ data: { accent: "violet", fall: "#b91c1c", "step-back": "0.25" } }));
+  const view = await show({ at: 1, focus: 1, note, prefix: "€", suffix: "k" });
   await view.next();
   await clear();
   await view.next();
   await clear();
   const harbour = screen.getByRole("listitem", { name: "Harbour ferry: €10k to €50k" });
   const river = screen.getByRole("listitem", { name: "River ferry: €0k to €45k" });
-  expect(river).toHaveStyle({ color: theme().text.muted });
+  expect(river).toHaveStyle({ color: theme().data.mark });
   expect(screen.getByText("€45k")).not.toBeVisible();
   expect(screen.getByText(note.text)).not.toBeVisible();
   await view.next();
@@ -88,14 +88,16 @@ it("accents the focus series, adds its formatted value and note, dims the rest, 
   expect(screen.getByRole("listitem", { current: true })).toBe(river);
   expect(river).toHaveStyle({ color: ink("violet", 3) });
   expect(Number(getComputedStyle(river).opacity || 1)).toBe(1);
-  expect(harbour).toHaveStyle({ opacity: "0.4" });
-  expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "0.6" });
+  expect(harbour).toHaveStyle({ opacity: "0.25" });
+  expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({
+    opacity: theme().data["text-step-back"],
+  });
   expect(screen.getByText("€45k")).toBeVisible();
   expect(screen.getByText(note.text)).toBeVisible();
   await view.previous();
   await clear();
   expect(screen.queryByRole("listitem", { current: true })).toBeNull();
-  expect(river).toHaveStyle({ color: theme().text.muted });
+  expect(river).toHaveStyle({ color: theme().data.mark });
   expect(harbour).toHaveStyle({ opacity: "1" });
   expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "1" });
   expect(screen.getByText("€45k")).not.toBeVisible();
@@ -150,14 +152,19 @@ it("exposes a bulletless ordered list so browsers retain the series order", asyn
   expect(screen.getByRole("list").tagName).toBe("OL");
 });
 
-it("seeks to the last click in print and formats each endpoint in the deck language", async () => {
+it("prints a note at the final point and formats both endpoints in the deck language", async () => {
   const lang = document.documentElement.lang;
   document.documentElement.lang = "de-DE";
   onTestFinished(() => {
     document.documentElement.lang = lang;
   });
   await show(
-    { at: 1, series: [{ label: "Lines", values: [1000, 500, 1234.5] }], note, prefix: "€" },
+    {
+      at: 1,
+      series: [{ label: "Lines", values: [1000, 500, 1234.5] }],
+      note: { ...note, x: 2 },
+      prefix: "€",
+    },
     { context: "print", click: 2 },
   );
   expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName(
@@ -247,9 +254,9 @@ it.each<[Partial<DataProps<"line-trend">>, string]>([
   [{ focus: -1 }, "focus must be an integer from 0 to 1, got -1"],
   [{ focus: 2 }, "focus must be an integer from 0 to 1, got 2"],
   [{ focus: 0.5 }, "focus must be an integer from 0 to 1, got 0.5"],
-  [{ note: { ...note, x: -1 } }, "note.x must be an integer from 0 to 1, got -1"],
-  [{ note: { ...note, x: 2 } }, "note.x must be an integer from 0 to 1, got 2"],
-  [{ note: { ...note, x: 0.5 } }, "note.x must be an integer from 0 to 1, got 0.5"],
+  [{ note: { ...note, x: -1 } }, "note.x must be an integer from 0 to 2, got -1"],
+  [{ note: { ...note, x: 3 } }, "note.x must be an integer from 0 to 2, got 3"],
+  [{ note: { ...note, x: 0.5 } }, "note.x must be an integer from 0 to 2, got 0.5"],
   [{ note: { ...note, text: "" } }, 'note.text must contain text, got ""'],
   [
     { note: { ...note, text: "t".repeat(41) } },

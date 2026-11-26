@@ -60,7 +60,7 @@ function validate({
   if (top === 0) invalid(template, "series", "include a value above 0", top);
   requireIndex(template, "focus", focus, series.length);
   if (note) {
-    requireIndex(template, "note.x", note.x, x.length - 1);
+    requireIndex(template, "note.x", note.x, x.length);
     requireText(template, "note.text", note.text, 40);
   }
   requireAffix(template, "prefix", prefix);
@@ -73,13 +73,14 @@ function validate({
  */
 export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   const { top, shown } = validate(props);
+  const { data } = theme();
   const {
     x,
     series,
     focus = 0,
     note,
     at = 0,
-    accent = "cyan",
+    accent = data.accent,
     title,
     source,
     prefix = "",
@@ -104,42 +105,36 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   const endpointRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
   const annotationsRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
   const leaderRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLSpanElement>(null);
-  const [noteBelow, setNoteBelow] = useState(false);
+  const [leaderHeight, setLeaderHeight] = useState(0);
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const format = (value: number) =>
     `${prefix}${numberFormat(value, locale).format(value)}${suffix}`;
-  const plain = theme().text.muted;
   const accentInk = ink(accent, 3);
   const focusPoints = lines[focus]?.points;
   const endpoint = focusPoints?.at(-1);
   const annotation = note ? focusPoints?.[note.x] : undefined;
-  let noteOnLeft = false;
-  if (note && annotation) {
-    const direction = noteBelow ? 1 : -1;
-    const next = focusPoints?.[note.x + 1]?.top ?? annotation.top;
-    const previous = focusPoints?.[note.x - 1]?.top ?? annotation.top;
-    // In the middle third, give the text the side where the line is headed away from it.
-    noteOnLeft =
-      annotation.left >= 200 / 3 ||
-      (annotation.left >= 100 / 3 &&
-        (next - annotation.top) * direction > 0 &&
-        (previous - annotation.top) * direction <= 0);
-  }
+  const noteOnLeft = annotation !== undefined && annotation.left >= 200 / 3;
 
   useLayoutEffect(() => {
     const plot = annotationsRef.current;
-    if (!plot || !annotation) return;
+    const caption = captionRef.current;
+    if (!plot || !caption || !annotation) return;
     const placeNote = () => {
-      const em = Number.parseFloat(getComputedStyle(plot).fontSize);
-      setNoteBelow((plot.clientHeight * annotation.top) / 100 < 2 * em);
+      const bounds = plot.getBoundingClientRect();
+      if (!bounds.height) return;
+      const headroom = bounds.top - caption.getBoundingClientRect().bottom;
+      // Both boxes are measured on the scaled slide. Convert the span back to plot pixels.
+      setLeaderHeight(plot.clientHeight * (headroom / bounds.height + annotation.top / 100));
     };
     placeNote();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(placeNote);
     observer.observe(plot);
+    observer.observe(caption);
     return () => observer.disconnect();
   }, [annotation]);
 
@@ -167,16 +162,23 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
     const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
     lines.forEach(({ row, end }, index) => {
       // The build still owns opacity until this beat; setting it early would show hidden series.
-      if (index === focus)
+      if (index === focus) {
+        const color = { color: accentInk, ...timing };
+        tl.fromTo(row.current, { color: data.mark }, color, start);
+        tl.fromTo(end.current, { color: data.label }, color, start);
+      } else {
         tl.fromTo(
-          [row.current, end.current],
-          { color: plain },
-          { color: accentInk, ...timing },
+          row.current,
+          { opacity: 1 },
+          { opacity: Number(data["step-back"]), ...timing },
           start,
         );
-      else {
-        tl.fromTo(row.current, { opacity: 1 }, { opacity: 0.4, ...timing }, start);
-        tl.fromTo(end.current, { opacity: 1 }, { opacity: 0.6, ...timing }, start);
+        tl.fromTo(
+          end.current,
+          { opacity: 1 },
+          { opacity: Number(data["text-step-back"]), ...timing },
+          start,
+        );
       }
     });
     tl.fromTo(
@@ -212,12 +214,30 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   );
 
   return (
-    <ChartFrame frame={frame} accent={accent} title={title} source={source}>
+    <ChartFrame frame={frame} title={title} source={source}>
       <ValuePlot
         axis={axis}
         labels={x}
         shown={shown}
         spread="points"
+        above={
+          note &&
+          annotation && (
+            <div
+              className={noteOnLeft ? styles.noteBefore : undefined}
+              style={{
+                paddingLeft: noteOnLeft ? undefined : `${annotation.left}%`,
+                paddingRight: noteOnLeft ? `${100 - annotation.left}%` : undefined,
+              }}
+            >
+              <div className={styles.caption} ref={captionRef}>
+                <span className={styles.note} ref={noteRef}>
+                  {note.text}
+                </span>
+              </div>
+            </div>
+          )
+        }
         aside={
           <div className={styles.endLabels} aria-hidden="true">
             {lines.map(({ index, label, last, end, endTops }) => (
@@ -225,7 +245,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
                 key={index}
                 className={styles.endLabel}
                 ref={end}
-                style={{ top: `${endTops[0]}%`, color: plain }}
+                style={{ top: `${endTops[0]}%` }}
               >
                 <span>{label}</span>
                 {index === focus && (
@@ -247,7 +267,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
               aria-label={`${label}: ${format(first)} to ${format(last)}`}
               aria-current={index === focus && clicks >= at + series.length ? "true" : undefined}
               aria-hidden={clicks < at + index || undefined}
-              style={{ color: plain, zIndex: index === focus ? 1 : undefined }}
+              style={{ color: "var(--od-data-mark)", zIndex: index === focus ? 1 : undefined }}
             >
               <PlotLines wipe={wipe}>
                 <path
@@ -268,28 +288,15 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
               style={{ left: `${endpoint.left}%`, top: `${endpoint.top}%` }}
             />
           )}
-          {note && annotation && (
+          {annotation && (
             <div
-              className={[styles.annotation, noteBelow && styles.below, noteOnLeft && styles.before]
-                .filter(Boolean)
-                .join(" ")}
+              className={styles.annotation}
+              ref={leaderRef}
+              aria-hidden="true"
               style={{ left: `${annotation.left}%`, top: `${annotation.top}%` }}
             >
-              <div ref={leaderRef} aria-hidden="true">
-                <span className={styles.dot} />
-                <span className={styles.leader} />
-              </div>
-              <div
-                className={styles.caption}
-                style={{
-                  maxWidth: `min(12em, calc(${noteOnLeft ? annotation.left : 100 - annotation.left}cqw - 0.15em))`,
-                  translate: `0 clamp(${-annotation.top}cqh, ${noteBelow ? "0.2em" : "calc(-100% - 0.2em)"}, calc(${100 - annotation.top}cqh - 100%))`,
-                }}
-              >
-                <span className={styles.note} ref={noteRef}>
-                  {note.text}
-                </span>
-              </div>
+              <span className={styles.leader} style={{ height: leaderHeight }} />
+              {annotation !== endpoint && <span className={styles.dot} />}
             </div>
           )}
         </div>
