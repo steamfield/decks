@@ -46,6 +46,7 @@ describe("theme resolution", () => {
     [{ data: { accent: "teal" } }, "data.accent"],
     [{ data: { radius: "round" } }, "data.radius"],
     [{ data: { colour: "#ffffff" } }, "data.colour"],
+    [{ data: { mark: "red; --od-canvas: #fff" } }, "data.mark"],
   ])("rejects malformed tokens in %j", (override, problem) => {
     expect(() => resolveTheme(override)).toThrow(String(problem));
   });

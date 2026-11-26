@@ -238,7 +238,7 @@ it.each([
   ],
   [
     { columns: [{ label: "A", value: 0 }, data[1]] },
-    "column-growth columns[0].value must be above 0, got 0",
+    "column-growth columns[0].value must be a finite number above 0, got 0",
   ],
   [
     { columns: [{ label: "A", value: -1 }, data[1]] },

@@ -31,10 +31,11 @@ export function ColumnGrowth({
   const name = "column-growth";
   requireCount(name, "columns", columns, 2, 8);
   const labelLimit = bandLabelLimit(columns.length);
-  columns.forEach(({ label, value }, index) => {
-    requireText(name, `columns[${index}].label`, label, labelLimit);
-    requireAmount(name, `columns[${index}].value`, value);
-    if (index === 0 && value === 0) invalid(name, "columns[0].value", "be above 0", value);
+  columns.forEach((column, index) => {
+    requireText(name, `columns[${index}].label`, column?.label, labelLimit);
+    requireAmount(name, `columns[${index}].value`, column?.value);
+    if (index === 0 && column.value === 0)
+      invalid(name, "columns[0].value", "be a finite number above 0", column.value);
   });
 
   const axis = columnGrowthLayout(columns);

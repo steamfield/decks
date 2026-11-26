@@ -4,6 +4,7 @@
 @import "./layout.css";
 @import "./components.css";
 @import "./stats.css";
+@import "./data-template-frame.css";
 @import "./story-frame.css";
 @import "./story-marks.css";
 @import "../story/story-stage.css";

@@ -42,7 +42,8 @@ export function ChartFrame({
   const titleId = useId();
   return (
     <figure
-      className={styles.figure}
+      // The kit stylesheet frames a slide around this class (styles/data-template-frame.css).
+      className={`od-data-template ${styles.figure}`}
       aria-labelledby={title === undefined ? undefined : titleId}
       aria-label={title === undefined ? label : undefined}
       aria-hidden={hidden}

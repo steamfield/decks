@@ -49,3 +49,19 @@ test("Heat-grid paints a ring on the focus cell on its final click", async ({ pa
   await expectFinalBeat(slide, "heat-grid");
   expect(await paintAt(page, edges)).not.toEqual(before);
 });
+
+// The demo deck's stylesheet is the stock one from `decks new`: only the kit import.
+test("A data template fills the slide in a deck with only the kit stylesheet", async ({
+  page,
+  deck,
+}) => {
+  await deck.goto(slideNo("column-growth"));
+  const slide = page.locator("[data-deck-active]");
+  await expect(slide.getByRole("figure")).toBeVisible();
+  const figure = await slide.getByRole("figure").boundingBox();
+  const frame = await slide.boundingBox();
+  if (!figure || !frame) throw new Error("Missing figure or slide bounds");
+  expect(figure.height / frame.height).toBeGreaterThan(0.7);
+  expect(figure.width / frame.width).toBeGreaterThan(0.8);
+  expect(figure.x - frame.x).toBeGreaterThan(frame.width * 0.03);
+});

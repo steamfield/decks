@@ -3,7 +3,9 @@
 A data template is one of fourteen finished presentation charts you fill in: pick one, give it
 the figures and the finding, and it builds the chart on clicks and finishes on the one mark the
 slide is about. It takes its colours, type and timing from the deck's theme and motion tokens.
-It needs no chart spec, no CSS, no scales and no timeline code.
+It needs no chart spec, no CSS, no scales and no timeline code. Put the tag on a slide by
+itself, as in the examples below: the kit stylesheet frames a slide around it. Inside an
+`od-slide` wrapper it keeps that layout's frame instead and renders small.
 
 ```mdx
 import { DataTemplate } from "@steamfield/decks/kit";
@@ -33,9 +35,9 @@ Every template takes the same four props besides its data:
 Templates that print values also take `prefix` and `suffix`, up to 8 characters each (`"$"`,
 `"k"`, `"%"`).
 
-Every template has the same shape in time. Build beats add marks in a muted ink. The last beat
-is the focus: one mark takes the accent, the others step back, and the label or note that says
-why lands. Nothing else on the chart is coloured, and there are no legends, gridlines or drop
+Every template has the same shape in time. Build beats add the marks. The last beat is the
+focus: one mark holds the accent, the others step back, and the label or note that says why
+lands. Colour is kept for the focus and for what a sign means (a rise, a fall), and there are no legends, gridlines or drop
 shadows: every label sits beside the thing it names. A value's mark (a bar, a fill, a counter)
 never overshoots, so the picture never shows a number the data does not have.
 
@@ -50,11 +52,11 @@ mark is announced as current.
 | --- | --- | --- | --- |
 | `line-trend` | Change over time, one to four series | An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it. | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `prefix?`, `suffix?` |
 | `column-growth` | Growth across a few periods | Columns grow from the baseline in time order with their values counting above them. The next click turns the last column to the accent and prints the change from the first to the last. | `columns` (`{ label, value }[]`, 2 to 8, in time order), `prefix?`, `suffix?` |
-| `waterfall` | How a start becomes an end | The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the muted ink and falls in the theme's fall colour. The last click lands the closing total and turns the largest driver to the accent. | `start` (`{ label, value }`), `changes` (`{ label, value }[]`, 1 to 6, signed), `end` (the closing label), `prefix?`, `suffix?` |
+| `waterfall` | How a start becomes an end | The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the accent and falls in the theme's fall colour. The last click lands the closing total and steps every change but the largest back. | `start` (`{ label, value }`), `changes` (`{ label, value }[]`, 1 to 6, signed), `end` (the closing label), `prefix?`, `suffix?` |
 | `stacked-bars` | A total and its mix across groups | One segment per click stacks onto every column from the bottom, named once at the right. The last click turns one segment to the accent and prints its value in each column. | `groups` (2 to 6 labels), `segments` (`{ label, values }[]`, 2 to 5), `normalize?`, `focus?`, `prefix?`, `suffix?` |
-| `data-table` | Exact values with one that matters | A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back. | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`) |
+| `data-table` | Exact values with one that matters | A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back. | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`; `column` from 1, since column 0 is the row label; leave it out to highlight the row) |
 | `slope` | Before and after across categories | Two columns of values joined by lines that draw from left to right. The next click turns one row to the accent and prints its change beside its right-hand value. | `from`, `to` (the two headings), `rows` (`{ label, from, to }[]`, 2 to 7), `focus?`, `prefix?`, `suffix?` |
-| `funnel` | Drop-off through stages | Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that lost the most to the accent. | `stages` (`{ label, value }[]`, 2 to 6, never increasing), `prefix?`, `suffix?` |
+| `funnel` | Drop-off through stages | Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that kept the smallest share to the accent. | `stages` (`{ label, value }[]`, 2 to 6, never increasing), `prefix?`, `suffix?` |
 | `quadrant` | Position on two dimensions | Two midlines, the axis ends and the quadrant names, then every item but one. The next click lands the last item in the accent and steps the others back. | `x`, `y` (`{ low, high }`), `items` (`{ label, x, y }[]`, 2 to 8, `x` and `y` from 0 to 1), `focus?`, `quadrants?` (four names) |
 | `scatter` | Relationship between two measures | Two axes with their round ends printed, then the points. The next click draws the trend line and names up to five points in the accent while the rest step back. | `x`, `y` (the measures' names), `points` (`{ x, y, label? }[]`, 3 to 40, at most 5 labelled), `trend?` |
 | `gantt` | Tasks over time | A row per task, its bar growing along a shared time axis in order. The next click drops a line at today and turns one task to the accent. | `ticks` (2 to 12 column labels), `tasks` (`{ label, start, end }[]`, 2 to 7, in tick units), `today?`, `focus?` |
@@ -153,7 +155,7 @@ Columns grow from the baseline in time order with their values counting above th
 
 ### `waterfall`
 
-The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the muted ink and falls in the theme's fall colour. The last click lands the closing total and turns the largest driver to the accent.
+The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the accent and falls in the theme's fall colour. The last click lands the closing total and steps every change but the largest back.
 
 ```mdx demo="data-templates/waterfall"
 <DataTemplate
@@ -236,7 +238,7 @@ Two columns of values joined by lines that draw from left to right. The next cli
 
 ### `funnel`
 
-Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that lost the most to the accent.
+Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that kept the smallest share to the accent.
 
 ```mdx demo="data-templates/funnel"
 <DataTemplate
@@ -477,8 +479,8 @@ to any slide:
 | `mark` | Bars, lines and dots before the focus | the muted text colour |
 | `fall` | A falling step in `waterfall` | the rose ramp |
 | `rule`, `baseline` | Hairlines and the axis line | the theme's rule and chart axis |
-| `step-back` | The opacity other marks drop to on the focus beat | the theme's `dim` |
-| `text-step-back` | The opacity their values and labels drop to | `0.6` |
+| `step-back` | The opacity quiet marks sit at: the other marks on the focus beat, and `market-size`'s outer circles throughout | the theme's `dim` |
+| `text-step-back` | The opacity quiet text sits at: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.6` |
 
 A value may point at another token (`"{text.primary}"`, `"{ramps.rose.3}"`), and the two hues
 take a hue name. Each token is also a CSS variable, `--od-data-<token>`, for a deck component
@@ -497,8 +499,10 @@ should compete with them.
 
 Each template is a few readable files. The package ships their sources in
 `docs/data-templates/`, next to this page. When no template fits, copy the closest one into the
-deck's `components/`, replace its relative imports with `@steamfield/decks/kit` and
-`@steamfield/decks/motion`, and change it. `useTemplateMotion(at, entrance, steps)` is the rule
+deck's `components/` together with the shared files it imports from the same folder
+(`chart-frame`, `validate`, `value-plot` and the rest, each with its CSS) and
+`docs/motion-templates/format-number.ts`, point the remaining imports at
+`@steamfield/decks/kit` and `@steamfield/decks/motion`, and change it. `useTemplateMotion(at, entrance, steps)` is the rule
 every template uses: the first beat on click `at` or on arrival, each step on the next click,
 every tween a `fromTo`. Read colours from `theme().data` in a timeline and from the
 `--od-data-*` variables in CSS, so the copy stays themeable. [motion.md](motion.md) covers the

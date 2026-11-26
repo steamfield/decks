@@ -1,0 +1,17 @@
+/* The slide frame a data template sizes itself against: templates are laid out in em and
+   stretch to fill a flex column, so the slide holding one needs a type size, a margin and a
+   column. base.css pins the slide's padding and type with !important, so this has to as well.
+   A slide that wraps its content in `.od-slide` keeps that layout's own frame. */
+[data-deck-slide]:has(.od-data-template):not(:has(.od-slide)) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  overflow: clip;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+  padding: 88px 112px !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+  font-size: calc(48px * var(--deck-text-scale, 1)) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+  line-height: 1.2 !important;
+}

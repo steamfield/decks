@@ -34,7 +34,10 @@ export type DataTemplateProps = DataBase &
   (
     | ({
         readonly template: "line-trend";
-        /** 2 to 24 category labels in order, up to 6 characters each. */
+        /**
+         * 2 to 24 category labels in order. At most eight are printed and they share the axis,
+         * so the more that show the shorter each: 12 characters at 3, 5 at 7 or 8.
+         */
         readonly x: readonly string[];
         /** 1 to 4 series, drawn one per click in this order; values at least 0, one per `x`. */
         readonly series: readonly Series[];
@@ -80,7 +83,10 @@ export type DataTemplateProps = DataBase &
         readonly columns: readonly string[];
         /** 2 to 7 rows, one cell of up to 14 characters per column. */
         readonly rows: readonly (readonly string[])[];
-        /** The row, or with `column` the one cell, the last beat keeps forward. */
+        /**
+         * The row, or with `column` the one cell, the last beat keeps forward. `column` runs from
+         * 1: column 0 is the row's label.
+         */
         readonly highlight: { readonly row: number; readonly column?: number };
       }
     | ({

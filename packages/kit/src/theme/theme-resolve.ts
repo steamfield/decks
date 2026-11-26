@@ -11,6 +11,17 @@ export type Hue = (typeof HUE_NAMES)[number];
 export type Ramp = readonly [string, string, string, string];
 
 const DATA_HUE_KEYS = ["accent", "neutral"] as const;
+const DATA_COLOR_KEYS = [
+  "panel",
+  "title",
+  "value",
+  "label",
+  "source",
+  "mark",
+  "fall",
+  "rule",
+  "baseline",
+] as const;
 type DataHueKey = (typeof DATA_HUE_KEYS)[number];
 
 const DATA_KEYS = [
@@ -181,6 +192,12 @@ export function validateTheme(t: Theme): Theme {
       );
   if (!CSS_LENGTH.test(String(data.radius)))
     throw new Error('theme: data.radius must be a CSS length, e.g. "8px"');
+  // Emitted into :root as declarations, so a value that ends one could set another token.
+  for (const k of DATA_COLOR_KEYS) {
+    const value = data[k];
+    if (typeof value !== "string" || !value || /[;{}]/.test(value))
+      throw new Error(`theme: data.${k} must be one CSS color, got ${JSON.stringify(value)}`);
+  }
   for (const k of ["title-weight", "value-weight", "label-weight"]) {
     const value = data[k];
     if (
