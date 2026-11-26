@@ -1,5 +1,7 @@
 /** A single readout and its horizontal track. */
 .chart {
+  display: flex;
+  flex-direction: column;
   margin-block: auto;
 }
 .summary,
@@ -26,14 +28,14 @@
   color: var(--od-data-value);
   font-weight: var(--od-data-value-weight);
 }
-.plot {
-  display: flex;
-  flex-direction: column;
-  height: 3.9em;
-  /* Center the visible chart without the empty category-label row below the tick. */
-  margin-block-end: -1.1em;
-}
 .track {
+  /* The tick fades with its caption, so its line layer stays fully uncovered. */
+  --line-wipe: 1;
+  position: relative;
+  height: 1.343em;
+  margin: 1.2em 0.4em 0.257em;
+}
+.bar {
   position: absolute;
   inset: 0;
   background: var(--od-data-baseline);
@@ -52,7 +54,6 @@
 .goal {
   position: absolute;
   bottom: calc(100% + 0.4em);
-  /* The caption hangs inward as its marker approaches either edge. */
   white-space: nowrap;
   color: var(--od-data-label);
   font-weight: var(--od-data-label-weight);

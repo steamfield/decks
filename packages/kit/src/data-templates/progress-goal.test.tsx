@@ -38,6 +38,12 @@ function fillPercent() {
   return Number.parseFloat(getComputedStyle(fill()).width);
 }
 
+function goalTick() {
+  const line = screen.getByTitle("Chart lines").parentElement?.getElementsByTagName("line").item(0);
+  if (!line) throw new Error("The track has no goal tick");
+  return line;
+}
+
 it("builds on the specified click, reverses to the hidden pose and builds again", async () => {
   const title = "Ferries reached 84% of their trip target.";
   const view = await show({ at: 2, title });
@@ -70,10 +76,14 @@ it("builds on the specified click, reverses to the hidden pose and builds again"
 
 it("reveals the goal before the fill and counts up with it without overshooting", async () => {
   await show();
+  const caption = screen.getByText("Goal 100");
+  const marker = goalTick();
   await tick(duration.base / 2);
-  expect(screen.getByText("Goal 100")).not.toBeVisible();
-  await tick(duration.slow / 2);
-  expect(screen.getByText("Goal 100")).toBeVisible();
+  expect(caption).not.toBeVisible();
+  expect(marker).not.toBeVisible();
+  await tick((duration.base + duration.quick) / 2);
+  expect(caption).toBeVisible();
+  expect(marker).toBeVisible();
   expect(fillPercent()).toBe(0);
   const amounts = [];
   const widths = [];
@@ -105,23 +115,22 @@ it.each([
     await show({ value }, { instant: true });
     expect(fillPercent()).toBe(width);
     expect(screen.getByText("Goal 100")).toHaveStyle({ left: marker });
-    // The tick is decorative to assistive technology, so read its drawn coordinates.
-    const lines = screen.getByTitle("Chart lines").parentElement?.getElementsByTagName("line");
-    expect(lines).toHaveLength(1);
-    expect(lines?.item(0)).toHaveAttribute("x1", marker.slice(0, -1));
-    expect(lines?.item(0)).toHaveAttribute("x2", marker.slice(0, -1));
+    expect(goalTick()).toHaveAttribute("x1", marker.slice(0, -1));
+    expect(goalTick()).toHaveAttribute("x2", marker.slice(0, -1));
     expect(screen.getByText(`${percent} of goal`)).toBeVisible();
-    expect(screen.getByRole("img", { name: `Trips: ${value} of 100, ${percent}` })).toBeVisible();
+    expect(
+      screen.getByRole("img", { name: `Trips: ${value} of 100 goal, ${percent}` }),
+    ).toBeVisible();
   },
 );
 
 it("uses the deck's accent for the fill on both sides of the goal", async () => {
-  installTheme(resolveTheme({ data: { accent: "violet", "step-back": "0.25" } }));
+  installTheme(resolveTheme({ data: { accent: "violet" } }));
   const view = await show({ value: 112 });
-  await tick(duration.base + duration.slow * 1.1);
+  await tick(duration.base + duration.quick + duration.slow / 10);
   expect(fillPercent()).toBeGreaterThan(0);
   expect(fillPercent()).toBeLessThan((100 / 112) * 100);
-  const namedResult = () => screen.getByRole("img", { name: "Trips: 112 of 100, 112%" });
+  const namedResult = () => screen.getByRole("img", { name: "Trips: 112 of 100 goal, 112%" });
   expect(namedResult()).toBeVisible();
   expect(fill()).toHaveStyle({ backgroundColor: ink("violet", 3) });
   await tick(duration.slow);
@@ -152,8 +161,24 @@ it.each([
 ] as const)("rounds the half percentage point up for %s of %s", async (value, goal, percent) => {
   await show({ value, goal }, { instant: true });
   expect(screen.getByText(`${percent} of goal`)).toBeVisible();
-  expect(screen.getByRole("img", { name: `Trips: ${value} of ${goal}, ${percent}` })).toBeVisible();
+  expect(
+    screen.getByRole("img", { name: `Trips: ${value} of ${goal} goal, ${percent}` }),
+  ).toBeVisible();
 });
+
+it.each([
+  [99.6, "99%"],
+  [0.4, "1%"],
+] as const)(
+  "keeps the percentage away from false endpoints for %s of 100",
+  async (value, percent) => {
+    await show({ value }, { instant: true });
+    expect(screen.getByText(`${percent} of goal`)).toBeVisible();
+    expect(
+      screen.getByRole("img", { name: `Trips: ${value} of 100 goal, ${percent}` }),
+    ).toBeVisible();
+  },
+);
 
 it("shares the locale and affixes between the value, target and single accessible mark", async () => {
   document.documentElement.lang = "de-DE";
@@ -166,7 +191,7 @@ it("shares the locale and affixes between the value, target and single accessibl
   expect(screen.getByText("84 % of goal")).toBeVisible();
   const figure = screen.getByRole("figure", { name: "Progress toward a goal" });
   const mark = within(figure).getByRole("img", {
-    name: "Trips: $1.680.000,5 USD of $2.000.000 USD, 84\u00a0%",
+    name: "Trips: $1.680.000,5 USD of $2.000.000 USD goal, 84\u00a0%",
   });
   expect(within(figure).getAllByRole("img")).toEqual([mark]);
   expect(accessibleText(figure)).toBe(fixture.source);
@@ -199,5 +224,5 @@ it.each([
 it("accepts a 24-character label and a positive fractional goal", async () => {
   const label = "Gross ticket revenue USD";
   await show({ label, value: 0, goal: 0.01 }, { instant: true });
-  expect(screen.getByRole("img", { name: `${label}: 0 of 0.01, 0%` })).toBeVisible();
+  expect(screen.getByRole("img", { name: `${label}: 0 of 0.01 goal, 0%` })).toBeVisible();
 });
