@@ -125,9 +125,17 @@ choropleth and a tile map.
 Direction: data and analysis, with the motion reel's boldness. The chart is the slide's argument,
 so it gets a quiet frame and one loud mark.
 
-- Frame: the `bar-board` panel. `--od-surface` behind, a 0.2em accent edge on the left, the
-  source line under it at 0.6em in `--od-text-muted`. Every data template and `bar-board` read as
-  one family. No radius, no shadow, no gradient.
+- Frame: a plain surface panel with the finding as its heading and the source line under it at
+  0.6em. No coloured edge or stripe on the panel (an accent left border reads as a generic
+  generated card), no shadow, no gradient; the corner is the theme's `data.radius`, square by
+  default.
+- Theme: every colour, weight and opacity a template uses is a token in the theme's `data`
+  group (`accent`, `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`,
+  `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`), whose defaults
+  alias the rest of the theme. CSS reads them as `--od-data-<key>`; a timeline reads
+  `theme().data`. A deck restyles every template from its `theme.json` and never edits a
+  component, the way a Tailwind theme restyles utilities. A template file holds no colour,
+  weight or step-back opacity of its own, and its `accent` prop defaults to `data.accent`.
 - Ink: marks are `theme().text.muted` until the focus beat. The focus is `ink(accent, 3)`.
   A second colour appears only where the data has a sign: in a `waterfall` a rise is the accent
   and a fall is `ink("rose", 3)` from the moment the changes arrive, and the focus beat steps

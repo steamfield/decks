@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { setup, tick } from "../kit.test-support";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
-import { ink, installTheme, resolveTheme } from "../theme/theme";
+import { installTheme, resolveTheme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import { valueAxis } from "./value-axis";
 import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
@@ -15,7 +15,7 @@ function Framed({ at }: { at: number }) {
     addFrameEntrance(tl, frame);
   });
   return (
-    <ChartFrame frame={frame} accent="violet" source="Harbour log, 2025">
+    <ChartFrame frame={frame} source="Harbour log, 2025">
       <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue", "Wed"]} shown={[0, 2]} spread="bands">
         <p>Marks</p>
       </ValuePlot>
@@ -23,12 +23,9 @@ function Framed({ at }: { at: number }) {
   );
 }
 
-it("frames the chart with its source, the accent edge, the value ticks and the shown labels", async () => {
+it("frames the chart with its source, the value ticks and the shown labels", async () => {
   await setup(() => <Framed at={0} />, { instant: true });
   expect(screen.getByRole("figure")).toHaveTextContent("Harbour log, 2025");
-  expect(screen.getByText("Marks").closest("[style]")).toHaveStyle({
-    borderLeftColor: ink("violet", 3),
-  });
   for (const tick of ["0", "10", "20", "30", "40", "50"])
     expect(screen.getAllByText(tick).length).toBeGreaterThan(0);
   expect(screen.getByText("Mon")).toBeInTheDocument();
@@ -41,7 +38,7 @@ it("heads the panel with the finding and names the figure after it", async () =>
     () => {
       const frame = useChartFrame();
       return (
-        <ChartFrame frame={frame} accent="violet" title="Ferries carry the week" source="Log">
+        <ChartFrame frame={frame} title="Ferries carry the week" source="Log">
           <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue"]} spread="bands" ticks={false}>
             <p>Marks</p>
           </ValuePlot>

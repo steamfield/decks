@@ -86,6 +86,23 @@
     "source": "{text.faint}",
     "graph-label": "#e0e0e0"
   },
+  "data": {
+    "accent": "cyan",
+    "panel": "{surfaces.surface}",
+    "radius": "0",
+    "title": "{chart.title}",
+    "title-weight": "800",
+    "value": "{text.primary}",
+    "value-weight": "700",
+    "label": "{chart.text}",
+    "source": "{text.muted}",
+    "mark": "{text.muted}",
+    "fall": "{ramps.rose.3}",
+    "rule": "{borders.rule}",
+    "baseline": "{chart.axis}",
+    "step-back": "{shape.dim}",
+    "text-step-back": "0.6"
+  },
   "qr-white": "#fff",
   "brand": {
     "name": "Decks",

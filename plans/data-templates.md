@@ -59,7 +59,7 @@ Nothing is caught and defaulted.
       validate.ts               prop checks that throw the shared error messages; pure
       value-axis.ts             a zero-based axis: ceiling and nice ticks for a largest value; pure
       axis-labels.ts            which category labels to print when not all fit; pure
-      chart-frame.tsx (+css)    the panel, accent edge and source line, and their entrance
+      chart-frame.tsx (+css)    the panel, title and source line, and their entrance
       value-plot.tsx (+css)     a plot box with a left value axis, a category row under it, headroom and slots above and beside
       plot-lines.tsx (+css)     lines stretched over a plot and the wipe that draws them; the one place that knows the edge-clipping rule
       beats.test.tsx            renders each template and checks its last beat against the table
@@ -104,6 +104,11 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   between them, so a percent means the same place for both.
   Animated SVG opacity goes in an inline style (a kit guard checks it). No hex colours, no raw
   durations, no `vw`/`vh` (kit guards in `tests/`).
+- Theme tokens, not literals (RFC 0012, Design, Theme): a template takes every colour, weight
+  and step-back opacity from the theme's `data` group: `var(--od-data-<key>)` in CSS,
+  `theme().data` in a timeline (`Number(theme().data["step-back"])`), `accent` defaulting to
+  `theme().data.accent`, a fall `theme().data.fall`. No `ink("rose", 3)`, no `0.4`, no
+  `--od-text-muted` in a template file. No coloured edge or stripe on any panel or card.
 - Design rules every template follows (RFC 0012, Design): pass `title` from the props to
   `ChartFrame`; a stepped-back mark goes to 0.4 but its value and label no lower than 0.6, so
   opacity goes on the mark and the text separately; three type levels only (title 800, values
