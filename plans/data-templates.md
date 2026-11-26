@@ -263,7 +263,7 @@ Depends on: phase 1
 | a | M | packages/kit/src/data-templates/stacked-bars.tsx, packages/kit/src/data-templates/stacked-bars.module.css, packages/kit/src/data-templates/stacked-bars-layout.ts, packages/kit/src/data-templates/stacked-bars.test.tsx, packages/kit/src/data-templates/stacked-bars-layout.test.ts, examples/data-templates/slides/13-stacked-bars.mdx | | | sol | running | | |
 | b | M | packages/kit/src/data-templates/data-table.tsx, packages/kit/src/data-templates/data-table.module.css, packages/kit/src/data-templates/data-table.test.tsx, examples/data-templates/slides/14-data-table.mdx | | | sol | running | | |
 | c | M | packages/kit/src/data-templates/slope.tsx, packages/kit/src/data-templates/slope.module.css, packages/kit/src/data-templates/slope-layout.ts, packages/kit/src/data-templates/slope.test.tsx, packages/kit/src/data-templates/slope-layout.test.ts, examples/data-templates/slides/15-slope.mdx | | | sol | merged | | |
-| d | M | packages/kit/src/data-templates/funnel.tsx, packages/kit/src/data-templates/funnel.module.css, packages/kit/src/data-templates/funnel-layout.ts, packages/kit/src/data-templates/funnel.test.tsx, packages/kit/src/data-templates/funnel-layout.test.ts, examples/data-templates/slides/16-funnel.mdx | | | sol | running | | |
+| d | M | packages/kit/src/data-templates/funnel.tsx, packages/kit/src/data-templates/funnel.module.css, packages/kit/src/data-templates/funnel-layout.ts, packages/kit/src/data-templates/funnel.test.tsx, packages/kit/src/data-templates/funnel-layout.test.ts, examples/data-templates/slides/16-funnel.mdx | | | sol | merged | | |
 
 Scaffold additions for this phase: the four names in the props union, the dispatcher, the core
 table (`stacked-bars` is `list segments +1`; the others fixed 2) and the beats fixtures; stubs.
@@ -493,7 +493,7 @@ release that has it and is listed as open in the final report if that has not ha
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/data-templates/progress-goal.tsx, packages/kit/src/data-templates/progress-goal.module.css, packages/kit/src/data-templates/progress-goal.test.tsx, examples/data-templates/slides/21-progress-goal.mdx | | | sol | running | | |
-| b | M | packages/kit/src/data-templates/market-size.tsx, packages/kit/src/data-templates/market-size.module.css, packages/kit/src/data-templates/market-size-layout.ts, packages/kit/src/data-templates/market-size.test.tsx, packages/kit/src/data-templates/market-size-layout.test.ts, examples/data-templates/slides/22-market-size.mdx | | | sol | running | | |
+| b | M | packages/kit/src/data-templates/market-size.tsx, packages/kit/src/data-templates/market-size.module.css, packages/kit/src/data-templates/market-size-layout.ts, packages/kit/src/data-templates/market-size.test.tsx, packages/kit/src/data-templates/market-size-layout.test.ts, examples/data-templates/slides/22-market-size.mdx | | | sol | merged | | |
 | c | M | packages/kit/src/data-templates/mekko.tsx, packages/kit/src/data-templates/mekko.module.css, packages/kit/src/data-templates/mekko-layout.ts, packages/kit/src/data-templates/mekko.test.tsx, packages/kit/src/data-templates/mekko-layout.test.ts, examples/data-templates/slides/23-mekko.mdx | | | sol | running | | |
 
 Scaffold additions for this phase: the three names in the props union, the dispatcher, the core

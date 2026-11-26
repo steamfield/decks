@@ -1,0 +1,74 @@
+/** Stage rows share a bar track, with retention rates centered in its gaps. */
+.stages {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* Size the label rail for 16 characters at the label font size. */
+  grid-template-columns: min(calc(16ch * 0.64), 28%) minmax(0, 1fr) fit-content(26%);
+  grid-auto-rows: minmax(0, 1fr);
+  column-gap: 0.45em;
+  margin: 0;
+  padding: 0;
+}
+.stages > .stage {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+.track {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+.mark {
+  /* Keep a full value line and breathing room in the gap at six stages. */
+  height: min(60%, 3em, calc(100% - 1.04em));
+  background-color: var(--od-data-mark);
+}
+.label,
+.value,
+.rate {
+  line-height: 1;
+}
+.label,
+.value {
+  overflow-wrap: anywhere;
+}
+.label,
+.rate {
+  color: var(--od-data-label);
+  font-size: 0.64em;
+  font-weight: var(--od-data-label-weight);
+}
+.label {
+  text-wrap: balance;
+}
+.value {
+  display: grid;
+  color: var(--od-data-value);
+  font-size: 0.8em;
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* The widest finished value holds the rail steady while the numbers count. */
+.value::before {
+  grid-area: 1 / 1;
+  content: attr(data-value);
+  visibility: hidden;
+}
+.value > span {
+  grid-area: 1 / 1;
+}
+.rate {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  visibility: hidden;
+  font-variant-numeric: tabular-nums;
+}
