@@ -82,7 +82,7 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/line-trend-layout.test.ts, examples/data-templates/slides/10-line-trend.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | running | foreman/dt-line-trend | line-trend tests and its beats row pass |
+| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/line-trend-layout.test.ts, examples/data-templates/slides/10-line-trend.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | merged | foreman/dt-line-trend | line-trend tests and its beats row pass |
 | b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/11-column-growth.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | running | foreman/dt-column-growth | column-growth tests and its beats row pass |
 | c | M | packages/kit/src/data-templates/waterfall.tsx, packages/kit/src/data-templates/waterfall.module.css, packages/kit/src/data-templates/waterfall-layout.ts, packages/kit/src/data-templates/waterfall.test.tsx, packages/kit/src/data-templates/waterfall-layout.test.ts, examples/data-templates/slides/12-waterfall.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | running | foreman/dt-waterfall | waterfall tests and its beats row pass |
 | d | S | packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-data-template.test.ts | packages/core/src/data-template-beats.ts, packages/node/src/mdx/clicks.ts | | sol | merged | foreman/dt-clicks | click counter tests pass |
@@ -142,8 +142,8 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
 - Behavior:
   - Limits: `x` 2 to 24 labels of up to 6 characters; `series` 1 to 4, labels up to 16
     characters, `values` the same length as `x`, each finite and at least 0, the largest above 0;
-    `focus` an index into `series` (default 0); `note.x` an index into `x` other than the last
-    (the end label already sits there), `note.text` up to 40 characters.
+    `focus` an index into `series` (default 0); `note.x` any index into `x` (the note sits
+    above its point, clear of the end label), `note.text` up to 40 characters.
   - Beat k (k from 1 to the series count) reveals series k-1 with a left-to-right clip wipe over
     `duration.slow`, then its end label (the series label, at the line's right end). Beat 1 also
     plays the frame entrance and shows the axis.
