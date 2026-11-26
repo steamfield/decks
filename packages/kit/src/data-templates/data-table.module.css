@@ -36,7 +36,7 @@
   font-size: var(--cell-size);
   text-align: right;
   vertical-align: middle;
-  white-space: pre;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .table :is(th, td):first-child {
@@ -51,10 +51,10 @@
   font-weight: var(--od-data-label-weight);
 }
 .table thead th {
-  border-block-end: 1px solid var(--od-data-baseline);
+  border-block-end: max(1px, var(--od-hairline)) solid var(--od-data-baseline);
 }
 .table tbody :is(th, td) {
-  border-block-end: 1px solid var(--od-data-rule);
+  border-block-end: max(1px, var(--od-hairline)) solid var(--od-data-rule);
 }
 .table td {
   color: var(--od-data-value);

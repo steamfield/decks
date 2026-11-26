@@ -120,7 +120,9 @@ it("accents one cell, keeps its row strong, and restores the built table on reve
     ...["River", "35", "€920,00"].map((text) => within(table).getByText(text)),
   ];
   const value = within(table).getByText("€920,00");
-  const label = within(table).getByText("Harbour");
+  const label = within(table).getByText("River");
+  const otherLabel = within(table).getByText("Harbour");
+  const otherLabelColor = getComputedStyle(otherLabel).color;
   expect(within(table).queryByRole("cell", { current: true })).toBeNull();
   expect(competing.map(opacity)).toEqual([1, 1, 1]);
   await view.next();
@@ -129,6 +131,7 @@ it("accents one cell, keeps its row strong, and restores the built table on reve
   expect(value).toHaveStyle({ color: ink("violet", 3), fontWeight: theme().data["value-weight"] });
   expect(forward.map(opacity)).toEqual([1, 1, 1, 1, 1, 1]);
   expect(label).toHaveStyle({ color: theme().data.value });
+  expect(getComputedStyle(otherLabel).color).toBe(otherLabelColor);
   expect(competing.map(opacity)).toEqual(
     Array(competing.length).fill(Number(theme().data["text-step-back"])),
   );
@@ -140,24 +143,16 @@ it("accents one cell, keeps its row strong, and restores the built table on reve
     fontWeight: theme().data["value-weight"],
   });
   expect(label).toHaveStyle({ color: theme().data.label });
+  expect(getComputedStyle(otherLabel).color).toBe(otherLabelColor);
   expect(competing.map(opacity)).toEqual([1, 1, 1]);
-});
-
-it("can make the first cell current while keeping its row heading semantics", async () => {
-  await show({ highlight: { row: 0, column: 0 } }, { click: 1, instant: true });
-  const label = screen.getByRole("rowheader", { name: "Harbour", current: true });
-  expect(within(label).getByText("Harbour")).toHaveStyle({
-    color: ink(theme().data.accent, 3),
-    fontWeight: theme().data["value-weight"],
-  });
-  expect(opacity(screen.getByText("042"))).toBe(1);
-  expect(opacity(screen.getByText("35"))).toBe(Number(theme().data["text-step-back"]));
 });
 
 it("accents the entire current row and dims other rows with the text step-back token", async () => {
   installTheme(resolveTheme({ data: { accent: "violet", "text-step-back": "0.7" } }));
   const view = await show({ highlight: { row: 0 } });
   await settle();
+  const otherLabel = screen.getByText("River");
+  const otherLabelColor = getComputedStyle(otherLabel).color;
   await view.next();
   await settle();
   const current = screen.getByRole("row", { name: "Harbour 042 €1.234,50", current: true });
@@ -166,7 +161,7 @@ it("accents the entire current row and dims other rows with the text step-back t
   expect([current, other, header].map(opacity)).toEqual([1, 0.7, 1]);
   for (const text of ["Harbour", "042", "€1.234,50"])
     expect(within(current).getByText(text)).toHaveStyle({ color: ink("violet", 3) });
-  expect(screen.getByText("River")).toHaveStyle({ color: theme().data.value });
+  expect(getComputedStyle(otherLabel).color).toBe(otherLabelColor);
   await view.previous();
   await settle();
   expect(screen.queryByRole("row", { current: true })).toBeNull();
@@ -193,13 +188,14 @@ it("accepts two columns and two rows at the minimum", async () => {
         ["C", "D"],
         ["E", "F"],
       ],
-      highlight: { row: 0 },
+      highlight: { row: 0, column: 1 },
     },
-    { instant: true },
+    { click: 1, instant: true },
   );
   expect(screen.getAllByRole("columnheader")).toHaveLength(2);
   expect(screen.getAllByRole("rowheader")).toHaveLength(2);
   expect(screen.getAllByRole("cell")).toHaveLength(2);
+  expect(screen.getByRole("cell", { name: "D", current: true })).toBeVisible();
 });
 
 it("accepts six headings and seven rows of 14-character cells with the last cell current", async () => {
@@ -214,6 +210,8 @@ const long = `${wide}W`;
 const validRow = ["A", "0", "0"];
 const missingRow = [...fixture.rows];
 delete missingRow[1];
+const columnRule =
+  "highlight.column must be an integer from 1 to 2; leave it out to highlight the row";
 it.each<[string, Partial<DataProps<"data-table">>, string]>([
   ["one column", { columns: ["A"] }, "columns must have 2 to 6 entries, got 1 entry"],
   [
@@ -270,20 +268,14 @@ it.each<[string, Partial<DataProps<"data-table">>, string]>([
     "highlight.row must be an integer from 0 to 1, got 2",
   ],
   [
-    "a negative column index",
-    { highlight: { row: 1, column: -1 } },
-    "highlight.column must be an integer from 0 to 2, got -1",
+    "a missing highlight",
+    { highlight: undefined },
+    "highlight.row must be an integer from 0 to 1, got undefined",
   ],
-  [
-    "a column index past the end",
-    { highlight: { row: 1, column: 3 } },
-    "highlight.column must be an integer from 0 to 2, got 3",
-  ],
-  [
-    "a fractional column index",
-    { highlight: { row: 1, column: 0.5 } },
-    "highlight.column must be an integer from 0 to 2, got 0.5",
-  ],
+  ["the row label column", { highlight: { row: 0, column: 0 } }, `${columnRule}, got 0`],
+  ["a negative column index", { highlight: { row: 1, column: -1 } }, `${columnRule}, got -1`],
+  ["a column index past the end", { highlight: { row: 1, column: 3 } }, `${columnRule}, got 3`],
+  ["a fractional column index", { highlight: { row: 1, column: 0.5 } }, `${columnRule}, got 0.5`],
 ])("names the offending value for %s", async (_, props, message) => {
   await show(props, { error: true });
   expect(

@@ -23,8 +23,14 @@ function validate({ template, columns, rows, highlight }: DataProps<"data-table"
     for (const [cell, text] of row.entries()) requireText(template, `${prop}[${cell}]`, text, 14);
   }
   requireIndex(template, "highlight.row", highlight?.row, rows.length);
-  if (highlight.column !== undefined)
-    requireIndex(template, "highlight.column", highlight.column, columns.length);
+  const { column } = highlight;
+  if (column !== undefined && (!Number.isInteger(column) || column < 1 || column >= columns.length))
+    invalid(
+      template,
+      "highlight.column",
+      `be an integer from 1 to ${columns.length - 1}; leave it out to highlight the row`,
+      column,
+    );
 }
 
 /**
@@ -73,13 +79,13 @@ export function DataTable(props: DataProps<"data-table">): ReactNode {
     );
     const timing = { duration: duration.base, ease: ease.snap };
     addStepBack(tl, { marks: [], texts }, start, timing);
-    // Give the dimmed row headings the same contrast as their neighboring values.
-    tl.fromTo(
-      others.map((entry) => entry.cells[0]?.firstElementChild ?? null),
-      { color: data.label },
-      { color: data.value, ...timing, immediateRender: false },
-      start,
-    );
+    if (column !== undefined)
+      tl.fromTo(
+        cells[0]?.firstElementChild ?? null,
+        { color: data.label },
+        { color: data.value, ...timing, immediateRender: false },
+        start,
+      );
     for (const cell of targets) {
       const heading = cell.cellIndex === 0;
       tl.fromTo(
