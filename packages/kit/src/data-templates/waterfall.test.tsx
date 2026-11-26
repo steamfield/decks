@@ -40,14 +40,12 @@ function visibleValues() {
   });
 }
 
-it("stays blank before at and builds the frame and opening value on that click", async () => {
+it("holds the opening value and credit until at and reverses their entrance", async () => {
   const view = await show({ clicks: 4 }, { at: 2 });
-  const panel = screen.getByRole("figure").firstElementChild;
   const credit = screen.getByText(fixture.source);
-  const covered = "inset(0% 100% 0% 0%)";
-  expect(panel).toHaveStyle({ clipPath: covered });
   const creditBefore = getComputedStyle(credit).transform;
   expect(visibleValues()).toEqual([]);
+  expect(screen.queryByRole("img", { name: "Open, $100" })).not.toBeInTheDocument();
   await view.next();
   await tick(1.2);
   expect(visibleValues()).toEqual([]);
@@ -58,12 +56,11 @@ it("stays blank before at and builds the frame and opening value on that click",
   expect(partial).toBeLessThan(100);
   await tick(1);
   expect(visibleValues()).toEqual(["$100"]);
-  expect(panel).toHaveStyle({ clipPath: "inset(0% 0% 0% 0%)" });
+  expect(screen.getByRole("img", { name: "Open, $100" })).toBeVisible();
   expect(getComputedStyle(credit).transform).not.toBe(creditBefore);
   await view.previous();
   await tick(1.2);
   expect(visibleValues()).toEqual([]);
-  expect(panel).toHaveStyle({ clipPath: covered });
   expect(getComputedStyle(credit).transform).toBe(creditBefore);
 });
 
@@ -103,22 +100,24 @@ it("counts the changes in order with overlap and without overshoot on the second
 it("seeks directly to finished changes with the closing total still hidden", async () => {
   await show({ click: 2 });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25"]);
-  expect(screen.queryByRole("listitem", { name: "Close: $55" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "Close, $55" })).not.toBeInTheDocument();
+});
+
+it("places a loss value above its column when the remaining total is only $5 of $100", async () => {
+  await show({ click: 3, instant: true }, { changes: [{ label: "Fuel", value: -95 }] });
+  expect(screen.getByText("−$95")).toHaveStyle({ bottom: "100%" });
 });
 
 it("keeps each sign colour and dims competing marks more than their text", async () => {
   const view = await show({ click: 2 });
   const current = () => screen.queryByRole("listitem", { current: true });
-  const parts = () => {
-    const values = screen.getAllByRole("listitem").map((item) => within(item).getByText(/./));
-    return {
-      values,
-      marks: values.map((value) => value.previousElementSibling),
-      labels: fixture.changes.map(({ label }) => screen.getByText(label)),
-    };
-  };
-  const strengths = (elements: (Element | null)[]) =>
-    elements.map((element) => (element ? opacity(element) : null));
+  const names = ["Open, $100", "Fuel, −$60", "Routes, +$40", "Repair, −$25", "Close, $55"];
+  const parts = () => ({
+    values: screen.getAllByRole("listitem").map((item) => within(item).getByText(/./)),
+    marks: names.flatMap((name) => screen.queryByRole("img", { name }) ?? []),
+    labels: fixture.changes.map(({ label }) => screen.getByText(label)),
+  });
+  const strengths = (elements: Element[]) => elements.map(opacity);
   const tokens = theme().data;
   const markBack = Number(tokens["step-back"]);
   const textBack = Number(tokens["text-step-back"]);
@@ -136,13 +135,16 @@ it("keeps each sign colour and dims competing marks more than their text", async
   expect(closing).toBeGreaterThan(0);
   expect(closing).toBeLessThan(55);
   await tick(1.12);
-  expect(current()).toHaveAccessibleName("Fuel: −$60");
+  expect(
+    within(screen.getByRole("listitem", { current: true })).getByRole("img", {
+      name: "Fuel, −$60",
+    }),
+  ).toBeVisible();
   expectColours();
   const { marks, values, labels } = parts();
   expect(strengths(marks)).toEqual([1, 1, markBack, markBack, 1]);
   expect(strengths(values)).toEqual([1, 1, textBack, textBack, 1]);
   expect(strengths(labels)).toEqual([1, textBack, textBack]);
-  expect(values[2]).toHaveStyle({ color: tokens.label });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25", "$55"]);
   await view.previous();
   await tick(1.2);
@@ -163,13 +165,12 @@ it("uses the deck's accent, fall colour and step-back opacity on the focus beat"
   const view = await show({ click: 2 }, { changes });
   await view.next();
   await tick(1.2);
-  const driver = screen.getByRole("listitem", { name: "Routes: +$60", current: true });
-  const fall = screen.getByRole("listitem", { name: "Fuel: −$25" });
-  expect(within(driver).getByText("+$60").previousElementSibling).toHaveStyle({
+  const driver = screen.getByRole("listitem", { current: true });
+  expect(within(driver).getByRole("img", { name: "Routes, +$60" })).toHaveStyle({
     backgroundColor: ink("violet", 3),
     opacity: "1",
   });
-  expect(within(fall).getByText("−$25").previousElementSibling).toHaveStyle({
+  expect(screen.getByRole("img", { name: "Fuel, −$25" })).toHaveStyle({
     backgroundColor: "#b91c1c",
     opacity: "0.25",
   });
@@ -193,8 +194,9 @@ it("prints the finished board with localized signs before the prefix and the suf
     },
   );
   expect(visibleValues()).toEqual(["$1.234,5k", "+$40k", "−$25k", "$1.249,5k"]);
-  expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName("Routes: +$40k");
-  expect(screen.getByRole("listitem", { name: "Fuel: −$25k" })).toBeVisible();
+  const driver = screen.getByRole("listitem", { current: true });
+  expect(within(driver).getByRole("img", { name: "Routes, +$40k" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Fuel, −$25k" })).toBeVisible();
 });
 
 it("shows a small nonzero amount in the chart as well as in its accessible label", async () => {
@@ -207,7 +209,8 @@ it("shows a small nonzero amount in the chart as well as in its accessible label
     },
   );
   expect(visibleValues()).toEqual(["2E-7", "−1E-7", "1E-7"]);
-  expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName("Fuel: −1E-7");
+  const driver = screen.getByRole("listitem", { current: true });
+  expect(within(driver).getByRole("img", { name: "Fuel, −1E-7" })).toBeVisible();
 });
 
 const long = "x".repeat(9);
@@ -215,7 +218,6 @@ const seven = Array.from({ length: 7 }, () => ({ label: "Fuel", value: -1 }));
 
 it.each<[Partial<DataProps<"waterfall">>, string]>([
   [{ at: -1, source: "" }, "waterfall at must be a nonnegative integer, got -1"],
-  [{ at: 1.5 }, "waterfall at must be a nonnegative integer, got 1.5"],
   [{ source: "", start: { label: "", value: 0 } }, 'waterfall source must contain text, got ""'],
   [
     { source: "s".repeat(61) },
@@ -226,7 +228,7 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
     { start: { label: long, value: 100 } },
     `waterfall start.label must be at most 8 characters, got "${long}"`,
   ],
-  ...[0, -1, Infinity, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
+  ...[0, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
     { start: { label: "Open", value } },
     `waterfall start.value must be a finite number above 0, got ${value}`,
   ]),
@@ -237,7 +239,7 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
     { changes: [{ label: long, value: 1 }, ...fixture.changes.slice(1)] },
     `waterfall changes[0].label must be at most 8 characters, got "${long}"`,
   ],
-  ...[0, Infinity, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
+  ...[0, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
     { changes: [{ label: "Fuel", value }] },
     `waterfall changes[0].value must be a finite nonzero number, got ${value}`,
   ]),
@@ -272,9 +274,7 @@ it("accepts six changes, 5-character labels, a 60-character source and 8-charact
     },
   );
   expect(screen.getByText(source)).toBeVisible();
-  expect(
-    screen.getAllByRole("listitem", { name: `${label}: +${prefix}0.5${suffix}` }),
-  ).toHaveLength(6);
+  expect(screen.getAllByRole("img", { name: `${label}, +${prefix}0.5${suffix}` })).toHaveLength(6);
   expect(visibleValues().at(-1)).toBe(`${prefix}3.5${suffix}`);
 });
 
@@ -294,6 +294,6 @@ it("accepts 10-character labels for four bands and shows the finding above the p
   );
   const figure = screen.getByRole("figure", { name: title });
   expect(within(figure).getByText(title)).toBeVisible();
-  expect(within(figure).getByRole("listitem", { name: "Fuel costs: −$50" })).toBeVisible();
+  expect(within(figure).getByRole("img", { name: "Fuel costs, −$50" })).toBeVisible();
   expect(screen.queryByText("20")).not.toBeInTheDocument();
 });

@@ -10,7 +10,6 @@ import type { DataProps } from "./data-template-props";
 import { addLineWipe, PlotLines } from "./plot-lines";
 import { invalid, requireAffix, requireClick, requireCount, requireText } from "./validate";
 import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
-import plotStyles from "./value-plot.module.css";
 import styles from "./waterfall.module.css";
 import { waterfallLayout } from "./waterfall-layout";
 
@@ -77,6 +76,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
   const frame = useChartFrame();
   const { panel } = frame;
   const plot = useRef<HTMLOListElement>(null);
+  const labelRow = useRef<HTMLDivElement>(null);
   const changeWipe = useRef<HTMLDivElement>(null);
   const closingWipe = useRef<HTMLDivElement>(null);
   const progress = useTween(Object.fromEntries(data.map((_, index) => [index, 0])));
@@ -89,8 +89,13 @@ export function Waterfall(props: DataProps<"waterfall">) {
   const gain = ink(accent, 3);
   const last = data.length - 1;
   const left = (index: number) => categoryLeft(index, data.length, "bands");
+  // A column takes 52 percent of its band before the width cap.
   const width = 52 / data.length;
-  const [connectorWidth, setConnectorWidth] = useState(width);
+  // A tenth of the plot leaves about one value line before the browser measures it.
+  const [{ connectorWidth, valueClearance }, setGeometry] = useState({
+    connectorWidth: width,
+    valueClearance: 10,
+  });
   const parts = (className: string | undefined) =>
     Array.from(panel.current?.getElementsByClassName(className ?? "") ?? []);
   const format = (index: number, value: number) => {
@@ -100,25 +105,31 @@ export function Waterfall(props: DataProps<"waterfall">) {
   };
 
   useLayoutEffect(() => {
-    // Use the shared category labels so the focus beat can dim them independently of the bars.
-    const row = panel.current?.getElementsByClassName(plotStyles.labels ?? "")[0];
-    if (row && styles.categoryLabels) row.classList.add(styles.categoryLabels);
     const list = plot.current;
     const column = list?.firstElementChild;
-    if (!list || !column) return;
-    // Read the capped width in plot coordinates so the SVG still meets the bar edges.
+    const value = list?.querySelector<HTMLElement>(`.${styles.value}`);
+    if (!list || !column || !value) return;
+    // Compare the capped width and one line of value text in plot percentages.
     const measure = () => {
       const plotWidth = list.getBoundingClientRect().width;
-      if (plotWidth > 0)
-        setConnectorWidth((column.getBoundingClientRect().width / plotWidth) * 100);
+      if (plotWidth <= 0 || list.offsetHeight <= 0) return;
+      const connectorWidth = (column.getBoundingClientRect().width / plotWidth) * 100;
+      const gap = Number.parseFloat(getComputedStyle(value).marginBlockStart);
+      const valueClearance = ((value.offsetHeight + gap) / list.offsetHeight) * 100;
+      setGeometry((current) =>
+        current.connectorWidth === connectorWidth && current.valueClearance === valueClearance
+          ? current
+          : { connectorWidth, valueClearance },
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     observer.observe(column);
+    observer.observe(value);
     return () => observer.disconnect();
-  }, [panel]);
+  }, []);
 
   function addColumn(tl: gsap.core.Timeline, index: number, time: number, seconds: number) {
     const timing = { duration: seconds, ease: ease.snap };
@@ -174,7 +185,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
         // Keep the sign colours while bringing the driver forward at full contrast.
         const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
         const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
-        const labels = Array.from(parts(plotStyles.labels)[0]?.children ?? []);
+        const labels = Array.from(labelRow.current?.children ?? []);
         const textOpacity = Number(tokens["text-step-back"]);
         tl.fromTo(
           others(parts(styles.mark)),
@@ -183,12 +194,11 @@ export function Waterfall(props: DataProps<"waterfall">) {
           time,
         );
         tl.fromTo(
-          others(parts(styles.value)),
-          { opacity: 1, color: tokens.value },
-          { opacity: textOpacity, color: tokens.label, ...timing },
+          [...others(parts(styles.value)), ...others(labels)],
+          { opacity: 1 },
+          { opacity: textOpacity, ...timing },
           time,
         );
-        tl.fromTo(others(labels), { opacity: 1 }, { opacity: textOpacity, ...timing }, time);
       }
     },
   ]);
@@ -211,7 +221,13 @@ export function Waterfall(props: DataProps<"waterfall">) {
 
   return (
     <ChartFrame frame={frame} source={source} title={title}>
-      <ValuePlot axis={axis} labels={data.map(({ label }) => label)} spread="bands" ticks={false}>
+      <ValuePlot
+        axis={axis}
+        labels={data.map(({ label }) => label)}
+        labelRow={labelRow}
+        spread="bands"
+        ticks={false}
+      >
         <PlotLines wipe={changeWipe}>{connectors.slice(0, -1)}</PlotLines>
         <PlotLines wipe={closingWipe}>{connectors.at(-1)}</PlotLines>
         <ol className={styles.steps} ref={plot}>
@@ -220,30 +236,32 @@ export function Waterfall(props: DataProps<"waterfall">) {
             const value = Math.abs(data[index]?.value ?? 0);
             const click = at + (index === 0 ? 0 : index === last ? 2 : 1);
             const falling = rising === false;
-            const valueBelow = falling && bottom > 0;
+            const valueBelow = falling && bottom >= valueClearance;
             return (
               <li
                 key={`${index}-${label}`}
                 className={styles.step}
                 style={{ left: `${left(index)}%`, width: `min(${width}%, 5em)` }}
-                aria-label={`${label}: ${format(index, value)}`}
                 aria-hidden={clicks < click ? true : undefined}
                 aria-current={clicks >= at + 2 && index === driver + 1 ? "true" : undefined}
               >
                 <span
                   className={styles.column}
                   style={falling ? { top: `${100 - bottom - height}%` } : { bottom: `${bottom}%` }}
-                  aria-hidden="true"
                 >
                   <span
                     className={styles.mark}
+                    role="img"
+                    aria-label={`${label}, ${format(index, value)}`}
                     style={{
                       backgroundColor:
                         rising === undefined ? undefined : falling ? tokens.fall : gain,
                     }}
                   />
                   <span
-                    className={valueBelow ? `${styles.value} ${styles.lossValue}` : styles.value}
+                    className={styles.value}
+                    style={valueBelow ? { top: "100%" } : { bottom: "100%" }}
+                    aria-hidden="true"
                   >
                     {format(index, value * (progress[index] ?? 0))}
                   </span>
