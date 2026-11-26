@@ -98,13 +98,13 @@ Beats are clicks from `at`. "focus" props are 0-based indexes into the named lis
 | --- | --- | --- | --- |
 | `line-trend` | Change over time, one to four series | `x: string[]` (2 to 24), `series: { label, values }[]` (1 to 4, drawn in order), `focus?` (default 0), `note?: { x, text }` | one per series, then focus |
 | `column-growth` | Growth across a few periods | `columns: Datum[]` (2 to 8, in time order) | 2: columns grow; last column and the first-to-last change |
-| `stacked-bars` | A total and its mix across groups | `groups: string[]` (2 to 6), `segments: { label, values }[]` (2 to 5), `normalize?`, `focus?` | one per segment, then focus |
+| `stacked-bars` | A total and its mix across groups, as stacked columns | `groups: string[]` (2 to 6), `segments: { label, values }[]` (2 to 5), `normalize?`, `focus?` | one per segment, then focus |
 | `data-table` | Exact values with one that matters | `columns: string[]` (2 to 6), `rows: string[][]` (2 to 7), `highlight: { row, column? }` | 2: rows cascade; highlight |
 | `waterfall` | How a start becomes an end | `start: Datum`, `changes: Datum[]` (1 to 6, signed), `end: string` | 3: start; changes with connectors; end and the largest driver |
 | `funnel` | Drop-off through stages | `stages: Datum[]` (2 to 6, never increasing) | 2: stages with step rates; the worst step |
-| `slope` | Before and after across categories | `from: string`, `to: string`, `rows: { label, from, to }[]` (2 to 7), `focus?` | 2: both ends and the lines; focus |
-| `quadrant` | Position on two dimensions | `x: { low, high }`, `y: { low, high }`, `items: { label, x, y }[]` (2 to 8, 0 to 1), `focus?` (default last), `quadrants?` | 2: axes and the others; the focus lands |
-| `scatter` | Relationship between two measures | `x: string`, `y: string`, `points: { x, y, label? }[]` (3 to 40), `trend?` | 2: axes and points; trend line and named points |
+| `slope` | Before and after across categories | `from: string`, `to: string`, `rows: { label, from, to }[]` (2 to 7), `focus?` | 2: both ends and the lines; focus and its change |
+| `quadrant` | Position on two dimensions | `x: { low, high }`, `y: { low, high }`, `items: { label, x, y }[]` (2 to 8, 0 to 1), `focus?`, `quadrants?` | 2: axes and the others; the focus lands |
+| `scatter` | Relationship between two measures | `x: string`, `y: string`, `points: { x, y, label? }[]` (3 to 40, at most 5 labelled), `trend?` | 2: axes and points; trend line and named points |
 | `gantt` | Tasks over time | `ticks: string[]` (2 to 12), `tasks: { label, start, end }[]` (2 to 7), `today?`, `focus?` | 2: bars in order; today line and focus |
 | `progress-goal` | Actual against a target | `value`, `goal`, `label` | 1: goal marker, then the fill counts to the value |
 | `market-size` | Orders of magnitude, nested | `markets: Datum[]` (2 or 3, largest first) | one per market; the last takes the accent |
@@ -126,9 +126,10 @@ so it gets a quiet frame and one loud mark.
   source line under it at 0.6em in `--od-text-muted`. Every data template and `bar-board` read as
   one family. No radius, no shadow, no gradient.
 - Ink: marks are `theme().text.muted` until the focus beat. The focus is `ink(accent, 3)`.
-  A second colour appears only where the data has a sign: `waterfall` losses and the `funnel`'s
-  worst step use `ink("rose", 3)`, and `heat-grid` and `mekko` shade with the accent ramp's four
-  steps. No categorical palette: series are told apart by direct labels and by order of arrival.
+  A second colour appears only where the data has a sign: `waterfall` losses use
+  `ink("rose", 3)`. `heat-grid` shades its cells with the accent ramp's four steps, because there the
+  shade is the value. The segments of a stack and of a `mekko` take steps of the slate ramp so
+  neighbours can be told apart, and only the focus takes the accent. No categorical palette: series are told apart by direct labels and by order of arrival.
 - Type: `--od-font-sans`. Values 800 with tabular figures, labels 500, axis ticks 0.8em muted.
   Text is HTML sized in em so it follows the slide's type scale in any layout; nothing is SVG
   text.
@@ -139,7 +140,8 @@ so it gets a quiet frame and one loud mark.
   stroke on the plot's edge (a peak at the axis ceiling, a zero on the baseline) hangs half
   outside the box, so the SVG has `overflow: visible` and the wipe's inset reaches past the box
   on the sides it is not wiping. `PlotLines` is the one module that knows this.
-- Axes: a value axis starts at zero and ends on a nice tick above the largest value, at most six
+- Axes: `slope` and `scatter` encode position, so their scales run from the smallest value to
+  the largest; every template that encodes length starts at zero. A value axis starts at zero and ends on a nice tick above the largest value, at most six
   ticks, from one shared module. A time or category axis prints every label when at most eight
   fit, else the first, the last and evenly spaced ones between.
 
@@ -178,20 +180,21 @@ which mark arrives on which click, the focus beat, and the tokens the motion run
 chart type goes to OpenChart when it is a chart a dashboard would also draw from a spec and Decks
 would show it whole; it stays a Decks template when its point is the build.
 
-Under that rule this build changes OpenChart in three ways, in the OpenChart repository:
+Under that rule this build changes OpenChart in two ways, in the OpenChart repository:
 
 - A completion signal. A chart instance reports when its entrance or an update has finished
   (`settled()` returning a promise, and the React handle exposing it). Any embedder that
   screenshots, exports or sequences a chart needs it; the kit's `chart-entrance.ts` guesses with
   a timer today and is wrong by the stagger.
-- Timing inputs. Enter and update take a duration and a cubic-bezier ease, so an embedder's
-  motion tokens apply. The presets stay as they are.
 - A documented contract for the mark attributes that already exist (`data-series`, `data-key`,
   `data-mark-id`), so outside code may select marks without reading the source.
 
 Decks then moves to the release that carries them (9.2.x today brings update tweens for ten more
 marks, sankey, bar list and map transitions, and a seekable playback), replaces the timer with
-the signal and passes the deck's tokens. 9.1 turned motion on by default and plays the entrance
+the signal and passes the deck's durations through the `duration` and named `ease` inputs 9.2
+already has. A free cubic-bezier ease is left out: OpenChart generates its entrance CSS, its GIF
+frames and its canvas entrance from one table of named curves, and a fourth path for arbitrary
+curves costs more than the difference between `snappy` and the deck's `ease.snap` is worth. 9.1 turned motion on by default and plays the entrance
 when the chart becomes visible, so `open-chart.tsx` keeps forcing `animation: false` outside the
 live slide, and the chart browser specs are the check. Decks can only depend on a published
 OpenChart, so the kit's adoption of the signal lands after that release.

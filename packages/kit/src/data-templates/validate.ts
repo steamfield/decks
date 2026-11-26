@@ -1,8 +1,11 @@
 /**
  * The prop checks every data template shares. Each throws an `Error` reading
  * `<template> <prop> must <rule>, got <value>`, which the slide's error state shows, so an
- * author can fix the value it names.
+ * author can fix the value it names. Slides are MDX, which no type checker reads, so each check
+ * takes `unknown` and names a value of the wrong type the same way as one out of range.
  */
+import { theme } from "../theme/theme";
+import type { Hue } from "../theme/theme-resolve";
 
 function shown(value: unknown): string {
   return typeof value === "number" ? String(value) : JSON.stringify(value);
@@ -24,8 +27,9 @@ export function invalid(template: string, prop: string, rule: string, value: unk
  *
  * @throws {Error} When `at` is negative or not an integer.
  */
-export function requireClick(template: string, at: number): void {
-  if (!Number.isInteger(at) || at < 0) invalid(template, "at", "be a nonnegative integer", at);
+export function requireClick(template: string, at: unknown): void {
+  if (typeof at !== "number" || !Number.isInteger(at) || at < 0)
+    invalid(template, "at", "be a nonnegative integer", at);
 }
 
 /**
@@ -34,8 +38,13 @@ export function requireClick(template: string, at: number): void {
  * @param max - The most characters the slide has room for.
  * @throws {Error} When the text is blank or longer than `max`.
  */
-export function requireText(template: string, prop: string, value: string, max: number): void {
-  if (!value.trim()) invalid(template, prop, "contain text", value);
+export function requireText(
+  template: string,
+  prop: string,
+  value: unknown,
+  max: number,
+): asserts value is string {
+  if (typeof value !== "string" || !value.trim()) invalid(template, prop, "contain text", value);
   if (value.length > max) invalid(template, prop, `be at most ${max} characters`, value);
 }
 
@@ -47,8 +56,8 @@ const AFFIX_LIMIT = 8;
  *
  * @throws {Error} When it is longer than 8 characters.
  */
-export function requireAffix(template: string, prop: "prefix" | "suffix", value: string): void {
-  if (value.length > AFFIX_LIMIT)
+export function requireAffix(template: string, prop: "prefix" | "suffix", value: unknown): void {
+  if (typeof value !== "string" || value.length > AFFIX_LIMIT)
     invalid(template, prop, `be at most ${AFFIX_LIMIT} characters`, value);
 }
 
@@ -60,11 +69,11 @@ export function requireAffix(template: string, prop: "prefix" | "suffix", value:
 export function requireCount(
   template: string,
   prop: string,
-  list: readonly unknown[],
+  list: unknown,
   min: number,
   max: number,
 ): void {
-  if (list.length < min || list.length > max)
+  if (!Array.isArray(list) || list.length < min || list.length > max)
     invalid(template, prop, `have ${min} to ${max} entries`, list);
 }
 
@@ -73,8 +82,8 @@ export function requireCount(
  *
  * @throws {Error} When it is not finite or is below `min`.
  */
-export function requireAmount(template: string, prop: string, value: number, min = 0): void {
-  if (!Number.isFinite(value) || value < min)
+export function requireAmount(template: string, prop: string, value: unknown, min = 0): void {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min)
     invalid(template, prop, `be a finite number of at least ${min}`, value);
 }
 
@@ -84,7 +93,18 @@ export function requireAmount(template: string, prop: string, value: number, min
  * @param length - The length of the list the index points into.
  * @throws {Error} When it is not an integer from 0 to `length - 1`.
  */
-export function requireIndex(template: string, prop: string, value: number, length: number): void {
-  if (!Number.isInteger(value) || value < 0 || value >= length)
+export function requireIndex(template: string, prop: string, value: unknown, length: number): void {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= length)
     invalid(template, prop, `be an integer from 0 to ${length - 1}`, value);
+}
+
+/**
+ * Checks `accent` names one of the theme's hues.
+ *
+ * @throws {Error} When the theme has no ramp of that name.
+ */
+export function requireAccent(template: string, accent: unknown): asserts accent is Hue {
+  const hues = Object.keys(theme().ramps);
+  if (typeof accent !== "string" || !hues.includes(accent))
+    invalid(template, "accent", `be one of ${hues.join(", ")}`, accent);
 }
