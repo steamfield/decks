@@ -61,21 +61,22 @@ animation: {enter:{duration:800,stagger:false}}}} />`,
           .find((a) => a instanceof CSSAnimation && a.animationName === event.animationName);
         if (!animation) return;
         animation.pause();
-        const opacities = [0, 200, 800].map((time) => {
+        // OpenChart grows a bar by opening a clip from its top edge; the inset is what is hidden.
+        const hidden = [0, 200, 800].map((time) => {
           animation.currentTime = time;
-          return Number(getComputedStyle(mark).opacity);
+          return Number.parseFloat(getComputedStyle(mark).clipPath.replace("inset(", ""));
         });
-        Reflect.set(window, "standaloneBarEntrance", opacities);
+        Reflect.set(window, "standaloneBarEntrance", hidden);
         animation.finish();
       });
     });
     await page.goto(server.url);
     const samples = await page.waitForFunction(() => Reflect.get(window, "standaloneBarEntrance"));
     const [start, middle, end] = await samples.jsonValue();
-    expect(start).toBe(0);
+    expect(start).toBe(100);
     expect(middle).toBeGreaterThan(0);
-    expect(middle).toBeLessThan(1);
-    expect(end).toBe(1);
+    expect(middle).toBeLessThan(100);
+    expect(end).toBe(0);
   } finally {
     await server.close();
   }
