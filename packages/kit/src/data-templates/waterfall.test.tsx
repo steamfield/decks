@@ -45,7 +45,7 @@ it("holds the opening value and credit until at and reverses their entrance", as
   const credit = screen.getByText(fixture.source);
   const creditBefore = getComputedStyle(credit).transform;
   expect(visibleValues()).toEqual([]);
-  expect(screen.queryByRole("img", { name: "Open, $100" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("figure")).not.toBeInTheDocument();
   await view.next();
   await tick(1.2);
   expect(visibleValues()).toEqual([]);
@@ -56,11 +56,13 @@ it("holds the opening value and credit until at and reverses their entrance", as
   expect(partial).toBeLessThan(100);
   await tick(1);
   expect(visibleValues()).toEqual(["$100"]);
-  expect(screen.getByRole("img", { name: "Open, $100" })).toBeVisible();
+  const figure = screen.getByRole("figure", { name: "Waterfall chart, 3 changes, Open to Close" });
+  expect(within(figure).getByRole("img", { name: "Open: $100" })).toBeVisible();
   expect(getComputedStyle(credit).transform).not.toBe(creditBefore);
   await view.previous();
   await tick(1.2);
   expect(visibleValues()).toEqual([]);
+  expect(screen.queryByRole("figure")).not.toBeInTheDocument();
   expect(getComputedStyle(credit).transform).toBe(creditBefore);
 });
 
@@ -100,7 +102,7 @@ it("counts the changes in order with overlap and without overshoot on the second
 it("seeks directly to finished changes with the closing total still hidden", async () => {
   await show({ click: 2 });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25"]);
-  expect(screen.queryByRole("img", { name: "Close, $55" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "Close: $55" })).not.toBeInTheDocument();
 });
 
 it("places a loss value above its column when the remaining total is only $5 of $100", async () => {
@@ -110,8 +112,8 @@ it("places a loss value above its column when the remaining total is only $5 of 
 
 it("keeps each sign colour and dims competing marks more than their text", async () => {
   const view = await show({ click: 2 });
-  const current = () => screen.queryByRole("listitem", { current: true });
-  const names = ["Open, $100", "Fuel, −$60", "Routes, +$40", "Repair, −$25", "Close, $55"];
+  const current = () => screen.queryByRole("img", { current: true });
+  const names = ["Open: $100", "Fuel: −$60", "Routes: +$40", "Repair: −$25", "Close: $55"];
   const parts = () => ({
     values: screen.getAllByRole("listitem").map((item) => within(item).getByText(/./)),
     marks: names.flatMap((name) => screen.queryByRole("img", { name }) ?? []),
@@ -135,11 +137,7 @@ it("keeps each sign colour and dims competing marks more than their text", async
   expect(closing).toBeGreaterThan(0);
   expect(closing).toBeLessThan(55);
   await tick(1.12);
-  expect(
-    within(screen.getByRole("listitem", { current: true })).getByRole("img", {
-      name: "Fuel, −$60",
-    }),
-  ).toBeVisible();
+  expect(screen.getByRole("img", { name: "Fuel: −$60", current: true })).toBeVisible();
   expectColours();
   const { marks, values, labels } = parts();
   expect(strengths(marks)).toEqual([1, 1, markBack, markBack, 1]);
@@ -165,12 +163,11 @@ it("uses the deck's accent, fall colour and step-back opacity on the focus beat"
   const view = await show({ click: 2 }, { changes });
   await view.next();
   await tick(1.2);
-  const driver = screen.getByRole("listitem", { current: true });
-  expect(within(driver).getByRole("img", { name: "Routes, +$60" })).toHaveStyle({
+  expect(screen.getByRole("img", { name: "Routes: +$60", current: true })).toHaveStyle({
     backgroundColor: ink("violet", 3),
     opacity: "1",
   });
-  expect(screen.getByRole("img", { name: "Fuel, −$25" })).toHaveStyle({
+  expect(screen.getByRole("img", { name: "Fuel: −$25" })).toHaveStyle({
     backgroundColor: "#b91c1c",
     opacity: "0.25",
   });
@@ -194,9 +191,8 @@ it("prints the finished board with localized signs before the prefix and the suf
     },
   );
   expect(visibleValues()).toEqual(["$1.234,5k", "+$40k", "−$25k", "$1.249,5k"]);
-  const driver = screen.getByRole("listitem", { current: true });
-  expect(within(driver).getByRole("img", { name: "Routes, +$40k" })).toBeVisible();
-  expect(screen.getByRole("img", { name: "Fuel, −$25k" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Routes: +$40k", current: true })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Fuel: −$25k" })).toBeVisible();
 });
 
 it("shows a small nonzero amount in the chart as well as in its accessible label", async () => {
@@ -209,20 +205,13 @@ it("shows a small nonzero amount in the chart as well as in its accessible label
     },
   );
   expect(visibleValues()).toEqual(["2E-7", "−1E-7", "1E-7"]);
-  const driver = screen.getByRole("listitem", { current: true });
-  expect(within(driver).getByRole("img", { name: "Fuel, −1E-7" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Fuel: −1E-7", current: true })).toBeVisible();
 });
 
 const long = "x".repeat(9);
 const seven = Array.from({ length: 7 }, () => ({ label: "Fuel", value: -1 }));
 
 it.each<[Partial<DataProps<"waterfall">>, string]>([
-  [{ at: -1, source: "" }, "waterfall at must be a nonnegative integer, got -1"],
-  [{ source: "", start: { label: "", value: 0 } }, 'waterfall source must contain text, got ""'],
-  [
-    { source: "s".repeat(61) },
-    `waterfall source must be at most 60 characters, got "${"s".repeat(61)}"`,
-  ],
   [{ start: { label: " ", value: 100 } }, 'waterfall start.label must contain text, got " "'],
   [
     { start: { label: long, value: 100 } },
@@ -232,8 +221,8 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
     { start: { label: "Open", value } },
     `waterfall start.value must be a finite number above 0, got ${value}`,
   ]),
-  [{ changes: [] }, "waterfall changes must have 1 to 6 entries, got []"],
-  [{ changes: seven }, `waterfall changes must have 1 to 6 entries, got ${JSON.stringify(seven)}`],
+  [{ changes: [] }, "waterfall changes must have 1 to 6 entries, got 0 entries"],
+  [{ changes: seven }, "waterfall changes must have 1 to 6 entries, got 7 entries"],
   [{ changes: [{ label: "", value: 1 }] }, 'waterfall changes[0].label must contain text, got ""'],
   [
     { changes: [{ label: long, value: 1 }, ...fixture.changes.slice(1)] },
@@ -249,18 +238,13 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
   ],
   [{ end: "" }, 'waterfall end must contain text, got ""'],
   [{ end: long }, `waterfall end must be at most 8 characters, got "${long}"`],
-  [{ prefix: "123456789" }, 'waterfall prefix must be at most 8 characters, got "123456789"'],
-  [{ suffix: "123456789" }, 'waterfall suffix must be at most 8 characters, got "123456789"'],
 ])("reports the invalid prop and offending value for %j", async (props, message) => {
   const { errors } = await show({ error: true }, props);
   expect(errors).toEqual([new Error(message)]);
 });
 
-it("accepts six changes, 5-character labels, a 60-character source and 8-character affixes", async () => {
+it("accepts six changes with five-character labels", async () => {
   const label = "x".repeat(5);
-  const source = "s".repeat(60);
-  const prefix = "p".repeat(8);
-  const suffix = "s".repeat(8);
   await show(
     { click: 2, instant: true },
     {
@@ -268,14 +252,10 @@ it("accepts six changes, 5-character labels, a 60-character source and 8-charact
       start: { label, value: 0.5 },
       changes: Array.from({ length: 6 }, () => ({ label, value: 0.5 })),
       end: label,
-      source,
-      prefix,
-      suffix,
     },
   );
-  expect(screen.getByText(source)).toBeVisible();
-  expect(screen.getAllByRole("img", { name: `${label}, +${prefix}0.5${suffix}` })).toHaveLength(6);
-  expect(visibleValues().at(-1)).toBe(`${prefix}3.5${suffix}`);
+  expect(screen.getAllByRole("img", { name: `${label}: +$0.5` })).toHaveLength(6);
+  expect(visibleValues().at(-1)).toBe("$3.5");
 });
 
 it("accepts 10-character labels for four bands and shows the finding above the plot", async () => {
@@ -294,6 +274,6 @@ it("accepts 10-character labels for four bands and shows the finding above the p
   );
   const figure = screen.getByRole("figure", { name: title });
   expect(within(figure).getByText(title)).toBeVisible();
-  expect(within(figure).getByRole("img", { name: "Fuel costs, −$50" })).toBeVisible();
+  expect(within(figure).getByRole("img", { name: "Fuel costs: −$50" })).toBeVisible();
   expect(screen.queryByText("20")).not.toBeInTheDocument();
 });

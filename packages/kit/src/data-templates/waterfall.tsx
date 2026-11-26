@@ -7,24 +7,16 @@ import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
+import { formatValue } from "./format-value";
 import { addLineWipe, PlotLines } from "./plot-lines";
-import { invalid, requireAffix, requireClick, requireCount, requireText } from "./validate";
+import { addStepBack } from "./step-back";
+import { invalid, requireCount, requireText } from "./validate";
 import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
 import styles from "./waterfall.module.css";
 import { waterfallLayout } from "./waterfall-layout";
 
-function validate({
-  at = 0,
-  source,
-  start,
-  changes,
-  end,
-  prefix = "",
-  suffix = "",
-}: DataProps<"waterfall">) {
+function validate({ start, changes, end }: DataProps<"waterfall">) {
   const name = "waterfall";
-  requireClick(name, at);
-  requireText(name, "source", source, 60);
   requireCount(name, "changes", changes, 1, 6);
   const labelLimit = bandLabelLimit(changes.length + 2);
   requireText(name, "start.label", start?.label, labelLimit);
@@ -37,8 +29,6 @@ function validate({
       invalid(name, `changes[${index}].value`, "be a finite nonzero number", value);
   }
   requireText(name, "end", end, labelLimit);
-  requireAffix(name, "prefix", prefix);
-  requireAffix(name, "suffix", suffix);
 }
 
 /**
@@ -83,7 +73,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const formats = useMemo(
-    () => data.map(({ value }) => numberFormat(Math.abs(value), locale)),
+    () => data.map(({ value }) => numberFormat(value, locale)),
     [data, locale],
   );
   const gain = ink(accent, 3);
@@ -99,9 +89,9 @@ export function Waterfall(props: DataProps<"waterfall">) {
   const parts = (className: string | undefined) =>
     Array.from(panel.current?.getElementsByClassName(className ?? "") ?? []);
   const format = (index: number, value: number) => {
-    const rising = steps[index]?.rising;
-    const sign = rising === undefined ? "" : rising ? "+" : "−";
-    return `${sign}${prefix}${formats[index]?.format(value) ?? ""}${suffix}`;
+    const formatter = formats[index];
+    const signed = index > 0 && index < last;
+    return formatter ? formatValue(value, formatter, { prefix, suffix, signed }) : "";
   };
 
   useLayoutEffect(() => {
@@ -183,21 +173,17 @@ export function Waterfall(props: DataProps<"waterfall">) {
       addConnector(tl, last - 1, time, duration.quick);
       if (changes.length > 1) {
         // Keep the sign colours while bringing the driver forward at full contrast.
-        const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
+        const timing = { duration: duration.base, ease: ease.snap };
         const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
         const labels = Array.from(labelRow.current?.children ?? []);
-        const textOpacity = Number(tokens["text-step-back"]);
-        tl.fromTo(
-          others(parts(styles.mark)),
-          { opacity: 1 },
-          { opacity: Number(tokens["step-back"]), ...timing },
+        addStepBack(
+          tl,
+          {
+            marks: others(parts(styles.mark)),
+            texts: [...others(parts(styles.value)), ...others(labels)],
+          },
           time,
-        );
-        tl.fromTo(
-          [...others(parts(styles.value)), ...others(labels)],
-          { opacity: 1 },
-          { opacity: textOpacity, ...timing },
-          time,
+          timing,
         );
       }
     },
@@ -220,7 +206,13 @@ export function Waterfall(props: DataProps<"waterfall">) {
   });
 
   return (
-    <ChartFrame frame={frame} source={source} title={title}>
+    <ChartFrame
+      frame={frame}
+      source={source}
+      title={title}
+      label={`Waterfall chart, ${changes.length} ${changes.length === 1 ? "change" : "changes"}, ${start.label} to ${end}`}
+      hidden={clicks < at}
+    >
       <ValuePlot
         axis={axis}
         labels={data.map(({ label }) => label)}
@@ -233,7 +225,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
         <ol className={styles.steps} ref={plot}>
           {Array.from(steps.entries(), ([index, { bottom, height, rising }]) => {
             const label = data[index]?.label;
-            const value = Math.abs(data[index]?.value ?? 0);
+            const value = data[index]?.value ?? 0;
             const click = at + (index === 0 ? 0 : index === last ? 2 : 1);
             const falling = rising === false;
             const valueBelow = falling && bottom >= valueClearance;
@@ -243,7 +235,6 @@ export function Waterfall(props: DataProps<"waterfall">) {
                 className={styles.step}
                 style={{ left: `${left(index)}%`, width: `min(${width}%, 5em)` }}
                 aria-hidden={clicks < click ? true : undefined}
-                aria-current={clicks >= at + 2 && index === driver + 1 ? "true" : undefined}
               >
                 <span
                   className={styles.column}
@@ -252,7 +243,8 @@ export function Waterfall(props: DataProps<"waterfall">) {
                   <span
                     className={styles.mark}
                     role="img"
-                    aria-label={`${label}, ${format(index, value)}`}
+                    aria-label={`${label}: ${format(index, value)}`}
+                    aria-current={clicks >= at + 2 && index === driver + 1 ? "true" : undefined}
                     style={{
                       backgroundColor:
                         rising === undefined ? undefined : falling ? tokens.fall : gain,

@@ -88,6 +88,7 @@
   },
   "data": {
     "accent": "cyan",
+    "neutral": "slate",
     "panel": "{surfaces.surface}",
     "radius": "0",
     "title": "{chart.title}",

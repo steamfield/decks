@@ -3,7 +3,7 @@
  * finding as its heading and the source line under it, and the entrance that brings both in.
  */
 import { duration, ease, type gsap, rise } from "@react-decks/motion";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useId, useRef } from "react";
 import styles from "./chart-frame.module.css";
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
@@ -23,20 +23,36 @@ export function useChartFrame(): ChartFrameParts {
 export function ChartFrame({
   frame,
   title,
+  label,
   source,
+  hidden,
   children,
 }: {
   frame: ChartFrameParts;
   /** The finding, as the panel's heading; `DataTemplate` validates it. */
   title?: string;
-  /** The credit under the chart; the template validates it. */
+  /** The accessible name when the chart has no visible title. */
+  label?: string;
+  /** The credit under the chart; `DataTemplate` validates it. */
   source: string;
+  /** Whether the chart is waiting for its entrance click. */
+  hidden: boolean;
   children: ReactNode;
 }): ReactNode {
+  const titleId = useId();
   return (
-    <figure className={styles.figure} aria-label={title}>
+    <figure
+      className={styles.figure}
+      aria-labelledby={title === undefined ? undefined : titleId}
+      aria-label={title === undefined ? label : undefined}
+      aria-hidden={hidden}
+    >
       <div className={styles.panel} ref={frame.panel}>
-        {title === undefined ? null : <p className={styles.title}>{title}</p>}
+        {title === undefined ? null : (
+          <p className={styles.title} id={titleId} aria-hidden="true">
+            {title}
+          </p>
+        )}
         {children}
       </div>
       <figcaption className={styles.source}>

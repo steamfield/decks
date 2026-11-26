@@ -2,7 +2,7 @@
 import { duration } from "@react-decks/motion";
 import { screen } from "@testing-library/react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { accessibleText, setup, tick } from "../kit.test-support";
 import { ink, installTheme, resolveTheme, theme } from "../theme/theme";
 import { shownLabels } from "./axis-labels";
 import { DataTemplate } from "./data-template";
@@ -28,11 +28,12 @@ function show(props: Partial<DataProps<"line-trend">> = {}, options?: Parameters
   );
 }
 
-const rows = () => screen.queryAllByRole("listitem").map((item) => item.getAttribute("aria-label"));
+const rows = () => screen.queryAllByRole("img");
 const clear = () => tick(duration.base + duration.slow + duration.quick);
 
 it("waits for at, reveals one series and end label per click, and steps back to the hidden pose", async () => {
   const view = await show({ at: 2 }, { clicks: 4 });
+  expect(screen.queryByRole("figure")).not.toBeInTheDocument();
   expect(rows()).toEqual([]);
   expect(screen.getByText(harbourFerry.label)).not.toBeVisible();
   await view.next();
@@ -40,16 +41,19 @@ it("waits for at, reveals one series and end label per click, and steps back to 
   expect(rows()).toEqual([]);
   await view.next();
   await clear();
-  expect(rows()).toEqual(["Harbour ferry: 10 to 50"]);
+  expect(rows()).toEqual([screen.getByRole("img", { name: "Harbour ferry: 10 to 50" })]);
   expect(screen.getByText("Harbour ferry")).toBeVisible();
   expect(screen.getByText("River ferry")).not.toBeVisible();
   await view.next();
   await clear();
-  expect(rows()).toEqual(["Harbour ferry: 10 to 50", "River ferry: 0 to 45"]);
+  expect(rows()).toEqual([
+    screen.getByRole("img", { name: "Harbour ferry: 10 to 50" }),
+    screen.getByRole("img", { name: "River ferry: 0 to 45" }),
+  ]);
   expect(screen.getByText("River ferry")).toBeVisible();
   await view.previous();
   await clear();
-  expect(rows()).toEqual(["Harbour ferry: 10 to 50"]);
+  expect(rows()).toEqual([screen.getByRole("img", { name: "Harbour ferry: 10 to 50" })]);
   expect(screen.getByText("River ferry")).not.toBeVisible();
   await view.previous();
   await clear();
@@ -86,14 +90,14 @@ it("uses the theme's focus hue and step-back opacity, and reverses the value and
   await clear();
   await view.next();
   await clear();
-  const harbour = screen.getByRole("listitem", { name: "Harbour ferry: €10k to €50k" });
-  const river = screen.getByRole("listitem", { name: "River ferry: €0k to €45k" });
+  const harbour = screen.getByRole("img", { name: "Harbour ferry: €10k to €50k" });
+  const river = screen.getByRole("img", { name: "River ferry: €0k to €45k" });
   expect(river).toHaveStyle({ color: theme().data.mark });
   expect(screen.getByText("€45k")).not.toBeVisible();
   expect(screen.getByText(note.text)).not.toBeVisible();
   await view.next();
   await clear();
-  expect(screen.getByRole("listitem", { current: true })).toBe(river);
+  expect(screen.getByRole("img", { current: true })).toBe(river);
   expect(river).toHaveStyle({ color: ink("violet", 3) });
   expect(Number(getComputedStyle(river).opacity || 1)).toBe(1);
   expect(harbour).toHaveStyle({ opacity: "0.25" });
@@ -102,9 +106,10 @@ it("uses the theme's focus hue and step-back opacity, and reverses the value and
   });
   expect(screen.getByText("€45k")).toBeVisible();
   expect(screen.getByText(note.text)).toBeVisible();
+  expect(accessibleText(screen.getByRole("figure"))).toBe(source);
   await view.previous();
   await clear();
-  expect(screen.queryByRole("listitem", { current: true })).toBeNull();
+  expect(screen.queryByRole("img", { current: true })).toBeNull();
   expect(river).toHaveStyle({ color: theme().data.mark });
   expect(harbour).toHaveStyle({ opacity: "1" });
   expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "1" });
@@ -145,14 +150,12 @@ it("draws a single series on arrival by default, then focuses it on the next cli
   expect(screen.getByRole("figure", { name: title })).toBeVisible();
   expect(screen.getByText(title)).toBeVisible();
   expect(screen.getByText("January 2026")).toBeVisible();
-  expect(rows()).toEqual(["Only ferry: 0 to 5"]);
+  expect(screen.getByRole("img", { name: "Only ferry: 0 to 5" })).toBeVisible();
   expect(screen.getByText("Only ferry")).toBeVisible();
-  expect(screen.queryByRole("listitem", { current: true })).toBeNull();
+  expect(screen.queryByRole("img", { current: true })).toBeNull();
   await view.next();
   await clear();
-  expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName(
-    "Only ferry: 0 to 5",
-  );
+  expect(screen.getByRole("img", { current: true })).toHaveAccessibleName("Only ferry: 0 to 5");
 });
 
 it("prints a note at the final point and formats both endpoints in the deck language", async () => {
@@ -170,12 +173,14 @@ it("prints a note at the final point and formats both endpoints in the deck lang
     },
     { context: "print", click: 2 },
   );
-  expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName(
+  expect(screen.getByRole("img", { current: true })).toHaveAccessibleName(
     "Lines: €1.000 to €1.234,5",
   );
   expect(screen.getByText("€1.234,5")).toBeVisible();
   expect(screen.getByText(note.text)).toBeVisible();
-  expect(screen.getByRole("figure")).toHaveTextContent(source);
+  expect(
+    screen.getByRole("figure", { name: "Line chart, 1 series, Jan to Mar" }),
+  ).toHaveTextContent(source);
 });
 
 it("accepts maximum lengths and prints the shared subset of twenty-four categories", async () => {
@@ -184,46 +189,28 @@ it("accepts maximum lengths and prints the shared subset of twenty-four categori
     series: maxSeries,
     focus: 3,
     note: { x: 22, text: "t".repeat(40) },
-    source: "s".repeat(60),
-    prefix: "p".repeat(8),
-    suffix: "q".repeat(8),
   };
   await show(biggest, { click: 5, clicks: 5, instant: true });
-  expect(screen.getAllByRole("listitem")).toHaveLength(4);
-  expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName(
-    "Ferry service 4!: pppppppp3qqqqqqqq to pppppppp26qqqqqqqq",
+  expect(screen.getAllByRole("img")).toHaveLength(4);
+  expect(screen.getByRole("img", { current: true })).toHaveAccessibleName(
+    "Ferry service 4!: 3 to 26",
   );
   expect(screen.getByText(biggest.note.text)).toBeVisible();
-  expect(screen.getByText(biggest.source)).toBeVisible();
   expect(screen.getAllByText(/^Day /).map((label) => label.textContent)).toEqual(
     shownLabels(maxLabels.length).map((index) => maxLabels[index]),
   );
 });
 
 it.each<[Partial<DataProps<"line-trend">>, string]>([
-  [{ at: -1, x: [] }, "at must be a nonnegative integer, got -1"],
-  [
-    // @ts-expect-error Exercise the error the slide shows when plain MDX supplies an unknown hue.
-    { accent: "magenta" },
-    'accent must be one of cyan, amber, rose, emerald, violet, slate, got "magenta"',
-  ],
-  [{ source: " " }, 'source must contain text, got " "'],
-  [{ source: "s".repeat(61) }, `source must be at most 60 characters, got "${"s".repeat(61)}"`],
-  [{ x: ["Jan"] }, 'x must have 2 to 24 entries, got ["Jan"]'],
-  [
-    { x: [...maxLabels, "Next"] },
-    `x must have 2 to 24 entries, got ${JSON.stringify([...maxLabels, "Next"])}`,
-  ],
+  [{ x: ["Jan"] }, "x must have 2 to 24 entries, got 1 entry"],
+  [{ x: [...maxLabels, "Next"] }, "x must have 2 to 24 entries, got 25 entries"],
   [{ x: ["Jan", "", "Mar"] }, 'x[1] must contain text, got ""'],
   [
     { x: ["January", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"] },
     'x[0] must be at most 5 characters, got "January"',
   ],
-  [{ series: [] }, "series must have 1 to 4 entries, got []"],
-  [
-    { series: [...maxSeries, harbourFerry] },
-    `series must have 1 to 4 entries, got ${JSON.stringify([...maxSeries, harbourFerry])}`,
-  ],
+  [{ series: [] }, "series must have 1 to 4 entries, got 0 entries"],
+  [{ series: [...maxSeries, harbourFerry] }, "series must have 1 to 4 entries, got 5 entries"],
   [{ series: [{ label: "", values: [1, 2, 3] }] }, 'series[0].label must contain text, got ""'],
   [
     { series: [{ label: "S".repeat(17), values: [1, 2, 3] }] },
@@ -254,8 +241,6 @@ it.each<[Partial<DataProps<"line-trend">>, string]>([
     { note: { ...note, text: "t".repeat(41) } },
     `note.text must be at most 40 characters, got "${"t".repeat(41)}"`,
   ],
-  [{ prefix: "p".repeat(9) }, 'prefix must be at most 8 characters, got "ppppppppp"'],
-  [{ suffix: "q".repeat(9) }, 'suffix must be at most 8 characters, got "qqqqqqqqq"'],
 ])("names the offending value when %j is invalid", async (props, message) => {
   const { errors } = await show(props, { error: true });
   expect(errors).toEqual([new Error(`line-trend ${message}`)]);

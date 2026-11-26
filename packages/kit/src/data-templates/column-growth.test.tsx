@@ -43,7 +43,7 @@ function show(props?: Partial<DataProps<"column-growth">>, options?: Parameters<
 const items = () => screen.getAllByRole("listitem", { hidden: true });
 const values = () => items().map((item) => within(item).getByText(/./));
 const heights = () => items().map((item) => Number.parseFloat(getComputedStyle(item).height));
-const current = () => screen.queryAllByRole("listitem", { current: true });
+const current = () => screen.queryAllByRole("img", { current: true });
 
 it("hides the chart before at, builds it on at and hides it again stepping back", async () => {
   const view = await show({ at: 2 }, { clicks: 4 });
@@ -119,12 +119,11 @@ it("accents the last column and value, dims the others and reveals the change, t
   const view = await show({ at: 1, accent: "violet" });
   await view.next();
   await tick(1.5);
-  const last = screen.getByRole("listitem", { name: "2025: 50" });
-  const lastMark = last.firstElementChild;
-  const lastValue = within(last).getByText("50");
+  const lastMark = screen.getByRole("img", { name: "2025: 50" });
+  const lastValue = screen.getByText("50");
   const opacity = (element: Element | null) =>
     Number((element && getComputedStyle(element).opacity) || 1);
-  const marks = () => items().map((item) => opacity(item.firstElementChild));
+  const marks = () => screen.getAllByRole("img").map(opacity);
   const periods = () => data.map(({ label }) => opacity(screen.getByText(label, { exact: true })));
   const text = () => values().map(opacity);
   const full = [1, 1, 1];
@@ -143,7 +142,7 @@ it("accents the last column and value, dims the others and reveals the change, t
   expect(periods()).toEqual([0.6, 0.6, 1]);
   expect(screen.getByText(summary)).toBeVisible();
   expect(screen.getByText("2023 to 2025")).toBeVisible();
-  expect(current()).toEqual([last]);
+  expect(current()).toEqual([lastMark]);
   await view.previous();
   await tick(1.5);
   expect(lastMark).toHaveStyle({ backgroundColor: theme().data.mark });
@@ -161,33 +160,26 @@ it("uses the deck's accent, step-back and fall colors on the focus beat", async 
     { label: "Late", value: 40 },
   ];
   await show({ columns }, { click: 1, instant: true });
-  const earlier = screen.getByRole("listitem", { name: "Early: 90" });
-  const last = screen.getByRole("listitem", { name: "Late: 40", current: true });
-  expect(earlier.firstElementChild).toHaveStyle({ opacity: 0.25 });
-  expect(last.firstElementChild).toHaveStyle({ backgroundColor: ink("violet", 3) });
-  expect(screen.getByText("-56%")).toHaveStyle({ color: fall });
+  const earlier = screen.getByRole("img", { name: "Early: 90" });
+  const last = screen.getByRole("img", { name: "Late: 40", current: true });
+  expect(earlier).toHaveStyle({ opacity: 0.25 });
+  expect(last).toHaveStyle({ backgroundColor: ink("violet", 3) });
+  expect(screen.getByText("−56%")).toHaveStyle({ color: fall });
 });
 
-it.each([
-  [40, "-56%"],
-  [90, "0%"],
-] as const)(
-  "prints the first-to-last change with the right sign when the last value is %s",
-  async (last, change) => {
-    await show(
-      {
-        columns: [
-          { label: "2023", value: 90 },
-          { label: "2025", value: last },
-        ],
-      },
-      { click: 1, instant: true },
-    );
-    expect(screen.getByText(change)).toBeVisible();
-    expect(screen.getByRole("listitem", { name: `2025: ${last}`, current: true })).toBeVisible();
-    expect(values().map((value) => value.textContent)).toEqual(["90", String(last)]);
-  },
-);
+it("prints zero change without a sign when the first and last value match", async () => {
+  await show(
+    {
+      columns: [
+        { label: "2023", value: 90 },
+        { label: "2025", value: 90 },
+      ],
+    },
+    { click: 1, instant: true },
+  );
+  expect(screen.getByText("0%")).toBeVisible();
+  expect(screen.getByRole("img", { name: "2025: 90", current: true })).toBeVisible();
+});
 
 it("uses the deck locale and affixes for accessible values and the locale for the change", async () => {
   document.documentElement.lang = "de-DE";
@@ -202,9 +194,9 @@ it("uses the deck locale and affixes for accessible values and the locale for th
     },
     { click: 1, instant: true },
   );
-  expect(items()).toEqual([
-    screen.getByRole("listitem", { name: "A: €25k" }),
-    screen.getByRole("listitem", { name: "B: €1.234,5k", current: true }),
+  expect(screen.getAllByRole("img")).toEqual([
+    screen.getByRole("img", { name: "A: €25k" }),
+    screen.getByRole("img", { name: "B: €1.234,5k", current: true }),
   ]);
   expect(values().map((value) => value.textContent)).toEqual(["€25k", "€1.234,5k"]);
   expect(screen.getByText("+4.838%")).toBeVisible();
@@ -216,7 +208,7 @@ it("shows the finished chart in print without advancing the clock", async () => 
   expect(heights()).toEqual([40, 70, 100]);
   expect(values().map((value) => value.textContent)).toEqual(["20", "35", "50"]);
   for (const value of values()) expect(value).toBeVisible();
-  expect(screen.getByRole("listitem", { name: "2025: 50", current: true })).toBeVisible();
+  expect(screen.getByRole("img", { name: "2025: 50", current: true })).toBeVisible();
   expect(screen.getByText(summary)).toBeVisible();
 });
 
@@ -225,25 +217,13 @@ const eight = Array.from({ length: 8 }, (_, index) => ({
   label: `FY20${index}`,
   value: index + 1,
 }));
-const tooLongSource = "s".repeat(61);
-const tooLongAffix = "x".repeat(9);
 
 it.each([
-  [{ at: -1, columns: [], source: "" }, "column-growth at must be a nonnegative integer, got -1"],
-  [{ at: 0.5 }, "column-growth at must be a nonnegative integer, got 0.5"],
-  [{ source: " ", columns: [] }, 'column-growth source must contain text, got " "'],
-  [
-    { source: tooLongSource },
-    `column-growth source must be at most 60 characters, got "${tooLongSource}"`,
-  ],
   [
     { columns: [{ label: "Only", value: 1 }] },
-    'column-growth columns must have 2 to 8 entries, got [{"label":"Only","value":1}]',
+    "column-growth columns must have 2 to 8 entries, got 1 entry",
   ],
-  [
-    { columns: tooMany },
-    `column-growth columns must have 2 to 8 entries, got ${JSON.stringify(tooMany)}`,
-  ],
+  [{ columns: tooMany }, "column-growth columns must have 2 to 8 entries, got 9 entries"],
   [
     { columns: [data[0], { label: " ", value: 0 }] },
     'column-growth columns[1].label must contain text, got " "',
@@ -272,28 +252,15 @@ it.each([
     { columns: [data[0], { label: "B", value: Number.POSITIVE_INFINITY }] },
     "column-growth columns[1].value must be a finite number of at least 0, got Infinity",
   ],
-  [
-    { prefix: tooLongAffix },
-    `column-growth prefix must be at most 8 characters, got "${tooLongAffix}"`,
-  ],
-  [
-    { suffix: tooLongAffix },
-    `column-growth suffix must be at most 8 characters, got "${tooLongAffix}"`,
-  ],
 ] as const)("reports the offending column-growth prop for %j", async (props, message) => {
   const { errors } = await show(props, { error: true });
   expect(errors).toEqual([new Error(message)]);
 });
 
-it("accepts eight columns with five-character labels, a 60-character source and eight-character affixes", async () => {
-  const longestSource = "s".repeat(60);
-  await show(
-    { columns: eight, source: longestSource, prefix: "p".repeat(8), suffix: "s".repeat(8) },
-    { instant: true },
-  );
+it("accepts eight columns with five-character labels", async () => {
+  await show({ columns: eight }, { instant: true });
   expect(values().map((value) => value.textContent)).toEqual(
-    eight.map(({ value }) => `pppppppp${value}ssssssss`),
+    eight.map(({ value }) => String(value)),
   );
   for (const { label } of eight) expect(screen.getByText(label)).toBeVisible();
-  expect(screen.getByText(longestSource)).toBeVisible();
 });

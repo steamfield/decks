@@ -9,14 +9,9 @@ import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import styles from "./column-growth.module.css";
 import { columnGrowthLayout } from "./column-growth-layout";
 import type { DataProps } from "./data-template-props";
-import {
-  invalid,
-  requireAffix,
-  requireAmount,
-  requireClick,
-  requireCount,
-  requireText,
-} from "./validate";
+import { formatValue } from "./format-value";
+import { addStepBack } from "./step-back";
+import { invalid, requireAmount, requireCount, requireText } from "./validate";
 import { bandLabelLimit, ValuePlot } from "./value-plot";
 
 /**
@@ -34,8 +29,6 @@ export function ColumnGrowth({
   suffix = "",
 }: DataProps<"column-growth">): ReactNode {
   const name = "column-growth";
-  requireClick(name, at);
-  requireText(name, "source", source, 60);
   requireCount(name, "columns", columns, 2, 8);
   const labelLimit = bandLabelLimit(columns.length);
   columns.forEach(({ label, value }, index) => {
@@ -43,8 +36,6 @@ export function ColumnGrowth({
     requireAmount(name, `columns[${index}].value`, value);
     if (index === 0 && value === 0) invalid(name, "columns[0].value", "be above 0", value);
   });
-  requireAffix(name, "prefix", prefix);
-  requireAffix(name, "suffix", suffix);
 
   const axis = columnGrowthLayout(columns);
   const frame = useChartFrame();
@@ -54,15 +45,17 @@ export function ColumnGrowth({
   const progress = useTween(Object.fromEntries(columns.map((_, index) => [index, 0])));
   const { clicks } = useSlide();
   const locale = useNumberLocale();
-  const formats = useMemo(
-    () => columns.map(({ value }) => numberFormat(value, locale)),
+  const formattedColumns = useMemo(
+    () => columns.map((column) => ({ ...column, formatter: numberFormat(column.value, locale) })),
     [columns, locale],
   );
-  const format = (index: number, value: number) =>
-    `${prefix}${formats[index]?.format(value) ?? ""}${suffix}`;
+  const affixes = { prefix, suffix };
   const last = columns.length - 1;
   const labels = columns.map(({ label }) => label);
-  const change = numberFormat(axis.change, locale, true).format(axis.change);
+  const change = formatValue(axis.change, numberFormat(axis.change, locale), {
+    suffix: "%",
+    signed: true,
+  });
   const palette = theme().data;
   const focusColor = ink(accent ?? palette.accent, 3);
 
@@ -105,17 +98,11 @@ export function ColumnGrowth({
           { color: focusColor, ...timing },
           start,
         );
-        tl.fromTo(
-          earlier.map((item) => item.firstElementChild),
-          { opacity: 1 },
-          { opacity: Number(palette["step-back"]), ...timing },
+        addStepBack(
+          tl,
+          { marks: earlier.map((item) => item.firstElementChild), texts: earlierText },
           start,
-        );
-        tl.fromTo(
-          earlierText,
-          { opacity: 1 },
-          { opacity: Number(palette["text-step-back"]), ...timing },
-          start,
+          timing,
         );
         tl.fromTo(
           annotation.current,
@@ -128,56 +115,61 @@ export function ColumnGrowth({
   );
 
   return (
-    <div className={styles.frame} aria-hidden={clicks < at}>
-      <ChartFrame frame={frame} title={title} source={source}>
-        <div
-          className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}
-        >
-          <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false} labelRow={labelRow}>
-            <p
-              className={
-                axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change
-              }
-              ref={annotation}
-              aria-hidden={clicks <= at}
+    <ChartFrame
+      frame={frame}
+      title={title}
+      label={`Column chart, ${columns.length} periods, ${labels[0]} to ${labels[last]}`}
+      source={source}
+      hidden={clicks < at}
+    >
+      <div className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}>
+        <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false} labelRow={labelRow}>
+          <p
+            className={
+              axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change
+            }
+            ref={annotation}
+            aria-hidden="true"
+          >
+            <span
+              className={styles.percent}
+              style={{ color: axis.calloutSide === "right" ? palette.fall : focusColor }}
             >
-              <span
-                className={styles.percent}
-                style={{ color: axis.calloutSide === "right" ? palette.fall : focusColor }}
-              >
-                {change}%
-              </span>{" "}
-              <span className={styles.period}>
-                {labels[0]} to {labels[last]}
-              </span>
-            </p>
-            <ul className={styles.columns} ref={list}>
-              {Array.from(columns.entries(), ([index, { label, value }]) => {
-                const grown = progress[index] ?? 0;
-                return (
-                  <li
-                    // Labels can repeat, and the data template remounts when their order changes.
-                    key={`${index}-${label}`}
-                    className={styles.column}
-                    style={{ height: `${(axis.heights[index] ?? 0) * grown}%` }}
-                    aria-label={`${label}: ${format(index, value)}`}
+              {change}
+            </span>{" "}
+            <span className={styles.period}>
+              {labels[0]} to {labels[last]}
+            </span>
+          </p>
+          <ul className={styles.columns} ref={list}>
+            {Array.from(formattedColumns.entries(), ([index, { label, value, formatter }]) => {
+              const grown = progress[index] ?? 0;
+              return (
+                <li
+                  // Labels can repeat, and the data template remounts when their order changes.
+                  key={`${index}-${label}`}
+                  className={styles.column}
+                  style={{ height: `${(axis.heights[index] ?? 0) * grown}%` }}
+                >
+                  <span
+                    className={styles.mark}
+                    role="img"
+                    aria-label={`${label}: ${formatValue(value, formatter, affixes)}`}
                     aria-current={index === last && clicks > at ? "true" : undefined}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={styles.value}
+                    style={{ visibility: grown === 0 ? "hidden" : undefined }}
                   >
-                    <span aria-hidden="true" className={styles.mark} />
-                    <span
-                      aria-hidden="true"
-                      className={styles.value}
-                      style={{ visibility: grown === 0 ? "hidden" : undefined }}
-                    >
-                      {format(index, value * grown)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </ValuePlot>
-        </div>
-      </ChartFrame>
-    </div>
+                    {formatValue(value * grown, formatter, affixes)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </ValuePlot>
+      </div>
+    </ChartFrame>
   );
 }

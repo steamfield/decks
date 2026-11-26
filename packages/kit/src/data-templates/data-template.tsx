@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ColumnGrowth } from "./column-growth";
 import type { DataTemplateProps } from "./data-template-props";
 import { LineTrend } from "./line-trend";
-import { requireAccent, requireText } from "./validate";
+import { requireAccent, requireAffix, requireClick, requireText } from "./validate";
 import { Waterfall } from "./waterfall";
 
 /**
@@ -12,15 +12,18 @@ import { Waterfall } from "./waterfall";
  * one mark that makes the point. Each template is one readable file in this folder, shipped in
  * the package's docs/data-templates/ as a reference for custom charts.
  *
- * @throws {Error} When `template` is not a data template's name `accent` is not a theme hue, or `title` is
- *   blank or too long.
+ * @throws {Error} When `template` is not a data template's name, or a prop violates its limits.
  */
 export function DataTemplate(props: DataTemplateProps): ReactNode {
-  // Timelines are built once per mount; new data gets a fresh mount.
-  const key = JSON.stringify(props);
   const name: string = props.template;
+  requireClick(name, props.at === undefined ? 0 : props.at);
   if (props.accent !== undefined) requireAccent(name, props.accent);
   if (props.title !== undefined) requireText(name, "title", props.title, 70);
+  requireText(name, "source", props.source, 60);
+  if (props.prefix !== undefined) requireAffix(name, "prefix", props.prefix);
+  if (props.suffix !== undefined) requireAffix(name, "suffix", props.suffix);
+  // Timelines are built once per mount; new data gets a fresh mount.
+  const key = JSON.stringify(props);
   switch (props.template) {
     case "line-trend":
       return <LineTrend key={key} {...props} />;

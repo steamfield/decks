@@ -16,11 +16,26 @@ export interface ValueAxis {
 
 /**
  * The axis for a largest value: steps of 1, 2, 2.5 or 5 times a power of ten, the smallest
- * giving at most five steps.
+ * giving at most five steps. A list supplies the ticks directly, in ascending order from zero.
  *
  * @throws {Error} When `top` is not a finite number above 0, since an axis needs a length.
  */
-export function valueAxis(top: number): ValueAxis {
+export function valueAxis(topOrTicks: number | readonly number[]): ValueAxis {
+  if (typeof topOrTicks !== "number") {
+    const ticks = topOrTicks;
+    const ceiling = ticks.at(-1) ?? 0;
+    if (!Number.isFinite(ceiling) || ceiling <= 0)
+      throw new Error(`A value axis needs a last tick above 0, got ${ceiling}`);
+    const digits = Math.max(
+      0,
+      ...ticks.map((tick) => {
+        const [coefficient, exponent] = String(tick).split("e");
+        return (coefficient?.split(".")[1]?.length ?? 0) - Number(exponent ?? 0);
+      }),
+    );
+    return { ceiling, ticks, digits };
+  }
+  const top = topOrTicks;
   if (!Number.isFinite(top) || top <= 0)
     throw new Error(`A value axis needs a largest value above 0, got ${top}`);
   const rough = top / 5;

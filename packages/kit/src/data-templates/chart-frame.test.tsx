@@ -1,36 +1,50 @@
-import { screen } from "@testing-library/react";
+import { isInaccessible, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { beforeEach, expect, it } from "vitest";
-import { setup, tick } from "../kit.test-support";
-import { useTemplateMotion } from "../motion-templates/use-template-motion";
+import { setup } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
-import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
+import { ChartFrame, useChartFrame } from "./chart-frame";
 import { valueAxis } from "./value-axis";
 import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
 
 beforeEach(() => installTheme(resolveTheme()));
 
-function Framed({ at }: { at: number }) {
-  const frame = useChartFrame();
-  useTemplateMotion(at, (tl) => {
-    addFrameEntrance(tl, frame);
-  });
-  return (
-    <ChartFrame frame={frame} source="Harbour log, 2025">
-      <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue", "Wed"]} shown={[0, 2]} spread="bands">
-        <p>Marks</p>
-      </ValuePlot>
-    </ChartFrame>
+it("names an untitled figure from its label and renders affixed ticks and indexed labels", async () => {
+  const labelRow = createRef<HTMLDivElement>();
+  await setup(
+    () => {
+      const frame = useChartFrame();
+      return (
+        <ChartFrame
+          frame={frame}
+          label="Column chart, 3 periods"
+          source="Harbour log, 2025"
+          hidden={false}
+        >
+          <ValuePlot
+            axis={valueAxis(42)}
+            labels={["Mon", "Tue", "Wed"]}
+            shown={[0, 2]}
+            spread="bands"
+            labelRow={labelRow}
+            prefix="$"
+            suffix="k"
+          >
+            <p>Marks</p>
+          </ValuePlot>
+        </ChartFrame>
+      );
+    },
+    { instant: true },
   );
-}
-
-it("frames the chart with its source, the value ticks and the shown labels", async () => {
-  await setup(() => <Framed at={0} />, { instant: true });
-  expect(screen.getByRole("figure")).toHaveTextContent("Harbour log, 2025");
-  for (const tick of ["0", "10", "20", "30", "40", "50"])
+  const figure = screen.getByRole("figure", { name: "Column chart, 3 periods" });
+  expect(figure).toHaveTextContent("Harbour log, 2025");
+  for (const tick of ["0", "$10k", "$20k", "$30k", "$40k", "$50k"])
     expect(screen.getAllByText(tick).length).toBeGreaterThan(0);
-  expect(screen.getByText("Mon")).toBeInTheDocument();
-  expect(screen.getByText("Wed")).toBeInTheDocument();
   expect(screen.queryByText("Tue")).not.toBeInTheDocument();
+  const labels = Array.from(labelRow.current?.children ?? []);
+  expect(labels.map((label) => label.textContent)).toEqual(["Mon", "", "Wed"]);
+  expect(labels.every((label) => isInaccessible(label))).toBe(true);
 });
 
 it("heads the panel with the finding and names the figure after it", async () => {
@@ -38,7 +52,13 @@ it("heads the panel with the finding and names the figure after it", async () =>
     () => {
       const frame = useChartFrame();
       return (
-        <ChartFrame frame={frame} title="Ferries carry the week" source="Log">
+        <ChartFrame
+          frame={frame}
+          title="Ferries carry the week"
+          label="Fallback"
+          source="Log"
+          hidden={false}
+        >
           <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue"]} spread="bands" ticks={false}>
             <p>Marks</p>
           </ValuePlot>
@@ -47,23 +67,13 @@ it("heads the panel with the finding and names the figure after it", async () =>
     },
     { instant: true },
   );
-  expect(screen.getByRole("figure", { name: "Ferries carry the week" })).toHaveTextContent(
-    "Ferries carry the week",
-  );
+  const figure = screen.getByRole("figure", { name: "Ferries carry the week" });
+  const title = screen.getByText("Ferries carry the week");
+  expect(figure).toHaveAttribute("aria-labelledby", title.id);
+  expect(title).toBeVisible();
+  expect(isInaccessible(title)).toBe(true);
   // Every mark prints its own value here, so the axis prints none.
   expect(screen.queryByText("40")).not.toBeInTheDocument();
-});
-
-it("wipes the panel across on its click and back when stepping back", async () => {
-  const view = await setup(() => <Framed at={1} />);
-  const panel = () => screen.getByText("Marks").closest("[style]");
-  expect(panel()).toHaveStyle({ clipPath: "inset(0% 100% 0% 0%)" });
-  await view.next();
-  await tick(1.5);
-  expect(panel()).toHaveStyle({ clipPath: "inset(0% 0% 0% 0%)" });
-  await view.previous();
-  await tick(1.5);
-  expect(panel()).toHaveStyle({ clipPath: "inset(0% 100% 0% 0%)" });
 });
 
 it.each([

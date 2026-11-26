@@ -10,8 +10,11 @@ export const HUE_NAMES = ["cyan", "amber", "rose", "emerald", "violet", "slate"]
 export type Hue = (typeof HUE_NAMES)[number];
 export type Ramp = readonly [string, string, string, string];
 
+const DATA_HUE_KEYS = ["accent", "neutral"] as const;
+type DataHueKey = (typeof DATA_HUE_KEYS)[number];
+
 const DATA_KEYS = [
-  "accent",
+  ...DATA_HUE_KEYS,
   "panel",
   "radius",
   "title",
@@ -74,12 +77,12 @@ export interface Theme {
     string
   >;
   /**
-   * What every data template reads, emitted as `--od-data-<key>` (all but `accent`). `accent` is
-   * the hue a template takes when its `accent` prop is unset; `mark` is a mark that is not the
-   * point and `fall` a negative change; `step-back` and `text-step-back` are the opacities of
-   * marks and of their values once the focus moves on; `radius` is the panel's corner.
+   * What every data template reads, emitted as `--od-data-<key>` apart from the hue names.
+   * `accent` is the default focus hue and `neutral` the ramp for stacked segments.
+   * `mark` is the colour before focus and `fall` the colour of a negative change.
+   * `step-back` and `text-step-back` are the opacities after focus, and `radius` is the panel's corner.
    */
-  data: { accent: Hue } & Record<Exclude<DataKey, "accent">, string>;
+  data: Record<DataHueKey, Hue> & Record<Exclude<DataKey, DataHueKey>, string>;
   "qr-white": string;
   brand: {
     name: string;
@@ -171,15 +174,32 @@ export function validateTheme(t: Theme): Theme {
       throw new Error(
         `theme: data.${k} is not a data key (expected one of ${DATA_KEYS.join(", ")})`,
       );
-  if (!HUE_NAMES.some((hue) => hue === data.accent))
-    throw new Error(
-      `theme: data.accent must be one of ${HUE_NAMES.join(", ")}, got ${JSON.stringify(data.accent)}`,
-    );
+  for (const k of DATA_HUE_KEYS)
+    if (!HUE_NAMES.some((hue) => hue === data[k]))
+      throw new Error(
+        `theme: data.${k} must be one of ${HUE_NAMES.join(", ")}, got ${JSON.stringify(data[k])}`,
+      );
   if (!CSS_LENGTH.test(String(data.radius)))
     throw new Error('theme: data.radius must be a CSS length, e.g. "8px"');
-  for (const k of ["step-back", "text-step-back", "title-weight", "value-weight", "label-weight"])
-    if (!/^\d*\.?\d+$/.test(String(data[k])))
-      throw new Error(`theme: data.${k} must be a unitless number as a string, e.g. "0.4"`);
+  for (const k of ["title-weight", "value-weight", "label-weight"]) {
+    const value = data[k];
+    if (
+      typeof value !== "string" ||
+      !/^\d+$/.test(value) ||
+      Number(value) < 1 ||
+      Number(value) > 1000
+    )
+      throw new Error(
+        `theme: data.${k} must be an integer from 1 to 1000 as a string, e.g. "700", got ${JSON.stringify(value)}`,
+      );
+  }
+  for (const k of ["step-back", "text-step-back"]) {
+    const value = data[k];
+    if (typeof value !== "string" || !/^\d*\.?\d+$/.test(value) || Number(value) > 1)
+      throw new Error(
+        `theme: data.${k} must be a number from 0 to 1 as a string, e.g. "0.4", got ${JSON.stringify(value)}`,
+      );
+  }
   return t;
 }
 
@@ -210,7 +230,8 @@ export function themeCss(t: Theme): string {
   for (const [k, v] of Object.entries(t.glows)) vars.push([`glow-${k}-rgb`, rgbTriplet(v)]);
   for (const [k, v] of Object.entries(t.fonts)) vars.push([`font-${k}`, v]);
   for (const [k, v] of Object.entries(t.shape)) vars.push([k, v]);
-  for (const [k, v] of Object.entries(t.data)) if (k !== "accent") vars.push([`data-${k}`, v]);
+  for (const [k, v] of Object.entries(t.data))
+    if (!DATA_HUE_KEYS.some((key) => key === k)) vars.push([`data-${k}`, v]);
   vars.push(["qr-white", t["qr-white"]]);
   vars.push(["wordmark-gradient", t.brand["wordmark-gradient"]]);
   const lines = vars.map(([k, v]) => `  --od-${k}: ${v};`);

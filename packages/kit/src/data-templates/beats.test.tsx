@@ -72,42 +72,6 @@ function pose(): string[] {
 
 beforeEach(() => installTheme(resolveTheme()));
 
-it("names the valid templates for a name the click counter never saw", async () => {
-  const { errors } = await setup(
-    // @ts-expect-error a name the props union refuses, as a slide that sets `clicks:` could pass
-    () => <DataTemplate {...fixtures.waterfall} template="sankey" />,
-    { error: true },
-  );
-  expect(errors).toEqual([
-    new Error(
-      'DataTemplate template must be one of column-growth, line-trend, waterfall, got "sankey"',
-    ),
-  ]);
-});
-
-it("names the theme's hues for an accent it does not have", async () => {
-  const { errors } = await setup(
-    // @ts-expect-error a hue the props refuse, as MDX could pass
-    () => <DataTemplate {...fixtures.waterfall} accent="teal" />,
-    { error: true },
-  );
-  expect(errors).toEqual([
-    new Error(
-      `waterfall accent must be one of ${Object.keys(resolveTheme().ramps).join(", ")}, got "teal"`,
-    ),
-  ]);
-});
-
-it("names a title too long for the panel", async () => {
-  const title = "t".repeat(71);
-  const { errors } = await setup(() => <DataTemplate {...fixtures.waterfall} title={title} />, {
-    error: true,
-  });
-  expect(errors).toEqual([
-    new Error(`waterfall title must be at most 70 characters, got ${JSON.stringify(title)}`),
-  ]);
-});
-
 it("the beat table names exactly the templates DataTemplate renders", () => {
   expect([...DATA_TEMPLATE_NAMES].sort()).toEqual(Object.keys(fixtures).sort());
 });

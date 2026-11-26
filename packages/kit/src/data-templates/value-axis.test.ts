@@ -23,3 +23,8 @@ it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])("refuses a largest value 
     new Error(`A value axis needs a largest value above 0, got ${top}`),
   );
 });
+
+it("uses the supplied ticks and the last tick as the ceiling", () => {
+  const ticks = [0, 25, 50, 75, 100];
+  expect(valueAxis(ticks)).toEqual({ ceiling: 100, ticks, digits: 0 });
+});
