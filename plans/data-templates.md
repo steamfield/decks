@@ -77,6 +77,7 @@ that throw "not implemented". `packages/kit/src/index.ts`, `packages/core/src/in
 ### Phase 1: three charts build on clicks (MVP)
 
 Demo: `bun run decks dev data-templates`, slides "Line trend", "Column growth" and "Waterfall"; step each forward and back.
+Scaffold: 8938e9fbb6b6df1034f39bc7c18b9a4d2bc86e2e
 Test cases: per lane, the behaviour list in its brief; shared modules: value-axis ticks for 42, 7, 50, 1234, 0.9, 0.11 and a throw for 0; validate messages for each check; axis-labels for 2, 8, 9 and 24 labels; chart-frame shows the source and takes the accent; the beats test for the three names.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
