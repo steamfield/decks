@@ -104,7 +104,7 @@ Beats are clicks from `at`. "focus" props are 0-based indexes into the named lis
 | `funnel` | Drop-off through stages | `stages: Datum[]` (2 to 6, never increasing) | 2: stages with step rates; the worst step |
 | `slope` | Before and after across categories | `from: string`, `to: string`, `rows: { label, from, to }[]` (2 to 7), `focus?` | 2: both ends and the lines; focus and its change |
 | `quadrant` | Position on two dimensions | `x: { low, high }`, `y: { low, high }`, `items: { label, x, y }[]` (2 to 8, 0 to 1), `focus?`, `quadrants?` | 2: axes and the others; the focus lands |
-| `scatter` | Relationship between two measures | `x: string`, `y: string`, `points: { x, y, label? }[]` (3 to 40), `trend?` | 2: axes and points; trend line and named points |
+| `scatter` | Relationship between two measures | `x: string`, `y: string`, `points: { x, y, label? }[]` (3 to 40, at most 5 labelled), `trend?` | 2: axes and points; trend line and named points |
 | `gantt` | Tasks over time | `ticks: string[]` (2 to 12), `tasks: { label, start, end }[]` (2 to 7), `today?`, `focus?` | 2: bars in order; today line and focus |
 | `progress-goal` | Actual against a target | `value`, `goal`, `label` | 1: goal marker, then the fill counts to the value |
 | `market-size` | Orders of magnitude, nested | `markets: Datum[]` (2 or 3, largest first) | one per market; the last takes the accent |
@@ -127,8 +127,9 @@ so it gets a quiet frame and one loud mark.
   one family. No radius, no shadow, no gradient.
 - Ink: marks are `theme().text.muted` until the focus beat. The focus is `ink(accent, 3)`.
   A second colour appears only where the data has a sign: `waterfall` losses use
-  `ink("rose", 3)`. `heat-grid` and `mekko` shade with the accent ramp's four steps, and the
-  segments of a stack alternate two steps of the slate ramp so neighbours can be told apart. No categorical palette: series are told apart by direct labels and by order of arrival.
+  `ink("rose", 3)`. `heat-grid` shades its cells with the accent ramp's four steps, because there the
+  shade is the value. The segments of a stack and of a `mekko` take steps of the slate ramp so
+  neighbours can be told apart, and only the focus takes the accent. No categorical palette: series are told apart by direct labels and by order of arrival.
 - Type: `--od-font-sans`. Values 800 with tabular figures, labels 500, axis ticks 0.8em muted.
   Text is HTML sized in em so it follows the slide's type scale in any layout; nothing is SVG
   text.

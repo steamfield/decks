@@ -349,6 +349,106 @@ Depends on: phase 2
 | c | M | packages/kit/src/data-templates/gantt.tsx, packages/kit/src/data-templates/gantt.module.css, packages/kit/src/data-templates/gantt.test.tsx, examples/data-templates/slides/19-gantt.mdx | | | sol | pending | | |
 | d | M | packages/kit/src/data-templates/heat-grid.tsx, packages/kit/src/data-templates/heat-grid.module.css, packages/kit/src/data-templates/heat-grid-layout.ts, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/heat-grid-layout.test.ts, examples/data-templates/slides/20-heat-grid.mdx | | | sol | pending | | |
 
+Scaffold additions for this phase: the four names in the props union, the dispatcher, the core
+table (all fixed 2) and the beats fixtures; stubs. Reads, Tests, shared rules and Done-when are
+as in phase 2.
+
+#### Lane a brief
+
+- Goal: `quadrant`, a 2x2 where the others are placed first and the one that matters lands last.
+- Interface: `Quadrant(props: DataProps<"quadrant">)`; no layout module.
+- Behavior:
+  - Limits: `x.low`, `x.high`, `y.low`, `y.high` up to 14 characters; `items` 2 to 8, labels up
+    to 14 characters, `x` and `y` finite and from 0 to 1; `focus` an index into `items` (default
+    0); `quadrants`, when given, exactly four names of up to 16 characters in the order top
+    left, top right, bottom left, bottom right.
+  - A square-ish plot with a hairline crosshair at 0.5 on both axes; `x.low` and `x.high` sit
+    under the plot at its left and right ends, `y.low` and `y.high` beside it at its bottom and
+    top. Quadrant names sit in their quadrant's outer corner in the muted colour.
+  - An item is a dot with its label to the right, or to the left when its `x` is above 0.7.
+  - Beat 1: frame entrance, the crosshair and axis labels, quadrant names, then every item but
+    the focus appears inside one spread, in the order given.
+  - Beat 2: the focus item lands (scale and opacity from `ease.snap`) in the accent with its
+    label at weight 800; the others step back to 0.4.
+  - List items: `"<label>: <x.low or x.high>, <y.low or y.high>"`, choosing each side by which
+    half the item is in (0.5 counts as high); the focus is current after beat 2.
+- Decisions already made: positions are the author's, so overlapping labels are the author's to
+  move; no collision handling.
+- Out of scope: bubbles sized by a third value, arrows between positions, more than one focus.
+
+#### Lane b brief
+
+- Goal: `scatter`, the relationship between two measures: the cloud first, then the trend and
+  the few points worth naming.
+- Interface: `Scatter(props: DataProps<"scatter">)`;
+  `scatterLayout(points, trend: boolean)` returning per point `{ left, top }` (percent of the
+  plot; smallest x at 0, largest at 100, largest y at top 0; 50 on an axis whose values are all
+  equal), the four axis extremes, and `trend`: the least-squares line as `{ x1, y1, x2, y2 }` in
+  the same percent space, clipped to the plot, or `null` when not asked for.
+- Behavior:
+  - Limits: `x` and `y` axis titles up to 24 characters; 3 to 40 points, `x` and `y` finite;
+    `label` up to 14 characters on at most 5 points; `trend` or at least one labelled point is
+    required, else beat 2 would show nothing and the error says so; `trend` with every `x` equal
+    throws naming the value.
+  - Scales run from the smallest value to the largest on each axis, with the plot inset so edge
+    dots are not clipped. Each axis prints its title and its smallest and largest value at its
+    ends; no gridlines.
+  - Beat 1: frame entrance, axes and titles, then the dots appear left to right inside one
+    spread, all muted.
+  - Beat 2: the trend line wipes left to right in the accent (`PlotLines`); labelled points take
+    the accent and their names appear (to the right, or to the left when `left` is above 70);
+    unlabelled points step back to 0.4.
+  - The figure's accessible name says how many points and names both measures. List items are
+    the labelled points, `"<label>: <x>, <y>"`.
+- Decisions already made: 40 points at most, a denser cloud is `<OpenChart>`; the trend is a
+  straight least-squares line with no equation or r value printed.
+- Out of scope: bubble size, colour groups, log scales, label collision handling.
+
+#### Lane c brief
+
+- Goal: `gantt`, tasks over time, with where today falls and the task that matters.
+- Interface: `Gantt(props: DataProps<"gantt">)`; no layout module.
+- Behavior:
+  - Time runs from 0 to `ticks.length`; tick `i` names the column from `i` to `i + 1`.
+  - Limits: `ticks` 2 to 12 labels of up to 6 characters; `tasks` 2 to 7, labels up to 18
+    characters, `start` and `end` finite with `0 <= start < end <= ticks.length`; `today`, when
+    given, in the same range; `focus` an index into `tasks` (default 0).
+  - A label column on the left, a heading row of ticks with a hairline at each column edge, and
+    one row per task with its bar from `start` to `end`.
+  - Beat 1: frame entrance, the tick row and hairlines, then each task's label appears and its
+    bar grows from its start to its end, top to bottom inside one spread.
+  - Beat 2: with `today`, a vertical line draws top to bottom at that position with the word
+    "Today" above it; the focus bar and label take the accent and the others step back to 0.4.
+  - List items: `"<label>: <first tick it touches> to <last tick it touches>"`; the focus is
+    current after beat 2.
+- Decisions already made: tasks keep the order given; time is in tick units, the author converts
+  dates.
+- Out of scope: dependencies, milestones, groups, percent complete.
+
+#### Lane d brief
+
+- Goal: `heat-grid`, a pattern across a grid of values, then the cell that matters.
+- Interface: `HeatGrid(props: DataProps<"heat-grid">)`;
+  `heatGridLayout(rows: readonly (readonly number[])[])` returning a step from 1 to 4 per cell:
+  the range from the smallest value to the largest cut into four equal bands, the largest value
+  in step 4, and step 1 everywhere when every value is equal.
+- Behavior:
+  - Limits: `columns` 2 to 8 headings of up to 6 characters; `rows` 2 to 7, labels up to 12
+    characters, one finite value of at least 0 per column; `focus.row` and `focus.column`
+    indexes into them.
+  - Markup is a `table` like `data-table`'s: `th scope="col"` headings, each row's label a
+    `th scope="row"`. A cell is filled with `ink(accent, step)` and prints its value with the
+    affixes, in whichever theme text colour reads against that step (check all four in a
+    browser, in both themes).
+  - Beat 1: frame entrance, the headings, then cells fill row by row, left to right, inside one
+    spread.
+  - Beat 2: the focus cell takes a ring in the theme's text colour, weight 800 and
+    `aria-current="true"`; every other cell steps back to 0.4, and so do the headings that are
+    not the focus cell's own row and column.
+- Decisions already made: four steps, linear between the smallest and largest value; no legend,
+  because every cell prints its value.
+- Out of scope: diverging scales, a legend, row or column totals, sorting.
+
 ### Phase 4: size and goal, and OpenChart
 
 Demo: data-templates deck, slides "Progress to goal", "Market size" and "Mekko"; the OpenChart slides in guide-demos still play.
@@ -369,6 +469,76 @@ release that has it and is listed as open in the final report if that has not ha
 | a | M | packages/kit/src/data-templates/progress-goal.tsx, packages/kit/src/data-templates/progress-goal.module.css, packages/kit/src/data-templates/progress-goal.test.tsx, examples/data-templates/slides/21-progress-goal.mdx | | | sol | pending | | |
 | b | M | packages/kit/src/data-templates/market-size.tsx, packages/kit/src/data-templates/market-size.module.css, packages/kit/src/data-templates/market-size-layout.ts, packages/kit/src/data-templates/market-size.test.tsx, packages/kit/src/data-templates/market-size-layout.test.ts, examples/data-templates/slides/22-market-size.mdx | | | sol | pending | | |
 | c | M | packages/kit/src/data-templates/mekko.tsx, packages/kit/src/data-templates/mekko.module.css, packages/kit/src/data-templates/mekko-layout.ts, packages/kit/src/data-templates/mekko.test.tsx, packages/kit/src/data-templates/mekko-layout.test.ts, examples/data-templates/slides/23-mekko.mdx | | | sol | pending | | |
+
+Scaffold additions for this phase: the three names in the props union, the dispatcher, the core
+table (`progress-goal` fixed 1; `market-size` is `list markets +0`; `mekko` fixed 2) and the
+beats fixtures; stubs. Reads, Tests, shared rules and Done-when are as in phase 2.
+
+#### Lane a brief
+
+- Goal: `progress-goal`, one number against its target, in a single beat.
+- Interface: `ProgressGoal(props: DataProps<"progress-goal">)`; no layout module.
+- Behavior:
+  - Limits: `label` up to 24 characters; `value` finite and at least 0; `goal` finite and above 0.
+  - The track spans the larger of `value` and `goal`. The goal marker is a vertical tick at the
+    goal with `Goal <goal>` above it; the fill runs from 0 to the value in the accent. Above the
+    track, the value in display type with the label beside it and the whole percent of goal
+    (`84% of goal`, `112% of goal`).
+  - Beat 1, the only beat: frame entrance, the track and the goal marker, then the fill grows
+    while the value and the percent count up with it.
+  - The track has `role="meter"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and an
+    `aria-valuetext` of `"<value> of <goal>, <percent>%"`; there is no list.
+- Decisions already made: no focus beat, because there is one mark (the spec's named
+  exception); past the goal, the fill passes the marker and nothing changes colour.
+- Out of scope: several bars, a deadline or pace line, a ring.
+
+#### Lane b brief
+
+- Goal: `market-size`, two or three nested markets whose areas are true to their values, one
+  click each, ending on the one the talk is about.
+- Interface: `MarketSize(props: DataProps<"market-size">)`;
+  `marketSizeLayout(values: readonly number[])` returning each circle's diameter as a percent
+  of the largest (`100 * sqrt(value / largest)`) and its label's top, spread with
+  `stackEndLabels` so the names of two close circles do not overlap.
+- Behavior:
+  - Limits: 2 or 3 markets, labels up to 20 characters, values finite and above 0, each smaller
+    than the one before, else the error names the market that is not.
+  - Circles share one bottom point, so each sits inside the last. Names and values sit in a
+    column to the right, each joined to the top of its circle by a hairline.
+  - Beat k grows circle k-1 from the shared bottom point with its value counting; its name and
+    hairline arrive as it lands. Beat 1 also plays the frame entrance. Circles are outlines in
+    the muted colour with a faint fill; the last one arrives filled in the accent, and there is
+    no separate focus beat.
+  - List items: `"<label>: <value>"`; the last is current once it has arrived.
+- Decisions already made: area carries the value, never diameter; a very small inner market is
+  drawn at its true size, however small.
+- Out of scope: more than three markets, funnels between them, percentages of the parent.
+
+#### Lane c brief
+
+- Goal: `mekko`, how big each column is and what it is made of, then one cell.
+- Interface: `Mekko(props: DataProps<"mekko">)`;
+  `mekkoLayout(columns: readonly (readonly number[])[])` returning each column's `left` and
+  `width` (percent of the plot, by its share of the grand total) and per cell `{ bottom,
+  height }` (percent of the column) and `share` (whole percent of its column).
+- Behavior:
+  - Limits: `segments` 2 to 4 names of up to 14 characters; `columns` 2 to 5, labels up to 10
+    characters, one finite value of at least 0 per segment, every column total above 0;
+    `focus.column` and `focus.segment` indexes into them.
+  - Columns stand side by side with a hairline gap, every one the full height of the plot. Under
+    each: its label and its total with the affixes. Segment names sit in `aside`, level with the
+    last column's cells and spread with `stackEndLabels`. Segments take steps of the slate ramp
+    from the bottom, so neighbours differ.
+  - Beat 1: frame entrance; the columns open to their widths left to right as outlines with
+    their labels and totals; then the cells fill from the bottom up inside one spread and the
+    segment names appear.
+  - Beat 2: the focus cell takes the accent and prints its share (`34%`); every other cell and
+    the segment names other than the focus's step back to 0.4.
+  - List items, one per column: `"<label>: <total>; <segment> <share>%, ..."`; the focus
+    column's item is current after beat 2.
+- Decisions already made: heights are shares of the column, widths shares of the total; a cell
+  of 0 draws nothing.
+- Out of scope: sorting, values printed in every cell, a legend.
 
 ### Phase 5: guide, catalog and landing section
 
