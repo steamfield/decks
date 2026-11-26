@@ -45,7 +45,9 @@ The plugin's skills define the conventions; this file describes your job and con
 2. Read `decks:deck-design` for layout, type, theme and tokens. Put brand and
    palette changes in `theme.json`; use theme tokens in CSS and React.
 3. Read `decks:visualization` before choosing a chart or writing its spec.
-   Use the package's OpenChart component and chart theme rather than copying theme blocks.
+   Decks ships fourteen fill-in charts (`DataTemplate`). Pick one that supports the finding
+   using the [visualization data-templates reference](../skills/visualization/references/data-templates.md).
+   For other charts, use OpenChart with the package's chart theme.
 4. Read `decks:writing-slides` before writing copy. Headlines make claims;
    the slide's word budget leaves room for the speaker. A hook blocks error-level
    prose patterns. Rewrite flagged phrasing and run `decks lint <alias>`.
