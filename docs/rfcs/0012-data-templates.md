@@ -130,7 +130,7 @@ so it gets a quiet frame and one loud mark.
   generated card), no shadow, no gradient; the corner is the theme's `data.radius`, square by
   default.
 - Theme: every colour, weight and opacity a template uses is a token in the theme's `data`
-  group (`accent`, `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`,
+  group (`accent`, `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`,
   `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`), whose defaults
   alias the rest of the theme. CSS reads them as `--od-data-<key>`; a timeline reads
   `theme().data`. A deck restyles every template from its `theme.json` and never edits a

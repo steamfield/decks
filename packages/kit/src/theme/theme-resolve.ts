@@ -19,6 +19,7 @@ const DATA_KEYS = [
   "value",
   "value-weight",
   "label",
+  "label-weight",
   "source",
   "mark",
   "fall",
@@ -176,7 +177,7 @@ export function validateTheme(t: Theme): Theme {
     );
   if (!CSS_LENGTH.test(String(data.radius)))
     throw new Error('theme: data.radius must be a CSS length, e.g. "8px"');
-  for (const k of ["step-back", "text-step-back", "title-weight", "value-weight"])
+  for (const k of ["step-back", "text-step-back", "title-weight", "value-weight", "label-weight"])
     if (!/^\d*\.?\d+$/.test(String(data[k])))
       throw new Error(`theme: data.${k} must be a unitless number as a string, e.g. "0.4"`);
   return t;
