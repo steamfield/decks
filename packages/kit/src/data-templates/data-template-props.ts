@@ -1,6 +1,6 @@
 /**
  * The props of every data template: what an author writes on `<DataTemplate>`. Limits are in
- * the comments because a slide has room for only so much; each template enforces its own.
+ * the comments because a slide has room for only so much. The dispatcher checks shared props.
  */
 import type { Datum, TemplateBase } from "../motion-templates/motion-template-props";
 

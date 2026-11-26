@@ -1,12 +1,9 @@
 /** Columns fill the same equal bands as the category axis and start at its baseline. */
-.frame,
 .plot {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-.plot {
   font-weight: var(--od-data-label-weight);
 }
 .calloutRoom {

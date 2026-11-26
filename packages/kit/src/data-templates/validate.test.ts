@@ -25,7 +25,10 @@ it.each([
     () => requireAffix("slope", "suffix", "123456789"),
     'slope suffix must be at most 8 characters, got "123456789"',
   ],
-  [() => requireCount("slope", "rows", [1], 2, 7), "slope rows must have 2 to 7 entries, got [1]"],
+  [
+    () => requireCount("slope", "rows", [1], 2, 7),
+    "slope rows must have 2 to 7 entries, got 1 entry",
+  ],
   [
     () => requireAmount("slope", "rows[0].from", -3),
     "slope rows[0].from must be a finite number of at least 0, got -3",

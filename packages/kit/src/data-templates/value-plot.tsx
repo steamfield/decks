@@ -6,6 +6,7 @@
  */
 import { type ReactNode, type RefObject, useMemo } from "react";
 import { useNumberLocale } from "../motion-templates/format-number";
+import { formatValue } from "./format-value";
 import type { ValueAxis } from "./value-axis";
 import styles from "./value-plot.module.css";
 
@@ -48,6 +49,8 @@ export function ValuePlot({
   shown,
   spread,
   ticks = true,
+  prefix,
+  suffix,
   above,
   aside,
   labelRow,
@@ -64,13 +67,16 @@ export function ValuePlot({
    * value: the ticks would say the same thing twice, and only the baseline stays.
    */
   ticks?: boolean;
+  /** Affixes shared by the tick labels and chart values. */
+  prefix?: string;
+  suffix?: string;
   /** A line of content over the plot, such as a change between two columns. */
   above?: ReactNode;
   /** Content beside the plot that shares its height, such as a line's end labels. */
   aside?: ReactNode;
   /**
-   * Receives the row of category labels, one child per printed label in order, so a template's
-   * timeline can step a label back with its mark.
+   * Receives one child per category, including empty children for skipped labels. A template's
+   * timeline can use the category index to step the label back with its mark.
    */
   labelRow?: RefObject<HTMLDivElement | null>;
   /** The marks, positioned in percent of the plot. */
@@ -81,18 +87,21 @@ export function ValuePlot({
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: axis.digits }),
     [axis.digits, locale],
   );
-  const printed = shown ?? labels.map((_, index) => index);
+  const affixes = { prefix, suffix };
   return (
     <div className={styles.plot}>
-      <div className={styles.above}>{above}</div>
+      <div className={styles.above} aria-hidden="true">
+        {above}
+      </div>
       {ticks ? (
         <div className={styles.ticks} aria-hidden="true">
           {axis.ticks.map((tick) => (
             <span key={tick} style={{ bottom: `${(tick / axis.ceiling) * 100}%` }}>
-              {format.format(tick)}
+              {/* Zero is zero in any unit: "0", not "0k" or "$0". */}
+              {tick === 0 ? format.format(0) : formatValue(tick, format, affixes)}
             </span>
           ))}
-          <span className={styles.reserve}>{format.format(axis.ceiling)}</span>
+          <span className={styles.reserve}>{formatValue(axis.ceiling, format, affixes)}</span>
         </div>
       ) : null}
       <div className={styles.marks}>
@@ -110,17 +119,23 @@ export function ValuePlot({
           : null}
         {children}
       </div>
-      <div className={styles.aside}>{aside}</div>
+      <div className={styles.aside} aria-hidden="true">
+        {aside}
+      </div>
       <div className={styles.labels} ref={labelRow} aria-hidden="true">
-        {printed.map((index) => (
-          <span
-            key={index}
-            className={edgeClass(index, labels.length, spread)}
-            style={{ left: `${categoryLeft(index, labels.length, spread)}%` }}
-          >
-            {labels[index]}
-          </span>
-        ))}
+        {Array.from(labels.entries(), ([index, label]) =>
+          shown && !shown.includes(index) ? (
+            <span key={index} aria-hidden="true" />
+          ) : (
+            <span
+              key={index}
+              className={edgeClass(index, labels.length, spread)}
+              style={{ left: `${categoryLeft(index, labels.length, spread)}%` }}
+            >
+              {label}
+            </span>
+          ),
+        )}
       </div>
     </div>
   );

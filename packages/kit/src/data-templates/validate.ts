@@ -73,8 +73,12 @@ export function requireCount(
   min: number,
   max: number,
 ): void {
-  if (!Array.isArray(list) || list.length < min || list.length > max)
-    invalid(template, prop, `have ${min} to ${max} entries`, list);
+  const rule = `have ${min} to ${max} entries`;
+  if (!Array.isArray(list)) invalid(template, prop, rule, list);
+  if (list.length < min || list.length > max)
+    throw new Error(
+      `${template} ${prop} must ${rule}, got ${list.length} ${list.length === 1 ? "entry" : "entries"}`,
+    );
 }
 
 /**

@@ -8,36 +8,18 @@ import { ink, theme } from "../theme/theme";
 import { shownLabels } from "./axis-labels";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
+import { formatValue } from "./format-value";
 import styles from "./line-trend.module.css";
 import { lineTrendLayout } from "./line-trend-layout";
 import { addLineWipe, PlotLines } from "./plot-lines";
-import {
-  invalid,
-  requireAffix,
-  requireAmount,
-  requireClick,
-  requireCount,
-  requireIndex,
-  requireText,
-} from "./validate";
+import { addStepBack } from "./step-back";
+import { invalid, requireAmount, requireCount, requireIndex, requireText } from "./validate";
 import { valueAxis } from "./value-axis";
 import { bandLabelLimit, ValuePlot } from "./value-plot";
 
 const STROKE_WIDTH = 0.12;
 
-function validate({
-  template,
-  at = 0,
-  source,
-  x,
-  series,
-  focus = 0,
-  note,
-  prefix = "",
-  suffix = "",
-}: DataProps<"line-trend">) {
-  requireClick(template, at);
-  requireText(template, "source", source, 60);
+function validate({ template, x, series, focus = 0, note }: DataProps<"line-trend">) {
   requireCount(template, "x", x, 2, 24);
   const shown = shownLabels(x.length);
   const labelLimit = bandLabelLimit(shown.length);
@@ -63,8 +45,6 @@ function validate({
     requireIndex(template, "note.x", note.x, x.length);
     requireText(template, "note.text", note.text, 40);
   }
-  requireAffix(template, "prefix", prefix);
-  requireAffix(template, "suffix", suffix);
   return { top, shown };
 }
 
@@ -112,7 +92,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const format = (value: number) =>
-    `${prefix}${numberFormat(value, locale).format(value)}${suffix}`;
+    formatValue(value, numberFormat(value, locale), { prefix, suffix });
   const accentInk = ink(accent, 3);
   const focusPoints = lines[focus]?.points;
   const endpoint = focusPoints?.at(-1);
@@ -160,27 +140,17 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   function focusSeries(tl: gsap.core.Timeline) {
     const start = tl.duration();
     const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
-    lines.forEach(({ row, end }, index) => {
-      // The build still owns opacity until this beat; setting it early would show hidden series.
-      if (index === focus) {
-        const color = { color: accentInk, ...timing };
-        tl.fromTo(row.current, { color: data.mark }, color, start);
-        tl.fromTo(end.current, { color: data.label }, color, start);
-      } else {
-        tl.fromTo(
-          row.current,
-          { opacity: 1 },
-          { opacity: Number(data["step-back"]), ...timing },
-          start,
-        );
-        tl.fromTo(
-          end.current,
-          { opacity: 1 },
-          { opacity: Number(data["text-step-back"]), ...timing },
-          start,
-        );
-      }
-    });
+    const focused = lines[focus];
+    const color = { color: accentInk, ...timing };
+    tl.fromTo(focused?.row.current ?? null, { color: data.mark }, color, start);
+    tl.fromTo(focused?.end.current ?? null, { color: data.label }, color, start);
+    const others = lines.filter(({ index }) => index !== focus);
+    addStepBack(
+      tl,
+      { marks: others.map(({ row }) => row.current), texts: others.map(({ end }) => end.current) },
+      start,
+      timing,
+    );
     tl.fromTo(
       focusPath.current,
       { strokeWidth: `${STROKE_WIDTH}em` },
@@ -214,12 +184,20 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   );
 
   return (
-    <ChartFrame frame={frame} title={title} source={source}>
+    <ChartFrame
+      frame={frame}
+      title={title}
+      label={`Line chart, ${series.length} series, ${x[0]} to ${x.at(-1)}`}
+      source={source}
+      hidden={clicks < at}
+    >
       <ValuePlot
         axis={axis}
         labels={x}
         shown={shown}
         spread="points"
+        prefix={prefix}
+        suffix={suffix}
         above={
           note &&
           annotation && (
@@ -239,7 +217,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
           )
         }
         aside={
-          <div className={styles.endLabels} aria-hidden="true">
+          <div className={styles.endLabels}>
             {lines.map(({ index, label, last, end, endTops }) => (
               <div
                 key={index}
@@ -258,12 +236,13 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
           </div>
         }
       >
-        <ol className={styles.series}>
+        <ol className={styles.series} role="presentation">
           {lines.map(({ index, label, first, last, row, wipe, path }) => (
             <li
               key={index}
               ref={row}
               className={styles.line}
+              role="img"
               aria-label={`${label}: ${format(first)} to ${format(last)}`}
               aria-current={index === focus && clicks >= at + series.length ? "true" : undefined}
               aria-hidden={clicks < at + index || undefined}
@@ -279,12 +258,16 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
             </li>
           ))}
         </ol>
-        <div className={styles.annotations} ref={annotationsRef} style={{ color: accentInk }}>
+        <div
+          className={styles.annotations}
+          ref={annotationsRef}
+          style={{ color: accentInk }}
+          aria-hidden="true"
+        >
           {endpoint && (
             <span
               className={styles.dot}
               ref={endpointRef}
-              aria-hidden="true"
               style={{ left: `${endpoint.left}%`, top: `${endpoint.top}%` }}
             />
           )}
@@ -292,7 +275,6 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
             <div
               className={styles.annotation}
               ref={leaderRef}
-              aria-hidden="true"
               style={{ left: `${annotation.left}%`, top: `${annotation.top}%` }}
             >
               <span className={styles.leader} style={{ height: leaderHeight }} />
