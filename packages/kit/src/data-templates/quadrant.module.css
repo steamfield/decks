@@ -14,8 +14,8 @@
   grid-area: 2 / 2;
 }
 .crosshair {
-  stroke: var(--od-data-rule);
-  stroke-width: 0.025em;
+  stroke: var(--od-data-baseline);
+  stroke-width: 0.04em;
 }
 .axisEnds {
   display: contents;

@@ -9,26 +9,35 @@ import type { DataProps } from "./data-template-props";
 import { addLineWipe, PlotLines } from "./plot-lines";
 import styles from "./quadrant.module.css";
 import { addStepBack } from "./step-back";
-import { invalid, requireAmount, requireCount, requireIndex, requireText } from "./validate";
+import { invalid, requireCount, requireIndex, requireText } from "./validate";
 
 function validate({ template, x, y, items, focus = 0, quadrants }: DataProps<"quadrant">): void {
-  requireText(template, "x.low", x?.low, 14);
-  requireText(template, "x.high", x?.high, 14);
-  requireText(template, "y.low", y?.low, 14);
-  requireText(template, "y.high", y?.high, 14);
+  for (const [axis, ends] of Object.entries({ x, y })) {
+    if (!ends || typeof ends !== "object" || Array.isArray(ends))
+      invalid(template, axis, "be { low, high }", ends);
+    requireText(template, `${axis}.low`, ends.low, 14);
+    requireText(template, `${axis}.high`, ends.high, 14);
+  }
   requireCount(template, "items", items, 2, 8);
   for (const [index, item] of items.entries()) {
     const entry = `items[${index}]`;
-    requireText(template, `${entry}.label`, item?.label, 14);
+    if (!item || typeof item !== "object" || Array.isArray(item))
+      invalid(template, entry, "be an item with a label, x and y", item);
+    requireText(template, `${entry}.label`, item.label, 14);
     for (const [axis, value] of Object.entries({ x: item.x, y: item.y })) {
-      const prop = `${entry}.${axis}`;
-      requireAmount(template, prop, value);
-      if (value > 1) invalid(template, prop, "be at most 1", value);
+      if (typeof value !== "number" || !(value >= 0 && value <= 1))
+        invalid(template, `${entry}.${axis}`, "be a number from 0 to 1", value);
     }
   }
   requireIndex(template, "focus", focus, items.length);
   if (quadrants !== undefined) {
-    requireCount(template, "quadrants", quadrants, 4, 4);
+    if (!Array.isArray(quadrants) || quadrants.length !== 4)
+      invalid(
+        template,
+        "quadrants",
+        "be four names: top left, top right, bottom left, bottom right",
+        quadrants,
+      );
     for (const [index, name] of quadrants.entries())
       requireText(template, `quadrants[${index}]`, name, 16);
   }
@@ -114,7 +123,7 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
             <path className={styles.crosshair} d="M0 50H100 M50 0V100" />
           </PlotLines>
           {quadrants && (
-            <div className={styles.corners} ref={corners}>
+            <div className={styles.corners} ref={corners} aria-hidden="true">
               {Array.from(quadrants.entries(), ([index, name]) => (
                 <span key={index}>{name}</span>
               ))}
@@ -123,11 +132,17 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
           <ul className={styles.items} ref={marks} role="presentation">
             {Array.from(items.entries(), ([index, item]) => {
               const focused = index === focus;
-              const left = item.x < 0.5 ? 0 : 0.5;
+              const leftHalf = item.x < 0.5;
+              const lowerHalf = item.y < 0.5;
+              const left = leftHalf ? 0 : 0.5;
               const right = left + 0.5;
-              const top = item.y < 0.5 ? 0.5 : 0;
+              const top = lowerHalf ? 0.5 : 0;
               const down = (1 - item.y - top) * 2;
               const labelBefore = item.x - left > right - item.x;
+              const corner = quadrants?.[(lowerHalf ? 2 : 0) + (leftHalf ? 0 : 1)];
+              const xEnd = leftHalf ? x.low : x.high;
+              const yEnd = lowerHalf ? y.low : y.high;
+              const accessibleName = `${item.label}: ${xEnd}, ${yEnd}${corner ? ` (${corner})` : ""}`;
               const position: CSSProperties & { "--point-y": number } = {
                 "--point-y": down,
                 left: `${(labelBefore ? left : item.x) * 100}%`,
@@ -146,7 +161,7 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
                   <span
                     className={styles.dot}
                     role="img"
-                    aria-label={`${item.label}: ${item.x < 0.5 ? x.low : x.high}, ${item.y < 0.5 ? y.low : y.high}`}
+                    aria-label={accessibleName}
                     aria-current={focused && emphasized ? "true" : undefined}
                     style={{ backgroundColor: focused ? focusColor : undefined }}
                   />

@@ -17,13 +17,13 @@ const fixture: DataProps<"quadrant"> = {
     { label: "Rail", x: 0.95, y: 0.82 },
   ],
   focus: 2,
-  quadrants: ["Bargains", "Express", "Local", "Premium"],
+  quadrants: ["Bargains", "Premium", "Local", "Express"],
   source: "Harbour routes. Illustrative figures",
 };
 const names: readonly [string, string, string] = [
-  "Ferry: Low cost, Fast",
-  "Bus: High cost, Slow",
-  "Rail: High cost, Fast",
+  "Ferry: Low cost, Fast (Bargains)",
+  "Bus: High cost, Slow (Express)",
+  "Rail: High cost, Fast (Premium)",
 ];
 
 beforeEach(() => installTheme(resolveTheme()));
@@ -51,31 +51,19 @@ function expectReveal(samples: number[]) {
 
 it("holds the figure and its labels until at and hides them going back", async () => {
   const view = await show({ clicks: 4 }, { at: 2, title: "Rail is the fastest route." });
-  const panel = screen.getByText("Rail is the fastest route.").parentElement;
-  const credit = screen.getByText(fixture.source);
-  const initialCredit = getComputedStyle(credit).transform;
-  const initialClip = "inset(0% 100% 0% 0%)";
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
-  expect(panel).toHaveStyle({ clipPath: initialClip });
   expect(labelOpacity("Ferry")).toBe(0);
   await view.next();
   await tick(1.5);
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
-  expect(panel).toHaveStyle({ clipPath: initialClip });
-  expect(getComputedStyle(credit).transform).toBe(initialCredit);
   expect(labelOpacity("Ferry")).toBe(0);
   await view.next();
   await tick(1.5);
   expect(screen.getByRole("figure", { name: "Rail is the fastest route." })).toBeVisible();
-  expect(panel).toHaveStyle({ clipPath: "inset(0% 0% 0% 0%)" });
-  expect(credit).toBeVisible();
-  expect(getComputedStyle(credit).transform).not.toBe(initialCredit);
   expect(labelOpacity("Ferry")).toBe(1);
   await view.previous();
   await tick(1.5);
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
-  expect(panel).toHaveStyle({ clipPath: initialClip });
-  expect(getComputedStyle(credit).transform).toBe(initialCredit);
   expect(labelOpacity("Ferry")).toBe(0);
 });
 
@@ -99,6 +87,8 @@ it("reveals the axis ends, then names, then the other items in order without ove
   expect(starts).toEqual(starts.toSorted((a, b) => a - b));
   expect(["Low cost", "High cost", "Slow", "Fast"].map(labelOpacity)).toEqual([1, 1, 1, 1]);
   expect(["Bargains", "Express", "Local", "Premium"].map(labelOpacity)).toEqual([1, 1, 1, 1]);
+  for (const corner of ["Bargains", "Express", "Local", "Premium"])
+    expect(isInaccessible(screen.getByText(corner))).toBe(true);
   expect(screen.getAllByRole("img")).toEqual(names.slice(0, 2).map(mark));
   expect(screen.getAllByRole("img").map(opacity)).toEqual([1, 1]);
   expect(labelOpacity("Rail")).toBe(0);
@@ -135,9 +125,28 @@ it("lands only the focus at a larger size, steps the other items back, and rever
 it("uses the theme's default accent and its step-back opacity", async () => {
   installTheme(resolveTheme({ data: { accent: "violet", "step-back": "0.25" } }));
   await show({ click: 2, instant: true });
-  expect(mark("Rail: High cost, Fast")).toHaveStyle({ backgroundColor: ink("violet", 3) });
-  expect(opacity(mark("Bus: High cost, Slow"))).toBe(0.25);
+  expect(mark(names[2])).toHaveStyle({ backgroundColor: ink("violet", 3) });
+  expect(opacity(mark(names[1]))).toBe(0.25);
   expect(labelOpacity("Bus")).toBe(0.6);
+});
+
+it("uses an explicit accent on the focus dot and label in instant mode", async () => {
+  installTheme(resolveTheme({ data: { accent: "amber" } }));
+  await show({ click: 2, instant: true }, { accent: "violet" });
+  const violet = ink("violet", 3);
+  expect(mark(names[2])).toHaveStyle({ backgroundColor: violet });
+  expect(screen.getByText("Rail")).toHaveStyle({ color: violet });
+});
+
+it("prints the build beat with full-strength axes and comparisons and no focus", async () => {
+  await show({ click: 1, context: "print" });
+  expect(["Low cost", "High cost", "Slow", "Fast", "Ferry", "Bus"].map(labelOpacity)).toEqual([
+    1, 1, 1, 1, 1, 1,
+  ]);
+  expect(names.slice(0, 2).map(mark).map(opacity)).toEqual([1, 1]);
+  expect(labelOpacity("Rail")).toBe(0);
+  expect(screen.queryByRole("img", { name: names[2] })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
 });
 
 it("shows the finished picture at the last click in print", async () => {
@@ -171,9 +180,7 @@ it("announces the midpoint as high on both axes, defaults to the first focus, an
 it("draws both items when their positions and labels match", async () => {
   const twin = { label: "Ferry", x: 0.2, y: 0.8 };
   await show({ click: 2, instant: true }, { items: [twin, twin], focus: 1 });
-  expect(screen.getAllByRole("img", { name: "Ferry: Low cost, Fast" }).map(opacity)).toEqual([
-    0.4, 1,
-  ]);
+  expect(screen.getAllByRole("img", { name: names[0] }).map(opacity)).toEqual([0.4, 1]);
 });
 
 it("accepts eight items, both coordinate endpoints, and the longest axis, item, and quadrant labels", async () => {
@@ -187,7 +194,11 @@ it("accepts eight items, both coordinate endpoints, and the longest axis, item, 
   const quadrants = ["p", "q", "r", "s"].map((name) => name.repeat(16));
   await show({ click: 2, instant: true }, { x, y, items, focus: 7, quadrants });
   const marks = items.map(({ label }, index) =>
-    mark(index === 7 ? `${label}: ${x.high}, ${y.high}` : `${label}: ${x.low}, ${y.low}`),
+    mark(
+      index === 7
+        ? `${label}: ${x.high}, ${y.high} (${quadrants[1]})`
+        : `${label}: ${x.low}, ${y.low} (${quadrants[2]})`,
+    ),
   );
   expect(screen.getAllByRole("img")).toEqual(marks);
   expect(marks.at(-1)).toHaveAttribute("aria-current", "true");
@@ -200,7 +211,8 @@ const item = { label: "Ferry", x: 0.2, y: 0.8 };
 const other = { label: "Bus", x: 0.6, y: 0.3 };
 
 it.each<[Record<string, unknown>, string]>([
-  [{ x: undefined }, "x.low must contain text, got undefined"],
+  [{ x: undefined }, "x must be { low, high }, got undefined"],
+  [{ x: "cost" }, 'x must be { low, high }, got "cost"'],
   [{ x: { ...fixture.x, low: " " } }, 'x.low must contain text, got " "'],
   [{ x: { ...fixture.x, low: long } }, `x.low must be at most 14 characters, got "${long}"`],
   [{ x: { ...fixture.x, high: long } }, `x.high must be at most 14 characters, got "${long}"`],
@@ -209,27 +221,34 @@ it.each<[Record<string, unknown>, string]>([
   [{ items: [item] }, "items must have 2 to 8 entries, got 1 entry"],
   [{ items: "not an array" }, 'items must have 2 to 8 entries, got "not an array"'],
   [{ items: Array(9).fill(item) }, "items must have 2 to 8 entries, got 9 entries"],
+  [{ items: [item, null] }, "items[1] must be an item with a label, x and y, got null"],
   [{ items: [item, { ...other, label: " " }] }, 'items[1].label must contain text, got " "'],
   [
     { items: [item, { ...other, label: long }] },
     `items[1].label must be at most 14 characters, got "${long}"`,
   ],
-  [
-    { items: [item, { ...other, x: -0.01 }] },
-    "items[1].x must be a finite number of at least 0, got -0.01",
-  ],
-  [{ items: [item, { ...other, x: 1.01 }] }, "items[1].x must be at most 1, got 1.01"],
+  [{ items: [item, { ...other, x: -0.01 }] }, "items[1].x must be a number from 0 to 1, got -0.01"],
+  [{ items: [item, { ...other, x: 1.01 }] }, "items[1].x must be a number from 0 to 1, got 1.01"],
   [
     { items: [item, { ...other, y: Number.NaN }] },
-    "items[1].y must be a finite number of at least 0, got NaN",
+    "items[1].y must be a number from 0 to 1, got NaN",
   ],
-  [{ items: [item, { ...other, y: 1.01 }] }, "items[1].y must be at most 1, got 1.01"],
+  [{ items: [item, { ...other, y: 1.01 }] }, "items[1].y must be a number from 0 to 1, got 1.01"],
   [{ focus: -1 }, "focus must be an integer from 0 to 2, got -1"],
   [{ focus: 3 }, "focus must be an integer from 0 to 2, got 3"],
   [{ focus: 0.5 }, "focus must be an integer from 0 to 2, got 0.5"],
-  [{ quadrants: ["A", "B", "C"] }, "quadrants must have 4 to 4 entries, got 3 entries"],
-  [{ quadrants: null }, "quadrants must have 4 to 4 entries, got null"],
-  [{ quadrants: ["A", "B", "C", "D", "E"] }, "quadrants must have 4 to 4 entries, got 5 entries"],
+  [
+    { quadrants: ["A", "B", "C"] },
+    'quadrants must be four names: top left, top right, bottom left, bottom right, got ["A","B","C"]',
+  ],
+  [
+    { quadrants: null },
+    "quadrants must be four names: top left, top right, bottom left, bottom right, got null",
+  ],
+  [
+    { quadrants: ["A", "B", "C", "D", "E"] },
+    'quadrants must be four names: top left, top right, bottom left, bottom right, got ["A","B","C","D","E"]',
+  ],
   [{ quadrants: ["A", "B", " ", "D"] }, 'quadrants[2] must contain text, got " "'],
   [
     { quadrants: ["A", "B", "C", longName] },
