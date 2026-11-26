@@ -44,11 +44,6 @@
   line-height: 1;
   white-space: nowrap;
 }
-.groupLabels > span {
-  max-inline-size: calc(var(--band-width) - 0.16em);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .value {
   --value-size: 0.8;
   --half-mark: min(var(--mark-width) / 2, var(--mark-cap) / 2 / var(--value-size));

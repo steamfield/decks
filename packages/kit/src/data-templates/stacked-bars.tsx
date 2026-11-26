@@ -71,8 +71,8 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
   const frame = useChartFrame();
   const list = useRef<HTMLOListElement>(null);
   const labels = useRef<HTMLDivElement>(null);
-  const groupLabels = useRef<HTMLDivElement>(null);
   const leaders = useRef<HTMLDivElement>(null);
+  const focusLeader = useRef<SVGGElement>(null);
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const focusInk = ink(accent, 3);
@@ -82,10 +82,10 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
     top !== labelAnchors[row] && (blocks[row]?.at(-1)?.height ?? 0) > 0;
   const formatted = blocks.map((row, index) =>
     row.map(({ height }, group) => {
+      const amount = segments[index]?.values[group] ?? 0;
+      if (amount === 0) return numberFormat(0, locale).format(0);
       // The division and multiplication can leave an exact half just below its rounding point.
-      const value = normalize
-        ? Math.round(height + height * Number.EPSILON)
-        : (segments[index]?.values[group] ?? 0);
+      const value = normalize ? Math.round(height + height * Number.EPSILON) : amount;
       const affixes = normalize ? { suffix: "%" } : { prefix, suffix };
       return formatValue(value, numberFormat(value, locale), affixes);
     }),
@@ -93,17 +93,15 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
 
   useLayoutEffect(() => {
     const plot = list.current;
-    const ink = plot?.querySelector<HTMLElement>(`.${styles.mark}`);
-    if (!plot || !ink || !styles.inside || !styles.groupLabels) return;
-    const { inside } = styles;
-    groupLabels.current?.classList.add(styles.groupLabels);
-    groupLabels.current?.style.setProperty("--band-width", `${bandWidth}%`);
+    const mark = plot?.querySelector<HTMLElement>(`.${styles.mark}`);
+    const { inside, lastValue } = styles;
+    if (!plot || !mark || !inside || !lastValue) return;
     const values = Array.from(plot.querySelectorAll<HTMLElement>(`.${styles.value}`));
     const lines = Array.from(leaders.current?.getElementsByTagName("line") ?? []);
     const place = () => {
       if (!plot.offsetWidth) return;
       // The width cap is in em, so the actual ink edge is needed in the plot's coordinates.
-      const right = 100 - bandWidth / 2 + (ink.offsetWidth / plot.offsetWidth) * 50;
+      const right = 100 - bandWidth / 2 + (mark.offsetWidth / plot.offsetWidth) * 50;
       for (const line of lines) line.setAttribute("x1", String(right));
       for (const value of values) {
         const block = value.previousElementSibling;
@@ -111,13 +109,15 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
         const fits =
           value.scrollWidth <= block.offsetWidth && value.offsetHeight <= block.offsetHeight;
         value.classList.toggle(inside, fits);
+        if (value.classList.contains(lastValue) && focusLeader.current)
+          focusLeader.current.style.opacity = fits ? "" : "var(--focus-leader-opacity, 1)";
       }
     };
     place();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(place);
     observer.observe(plot);
-    observer.observe(ink);
+    observer.observe(mark);
     for (const value of values) observer.observe(value);
     return () => observer.disconnect();
   }, [bandWidth]);
@@ -199,12 +199,12 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
       );
     }
     tl.fromTo(aside[focus] ?? null, { color: data.label }, { color: focusInk, ...timing }, start);
-    // Leave the last group's gutter clear for the focus value.
+    // Layout applies this fade only when the last group's value takes the gutter.
     if (hasLeader(focus, labelTops.at(-1)?.[focus] ?? 0))
       tl.fromTo(
-        lines[focus] ?? null,
-        { opacity: 1 },
-        { opacity: 0, ...timing, immediateRender: false },
+        focusLeader.current,
+        { "--focus-leader-opacity": 1 },
+        { "--focus-leader-opacity": 0, ...timing, immediateRender: false },
         start,
       );
     addStepBack(
@@ -241,10 +241,9 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
       <ValuePlot
         axis={axis}
         labels={groups}
-        labelRow={groupLabels}
         spread="bands"
         prefix={normalize ? undefined : prefix}
-        suffix={normalize ? undefined : suffix}
+        suffix={normalize ? "%" : suffix}
         aside={
           <div className={styles.endLabels} ref={labels}>
             {Array.from(segments.entries(), ([index, { label }]) => (
@@ -261,14 +260,15 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
       >
         <PlotLines wipe={leaders}>
           {Array.from(labelAnchors.entries(), ([row, anchor]) => (
-            <line
-              key={row}
-              className={styles.leader}
-              x2={100}
-              y1={anchor}
-              y2={anchor}
-              style={{ opacity: 0 }}
-            />
+            <g key={row} ref={row === focus ? focusLeader : undefined}>
+              <line
+                className={styles.leader}
+                x2={100}
+                y1={anchor}
+                y2={anchor}
+                style={{ opacity: 0 }}
+              />
+            </g>
           ))}
         </PlotLines>
         <ol className={styles.segments} ref={list} role="presentation">
