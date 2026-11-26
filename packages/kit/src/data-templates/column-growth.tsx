@@ -27,7 +27,7 @@ import plotStyles from "./value-plot.module.css";
  */
 export function ColumnGrowth({
   at = 0,
-  accent = "cyan",
+  accent,
   title,
   source,
   columns,
@@ -64,8 +64,8 @@ export function ColumnGrowth({
   const last = columns.length - 1;
   const labels = columns.map(({ label }) => label);
   const change = numberFormat(axis.change, locale, true).format(axis.change);
-  const focusColor = ink(accent, 3);
-  const muted = theme().text.muted;
+  const palette = theme().data;
+  const focusColor = ink(accent ?? palette.accent, 3);
 
   useTemplateMotion(
     at,
@@ -88,20 +88,37 @@ export function ColumnGrowth({
         const start = tl.duration();
         const items = Array.from(list.current?.children ?? []);
         const earlier = items.slice(0, -1);
+        const focused = items.at(-1);
         const periods = plot.current?.getElementsByClassName(plotStyles.labels ?? "")[0];
         const earlierText = [
           ...earlier.map((item) => item.lastElementChild),
           ...Array.from(periods?.children ?? []).slice(0, -1),
         ];
         const timing = { duration: duration.base, ease: ease.snap };
-        tl.fromTo(items.at(-1) ?? null, { color: muted }, { color: focusColor, ...timing }, start);
+        tl.fromTo(
+          focused?.firstElementChild ?? null,
+          { backgroundColor: palette.mark },
+          { backgroundColor: focusColor, ...timing },
+          start,
+        );
+        tl.fromTo(
+          focused?.lastElementChild ?? null,
+          { color: palette.value },
+          { color: focusColor, ...timing },
+          start,
+        );
         tl.fromTo(
           earlier.map((item) => item.firstElementChild),
           { opacity: 1 },
-          { opacity: 0.4, ...timing },
+          { opacity: Number(palette["step-back"]), ...timing },
           start,
         );
-        tl.fromTo(earlierText, { opacity: 1 }, { opacity: 0.6, ...timing }, start);
+        tl.fromTo(
+          earlierText,
+          { opacity: 1 },
+          { opacity: Number(palette["text-step-back"]), ...timing },
+          start,
+        );
         tl.fromTo(
           annotation.current,
           { opacity: 0, yPercent: rise.clear },
@@ -114,7 +131,7 @@ export function ColumnGrowth({
 
   return (
     <div className={styles.frame} aria-hidden={clicks < at}>
-      <ChartFrame frame={frame} accent={accent} title={title} source={source}>
+      <ChartFrame frame={frame} title={title} source={source}>
         <div
           className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}
           ref={plot}
@@ -127,7 +144,10 @@ export function ColumnGrowth({
               ref={annotation}
               aria-hidden={clicks <= at}
             >
-              <span className={styles.percent} style={{ color: focusColor }}>
+              <span
+                className={styles.percent}
+                style={{ color: axis.calloutSide === "right" ? palette.fall : focusColor }}
+              >
                 {change}%
               </span>{" "}
               <span className={styles.period}>
@@ -142,7 +162,7 @@ export function ColumnGrowth({
                     // Labels can repeat, and the data template remounts when their order changes.
                     key={`${index}-${label}`}
                     className={styles.column}
-                    style={{ height: `${(axis.heights[index] ?? 0) * grown}%`, color: muted }}
+                    style={{ height: `${(axis.heights[index] ?? 0) * grown}%` }}
                     aria-label={`${label}: ${format(index, value)}`}
                     aria-current={index === last && clicks > at ? "true" : undefined}
                   >

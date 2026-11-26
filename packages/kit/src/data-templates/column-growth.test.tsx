@@ -120,6 +120,7 @@ it("accents the last column and value, dims the others and reveals the change, t
   await view.next();
   await tick(1.5);
   const last = screen.getByRole("listitem", { name: "2025: 50" });
+  const lastMark = last.firstElementChild;
   const lastValue = within(last).getByText("50");
   const opacity = (element: Element | null) =>
     Number((element && getComputedStyle(element).opacity) || 1);
@@ -127,14 +128,14 @@ it("accents the last column and value, dims the others and reveals the change, t
   const periods = () => data.map(({ label }) => opacity(screen.getByText(label, { exact: true })));
   const text = () => values().map(opacity);
   const full = [1, 1, 1];
-  expect(last).toHaveStyle({ color: theme().text.muted });
-  expect(lastValue).toHaveStyle({ color: theme().text.muted });
+  expect(lastMark).toHaveStyle({ backgroundColor: theme().data.mark });
+  expect(lastValue).toHaveStyle({ color: theme().data.value });
   expect([marks(), text(), periods()]).toEqual([full, full, full]);
   expect(screen.getByText(summary)).not.toBeVisible();
   expect(current()).toEqual([]);
   await view.next();
   await tick(1.5);
-  expect(last).toHaveStyle({ color: ink("violet", 3) });
+  expect(lastMark).toHaveStyle({ backgroundColor: ink("violet", 3) });
   expect(lastValue).toHaveStyle({ color: ink("violet", 3) });
   expect(items().map(opacity)).toEqual(full);
   expect(marks()).toEqual([0.4, 0.4, 1]);
@@ -145,11 +146,26 @@ it("accents the last column and value, dims the others and reveals the change, t
   expect(current()).toEqual([last]);
   await view.previous();
   await tick(1.5);
-  expect(last).toHaveStyle({ color: theme().text.muted });
-  expect(lastValue).toHaveStyle({ color: theme().text.muted });
+  expect(lastMark).toHaveStyle({ backgroundColor: theme().data.mark });
+  expect(lastValue).toHaveStyle({ color: theme().data.value });
   expect([marks(), text(), periods()]).toEqual([full, full, full]);
   expect(screen.getByText(summary)).not.toBeVisible();
   expect(current()).toEqual([]);
+});
+
+it("uses the deck's accent, step-back and fall colors on the focus beat", async () => {
+  const fall = "#b91c1c";
+  installTheme(resolveTheme({ data: { accent: "violet", fall, "step-back": "0.25" } }));
+  const columns = [
+    { label: "Early", value: 90 },
+    { label: "Late", value: 40 },
+  ];
+  await show({ columns }, { click: 1, instant: true });
+  const earlier = screen.getByRole("listitem", { name: "Early: 90" });
+  const last = screen.getByRole("listitem", { name: "Late: 40", current: true });
+  expect(earlier.firstElementChild).toHaveStyle({ opacity: 0.25 });
+  expect(last.firstElementChild).toHaveStyle({ backgroundColor: ink("violet", 3) });
+  expect(screen.getByText("-56%")).toHaveStyle({ color: fall });
 });
 
 it.each([
