@@ -581,9 +581,9 @@ for the posters and recording.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | e2e/data-templates-a.spec.ts, e2e/data-templates-b.spec.ts, e2e/data-templates-c.spec.ts | | | sol | pending | | |
-| b | M | site/src/components/landing/DataShowcase.tsx, site/src/components/landing/DataShowcase.test.tsx, site/src/data/data-showcase.ts, site/src/pages/index.astro, site/src/config.ts, site/src/content-drift.test.ts, site/e2e/guide-demos.spec.ts | | | sol | pending | | |
-| c | S | plugins/decks/skills/visualization/, plugins/decks/skills/deck-motion/references/motion-templates.md, plugins/decks/agents/deck-author.md | | | sol | pending | | |
+| a | M | e2e/data-templates-a.spec.ts, e2e/data-templates-b.spec.ts, e2e/data-templates-c.spec.ts | | | sol | running | | |
+| b | M | site/src/components/landing/DataShowcase.tsx, site/src/components/landing/DataShowcase.test.tsx, site/src/data/data-showcase.ts, site/src/pages/index.astro, site/src/config.ts, site/src/content-drift.test.ts, site/e2e/guide-demos.spec.ts | | | sol | running | | |
+| c | S | plugins/decks/skills/visualization/, plugins/decks/skills/deck-motion/references/motion-templates.md, plugins/decks/agents/deck-author.md | | | sol | running | | |
 
 ## Log
 
