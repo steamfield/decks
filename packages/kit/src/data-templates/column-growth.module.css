@@ -9,13 +9,6 @@
 .plot {
   font-weight: 500;
 }
-/* Dense bands need smaller type to keep six wide letters inside one band. */
-.plot:has(.column:nth-child(6)) {
-  font-size: 0.8em;
-}
-.plot:has(.column:nth-child(8)) {
-  font-size: 0.72em;
-}
 .columns {
   position: absolute;
   inset: 0;

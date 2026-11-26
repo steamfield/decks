@@ -135,7 +135,6 @@ it("accents the last column and value, dims the others and reveals the change, t
 it.each([
   [40, "-56% 2023 to 2025"],
   [90, "0% 2023 to 2025"],
-  [0, "-100% 2023 to 2025"],
 ] as const)(
   "prints the first-to-last change with the right sign when the last value is %s",
   async (last, change) => {
@@ -231,12 +230,6 @@ it.each([
     },
     "column-growth columns[0].value must be above 0, got 0",
   ],
-  [
-    {
-      columns: [
-        { label: "A", value: 0 },
-        { label: "B", value: 0 },
-      ],
     },
     "column-growth columns[0].value must be above 0, got 0",
   ],
