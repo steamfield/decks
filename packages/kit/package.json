@@ -8,8 +8,8 @@
   },
   "dependencies": {
     "3d-force-graph": "1.80.1",
-    "@opendata-ai/openchart-core": "9.0.0",
-    "@opendata-ai/openchart-react": "9.0.0",
+    "@opendata-ai/openchart-core": "9.2.1",
+    "@opendata-ai/openchart-react": "9.2.1",
     "@react-decks/core": "workspace:*",
     "@react-decks/motion": "workspace:*",
     "@react-decks/runtime": "workspace:*",
