@@ -95,6 +95,7 @@
     "value": "{text.primary}",
     "value-weight": "700",
     "label": "{chart.text}",
+    "label-weight": "500",
     "source": "{text.muted}",
     "mark": "{text.muted}",
     "fall": "{ramps.rose.3}",

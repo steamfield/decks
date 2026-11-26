@@ -132,7 +132,7 @@ Groups and the CSS variables they become:
 | `glows` | `primary`, `secondary`, `amber`, `violet`, `emerald`, `rose` | `--od-glow-<key>-rgb`, an `r, g, b` triplet for `rgba()` |
 | `fonts` | `sans`, `serif`, `mono` | `--od-font-<key>` |
 | `shape` | `radius`, `hairline`, `card-width`, `dim` | `--od-<key>` |
-| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back` | `--od-data-<key>`, all but `accent`. Every data template reads these and nothing else. |
+| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back` | `--od-data-<key>`, all but `accent`. Every data template reads these and nothing else. |
 | `ramps`, `categorical`, `chart` | | Not emitted as CSS. Read them with `ink()` and `theme()`. |
 | `brand` | `name`, `url`, `wordmark-gradient`, `logo` | `--od-wordmark-gradient`; the rest is read by `OdCoverHead`. |
 

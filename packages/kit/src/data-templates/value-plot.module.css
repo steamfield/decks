@@ -20,6 +20,7 @@
   margin-top: var(--headroom);
   font-variant-numeric: tabular-nums;
   color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
 }
 /* Each tick hangs on its value; the invisible widest label holds the column open. */
 .ticks span {
@@ -70,6 +71,7 @@
   position: relative;
   height: 1.3em;
   color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
 }
 .labels span {
   position: absolute;
