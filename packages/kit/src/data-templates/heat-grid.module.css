@@ -37,8 +37,8 @@
   border-radius: var(--od-data-radius);
 }
 .ring {
-  /* Keep the focus visible when the theme removes ordinary borders. */
-  border: 1px solid var(--od-data-value);
+  /* Use the theme's hairline width with a one-pixel minimum. */
+  border: max(1px, var(--od-hairline)) solid var(--od-data-value);
 }
 .value {
   position: absolute;

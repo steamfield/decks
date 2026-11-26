@@ -40,12 +40,23 @@ function show(props: Partial<Props> = {}, options?: Parameters<typeof setup>[1])
 
 const clear = () => tick(4 * duration.slow);
 const opacity = (part: Element) => Number(getComputedStyle(part).opacity || 1);
-const mark = (name: string) => screen.getByRole("img", { name });
 const current = () => screen.queryByRole("img", { current: true });
 const headings = () => [
   ...screen.getAllByRole("columnheader"),
   ...screen.getAllByRole("rowheader"),
 ];
+
+function cell(row: string, column: string) {
+  const grid = within(screen.getByRole("table"));
+  const columnHeader = grid.getByRole("columnheader", { name: column });
+  const index = grid.getAllByRole("columnheader").indexOf(columnHeader);
+  const tableRow = grid.getByRole("rowheader", { name: row }).closest("tr");
+  const match = tableRow && within(tableRow).getAllByRole("cell")[index];
+  if (!match) throw new Error(`Missing heat grid cell for ${row}, ${column}`);
+  return within(match);
+}
+
+const mark = (row: string, column: string) => cell(row, column).getByRole("img");
 
 it("hides the grid before at, reveals it on at and hides it again stepping back", async () => {
   const view = await show({ at: 2 });
@@ -95,9 +106,9 @@ it("renders scoped table headings, formatted values and an accessible mark in ea
   for (const heading of grid.getAllByRole("rowheader"))
     expect(heading).toHaveAttribute("scope", "row");
   expect(grid.getAllByRole("img")).toHaveLength(4);
-  const cell = within(grid.getByRole("cell", { name: "Harbour, Tue: €1.234,5k" }));
-  expect(cell.getByRole("img", { name: "Harbour, Tue: €1.234,5k" })).toBeVisible();
-  const value = cell.getByText("€1.234,5k");
+  const tuesday = cell("Harbour", "Tue");
+  expect(tuesday.getByRole("img", { name: "€1.234,5k" })).toBeVisible();
+  const value = tuesday.getByText("€1.234,5k");
   expect(value).toBeVisible();
   expect(value).toHaveAttribute("aria-hidden", "true");
 });
@@ -147,12 +158,13 @@ it("keeps the focus and its headings forward, dims the rest and reverses the foc
   const view = await show({ at: 1 });
   await view.next();
   await clear();
-  const focusMark = mark("River, Tue: 20");
+  const focusMark = mark("River", "Tue");
   const focusTint = getComputedStyle(focusMark).backgroundColor;
   const others = screen.getAllByRole("img").filter((fill) => fill !== focusMark);
-  const focusValue = screen.getByText("20");
+  const focusValue = cell("River", "Tue").getByText("20");
   const otherValues = ["0", "10", "30"].map((value) => screen.getByText(value));
   const { data } = theme();
+  const dim = Number(data["text-step-back"]);
   expect(current()).toBeNull();
   await view.next();
   await clear();
@@ -162,8 +174,8 @@ it("keeps the focus and its headings forward, dims the rest and reverses the foc
   expect(opacity(focusValue)).toBe(1);
   expect(getComputedStyle(focusValue).fontWeight).toBe(data["title-weight"]);
   expect(others.map(opacity)).toEqual(Array(3).fill(Number(data["step-back"])));
-  expect(otherValues.map(opacity)).toEqual(Array(3).fill(Number(data["text-step-back"])));
-  expect(headings().map(opacity)).toEqual([0.6, 1, 0.6, 1]);
+  expect(otherValues.map(opacity)).toEqual(Array(3).fill(dim));
+  expect(headings().map(opacity)).toEqual([dim, 1, dim, 1]);
   await view.previous();
   await clear();
   expect(current()).toBeNull();
@@ -171,6 +183,12 @@ it("keeps the focus and its headings forward, dims the rest and reverses the foc
     Array(12).fill(1),
   );
   expect(getComputedStyle(focusValue).fontWeight).toBe(data["value-weight"]);
+});
+
+it("keeps the heavier value weight when the title weight is lighter", async () => {
+  installTheme(resolveTheme({ data: { "title-weight": "500", "value-weight": "750" } }));
+  await show({}, { click: 1, instant: true });
+  expect(getComputedStyle(cell("River", "Tue").getByText("20")).fontWeight).toBe("750");
 });
 
 it("takes the default accent and the focus step-back from the installed theme", async () => {
@@ -184,31 +202,31 @@ it("takes the default accent and the focus step-back from the installed theme", 
     },
     { click: 1, instant: true },
   );
-  const focusMark = mark("River, Tue: 150");
+  const focusMark = mark("River", "Tue");
   expect(current()).toBe(focusMark);
   const expected = document.createElement("span");
   document.body.append(expected);
   onTestFinished(() => expected.remove());
   const tints = [
-    { name: "Harbour, Mon: 100", tint: 6 },
-    { name: "River, Mon: 125", tint: 18.25 },
-    { name: "River, Tue: 150", tint: 30.5 },
-    { name: "Harbour, Tue: 200", tint: 55 },
+    { row: "Harbour", column: "Mon", tint: 6 },
+    { row: "River", column: "Mon", tint: 18.25 },
+    { row: "River", column: "Tue", tint: 30.5 },
+    { row: "Harbour", column: "Tue", tint: 55 },
   ];
-  for (const { name, tint } of tints) {
+  for (const { row, column, tint } of tints) {
     expected.style.backgroundColor = `color(from ${ink("violet", 3)} srgb r g b / ${tint}%)`;
-    expect(getComputedStyle(mark(name)).backgroundColor).toBe(
+    expect(getComputedStyle(mark(row, column)).backgroundColor).toBe(
       getComputedStyle(expected).backgroundColor,
     );
   }
-  expect(opacity(mark("Harbour, Tue: 200"))).toBe(0.25);
+  expect(opacity(mark("Harbour", "Tue"))).toBe(0.25);
 });
 
 it("prints the focus pose with every value already visible", async () => {
   await show({ at: 1 }, { click: 2, context: "print" });
-  expect(current()).toHaveAccessibleName("River, Tue: 20");
+  expect(current()).toBe(cell("River", "Tue").getByRole("img", { name: "20" }));
   for (const value of ["0", "10", "20", "30"]) expect(screen.getByText(value)).toBeVisible();
-  expect(opacity(mark("Harbour, Mon: 0"))).toBe(Number(theme().data["step-back"]));
+  expect(opacity(mark("Harbour", "Mon"))).toBe(Number(theme().data["step-back"]));
 });
 
 it("accepts eight six-character headings and seven twelve-character rows", async () => {
@@ -219,7 +237,7 @@ it("accepts eight six-character headings and seven twelve-character rows", async
   expect(screen.getAllByRole("columnheader")).toHaveLength(8);
   expect(screen.getAllByRole("rowheader")).toHaveLength(7);
   expect(screen.getAllByRole("img")).toHaveLength(56);
-  expect(current()).toHaveAccessibleName("Stop number7, Col008: 155");
+  expect(current()).toBe(cell("Stop number7", "Col008").getByRole("img", { name: "155" }));
 });
 
 const missingHeading = [...columns];
@@ -229,7 +247,7 @@ Reflect.deleteProperty(missingRow, "1");
 const missingValues = [...harbour.values];
 Reflect.deleteProperty(missingValues, "1");
 
-it.each<[Partial<Props>, string]>([
+it.each<[Partial<Props> | { focus: number }, string]>([
   [{ columns: ["Mon"] }, "columns must have 2 to 8 entries, got 1 entry"],
   [{ columns: [...maxColumns, "Next"] }, "columns must have 2 to 8 entries, got 9 entries"],
   [{ columns: ["Mon", " "] }, 'columns[1] must contain text, got " "'],
@@ -263,12 +281,16 @@ it.each<[Partial<Props>, string]>([
     { rows: [harbour, { ...river, values: [10, Infinity] }] },
     "rows[1].values[1] must be a finite number of at least 0, got Infinity",
   ],
+  [{ focus: 4 }, "focus must be a cell { row, column }, got 4"],
   [{ focus: { row: -1, column: -1 } }, "focus.row must be an integer from 0 to 1, got -1"],
   [{ focus: { row: 2, column: 0 } }, "focus.row must be an integer from 0 to 1, got 2"],
   [{ focus: { row: 0, column: -1 } }, "focus.column must be an integer from 0 to 1, got -1"],
   [{ focus: { row: 0, column: 2 } }, "focus.column must be an integer from 0 to 1, got 2"],
   [{ focus: { row: 0, column: 0.5 } }, "focus.column must be an integer from 0 to 1, got 0.5"],
 ])("names the offending prop for invalid input %j", async (props, message) => {
-  const { errors } = await show(props, { error: true });
+  const input: Partial<Props> = {};
+  // MDX authors can pass values outside the component's TypeScript props.
+  Object.assign(input, props);
+  const { errors } = await show(input, { error: true });
   expect(errors).toEqual([new Error(`heat-grid ${message}`)]);
 });

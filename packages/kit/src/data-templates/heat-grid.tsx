@@ -31,8 +31,10 @@ function validate({ template, columns, rows, focus }: DataProps<"heat-grid">): v
     for (const [j, value] of row.values.entries())
       requireAmount(template, `rows[${i}].values[${j}]`, value);
   }
-  requireIndex(template, "focus.row", focus?.row, rows.length);
-  requireIndex(template, "focus.column", focus?.column, columns.length);
+  if (!focus || typeof focus !== "object")
+    invalid(template, "focus", "be a cell { row, column }", focus);
+  requireIndex(template, "focus.row", focus.row, rows.length);
+  requireIndex(template, "focus.column", focus.column, columns.length);
 }
 
 function addGridEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts, table: HTMLTableElement) {
@@ -76,10 +78,15 @@ function addGridFocus(
     timing,
   );
   const { data } = theme();
+  const valueWeight = Number(data["value-weight"]);
   tl.fromTo(
     cell?.querySelector(`.${styles.value}`) ?? null,
-    { fontWeight: Number(data["value-weight"]) },
-    { ...timing, fontWeight: Number(data["title-weight"]), immediateRender: false },
+    { fontWeight: valueWeight },
+    {
+      ...timing,
+      fontWeight: Math.max(Number(data["title-weight"]), valueWeight),
+      immediateRender: false,
+    },
     time,
   );
   tl.fromTo(
@@ -97,7 +104,7 @@ function addGridFocus(
  */
 export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
   validate(props);
-  const { data, shape } = theme();
+  const { data } = theme();
   const {
     columns,
     rows,
@@ -166,7 +173,7 @@ export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
                     <span
                       className={styles.fill}
                       role="img"
-                      aria-label={`${label}, ${columns[j]}: ${shown}`}
+                      aria-label={shown}
                       aria-current={isFocus && clicks >= at + 1 ? "true" : undefined}
                       style={{
                         backgroundColor: `color-mix(in srgb, ${fill} ${tint}%, transparent)`,
@@ -175,13 +182,7 @@ export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
                     <span className={styles.value} aria-hidden="true">
                       {shown}
                     </span>
-                    {isFocus && (
-                      <span
-                        className={styles.ring}
-                        style={{ borderWidth: `max(1px, ${shape.hairline})` }}
-                        aria-hidden="true"
-                      />
-                    )}
+                    {isFocus && <span className={styles.ring} aria-hidden="true" />}
                   </td>
                 );
               })}
