@@ -1,20 +1,14 @@
 /** The independent scales and least-squares fit for a scatter chart. */
 import { type LinearScale, xScale, yScale } from "../geometry/scales";
-import { invalid } from "./validate";
 
 const TICK_COUNT = 5;
 
-/** Places validated points inside round axis bounds and optionally clips a fitted line to the plot.
- * @throws {Error} When a fitted line is requested and all x values are equal.
- */
+/** Places validated points inside round axis bounds and optionally clips a fitted line to the plot. */
 export function scatterLayout(points: readonly { x: number; y: number }[], trend: boolean) {
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
-  if (trend && minX === maxX)
-    invalid("scatter", "trend", "have at least two distinct x values", minX);
-
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
   const xAxis = xScale([minX, maxX], [0, 100]).nice(TICK_COUNT);

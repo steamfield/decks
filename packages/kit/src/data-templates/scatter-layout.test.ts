@@ -79,29 +79,3 @@ it.each([
     y2,
   });
 });
-
-it("centres a constant x scale when no trend is requested", () => {
-  const { points, trend } = scatterLayout(
-    [4, 6, 8].map((y) => ({ x: -3, y })),
-    false,
-  );
-  expect(points).toEqual([
-    { left: 50, top: 100 },
-    { left: 50, top: 50 },
-    { left: 50, top: 0 },
-  ]);
-  expect(trend).toBeNull();
-});
-
-it("centres the dots and fitted line when every y is equal", () => {
-  const { points, trend } = scatterLayout(
-    [4, 6, 8].map((x) => ({ x, y: -3 })),
-    true,
-  );
-  expect(points).toEqual([
-    { left: 0, top: 50 },
-    { left: 50, top: 50 },
-    { left: 100, top: 50 },
-  ]);
-  expect(trend).toEqual({ x1: 0, y1: 50, x2: 100, y2: 50 });
-});

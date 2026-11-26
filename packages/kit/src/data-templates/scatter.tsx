@@ -1,8 +1,8 @@
 /** A scatter chart that builds the cloud before revealing its trend and named points. */
 import { duration, ease, type gsap, stagger } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
-import { type ReactNode, useMemo, useRef } from "react";
-import { useNumberLocale } from "../motion-templates/format-number";
+import { createRef, type ReactNode, useMemo, useRef } from "react";
+import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
@@ -24,15 +24,22 @@ function validate({ template, x, y, points, trend = false }: DataProps<"scatter"
   requireCount(template, "points", points, 3, 40);
   let labelled = 0;
   for (const [index, point] of points.entries()) {
-    if (!Number.isFinite(point?.x))
-      invalid(template, `points[${index}].x`, "be a finite number", point?.x);
-    if (!Number.isFinite(point?.y))
-      invalid(template, `points[${index}].y`, "be a finite number", point?.y);
+    if (typeof point !== "object" || point === null)
+      invalid(template, `points[${index}]`, "be a point with finite x and y", point);
+    if (!Number.isFinite(point.x))
+      invalid(template, `points[${index}].x`, "be a finite number", point.x);
+    if (!Number.isFinite(point.y))
+      invalid(template, `points[${index}].y`, "be a finite number", point.y);
     if (point.label !== undefined) {
       requireText(template, `points[${index}].label`, point.label, 14);
       labelled++;
     }
   }
+  const first = points[0];
+  if (first && points.every(({ x }) => x === first.x))
+    invalid(template, "points", "have at least two distinct x values", first.x);
+  if (first && points.every(({ y }) => y === first.y))
+    invalid(template, "points", "have at least two distinct y values", first.y);
   if (labelled > 5) invalid(template, "points", "have at most 5 labels", labelled);
   if (typeof trend !== "boolean") invalid(template, "trend", "be a boolean", trend);
   if (!trend && !labelled)
@@ -45,7 +52,7 @@ function validate({ template, x, y, points, trend = false }: DataProps<"scatter"
 }
 
 /** Draws the relationship between two measures and brings the trend and named points forward.
- * @throws {Error} When a prop violates the template limits or a trend has constant x.
+ * @throws {Error} When a prop violates the template limits or either axis has constant values.
  */
 export function Scatter(props: DataProps<"scatter">): ReactNode {
   validate(props);
@@ -54,12 +61,25 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
   const layout = useMemo(() => scatterLayout(points, trend), [points, trend]);
   const frame = useChartFrame();
   const axes = useRef<HTMLDivElement>(null);
-  const cloud = useRef<HTMLDivElement>(null);
   const wipe = useRef<HTMLDivElement>(null);
+  const marks = useMemo(
+    () =>
+      points.map((point) => ({
+        point,
+        dot: createRef<HTMLSpanElement>(),
+        name: createRef<HTMLSpanElement>(),
+      })),
+    [points],
+  );
+  const named = marks.filter(({ point }) => point.label !== undefined);
   const { clicks } = useSlide();
+  const focused = clicks > at;
   const locale = useNumberLocale();
   const focusColor = ink(accent, 3);
-  const trendColor = points.some(({ label }) => label !== undefined) ? data.value : focusColor;
+  const trendColor = named.length ? data.value : focusColor;
+  const trendRise = layout.trend ? layout.trend.y1 - layout.trend.y2 : 0;
+  const trendName = trendRise > 0 ? "Trend rising" : trendRise < 0 ? "Trend falling" : "Trend flat";
+  const formatPoint = (value: number) => formatCoordinate(value, numberFormat(value, locale));
   const xFormat = useMemo(
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: layout.xDigits }),
     [locale, layout.xDigits],
@@ -78,14 +98,13 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
       { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
       start - duration.quick,
     );
-    const dots = Array.from(cloud.current?.children ?? [], (item) => item.firstElementChild);
     const order = layout.points.map(({ left }, index) => ({ left, index }));
     order.sort((a, b) => a.left - b.left);
     // Bound the spread so forty dots still read as one build.
     const gap = Math.min(stagger * 2, duration.base / (order.length - 1));
     order.forEach(({ index }, rank) => {
       tl.fromTo(
-        dots[index] ?? null,
+        marks[index]?.dot.current ?? null,
         { autoAlpha: 0 },
         { autoAlpha: 1, duration: duration.base, ease: ease.snap },
         start + rank * gap,
@@ -96,26 +115,19 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
   function focusCloud(tl: gsap.core.Timeline) {
     const start = tl.duration();
     const timing = { duration: duration.base, ease: ease.snap };
-    const items = Array.from(cloud.current?.children ?? []);
-    const named = items.filter((item) => item.childElementCount === 2);
-    const others = items.filter((item) => item.childElementCount === 1);
+    const others = marks.filter(({ point }) => point.label === undefined);
     if (layout.trend) addLineWipe(tl, wipe, start);
     // Keep every dot in place as the less prominent ones make room for the names.
-    addStepBack(
-      tl,
-      { marks: others.map((item) => item.firstElementChild), texts: [] },
-      start,
-      timing,
-    );
+    addStepBack(tl, { marks: others.map(({ dot }) => dot.current), texts: [] }, start, timing);
     if (named.length) {
       tl.fromTo(
-        named.map((item) => item.firstElementChild),
+        named.map(({ dot }) => dot.current),
         { backgroundColor: data.mark },
         { backgroundColor: focusColor, ...timing },
         start,
       );
       tl.fromTo(
-        named.map((item) => item.lastElementChild),
+        named.map(({ name }) => name.current),
         { autoAlpha: 0 },
         { autoAlpha: 1, ...timing },
         start,
@@ -141,18 +153,22 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
         </div>
         <div className={styles.plot}>
           {layout.trend && (
-            <PlotLines wipe={wipe}>
-              <line className={styles.trend} {...layout.trend} style={{ stroke: trendColor }} />
-            </PlotLines>
+            <div role="img" aria-label={trendName} aria-hidden={!focused || undefined}>
+              <PlotLines wipe={wipe}>
+                <line className={styles.trend} {...layout.trend} style={{ stroke: trendColor }} />
+              </PlotLines>
+            </div>
           )}
-          <div className={styles.cloud} ref={cloud}>
+          <div className={styles.cloud}>
             {Array.from(layout.points.entries(), ([index, { left, top }]) => {
-              const point = points[index];
-              const name = point?.label;
+              const mark = marks[index];
+              if (!mark) return null;
+              const { point } = mark;
+              const name = point.label;
               const description =
-                point && name !== undefined
-                  ? `${name}: ${formatCoordinate(point.x, xFormat)}, ${formatCoordinate(point.y, yFormat)}`
-                  : undefined;
+                name === undefined
+                  ? undefined
+                  : `${name}: ${x} ${formatPoint(point.x)}, ${y} ${formatPoint(point.y)}`;
               return (
                 <div
                   className={styles.point}
@@ -161,15 +177,17 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
                 >
                   <span
                     className={styles.dot}
+                    ref={mark.dot}
                     role="img"
                     aria-label={description}
                     aria-hidden={name === undefined || undefined}
-                    aria-current={name !== undefined && clicks > at ? "true" : undefined}
+                    aria-current={name !== undefined && focused ? "true" : undefined}
                     style={{ backgroundColor: data.mark }}
                   />
                   {name !== undefined && (
                     <span
                       className={left > 70 ? `${styles.name} ${styles.nameBefore}` : styles.name}
+                      ref={mark.name}
                       aria-hidden="true"
                       style={{ color: focusColor }}
                     >

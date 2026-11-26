@@ -49,7 +49,10 @@ function show(props: Partial<DataProps<"scatter">> = {}, options?: Parameters<ty
 
 const settled = () => tick(duration.base * 2 + duration.slow);
 const opacities = () =>
-  screen.getAllByRole("img", { hidden: true }).map((dot) => Number(getComputedStyle(dot).opacity));
+  screen
+    .getAllByRole("img", { hidden: true })
+    .filter((dot) => !/^Trend (rising|falling|flat)$/.test(dot.getAttribute("aria-label") ?? ""))
+    .map((dot) => Number(getComputedStyle(dot).opacity));
 
 it("hides the chart before at, builds it on at and hides it again stepping back", async () => {
   const view = await show({ at: 2 }, { clicks: 4 });
@@ -104,7 +107,7 @@ it("names the one labelled point and dims the other two on the second beat, then
   await view.next();
   await settled();
   const name = screen.getByText("Harbour");
-  const dot = screen.getByRole("img", { name: "Harbour: 16, 9" });
+  const dot = screen.getByRole("img", { name: "Harbour: Distance 16, Fare 9" });
   expect(screen.getAllByRole("img")).toEqual([dot]);
   expect(dot).toHaveStyle({ backgroundColor: theme().data.mark });
   expect(dot).not.toHaveAttribute("aria-current");
@@ -125,9 +128,15 @@ it("names the one labelled point and dims the other two on the second beat, then
   expect(name).not.toBeVisible();
 });
 
-it("wipes the accent trend into the plot on the focus beat and reverses the wipe", async () => {
-  const view = await show({ points: noLabels, trend: true });
+it.each([
+  ["rising", noLabels],
+  ["falling", noLabels.map(({ x, y }) => ({ x, y: -y }))],
+  ["flat", noLabels.map(({ x }) => ({ x, y: x === 9 ? 1 : 2 }))],
+] as const)("reveals and announces a %s trend on the focus beat", async (direction, samples) => {
+  const view = await show({ points: samples, trend: true });
   await settled();
+  const name = `Trend ${direction}`;
+  expect(screen.queryByRole("img", { name })).not.toBeInTheDocument();
   const svg = screen.getByTitle("Chart lines").closest("svg");
   const layer = svg?.parentElement;
   if (!layer) throw new Error("Missing trend wipe layer");
@@ -139,11 +148,13 @@ it("wipes the accent trend into the plot on the focus beat and reverses the wipe
   expect(wipe()).toBeLessThan(1);
   await tick(duration.slow / 2);
   expect(wipe()).toBe(1);
+  expect(screen.getByRole("img", { name })).toBeVisible();
   expect(svg?.querySelector("line")).toHaveStyle({ stroke: ink(theme().data.accent, 3) });
   expect(opacities()).toEqual([0.4, 0.4, 0.4]);
   await view.previous();
   await settled();
   expect(wipe()).toBe(0);
+  expect(screen.queryByRole("img", { name })).not.toBeInTheDocument();
   expect(opacities()).toEqual([1, 1, 1]);
 });
 
@@ -167,27 +178,29 @@ it("shows the finished plot in print with the finding as the figure's name", asy
   expect(within(figure).getByText(title)).toBeVisible();
   expect(within(figure).getByText(source)).toBeVisible();
   expect(within(figure).getByText("Harbour")).toBeVisible();
-  expect(within(figure).getByRole("img", { current: true })).toHaveAccessibleName("Harbour: 16, 9");
+  expect(within(figure).getByRole("img", { current: true })).toHaveAccessibleName(
+    "Harbour: Distance 16, Fare 9",
+  );
   const layer = within(figure).getByTitle("Chart lines").closest("svg")?.parentElement;
   if (!layer) throw new Error("Missing trend wipe layer in print");
   expect(getComputedStyle(layer).getPropertyValue("--line-wipe")).toBe("1");
 });
 
-it("prints the four signed axis bounds in the deck locale and exposes labelled coordinates", async () => {
+it("localises signed axis bounds and names each measure at the point's own precision", async () => {
   document.documentElement.lang = "de-DE";
   const negative = [
-    { x: -1234.5, y: -52.1, label: "Creek" },
-    { x: -1234.2, y: -52 },
+    { x: -1234.5, y: -52.1 },
+    { x: -1234.23, y: -52.04, label: "Creek" },
     { x: -1234.1, y: -51.9 },
   ];
   await show({ points: negative }, { click: 1, instant: true });
   for (const tick of ["−1.234,5", "−52,1", "−1.234,1", "−51,9"])
     expect(screen.getByText(tick)).toBeVisible();
   expect(screen.queryByText("−1.234,2")).not.toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "Creek: −1.234,5, −52,1" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Creek: Distance −1.234,23, Fare −52,04" })).toBeVisible();
 });
 
-it("prints tight fractional bounds separately and uses their precision in named coordinates", async () => {
+it("prints distinct bounds for tight fractional axes", async () => {
   const fractions = [
     { x: 1.0012, y: 0.0022 },
     { x: 1.0027, y: 0.0033, label: "Middle" },
@@ -196,7 +209,7 @@ it("prints tight fractional bounds separately and uses their precision in named 
   await show({ points: fractions }, { click: 1, instant: true });
   for (const tick of ["1.001", "1.0045", "0.002", "0.004"])
     expect(screen.getByText(tick)).toBeVisible();
-  expect(screen.getByRole("img", { name: "Middle: 1.0027, 0.0033" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Middle: Distance 1, Fare 3.3E-3" })).toBeVisible();
 });
 
 it("builds 40 points in one bounded spread and focuses the five longest valid names", async () => {
@@ -214,7 +227,7 @@ it("builds 40 points in one bounded spread and focuses the five longest valid na
   expect(opacities()).toHaveLength(40);
   for (const point of maxPoints.slice(0, 5)) {
     expect(
-      screen.getByRole("img", { name: `${point.label}: ${point.x}, ${point.y}` }),
+      screen.getByRole("img", { name: `${point.label}: ${x} ${point.x}, ${y} ${point.y}` }),
     ).toBeVisible();
   }
 });
@@ -223,6 +236,10 @@ const longAxis = "x".repeat(25);
 const longLabel = "x".repeat(15);
 const missingPoint = [...points];
 delete missingPoint[1];
+const nullPoint = Object.defineProperty([...points], "1", { value: null });
+const pointError = "points[1] must be a point with finite x and y, got";
+const constantX = points.map((point) => ({ ...point, x: -2 }));
+const constantY = points.map((point) => ({ ...point, y: -3 }));
 const invalidTrend = Object.defineProperty({ trend: true }, "trend", { value: "yes" });
 
 it.each<[string, Partial<DataProps<"scatter">>, string]>([
@@ -236,11 +253,8 @@ it.each<[string, Partial<DataProps<"scatter">>, string]>([
     { points: [...maxPoints, points[0]] },
     "points must have 3 to 40 entries, got 41 entries",
   ],
-  [
-    "a missing point",
-    { points: missingPoint },
-    "points[1].x must be a finite number, got undefined",
-  ],
+  ["a missing point", { points: missingPoint }, `${pointError} undefined`],
+  ["a null point", { points: nullPoint }, `${pointError} null`],
   [
     "a nonfinite x",
     { points: [{ ...points[0], x: NaN }, ...points.slice(1)] },
@@ -267,10 +281,11 @@ it.each<[string, Partial<DataProps<"scatter">>, string]>([
     "points must have at most 5 labels, got 6",
   ],
   ["a nonboolean trend", invalidTrend, 'trend must be a boolean, got "yes"'],
+  ["constant x", { points: constantX }, "points must have at least two distinct x values, got -2"],
   [
-    "a trend with constant x",
-    { points: points.map((point) => ({ ...point, x: -2 })), trend: true },
-    "trend must have at least two distinct x values, got -2",
+    "constant y",
+    { points: constantY, trend: true },
+    "points must have at least two distinct y values, got -3",
   ],
   [
     "neither a trend nor a label",
