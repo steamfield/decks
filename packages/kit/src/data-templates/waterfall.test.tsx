@@ -119,13 +119,16 @@ it("keeps each sign colour and dims competing marks more than their text", async
   };
   const strengths = (elements: (Element | null)[]) =>
     elements.map((element) => (element ? opacity(element) : null));
-  const colours = [theme().text.muted, ink("rose", 3), ink("cyan", 3), ink("rose", 3)];
-  const expectColours = (expected: string[]) => {
-    for (const [index, color] of expected.entries())
-      expect(parts().marks[index]).toHaveStyle({ backgroundColor: color });
+  const tokens = theme().data;
+  const markBack = Number(tokens["step-back"]);
+  const textBack = Number(tokens["text-step-back"]);
+  const colours = [tokens.fall, ink(tokens.accent, 3), tokens.fall];
+  const expectColours = () => {
+    for (const [index, color] of colours.entries())
+      expect(parts().marks[index + 1]).toHaveStyle({ backgroundColor: color });
   };
   expect(current()).toBeNull();
-  expectColours(colours);
+  expectColours();
   expect(strengths(parts().values)).toEqual([1, 1, 1, 1]);
   await view.next();
   await tick(0.08);
@@ -134,23 +137,42 @@ it("keeps each sign colour and dims competing marks more than their text", async
   expect(closing).toBeLessThan(55);
   await tick(1.12);
   expect(current()).toHaveAccessibleName("Fuel: −$60");
-  expectColours([...colours, theme().text.muted]);
+  expectColours();
   const { marks, values, labels } = parts();
-  expect(strengths(marks)).toEqual([1, 1, 0.4, 0.4, 1]);
-  expect(strengths(values)).toEqual([1, 1, 0.6, 0.6, 1]);
-  expect(strengths(labels)).toEqual([1, 0.6, 0.6]);
-  expect(values[1]).toHaveStyle({ color: theme().text.primary, fontWeight: "800" });
-  expect(values[2]).toHaveStyle({ color: theme().text.muted });
+  expect(strengths(marks)).toEqual([1, 1, markBack, markBack, 1]);
+  expect(strengths(values)).toEqual([1, 1, textBack, textBack, 1]);
+  expect(strengths(labels)).toEqual([1, textBack, textBack]);
+  expect(values[2]).toHaveStyle({ color: tokens.label });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25", "$55"]);
   await view.previous();
   await tick(1.2);
   expect(current()).toBeNull();
-  expectColours(colours);
+  expectColours();
   expect(strengths(parts().values)).toEqual([1, 1, 1, 1]);
   expect(strengths(parts().marks)).toEqual([1, 1, 1, 1]);
   expect(strengths(parts().labels)).toEqual([1, 1, 1]);
-  expect(parts().values[1]).toHaveStyle({ fontWeight: "700" });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25"]);
+});
+
+it("uses the deck's accent, fall colour and step-back opacity on the focus beat", async () => {
+  installTheme(resolveTheme({ data: { accent: "violet", fall: "#b91c1c", "step-back": "0.25" } }));
+  const changes = [
+    { label: "Fuel", value: -25 },
+    { label: "Routes", value: 60 },
+  ];
+  const view = await show({ click: 2 }, { changes });
+  await view.next();
+  await tick(1.2);
+  const driver = screen.getByRole("listitem", { name: "Routes: +$60", current: true });
+  const fall = screen.getByRole("listitem", { name: "Fuel: −$25" });
+  expect(within(driver).getByText("+$60").previousElementSibling).toHaveStyle({
+    backgroundColor: ink("violet", 3),
+    opacity: "1",
+  });
+  expect(within(fall).getByText("−$25").previousElementSibling).toHaveStyle({
+    backgroundColor: "#b91c1c",
+    opacity: "0.25",
+  });
 });
 
 it("prints the finished board with localized signs before the prefix and the suffix last", async () => {

@@ -49,9 +49,10 @@ function validate({
  */
 export function Waterfall(props: DataProps<"waterfall">) {
   validate(props);
+  const tokens = theme().data;
   const {
     at = 0,
-    accent = "cyan",
+    accent = tokens.accent,
     title,
     source,
     start,
@@ -85,10 +86,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
     () => data.map(({ value }) => numberFormat(Math.abs(value), locale)),
     [data, locale],
   );
-  const plain = theme().text.muted;
-  const primary = theme().text.primary;
   const gain = ink(accent, 3);
-  const rose = ink("rose", 3);
   const last = data.length - 1;
   const left = (index: number) => categoryLeft(index, data.length, "bands");
   const width = 52 / data.length;
@@ -172,26 +170,25 @@ export function Waterfall(props: DataProps<"waterfall">) {
       addLineWipe(tl, closingWipe, time);
       addColumn(tl, last, time, duration.base);
       addConnector(tl, last - 1, time, duration.quick);
-      // Keep the sign colours when focus shifts from the whole bridge to its biggest change.
-      const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
-      const values = parts(styles.value);
-      tl.fromTo(
-        values[driver + 1] ?? null,
-        { fontWeight: 700 },
-        { color: primary, fontWeight: 800, ...timing },
-        time,
-      );
       if (changes.length > 1) {
+        // Keep the sign colours while bringing the driver forward at full contrast.
+        const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
         const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
         const labels = Array.from(parts(plotStyles.labels)[0]?.children ?? []);
-        tl.fromTo(others(parts(styles.mark)), { opacity: 1 }, { opacity: 0.4, ...timing }, time);
+        const textOpacity = Number(tokens["text-step-back"]);
         tl.fromTo(
-          others(values),
-          { opacity: 1, color: primary },
-          { opacity: 0.6, color: plain, ...timing },
+          others(parts(styles.mark)),
+          { opacity: 1 },
+          { opacity: Number(tokens["step-back"]), ...timing },
           time,
         );
-        tl.fromTo(others(labels), { opacity: 1 }, { opacity: 0.6, ...timing }, time);
+        tl.fromTo(
+          others(parts(styles.value)),
+          { opacity: 1, color: tokens.value },
+          { opacity: textOpacity, color: tokens.label, ...timing },
+          time,
+        );
+        tl.fromTo(others(labels), { opacity: 1 }, { opacity: textOpacity, ...timing }, time);
       }
     },
   ]);
@@ -213,7 +210,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
   });
 
   return (
-    <ChartFrame frame={frame} accent={accent} source={source} title={title}>
+    <ChartFrame frame={frame} source={source} title={title}>
       <ValuePlot axis={axis} labels={data.map(({ label }) => label)} spread="bands" ticks={false}>
         <PlotLines wipe={changeWipe}>{connectors.slice(0, -1)}</PlotLines>
         <PlotLines wipe={closingWipe}>{connectors.at(-1)}</PlotLines>
@@ -241,12 +238,12 @@ export function Waterfall(props: DataProps<"waterfall">) {
                   <span
                     className={styles.mark}
                     style={{
-                      backgroundColor: rising === undefined ? plain : falling ? rose : gain,
+                      backgroundColor:
+                        rising === undefined ? undefined : falling ? tokens.fall : gain,
                     }}
                   />
                   <span
                     className={valueBelow ? `${styles.value} ${styles.lossValue}` : styles.value}
-                    style={{ color: primary }}
                   >
                     {format(index, value * (progress[index] ?? 0))}
                   </span>

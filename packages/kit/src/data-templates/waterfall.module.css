@@ -24,6 +24,7 @@
 .mark {
   position: absolute;
   inset: 0;
+  background-color: var(--od-data-mark);
 }
 .mark,
 .value {
@@ -36,7 +37,8 @@
   translate: -50% 0;
   margin-bottom: 0.15em;
   font-size: 0.9em;
-  font-weight: 700;
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
@@ -51,6 +53,6 @@
   font-weight: 500;
 }
 .connector {
-  stroke: var(--od-border-axis);
+  stroke: var(--od-data-rule);
   stroke-width: 0.06em;
 }
