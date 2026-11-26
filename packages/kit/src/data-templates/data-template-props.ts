@@ -65,7 +65,7 @@ export type DataTemplateProps = DataBase &
       } & Affixes)
     | ({
         readonly template: "stacked-bars";
-        /** 2 to 6 group labels, up to 8 characters each. */
+        /** 2 to 6 group labels; the fewer the groups, the longer a label may be (6 characters at six, 12 at two). */
         readonly groups: readonly string[];
         /** 2 to 5 segments, stacked one per click from the bottom; one value of at least 0 per group. */
         readonly segments: readonly Series[];
