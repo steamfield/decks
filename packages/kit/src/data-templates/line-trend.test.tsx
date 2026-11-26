@@ -89,7 +89,7 @@ it("accents the focus series, adds its formatted value and note, dims the rest, 
   expect(river).toHaveStyle({ color: ink("violet", 3) });
   expect(Number(getComputedStyle(river).opacity || 1)).toBe(1);
   expect(harbour).toHaveStyle({ opacity: "0.4" });
-  expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "0.4" });
+  expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "0.6" });
   expect(screen.getByText("€45k")).toBeVisible();
   expect(screen.getByText(note.text)).toBeVisible();
   await view.previous();
@@ -97,6 +97,7 @@ it("accents the focus series, adds its formatted value and note, dims the rest, 
   expect(screen.queryByRole("listitem", { current: true })).toBeNull();
   expect(river).toHaveStyle({ color: theme().text.muted });
   expect(harbour).toHaveStyle({ opacity: "1" });
+  expect(screen.getByText("Harbour ferry").parentElement).toHaveStyle({ opacity: "1" });
   expect(screen.getByText("€45k")).not.toBeVisible();
   expect(screen.getByText(note.text)).not.toBeVisible();
 });
@@ -124,8 +125,16 @@ it("keeps the first label at its endpoint until another visible label needs room
 });
 
 it("draws a single series on arrival by default, then focuses it on the next click", async () => {
-  const view = await show({ x: ["Jan", "Feb"], series: [{ label: "Only ferry", values: [0, 5] }] });
+  const title = "The ferry carried more passengers in February.";
+  const view = await show({
+    title,
+    x: ["January 2026", "February"],
+    series: [{ label: "Only ferry", values: [0, 5] }],
+  });
   await clear();
+  expect(screen.getByRole("figure", { name: title })).toBeVisible();
+  expect(screen.getByText(title)).toBeVisible();
+  expect(screen.getByText("January 2026")).toBeVisible();
   expect(rows()).toEqual(["Only ferry: 0 to 5"]);
   expect(screen.getByText("Only ferry")).toBeVisible();
   expect(screen.queryByRole("listitem", { current: true })).toBeNull();
@@ -197,7 +206,10 @@ it.each<[Partial<DataProps<"line-trend">>, string]>([
     `x must have 2 to 24 entries, got ${JSON.stringify([...maxLabels, "Next"])}`,
   ],
   [{ x: ["Jan", "", "Mar"] }, 'x[1] must contain text, got ""'],
-  [{ x: ["January", "Feb", "Mar"] }, 'x[0] must be at most 6 characters, got "January"'],
+  [
+    { x: ["January", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"] },
+    'x[0] must be at most 5 characters, got "January"',
+  ],
   [{ series: [] }, "series must have 1 to 4 entries, got []"],
   [
     { series: [...maxSeries, harbourFerry] },

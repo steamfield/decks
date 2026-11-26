@@ -10,6 +10,9 @@
 .endLabels {
   display: grid;
   height: 100%;
+  inline-size: max-content;
+  /* ValuePlot already leaves 0.4em between its columns. */
+  padding-inline-start: 0.1em;
   align-items: start;
   justify-items: start;
 }
@@ -28,9 +31,15 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+.annotations {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+  z-index: 2;
+}
 .annotation {
   position: absolute;
-  z-index: 2;
 }
 .dot {
   position: absolute;
@@ -38,11 +47,36 @@
   height: 0.26em;
   border-radius: 50%;
   translate: -50% -50%;
+  background: currentColor;
+}
+.leader {
+  position: absolute;
+  bottom: 0;
+  width: 0.025em;
+  height: 0.6em;
+  translate: -50% 0;
+  background: currentColor;
+}
+.caption {
+  position: absolute;
+  top: 0;
+  left: 0.15em;
+  width: max-content;
+  max-block-size: 100cqh;
+  overflow: clip;
+}
+.below .leader {
+  bottom: auto;
+  top: 0;
+}
+.before .caption {
+  left: auto;
+  right: 0.15em;
+  text-align: right;
 }
 .note {
-  position: absolute;
-  width: max-content;
-  max-width: 12em;
+  display: block;
+  color: var(--od-text);
   font-size: 0.8em;
   font-weight: 500;
   line-height: 1.1;
