@@ -116,16 +116,36 @@ it("keeps every growing bar and counter within its final value", async () => {
   }
 });
 
-it("accents the weakest bar and the rate above it, dims the others, and reverses the focus", async () => {
-  const view = await show({ accent: "violet" });
+it("focuses the weakest middle stage, dims the stages above and below it, and reverses", async () => {
+  const view = await show({
+    accent: "violet",
+    stages: [
+      { label: "Registered", value: 2500 },
+      { label: "Started", value: 1800 },
+      { label: "Submitted", value: 720 },
+      { label: "Approved", value: 612 },
+    ],
+  });
   await built();
-  const bars = names.map((name) => screen.getByRole("img", { name }));
-  const earlierText = ["Visited", "200", "Started", "136", "68%"].map((text) =>
-    screen.getByText(text),
-  );
-  const chosenText = ["Booked", "60", "44%"].map((text) => screen.getByText(text));
-  const [first, second, chosen] = bars;
-  const rate = screen.getByText("44%");
+  const bars = [
+    "Registered: 2,500",
+    "Started: 1,800, 72% of Registered",
+    "Submitted: 720, 40% of Started",
+    "Approved: 612, 85% of Submitted",
+  ].map((name) => screen.getByRole("img", { name }));
+  const [first, second, chosen, fourth] = bars;
+  const otherText = [
+    "Registered",
+    "2,500",
+    "Started",
+    "1,800",
+    "72%",
+    "Approved",
+    "612",
+    "85%",
+  ].map((text) => screen.getByText(text, { exact: true }));
+  const chosenText = ["Submitted", "720", "40%"].map((text) => screen.getByText(text));
+  const rate = screen.getByText("40%");
   const tokens = theme().data;
   const opacity = (element: Element) => {
     let value = 1;
@@ -141,14 +161,17 @@ it("accents the weakest bar and the rate above it, dims the others, and reverses
   expect(rate).toHaveStyle({ color: ink("violet", 3), fontWeight: tokens["value-weight"] });
   expect(first).toHaveStyle({ opacity: tokens["step-back"] });
   expect(second).toHaveStyle({ opacity: tokens["step-back"] });
-  expect(earlierText.map(opacity)).toEqual(earlierText.map(() => Number(tokens["text-step-back"])));
+  expect(fourth).toHaveStyle({ opacity: tokens["step-back"] });
+  expect(otherText.map(opacity)).toEqual(otherText.map(() => Number(tokens["text-step-back"])));
   expect(chosenText.map(opacity)).toEqual([1, 1, 1]);
   await view.previous();
   await built();
   expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
   expect(chosen).toHaveStyle({ backgroundColor: tokens.mark });
   expect(rate).toHaveStyle({ color: tokens.label, fontWeight: tokens["label-weight"] });
-  expect([...bars, ...earlierText].map(opacity)).toEqual([...bars, ...earlierText].map(() => 1));
+  expect([...bars, ...otherText, ...chosenText].map(opacity)).toEqual(
+    [...bars, ...otherText, ...chosenText].map(() => 1),
+  );
 });
 
 it("shows the focused end pose in print with localized values and affixes", async () => {

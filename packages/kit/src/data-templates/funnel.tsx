@@ -93,8 +93,8 @@ export function Funnel(props: DataProps<"funnel">): ReactNode {
     );
     tl.fromTo(
       captions[worst - 1] ?? null,
-      { color: tokens.label, fontWeight: tokens["label-weight"], scale: 1 },
-      { color: focusColor, fontWeight: tokens["value-weight"], scale: 1.25, ...timing },
+      { color: tokens.label, fontWeight: tokens["label-weight"] },
+      { color: focusColor, fontWeight: tokens["value-weight"], ...timing },
       start,
     );
     addStepBack(
