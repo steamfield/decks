@@ -1,0 +1,22 @@
+---
+title: Sea trials are the next task to start.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="gantt"
+  at={0}
+  title="Sea trials are the next task to start."
+  ticks={["May 4", "May 11", "May 18", "May 25", "Jun 1", "Jun 8"]}
+  tasks={[
+    { label: "Design review", start: 0, end: 1.75 },
+    { label: "Dock work", start: 1.5, end: 3.5 },
+    { label: "Sea trials", start: 3, end: 4.5 },
+    { label: "Crew training", start: 4.1, end: 5.25 },
+    { label: "Service launch", start: 5.5, end: 6 },
+  ]}
+  today={2.75}
+  focus={2}
+  source="Ferry commissioning schedule. Illustrative figures"
+/>
