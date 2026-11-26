@@ -1,0 +1,52 @@
+/** The grid keeps headings, values, and the focus ring aligned in native table cells. */
+.grid {
+  width: 100%;
+  margin: auto;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.12em;
+  text-align: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+.corner {
+  width: 4.9em;
+}
+.grid th {
+  color: var(--od-data-label);
+  font-size: 0.66em;
+  font-weight: var(--od-data-label-weight);
+  vertical-align: middle;
+}
+.grid thead th {
+  padding: 0 0 0.3em;
+}
+.grid tbody th {
+  padding: 0 0.5em 0 0;
+  text-align: right;
+}
+.cell {
+  position: relative;
+  padding: 0;
+  vertical-align: middle;
+}
+.fill,
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--od-data-radius);
+}
+.ring {
+  /* Keep the focus visible when the theme removes ordinary borders. */
+  border: 1px solid var(--od-data-value);
+}
+.value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--od-data-value);
+  font-size: 0.72em;
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+}
