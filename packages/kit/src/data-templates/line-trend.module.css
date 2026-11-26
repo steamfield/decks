@@ -22,7 +22,7 @@
   grid-area: 1 / 1;
   translate: 0 -50%;
   font-size: 0.8em;
-  font-weight: 500;
+  font-weight: var(--od-data-label-weight);
   color: var(--od-data-label);
   line-height: 1;
   white-space: nowrap;
@@ -70,7 +70,7 @@
   display: block;
   color: var(--od-data-label);
   font-size: 0.8em;
-  font-weight: 500;
+  font-weight: var(--od-data-label-weight);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
