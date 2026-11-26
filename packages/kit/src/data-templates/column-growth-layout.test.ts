@@ -10,6 +10,8 @@ it("scales the columns to a zero-based axis whose ceiling can equal the largest 
     ceiling: 50,
     heights: [40, 70, 100],
     change: 150,
+    calloutSide: "left",
+    calloutNeedsRoom: false,
   });
 });
 
@@ -18,6 +20,17 @@ it("keeps the given order and rounds a fall from first to last to a negative per
     ceiling: 100,
     heights: [90, 60, 40],
     change: -56,
+    calloutSide: "right",
+    calloutNeedsRoom: false,
+  });
+});
+
+it("keeps an equal-endpoint callout on the left and clears a full-height first column", () => {
+  expect(columnGrowthLayout(columns(50, 45, 50))).toMatchObject({
+    heights: [100, 90, 100],
+    change: 0,
+    calloutSide: "left",
+    calloutNeedsRoom: true,
   });
 });
 

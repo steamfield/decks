@@ -1,5 +1,5 @@
 /** A sequence of columns that builds in time order, then highlights the first-to-last change. */
-import { duration, ease, stagger, useTween } from "@react-decks/motion";
+import { duration, ease, rise, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useMemo, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -17,7 +17,8 @@ import {
   requireCount,
   requireText,
 } from "./validate";
-import { ValuePlot } from "./value-plot";
+import { bandLabelLimit, ValuePlot } from "./value-plot";
+import plotStyles from "./value-plot.module.css";
 
 /**
  * Builds a column chart on one click and accents the last period with the net change on the next.
@@ -27,6 +28,7 @@ import { ValuePlot } from "./value-plot";
 export function ColumnGrowth({
   at = 0,
   accent = "cyan",
+  title,
   source,
   columns,
   prefix = "",
@@ -34,11 +36,11 @@ export function ColumnGrowth({
 }: DataProps<"column-growth">): ReactNode {
   const name = "column-growth";
   requireClick(name, at);
-  const focusColor = ink(accent, 3);
   requireText(name, "source", source, 60);
   requireCount(name, "columns", columns, 2, 8);
+  const labelLimit = bandLabelLimit(columns.length);
   columns.forEach(({ label, value }, index) => {
-    requireText(name, `columns[${index}].label`, label, 6);
+    requireText(name, `columns[${index}].label`, label, labelLimit);
     requireAmount(name, `columns[${index}].value`, value);
     if (index === 0 && value === 0) invalid(name, "columns[0].value", "be above 0", value);
   });
@@ -47,6 +49,7 @@ export function ColumnGrowth({
 
   const axis = columnGrowthLayout(columns);
   const frame = useChartFrame();
+  const plot = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const annotation = useRef<HTMLParagraphElement>(null);
   const progress = useTween(Object.fromEntries(columns.map((_, index) => [index, 0])));
@@ -61,6 +64,7 @@ export function ColumnGrowth({
   const last = columns.length - 1;
   const labels = columns.map(({ label }) => label);
   const change = numberFormat(axis.change, locale, true).format(axis.change);
+  const focusColor = ink(accent, 3);
   const muted = theme().text.muted;
 
   useTemplateMotion(
@@ -83,28 +87,53 @@ export function ColumnGrowth({
         // The comparison lands as the last column comes forward, once all the values are readable.
         const start = tl.duration();
         const items = Array.from(list.current?.children ?? []);
+        const earlier = items.slice(0, -1);
+        const periods = plot.current?.getElementsByClassName(plotStyles.labels ?? "")[0];
+        const earlierText = [
+          ...earlier.map((item) => item.lastElementChild),
+          ...Array.from(periods?.children ?? []).slice(0, -1),
+        ];
         const timing = { duration: duration.base, ease: ease.snap };
         tl.fromTo(items.at(-1) ?? null, { color: muted }, { color: focusColor, ...timing }, start);
-        tl.fromTo(items.slice(0, -1), { opacity: 1 }, { opacity: 0.4, ...timing }, start);
-        tl.fromTo(annotation.current, { opacity: 0 }, { opacity: 1, ...timing }, start);
+        tl.fromTo(
+          earlier.map((item) => item.firstElementChild),
+          { opacity: 1 },
+          { opacity: 0.4, ...timing },
+          start,
+        );
+        tl.fromTo(earlierText, { opacity: 1 }, { opacity: 0.6, ...timing }, start);
+        tl.fromTo(
+          annotation.current,
+          { opacity: 0, yPercent: rise.clear },
+          { opacity: 1, yPercent: 0, ...timing },
+          start,
+        );
       },
     ],
   );
 
   return (
     <div className={styles.frame} aria-hidden={clicks < at}>
-      <ChartFrame frame={frame} accent={accent} source={source}>
-        <div className={styles.plot}>
-          <ValuePlot
-            axis={axis}
-            labels={labels}
-            spread="bands"
-            above={
-              <p className={styles.change} ref={annotation} aria-hidden={clicks <= at}>
-                {change}% {labels[0]} to {labels[last]}
-              </p>
-            }
-          >
+      <ChartFrame frame={frame} accent={accent} title={title} source={source}>
+        <div
+          className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}
+          ref={plot}
+        >
+          <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false}>
+            <p
+              className={
+                axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change
+              }
+              ref={annotation}
+              aria-hidden={clicks <= at}
+            >
+              <span className={styles.percent} style={{ color: focusColor }}>
+                {change}%
+              </span>{" "}
+              <span className={styles.period}>
+                {labels[0]} to {labels[last]}
+              </span>
+            </p>
             <ul className={styles.columns} ref={list}>
               {Array.from(columns.entries(), ([index, { label, value }]) => {
                 const grown = progress[index] ?? 0;
@@ -117,10 +146,11 @@ export function ColumnGrowth({
                     aria-label={`${label}: ${format(index, value)}`}
                     aria-current={index === last && clicks > at ? "true" : undefined}
                   >
+                    <span aria-hidden="true" className={styles.mark} />
                     <span
                       aria-hidden="true"
                       className={styles.value}
-                      style={{ opacity: grown === 0 ? 0 : 1 }}
+                      style={{ visibility: grown === 0 ? "hidden" : undefined }}
                     >
                       {format(index, value * grown)}
                     </span>

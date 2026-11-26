@@ -9,6 +9,9 @@
 .plot {
   font-weight: 500;
 }
+.calloutRoom {
+  padding-top: 2em;
+}
 .columns {
   position: absolute;
   inset: 0;
@@ -31,26 +34,52 @@
 .column::marker {
   color: transparent;
 }
-.column::before {
-  content: "";
+.mark {
   position: absolute;
-  inset: 0 19%;
+  inset-block: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 44%;
+  max-width: 5.5em;
   background: currentColor;
 }
 .value {
   position: absolute;
-  bottom: calc(100% + 0.18em);
+  bottom: calc(100% + 0.06em);
   left: 50%;
   translate: -50% 0;
   white-space: nowrap;
   line-height: 1;
 }
 .value,
-.change {
+.percent {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .change {
-  margin: 0 0 0.25em;
-  text-align: right;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin: 0;
+  line-height: 1;
+}
+.decline {
+  right: 0;
+  left: auto;
+}
+/* Use the added space and the plot's existing headroom above full-height values. */
+.calloutRoom .change {
+  top: -3.2em;
+}
+.percent {
+  font-size: 1.9em;
+}
+.period {
+  color: var(--od-text-muted);
+  font-size: 0.8em;
+  font-weight: 500;
 }

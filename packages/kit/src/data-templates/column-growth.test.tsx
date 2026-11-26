@@ -11,9 +11,10 @@ const data = [
   { label: "2023", value: 20 },
   { label: "2024", value: 35 },
   { label: "2025", value: 50 },
-];
+] as const;
 const source = "Harbor ferry trips. Illustrative figures";
-const summary = "+150% 2023 to 2025";
+const title = "Ferry trips more than doubled in two years.";
+const summary = "+150%";
 
 beforeEach(() => {
   installTheme(resolveTheme());
@@ -26,7 +27,15 @@ beforeEach(() => {
 
 function show(props?: Partial<DataProps<"column-growth">>, options?: Parameters<typeof setup>[1]) {
   return setup(
-    () => <DataTemplate template="column-growth" columns={data} source={source} {...props} />,
+    () => (
+      <DataTemplate
+        template="column-growth"
+        columns={data}
+        source={source}
+        title={title}
+        {...props}
+      />
+    ),
     options,
   );
 }
@@ -49,7 +58,9 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
   expect(heights()).toEqual([40, 70, 100]);
   expect(values().map((value) => value.textContent)).toEqual(["20", "35", "50"]);
   for (const value of values()) expect(value).toBeVisible();
+  expect(screen.getByRole("figure", { name: title })).toHaveTextContent(title);
   expect(screen.getByText(source)).toBeVisible();
+  expect(screen.queryByText("30", { exact: true })).not.toBeInTheDocument();
   await view.previous();
   await tick(1.5);
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
@@ -58,7 +69,7 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
 });
 
 it("grows and counts from left to right after the frame while columns overlap", async () => {
-  const columns = Array.from({ length: 8 }, (_, index) => ({ label: `FY202${index}`, value: 50 }));
+  const columns = Array.from({ length: 8 }, (_, index) => ({ label: `202${index}`, value: 50 }));
   await show({ columns });
   await tick(duration.base);
   expect(heights()).toEqual(columns.map(() => 0));
@@ -110,31 +121,40 @@ it("accents the last column and value, dims the others and reveals the change, t
   await tick(1.5);
   const last = screen.getByRole("listitem", { name: "2025: 50" });
   const lastValue = within(last).getByText("50");
-  const opacities = () => items().map((item) => Number(getComputedStyle(item).opacity || 1));
+  const opacity = (element: Element | null) =>
+    Number((element && getComputedStyle(element).opacity) || 1);
+  const marks = () => items().map((item) => opacity(item.firstElementChild));
+  const periods = () => data.map(({ label }) => opacity(screen.getByText(label, { exact: true })));
+  const text = () => values().map(opacity);
+  const full = [1, 1, 1];
   expect(last).toHaveStyle({ color: theme().text.muted });
   expect(lastValue).toHaveStyle({ color: theme().text.muted });
-  expect(opacities()).toEqual([1, 1, 1]);
+  expect([marks(), text(), periods()]).toEqual([full, full, full]);
   expect(screen.getByText(summary)).not.toBeVisible();
   expect(current()).toEqual([]);
   await view.next();
   await tick(1.5);
   expect(last).toHaveStyle({ color: ink("violet", 3) });
   expect(lastValue).toHaveStyle({ color: ink("violet", 3) });
-  expect(opacities()).toEqual([0.4, 0.4, 1]);
+  expect(items().map(opacity)).toEqual(full);
+  expect(marks()).toEqual([0.4, 0.4, 1]);
+  expect(text()).toEqual([0.6, 0.6, 1]);
+  expect(periods()).toEqual([0.6, 0.6, 1]);
   expect(screen.getByText(summary)).toBeVisible();
+  expect(screen.getByText("2023 to 2025")).toBeVisible();
   expect(current()).toEqual([last]);
   await view.previous();
   await tick(1.5);
   expect(last).toHaveStyle({ color: theme().text.muted });
   expect(lastValue).toHaveStyle({ color: theme().text.muted });
-  expect(opacities()).toEqual([1, 1, 1]);
+  expect([marks(), text(), periods()]).toEqual([full, full, full]);
   expect(screen.getByText(summary)).not.toBeVisible();
   expect(current()).toEqual([]);
 });
 
 it.each([
-  [40, "-56% 2023 to 2025"],
-  [90, "0% 2023 to 2025"],
+  [40, "-56%"],
+  [90, "0%"],
 ] as const)(
   "prints the first-to-last change with the right sign when the last value is %s",
   async (last, change) => {
@@ -171,7 +191,8 @@ it("uses the deck locale and affixes for accessible values and the locale for th
     screen.getByRole("listitem", { name: "B: €1.234,5k", current: true }),
   ]);
   expect(values().map((value) => value.textContent)).toEqual(["€25k", "€1.234,5k"]);
-  expect(screen.getByText("+4.838% A to B")).toBeVisible();
+  expect(screen.getByText("+4.838%")).toBeVisible();
+  expect(screen.getByText("A to B")).toBeVisible();
 });
 
 it("shows the finished chart in print without advancing the clock", async () => {
@@ -184,6 +205,10 @@ it("shows the finished chart in print without advancing the clock", async () => 
 });
 
 const tooMany = Array.from({ length: 9 }, () => ({ label: "2024", value: 1 }));
+const eight = Array.from({ length: 8 }, (_, index) => ({
+  label: `FY20${index}`,
+  value: index + 1,
+}));
 const tooLongSource = "s".repeat(61);
 const tooLongAffix = "x".repeat(9);
 
@@ -204,60 +229,31 @@ it.each([
     `column-growth columns must have 2 to 8 entries, got ${JSON.stringify(tooMany)}`,
   ],
   [
-    {
-      columns: [
-        { label: "A", value: 1 },
-        { label: " ", value: 0 },
-      ],
-    },
+    { columns: [data[0], { label: " ", value: 0 }] },
     'column-growth columns[1].label must contain text, got " "',
   ],
   [
-    {
-      columns: [
-        { label: "1234567", value: 1 },
-        { label: "B", value: 0 },
-      ],
-    },
-    'column-growth columns[0].label must be at most 6 characters, got "1234567"',
+    { columns: [{ label: "FY2020", value: 1 }, ...eight.slice(1)] },
+    'column-growth columns[0].label must be at most 5 characters, got "FY2020"',
   ],
   [
-    {
-      columns: [
-        { label: "A", value: 0 },
-        { label: "B", value: 2 },
-      ],
-    },
-    "column-growth columns[0].value must be above 0, got 0",
+    { columns: [{ label: "1234567890123", value: 1 }, ...data.slice(1)] },
+    'column-growth columns[0].label must be at most 12 characters, got "1234567890123"',
   ],
-    },
+  [
+    { columns: [{ label: "A", value: 0 }, data[1]] },
     "column-growth columns[0].value must be above 0, got 0",
   ],
   [
-    {
-      columns: [
-        { label: "A", value: -1 },
-        { label: "B", value: 2 },
-      ],
-    },
+    { columns: [{ label: "A", value: -1 }, data[1]] },
     "column-growth columns[0].value must be a finite number of at least 0, got -1",
   ],
   [
-    {
-      columns: [
-        { label: "A", value: 1 },
-        { label: "B", value: -1 },
-      ],
-    },
+    { columns: [data[0], { label: "B", value: -1 }] },
     "column-growth columns[1].value must be a finite number of at least 0, got -1",
   ],
   [
-    {
-      columns: [
-        { label: "A", value: 1 },
-        { label: "B", value: Number.POSITIVE_INFINITY },
-      ],
-    },
+    { columns: [data[0], { label: "B", value: Number.POSITIVE_INFINITY }] },
     "column-growth columns[1].value must be a finite number of at least 0, got Infinity",
   ],
   [
@@ -273,19 +269,15 @@ it.each([
   expect(errors).toEqual([new Error(message)]);
 });
 
-it("accepts eight columns with six-character labels, a 60-character source and eight-character affixes", async () => {
-  const columns = Array.from({ length: 8 }, (_, index) => ({
-    label: `FY202${index}`,
-    value: index + 1,
-  }));
+it("accepts eight columns with five-character labels, a 60-character source and eight-character affixes", async () => {
   const longestSource = "s".repeat(60);
   await show(
-    { columns, source: longestSource, prefix: "p".repeat(8), suffix: "s".repeat(8) },
+    { columns: eight, source: longestSource, prefix: "p".repeat(8), suffix: "s".repeat(8) },
     { instant: true },
   );
   expect(values().map((value) => value.textContent)).toEqual(
-    columns.map(({ value }) => `pppppppp${value}ssssssss`),
+    eight.map(({ value }) => `pppppppp${value}ssssssss`),
   );
-  for (const { label } of columns) expect(screen.getByText(label)).toBeVisible();
+  for (const { label } of eight) expect(screen.getByText(label)).toBeVisible();
   expect(screen.getByText(longestSource)).toBeVisible();
 });
