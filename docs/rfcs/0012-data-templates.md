@@ -79,11 +79,14 @@ option a template lacks is an `<OpenChart>` spec or a story stage, and the guide
 - `<DataTemplate template="name" ... />`, imported from `@steamfield/decks/kit`.
 - `at` (default 0): the click the first beat plays on; 0 plays it on arrival.
 - `accent` (default `"cyan"`): the theme hue the focus takes. Nothing else is coloured.
+- `title` (optional, up to 70 characters): the finding the chart supports, as a sentence, shown
+  as the panel's heading. A chart without a stated finding is a picture of numbers; leave it out
+  only when the slide's own headline says it.
 - `source` (required, up to 60 characters): the credit line under the chart.
 - `prefix`, `suffix` (up to 8 characters each) where the template prints values.
 - Build beats, then one focus beat. A build beat adds marks in the muted ink. The focus beat
-  turns one thing to the accent, steps the rest back to 40% and lands the label or note that
-  says why. `progress-goal` and `market-size` are the exceptions, named below.
+  turns one thing to the accent, steps the other marks back to 40% (their values and labels to
+  60%, so they still read from the back of a room) and lands the label or note that says why. `progress-goal` and `market-size` are the exceptions, named below.
 - Per-click builds only where the items are separate arguments (the series of a line chart, the
   segments of a stack, nested markets). A sequence that is one argument (the steps of a
   waterfall, the stages of a funnel, columns over time) cascades inside one beat.
@@ -126,8 +129,9 @@ so it gets a quiet frame and one loud mark.
   source line under it at 0.6em in `--od-text-muted`. Every data template and `bar-board` read as
   one family. No radius, no shadow, no gradient.
 - Ink: marks are `theme().text.muted` until the focus beat. The focus is `ink(accent, 3)`.
-  A second colour appears only where the data has a sign: `waterfall` losses use
-  `ink("rose", 3)`. `heat-grid` shades its cells with the accent ramp's four steps, because there the
+  A second colour appears only where the data has a sign: in a `waterfall` a rise is the accent
+  and a fall is `ink("rose", 3)` from the moment the changes arrive, and the focus beat steps
+  the other changes back without changing any hue, so a loss never reads as a gain. `heat-grid` shades its cells with the accent ramp's four steps, because there the
   shade is the value. The segments of a stack and of a `mekko` take steps of the slate ramp so
   neighbours can be told apart, and only the focus takes the accent. No categorical palette: series are told apart by direct labels and by order of arrival.
 - Type: `--od-font-sans`. Values 800 with tabular figures, labels 500, axis ticks 0.8em muted.
@@ -142,7 +146,10 @@ so it gets a quiet frame and one loud mark.
   on the sides it is not wiping. `PlotLines` is the one module that knows this.
 - Axes: `slope` and `scatter` encode position, so their scales run from the smallest value to
   the largest; every template that encodes length starts at zero. A value axis starts at zero and ends on a nice tick above the largest value, at most six
-  ticks, from one shared module. A time or category axis prints every label when at most eight
+  ticks, from one shared module, with a faint rule across the plot at each tick and no vertical
+  axis line. A template whose every mark prints its own value (`column-growth`, `waterfall`)
+  drops the ticks and keeps only the baseline. A category label on a band axis may be as long
+  as its band has room for: 5 characters at eight bands, 10 at four, never more than 12. A time or category axis prints every label when at most eight
   fit, else the first, the last and evenly spaced ones between.
 
 ### Motion

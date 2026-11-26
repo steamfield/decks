@@ -104,6 +104,16 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   between them, so a percent means the same place for both.
   Animated SVG opacity goes in an inline style (a kit guard checks it). No hex colours, no raw
   durations, no `vw`/`vh` (kit guards in `tests/`).
+- Design rules every template follows (RFC 0012, Design): pass `title` from the props to
+  `ChartFrame`; a stepped-back mark goes to 0.4 but its value and label no lower than 0.6, so
+  opacity goes on the mark and the text separately; three type levels only (title 800, values
+  700 to 800 with tabular figures, labels and ticks 500 muted); `ticks={false}` on `ValuePlot`
+  when every mark prints its value; band-axis labels are validated with `bandLabelLimit(bands)`;
+  a bar or column is about half its band and never wider than 5.5em. The demo slide uses
+  `at={0}`, a `title` that states a finding, and data that makes it true. Before hand-off the
+  lane screenshots every click with `bun run decks shot data-templates 1 <click> --out <file>`,
+  looks at each image and fixes what a designer would not sign off: collisions, cramped or
+  orphaned labels, unreadable dimmed text, slabs, dead space.
 - Accessible shape: a `figure`; the marks are a list whose items carry an `aria-label` with the
   label and the formatted value; the focus item gets `aria-current="true"` once the focus beat
   is reached (`useSlide().clicks`), and loses it stepping back.
