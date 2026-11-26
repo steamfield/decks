@@ -142,8 +142,8 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
 - Behavior:
   - Limits: `x` 2 to 24 labels of up to 6 characters; `series` 1 to 4, labels up to 16
     characters, `values` the same length as `x`, each finite and at least 0, the largest above 0;
-    `focus` an index into `series` (default 0); `note.x` an index into `x` other than the last
-    (the end label already sits there), `note.text` up to 40 characters.
+    `focus` an index into `series` (default 0); `note.x` any index into `x` (the note sits
+    above its point, clear of the end label), `note.text` up to 40 characters.
   - Beat k (k from 1 to the series count) reveals series k-1 with a left-to-right clip wipe over
     `duration.slow`, then its end label (the series label, at the line's right end). Beat 1 also
     plays the frame entrance and shows the axis.
