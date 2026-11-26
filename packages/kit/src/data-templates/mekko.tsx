@@ -2,7 +2,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { stackEndLabels } from "../geometry/scales";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
@@ -10,67 +9,71 @@ import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
 import styles from "./mekko.module.css";
-import { mekkoLayout } from "./mekko-layout";
+import { type MekkoMetrics, mekkoAnnotations, mekkoLayout } from "./mekko-layout";
 import { addLineWipe, PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireAmount, requireCount, requireIndex, requireText } from "./validate";
 
-function usePlotMetrics(ref: RefObject<HTMLDivElement | null>) {
-  const [metrics, setMetrics] = useState(() => {
-    const centres: number[] = [];
-    return { width: 0, height: 0, nameHeight: 0, shareWidth: 0, shareHeight: 0, centres };
+function usePlotMetrics(
+  plot: RefObject<HTMLDivElement | null>,
+  share: RefObject<HTMLSpanElement | null>,
+  names: RefObject<HTMLDivElement | null>,
+  captions: RefObject<HTMLDivElement | null>,
+  { segments, columns }: Pick<DataProps<"mekko">, "segments" | "columns">,
+) {
+  const [metrics, setMetrics] = useState<MekkoMetrics>({
+    width: 0,
+    height: 0,
+    nameHeight: 0,
+    shareWidth: 0,
+    shareHeight: 0,
+    captionCentres: [],
   });
   useLayoutEffect(() => {
-    const chart = ref.current;
-    const plot = chart?.querySelector(`.${styles.plot}`);
-    const share = chart?.querySelector(`.${styles.share}`);
-    if (!chart || !plot || !share) return;
-    const names = Array.from(chart.querySelectorAll(`.${styles.segment}`));
-    const captions = Array.from(chart.querySelectorAll(`.${styles.caption}`));
+    const plotBox = plot.current;
+    const shareBox = share.current;
+    const nameRow = names.current;
+    const captionRow = captions.current;
+    if (!plotBox || !shareBox || !nameRow || !captionRow) return;
     const measure = () => {
-      const { left, width, height } = plot.getBoundingClientRect();
+      const { left, width, height } = plotBox.getBoundingClientRect();
       if (!width || !height) return;
-      const value = share.getBoundingClientRect();
-      setMetrics({
+      const value = shareBox.getBoundingClientRect();
+      const nameNodes = names.current?.children;
+      const captionNodes = captions.current?.children;
+      if (nameNodes?.length !== segments.length || captionNodes?.length !== columns.length) return;
+      const nameHeights = Array.from(nameNodes, (name) => name.getBoundingClientRect().height);
+      const next = {
         width,
         height,
-        nameHeight: Math.max(...names.map((name) => name.getBoundingClientRect().height)),
+        nameHeight: Math.max(0, ...nameHeights),
         shareWidth: value.width,
         shareHeight: value.height,
-        centres: captions.map((caption) => {
+        captionCentres: Array.from(captionNodes, (caption) => {
           const box = caption.getBoundingClientRect();
           return ((box.left + box.width / 2 - left) / width) * 100;
         }),
-      });
+      };
+      setMetrics((current) =>
+        current.width === next.width &&
+        current.height === next.height &&
+        current.nameHeight === next.nameHeight &&
+        current.shareWidth === next.shareWidth &&
+        current.shareHeight === next.shareHeight &&
+        current.captionCentres.length === next.captionCentres.length &&
+        next.captionCentres.every((centre, index) => centre === current.captionCentres[index])
+          ? current
+          : next,
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
-    for (const part of [plot, share, ...names, ...captions]) observer.observe(part);
+    for (const part of [plotBox, shareBox, ...nameRow.children, ...captionRow.children])
+      observer.observe(part);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [plot, share, names, captions, segments, columns]);
   return metrics;
-}
-
-function sharePosition(
-  left: number,
-  width: number,
-  bottom: number,
-  height: number,
-  metrics: ReturnType<typeof usePlotMetrics>,
-) {
-  const x = left + width / 2;
-  const y = bottom + height / 2;
-  const fitsAcross = !metrics.width || (width / 100) * metrics.width >= metrics.shareWidth * 1.1;
-  const fitsUp = !metrics.height || (height / 100) * metrics.height >= metrics.shareHeight * 1.1;
-  if (!fitsAcross) {
-    // Keep the box touching the cell's midpoint when it reaches a plot edge.
-    const half = (metrics.shareHeight / 2 / metrics.height) * 100;
-    const centre = Math.max(half, Math.min(100 - half, y));
-    return { x: x < 50 ? left + width : left, y: centre, side: x < 50 ? "right" : "left" };
-  }
-  if (!fitsUp) return { x, y: y < 50 ? bottom + height : bottom, side: y < 50 ? "above" : "below" };
-  return { x, y, side: "inside" };
 }
 
 function validate({ template, segments, columns, focus }: DataProps<"mekko">) {
@@ -106,14 +109,22 @@ function validate({ template, segments, columns, focus }: DataProps<"mekko">) {
 }
 
 /** Builds the columns on one click and highlights a cell's share on the next.
- * @throws {Error} When a prop violates the template's limits or the focus cell is zero.
+ * @throws {Error} When a prop violates the template's limits or the focus share rounds to zero.
  */
 export function Mekko(props: DataProps<"mekko">): ReactNode {
   validate(props);
   const { at = 0, accent, title, source, segments, columns, focus, prefix, suffix } = props;
   const geometry = mekkoLayout(columns.map(({ values }) => values));
+  const cell = geometry[focus.column]?.cells[focus.segment];
+  if (cell?.share === 0)
+    invalid(
+      props.template,
+      "focus",
+      "point to a cell that rounds to at least 1% of its column",
+      focus,
+    );
   const frame = useChartFrame();
-  const chart = useRef<HTMLDivElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const captions = useRef<HTMLDivElement>(null);
   const captionWipe = useRef<HTMLDivElement>(null);
@@ -130,43 +141,18 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
   );
   const palette = theme().data;
   const neutralInk = ink(palette.neutral, 2);
-  const tones = segments.map((_, index) => (70 - (40 * index) / (segments.length - 1)) / 100);
   const accentInk = ink(accent ?? palette.accent, 3);
-  const metrics = usePlotMetrics(chart);
-  const target = geometry[focus.column];
-  const cell = target?.cells[focus.segment];
-  const callout =
-    target && cell && sharePosition(target.left, target.width, cell.bottom, cell.height, metrics);
-  const { centres } = metrics;
-  const columnCentres = geometry.map(({ left, width }) => left + width / 2);
-  const displaced = columnCentres.some((x, index) => Math.abs(x - (centres[index] ?? x)) > 1);
-  const captionLeaders = displaced
-    ? columnCentres.map((x, index) => `M${x} 0 L${centres[index]} 100`).join(" ")
-    : "";
-  const last = geometry.at(-1);
-  // Use the line boxes when the plot is short and reserve room for labels nearer the top.
-  const labelHeight = metrics.height
-    ? Math.max(14, (110 * metrics.nameHeight) / metrics.height)
-    : 14;
-  const spacing = Math.min(labelHeight, 100 / segments.length);
-  const labelBottoms = stackEndLabels(
-    (last?.cells ?? []).map(({ bottom, height }, index) => ({
-      y: Math.max(
-        spacing / 2,
-        Math.min(bottom + height / 2, 100 - (segments.length - index - 0.5) * spacing),
-      ),
-      h: spacing,
-    })),
-  );
-  const segmentLeaders = last?.cells
-    .map(({ bottom, height }, index) => {
-      const y = bottom + height / 2;
-      const centre = labelBottoms[index] ?? y;
-      return Math.abs(centre - y) > height / 2 ? `M0 ${100 - y} L82 ${100 - centre}` : "";
-    })
-    .join(" ");
-  const captionTracks = geometry.map(({ width }) => `minmax(max-content, ${width}fr)`).join(" ");
-  const captionLimit = `${100 / columns.length}cqw`;
+  const metrics = usePlotMetrics(plot, focusValue, names, captions, props);
+  const {
+    callout,
+    tones,
+    labelCentres,
+    segmentLeaders,
+    displaced,
+    captionLeaders,
+    captionTracks,
+    captionLimit,
+  } = mekkoAnnotations(geometry, focus, metrics);
 
   useTemplateMotion(
     at,
@@ -246,8 +232,8 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
       source={source}
       hidden={clicks < at}
     >
-      <div className={styles.chart} ref={chart}>
-        <div className={styles.plot}>
+      <div className={styles.chart}>
+        <div className={styles.plot} ref={plot}>
           <ol className={styles.columns} ref={list}>
             {Array.from(geometry.entries(), ([column, { left, cells }]) => {
               const label = columns[column]?.label;
@@ -316,7 +302,7 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
             <span
               key={`${index}-${segment}`}
               className={styles.segment}
-              style={{ top: `${100 - (labelBottoms[index] ?? 0)}%` }}
+              style={{ top: `${100 - (labelCentres[index] ?? 0)}%` }}
             >
               {segment}
             </span>
@@ -324,7 +310,7 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
         </div>
         <div className={styles.segmentLeaders}>
           <PlotLines wipe={segmentWipe}>
-            {segmentLeaders?.trim() && <path className={styles.leader} d={segmentLeaders} />}
+            {segmentLeaders.trim() && <path className={styles.leader} d={segmentLeaders} />}
           </PlotLines>
         </div>
         <div className={styles.captionLeaders} style={{ height: displaced ? "1em" : 0 }}>
