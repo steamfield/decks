@@ -1,0 +1,18 @@
+---
+title: Line trend
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="line-trend"
+  at={1}
+  x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+  series={[
+    { label: "Harbour ferry", values: [10, 18, 50, 50, 46, 42] },
+    { label: "River ferry", values: [0, 14, 21, 27, 34, 40] },
+  ]}
+  suffix="k"
+  note={{ x: 2, text: "Spring timetable" }}
+  source="Monthly ferry boardings (000s). Illustrative figures"
+/>

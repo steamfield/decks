@@ -1,0 +1,50 @@
+/* The line layers fill the same plot box as the note and dot. */
+.series,
+.series .line {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.endLabels {
+  display: grid;
+  height: 100%;
+  align-items: start;
+  justify-items: start;
+}
+/* The shared grid cell reserves the full width, even before the focus value appears. */
+.endLabel {
+  position: relative;
+  grid-area: 1 / 1;
+  translate: 0 -50%;
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.value {
+  margin-inline-start: 0.35em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.annotation {
+  position: absolute;
+  z-index: 2;
+}
+.dot {
+  position: absolute;
+  width: 0.26em;
+  height: 0.26em;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.note {
+  position: absolute;
+  width: max-content;
+  max-width: 12em;
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
