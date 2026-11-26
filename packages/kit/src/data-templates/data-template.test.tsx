@@ -22,7 +22,7 @@ it("names the valid templates for a name the click counter never saw", async () 
   );
   expect(errors).toEqual([
     new Error(
-      'DataTemplate template must be one of column-growth, line-trend, waterfall, got "sankey"',
+      'DataTemplate template must be one of column-growth, data-table, funnel, gantt, heat-grid, line-trend, market-size, mekko, progress-goal, quadrant, scatter, slope, stacked-bars, waterfall, got "sankey"',
     ),
   ]);
 });
