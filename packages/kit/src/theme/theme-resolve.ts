@@ -10,6 +10,25 @@ export const HUE_NAMES = ["cyan", "amber", "rose", "emerald", "violet", "slate"]
 export type Hue = (typeof HUE_NAMES)[number];
 export type Ramp = readonly [string, string, string, string];
 
+const DATA_KEYS = [
+  "accent",
+  "panel",
+  "radius",
+  "title",
+  "title-weight",
+  "value",
+  "value-weight",
+  "label",
+  "source",
+  "mark",
+  "fall",
+  "rule",
+  "baseline",
+  "step-back",
+  "text-step-back",
+] as const;
+type DataKey = (typeof DATA_KEYS)[number];
+
 export interface BrandLogo {
   /** The SVG `viewBox`, e.g. "0 0 32 32". */
   "view-box": string;
@@ -53,6 +72,13 @@ export interface Theme {
     "text" | "gridline" | "axis" | "eyebrow" | "title" | "subtitle" | "source" | "graph-label",
     string
   >;
+  /**
+   * What every data template reads, emitted as `--od-data-<key>` (all but `accent`). `accent` is
+   * the hue a template takes when its `accent` prop is unset; `mark` is a mark that is not the
+   * point and `fall` a negative change; `step-back` and `text-step-back` are the opacities of
+   * marks and of their values once the focus moves on; `radius` is the panel's corner.
+   */
+  data: { accent: Hue } & Record<Exclude<DataKey, "accent">, string>;
   "qr-white": string;
   brand: {
     name: string;
@@ -114,7 +140,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const SHAPE_KEYS = ["radius", "hairline", "card-width", "dim"];
 const CSS_LENGTH = /^(?:0|\d*\.?\d+(?:px|r?em|%|vw|vh|vmin|vmax|pt|ch|ex))$/;
 
-/** Throws on a theme the components cannot render: missing hues, bad ramps, non-hex glows, unknown or malformed shape keys. */
+/** Throws on a theme the components cannot render: missing hues, bad ramps, non-hex glows, unknown or malformed shape and data keys. */
 export function validateTheme(t: Theme): Theme {
   for (const hue of HUE_NAMES) {
     const ramp = t.ramps?.[hue];
@@ -138,6 +164,21 @@ export function validateTheme(t: Theme): Theme {
   for (const k of ["card-width", "dim"] as const)
     if (!/^\d*\.?\d+$/.test(String(t.shape?.[k])))
       throw new Error(`theme: shape.${k} must be a unitless number as a string, e.g. "0.4"`);
+  const data: Record<string, unknown> = t.data ?? {};
+  for (const k of Object.keys(data))
+    if (!DATA_KEYS.some((key) => key === k))
+      throw new Error(
+        `theme: data.${k} is not a data key (expected one of ${DATA_KEYS.join(", ")})`,
+      );
+  if (!HUE_NAMES.some((hue) => hue === data.accent))
+    throw new Error(
+      `theme: data.accent must be one of ${HUE_NAMES.join(", ")}, got ${JSON.stringify(data.accent)}`,
+    );
+  if (!CSS_LENGTH.test(String(data.radius)))
+    throw new Error('theme: data.radius must be a CSS length, e.g. "8px"');
+  for (const k of ["step-back", "text-step-back", "title-weight", "value-weight"])
+    if (!/^\d*\.?\d+$/.test(String(data[k])))
+      throw new Error(`theme: data.${k} must be a unitless number as a string, e.g. "0.4"`);
   return t;
 }
 
@@ -168,6 +209,7 @@ export function themeCss(t: Theme): string {
   for (const [k, v] of Object.entries(t.glows)) vars.push([`glow-${k}-rgb`, rgbTriplet(v)]);
   for (const [k, v] of Object.entries(t.fonts)) vars.push([`font-${k}`, v]);
   for (const [k, v] of Object.entries(t.shape)) vars.push([k, v]);
+  for (const [k, v] of Object.entries(t.data)) if (k !== "accent") vars.push([`data-${k}`, v]);
   vars.push(["qr-white", t["qr-white"]]);
   vars.push(["wordmark-gradient", t.brand["wordmark-gradient"]]);
   const lines = vars.map(([k, v]) => `  --od-${k}: ${v};`);
