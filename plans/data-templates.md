@@ -125,7 +125,7 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   returning, per series, `path` (an SVG `d` in a 0 to 100 box, x from 0 to 100 across the points,
   y inverted so 0 is the top) and `points` (`{ left, top }` percentages).
 - Behavior:
-  - Limits: `x` 2 to 24 labels of up to 10 characters; `series` 1 to 4, labels up to 16
+  - Limits: `x` 2 to 24 labels of up to 6 characters; `series` 1 to 4, labels up to 16
     characters, `values` the same length as `x`, each finite and at least 0, the largest above 0;
     `focus` an index into `series` (default 0); `note.x` an index into `x` other than the last
     (the end label already sits there), `note.text` up to 40 characters.
