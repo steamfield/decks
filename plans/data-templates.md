@@ -261,7 +261,7 @@ Depends on: phase 1
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/data-templates/stacked-bars.tsx, packages/kit/src/data-templates/stacked-bars.module.css, packages/kit/src/data-templates/stacked-bars-layout.ts, packages/kit/src/data-templates/stacked-bars.test.tsx, packages/kit/src/data-templates/stacked-bars-layout.test.ts, examples/data-templates/slides/13-stacked-bars.mdx | | | sol | running | | |
-| b | M | packages/kit/src/data-templates/data-table.tsx, packages/kit/src/data-templates/data-table.module.css, packages/kit/src/data-templates/data-table.test.tsx, examples/data-templates/slides/14-data-table.mdx | | | sol | running | | |
+| b | M | packages/kit/src/data-templates/data-table.tsx, packages/kit/src/data-templates/data-table.module.css, packages/kit/src/data-templates/data-table.test.tsx, examples/data-templates/slides/14-data-table.mdx | | | sol | merged | | |
 | c | M | packages/kit/src/data-templates/slope.tsx, packages/kit/src/data-templates/slope.module.css, packages/kit/src/data-templates/slope-layout.ts, packages/kit/src/data-templates/slope.test.tsx, packages/kit/src/data-templates/slope-layout.test.ts, examples/data-templates/slides/15-slope.mdx | | | sol | merged | | |
 | d | M | packages/kit/src/data-templates/funnel.tsx, packages/kit/src/data-templates/funnel.module.css, packages/kit/src/data-templates/funnel-layout.ts, packages/kit/src/data-templates/funnel.test.tsx, packages/kit/src/data-templates/funnel-layout.test.ts, examples/data-templates/slides/16-funnel.mdx | | | sol | merged | | |
 
