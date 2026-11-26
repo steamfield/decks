@@ -1,0 +1,32 @@
+---
+title: Longer ferry routes usually cost more.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="scatter"
+  at={0}
+  title="Longer ferry routes usually cost more."
+  x="Route distance (km)"
+  y="One-way fare (USD)"
+  points={[
+    { x: 2, y: 4 },
+    { x: 4, y: 7 },
+    { x: 6, y: 5 },
+    { x: 8, y: 10 },
+    { x: 10, y: 8 },
+    { x: 11, y: 13 },
+    { x: 13, y: 9 },
+    { x: 15, y: 16 },
+    { x: 17, y: 13 },
+    { x: 19, y: 20 },
+    { x: 20, y: 15 },
+    { x: 23, y: 22 },
+    { x: 25, y: 18 },
+    { x: 28, y: 24 },
+    { x: 30, y: 12, label: "Island Express" },
+  ]}
+  trend
+  source="Regional ferry routes. Illustrative figures"
+/>

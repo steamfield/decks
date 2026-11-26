@@ -1,0 +1,23 @@
+---
+title: Only live chat pairs high effort with high impact.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="quadrant"
+  at={0}
+  title="Only live chat pairs high effort with high impact."
+  x={{ low: "Lower effort", high: "Higher effort" }}
+  y={{ low: "Lower impact", high: "Higher impact" }}
+  items={[
+    { label: "FAQ refresh", x: 0.19, y: 0.69 },
+    { label: "Email macros", x: 0.15, y: 0.25 },
+    { label: "Call routing", x: 0.86, y: 0.32 },
+    { label: "Callback", x: 0.13, y: 0.57 },
+    { label: "Live chat", x: 0.9, y: 0.76 },
+  ]}
+  focus={4}
+  quadrants={["Quick wins", "Major projects", "Fill-ins", "Low return"]}
+  source="Support planning exercise. Illustrative figures"
+/>

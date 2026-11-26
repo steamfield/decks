@@ -1,0 +1,20 @@
+---
+title: Commuters take 67% of Harbor trips.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="mekko"
+  at={0}
+  title="Commuters take 67% of Harbor trips."
+  segments={["Commuters", "Visitors", "Other"]}
+  columns={[
+    { label: "Harbor", values: [48, 18, 6] },
+    { label: "River", values: [12, 24, 6] },
+    { label: "Island", values: [8, 15, 5] },
+  ]}
+  focus={{ column: 0, segment: 0 }}
+  suffix="k"
+  source="Ferry trips by route, 2025. Illustrative figures"
+/>
