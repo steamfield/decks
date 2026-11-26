@@ -1,0 +1,126 @@
+/** The axis ends, quadrant names and dots around the two midpoint rules. */
+.chart {
+  /* Narrow panels give more room to the plot and wrap the horizontal axis ends. */
+  --axis-gutter: clamp(1.35em, calc(22% - 2em), 4.3em);
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: var(--axis-gutter) minmax(0, 1fr) var(--axis-gutter);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.28em 0.32em;
+}
+.plot {
+  position: relative;
+  grid-area: 2 / 2;
+}
+.crosshair {
+  stroke: var(--od-data-baseline);
+  stroke-width: 0.04em;
+}
+.axisEnds {
+  display: contents;
+}
+.axisEnds span,
+.corners {
+  color: color-mix(
+    in srgb,
+    var(--od-data-label) calc(var(--od-data-text-step-back) * 100%),
+    transparent
+  );
+  font-size: 0.65em;
+  font-weight: var(--od-data-label-weight);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.yHigh,
+.yLow {
+  justify-self: center;
+  text-align: center;
+}
+.yHigh {
+  grid-area: 1 / 2;
+}
+.yLow {
+  grid-area: 3 / 2;
+}
+.xLow,
+.xHigh {
+  align-self: center;
+}
+.xLow {
+  grid-area: 2 / 1;
+  text-align: right;
+}
+.xHigh {
+  grid-area: 2 / 3;
+}
+.corners {
+  position: absolute;
+  inset: 0.4em;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+}
+.corners span:nth-child(even) {
+  text-align: right;
+}
+.corners span:nth-child(n + 3) {
+  align-self: end;
+}
+.items {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items .item {
+  position: absolute;
+  container-type: size;
+  margin: 0;
+  padding: 0;
+}
+.dot,
+.label {
+  position: absolute;
+  top: calc(100% * var(--point-y));
+}
+/* Offsets keep the dot centered as its GSAP transform scales it. */
+.dot {
+  --dot-size: 0.27em;
+  --dot-offset: calc(var(--dot-size) * -0.5);
+  left: var(--dot-offset);
+  margin-top: var(--dot-offset);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background-color: var(--od-data-mark);
+}
+.labelBefore .dot {
+  left: auto;
+  right: var(--dot-offset);
+}
+.label {
+  --label-gap: clamp(0.35em, 9cqw, 0.52em);
+  left: var(--label-gap);
+  width: max-content;
+  max-width: calc(100% - var(--label-gap) - 0.12em);
+  /* Center on the dot and keep the whole line box clear of the quadrant's edges. */
+  translate: 0
+    clamp(
+      calc(0.16em - var(--point-y) * 100cqh),
+      -50%,
+      calc((1 - var(--point-y)) * 100cqh - 100% - 0.16em)
+    );
+  color: var(--od-data-value);
+  font-size: 0.8em;
+  font-weight: var(--od-data-value-weight);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.labelBefore .label {
+  left: auto;
+  right: var(--label-gap);
+  text-align: right;
+}
