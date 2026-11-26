@@ -31,12 +31,12 @@ const fixtures: { readonly [Name in DataTemplateName]: DataProps<Name> } = {
   waterfall: {
     template: "waterfall",
     source,
-    start: { label: "Opening", value: 100 },
+    start: { label: "Open", value: 100 },
     changes: [
-      { label: "New routes", value: 40 },
+      { label: "Routes", value: 40 },
       { label: "Fuel", value: -25 },
     ],
-    end: "Closing",
+    end: "Close",
   },
 };
 

@@ -1,0 +1,19 @@
+---
+title: Waterfall
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="waterfall"
+  at={1}
+  start={{ label: "Open", value: 100 }}
+  changes={[
+    { label: "Stock", value: -60 },
+    { label: "Repaid", value: 40 },
+    { label: "Mail", value: -25 },
+  ]}
+  end="Close"
+  prefix="$"
+  source="Petty cash for a school fair. Illustrative figures"
+/>

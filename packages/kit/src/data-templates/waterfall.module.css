@@ -1,0 +1,39 @@
+/** Columns fill the same plot rectangle as the connectors. */
+.steps {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+}
+.steps .step {
+  /* The slide's prose spacing would shift the columns away from their connectors. */
+  position: absolute;
+  inset-block: 0;
+  margin: 0;
+  padding: 0;
+  translate: -50% 0;
+}
+.step::marker {
+  /* Preserve the native marker for list semantics without painting it on the plot. */
+  font-size: 0;
+}
+.column {
+  position: absolute;
+  inset-inline: 0;
+}
+.value {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  margin-bottom: 0.15em;
+  font-size: 0.9em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.connector {
+  stroke: var(--od-text-muted);
+  stroke-width: 0.06em;
+}
