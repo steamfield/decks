@@ -39,6 +39,19 @@ it.each([
     () => requireIndex("slope", "focus", 0.5, 3),
     "slope focus must be an integer from 0 to 2, got 0.5",
   ],
+  [
+    () => requireText("slope", "source", undefined, 60),
+    "slope source must contain text, got undefined",
+  ],
+  [() => requireAffix("slope", "prefix", 4), "slope prefix must be at most 8 characters, got 4"],
+  [
+    () => requireCount("slope", "rows", "ab", 2, 7),
+    'slope rows must have 2 to 7 entries, got "ab"',
+  ],
+  [
+    () => requireAmount("slope", "rows[0].from", "12"),
+    'slope rows[0].from must be a finite number of at least 0, got "12"',
+  ],
 ] as const)("names the offending value: %#", (check, message) => {
   expect(check).toThrow(new Error(message));
 });

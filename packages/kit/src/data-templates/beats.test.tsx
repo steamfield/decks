@@ -85,6 +85,19 @@ it("names the valid templates for a name the click counter never saw", async () 
   ]);
 });
 
+it("names the theme's hues for an accent it does not have", async () => {
+  const { errors } = await setup(
+    // @ts-expect-error a hue the props refuse, as MDX could pass
+    () => <DataTemplate {...fixtures.waterfall} accent="teal" />,
+    { error: true },
+  );
+  expect(errors).toEqual([
+    new Error(
+      `waterfall accent must be one of ${Object.keys(resolveTheme().ramps).join(", ")}, got "teal"`,
+    ),
+  ]);
+});
+
 it("the beat table names exactly the templates DataTemplate renders", () => {
   expect([...DATA_TEMPLATE_NAMES].sort()).toEqual(Object.keys(fixtures).sort());
 });
