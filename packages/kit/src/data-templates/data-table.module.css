@@ -1,0 +1,62 @@
+/** Native table sizing and typography for a panel with up to six columns. */
+.tableSpace {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.table {
+  --cell-size: 0.66em;
+  --heading-height: 1.15em;
+  --max-row-height: 2.85em;
+  inline-size: 100%;
+  block-size: min(100%, calc(var(--heading-height) + var(--row-count) * var(--max-row-height)));
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  line-height: 1.2;
+}
+
+/* Leave room for wide strings at the character limit, with no wrapping or truncation. */
+.table:has(thead th:nth-child(4)) {
+  --cell-size: 0.5em;
+}
+.table:has(thead th:nth-child(5)) {
+  --cell-size: 0.4em;
+}
+.table:has(thead th:nth-child(6)) {
+  --cell-size: 0.33em;
+}
+
+.table thead tr {
+  block-size: var(--heading-height);
+}
+
+.table :is(th, td) {
+  padding: 0 0.3em;
+  font-size: var(--cell-size);
+  text-align: right;
+  vertical-align: middle;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+.table :is(th, td):first-child {
+  padding-inline-start: 0;
+  text-align: left;
+}
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.table th {
+  color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
+}
+.table thead th {
+  border-block-end: 1px solid var(--od-data-baseline);
+}
+.table tbody :is(th, td) {
+  border-block-end: 1px solid var(--od-data-rule);
+}
+.table td {
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
+}
