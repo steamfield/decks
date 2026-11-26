@@ -1,4 +1,9 @@
-import { MOTION_TEMPLATE_BEATS, MOTION_TEMPLATE_NAMES } from "@react-decks/core";
+import {
+  DATA_TEMPLATE_BEATS,
+  DATA_TEMPLATE_NAMES,
+  MOTION_TEMPLATE_BEATS,
+  MOTION_TEMPLATE_NAMES,
+} from "@react-decks/core";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { type PluggableList, unified } from "unified";
@@ -20,6 +25,7 @@ export const stepNames = new Set([
   "ShapeMorph",
   "ChartSteps",
   "MotionTemplate",
+  "DataTemplate",
 ]);
 
 const parser = unified().use(remarkParse).use(remarkMdx);
@@ -111,6 +117,74 @@ function arrayLiteralLength(
   return array.elements.length;
 }
 
+function templateAttributes(node: ClickNode, file: string) {
+  // MDX applies JSX props in source order, so the last occurrence wins.
+  const attributes = node.attributes?.toReversed();
+  const attributeValue = (name: string) => {
+    const attr = attributes?.find((a) => a.type === "mdxJsxAttribute" && a.name === name);
+    return attr?.type === "mdxJsxAttribute" ? attr.value : undefined;
+  };
+  const value = attributeValue("template");
+  const statement = value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
+  const expression = statement?.type === "ExpressionStatement" ? statement.expression : undefined;
+  const name = expression?.type === "Literal" ? expression.value : value;
+  if (typeof name !== "string")
+    throw new DeckError(
+      `<${node.name}> template must be a literal string. To compute it, set clicks: in the frontmatter.`,
+      file,
+      node.position?.start,
+    );
+  const at =
+    attributeValue("at") === undefined
+      ? 0
+      : integerAttribute(
+          { ...node, attributes, name: `${node.name} template=${JSON.stringify(name)}` },
+          "at",
+          file,
+        );
+  return { name, at };
+}
+
+function unknownTemplate(
+  node: ClickNode,
+  file: string,
+  name: string,
+  validNames: readonly string[],
+): DeckError {
+  return new DeckError(
+    `<${node.name} template=${JSON.stringify(name)}>: unknown template. Valid templates: ${validNames.join(", ")}.`,
+    file,
+    node.position?.start,
+  );
+}
+
+function templateListLength(node: ClickNode, file: string, prop: string): number {
+  return arrayLiteralLength(
+    node,
+    prop,
+    file,
+    () =>
+      `<${node.name}> ${prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
+  );
+}
+
+function motionTemplateBeats(node: ClickNode, file: string, name: string): number {
+  const known = MOTION_TEMPLATE_NAMES.find((candidate) => candidate === name);
+  if (!known) throw unknownTemplate(node, file, name, MOTION_TEMPLATE_NAMES);
+  const rule = MOTION_TEMPLATE_BEATS[known];
+  if (rule.kind === "one") return 1;
+  if (rule.kind === "two") return 2;
+  return templateListLength(node, file, rule.prop);
+}
+
+function dataTemplateBeats(node: ClickNode, file: string, name: string): number {
+  const known = DATA_TEMPLATE_NAMES.find((candidate) => candidate === name);
+  if (!known) throw unknownTemplate(node, file, name, DATA_TEMPLATE_NAMES);
+  const rule = DATA_TEMPLATE_BEATS[known];
+  if (rule.kind === "fixed") return rule.beats;
+  return templateListLength(node, file, rule.prop) + rule.extra;
+}
+
 function rejectExpressionSteps(
   node: unknown,
   file: string,
@@ -190,7 +264,9 @@ export function countClicks(
             stepNames.has(imported) &&
             (source === "@react-decks/motion" ||
               source === PUBLIC_SPECIFIERS.motion ||
-              ((imported === "ChartSteps" || imported === "MotionTemplate") &&
+              ((imported === "ChartSteps" ||
+                imported === "MotionTemplate" ||
+                imported === "DataTemplate") &&
                 source === "@steamfield/decks/kit"))
           )
             names.set(local, imported);
@@ -283,54 +359,12 @@ export function countClicks(
               );
           }
         if (children) total = Math.max(total, from + children - 1);
-      } else if (motion === "MotionTemplate") {
-        const attributes = node.attributes?.toReversed();
-        const attributeValue = (name: string) => {
-          const attr = attributes?.find((a) => a.type === "mdxJsxAttribute" && a.name === name);
-          return attr?.type === "mdxJsxAttribute" ? attr.value : undefined;
-        };
-        const expressionOf = (name: string) => {
-          const value = attributeValue(name);
-          const statement =
-            value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
-          return statement?.type === "ExpressionStatement" ? statement.expression : undefined;
-        };
-        const template = expressionOf("template");
-        const name = template?.type === "Literal" ? template.value : attributeValue("template");
-        if (typeof name !== "string")
-          throw new DeckError(
-            `<${node.name}> template must be a literal string. To compute it, set clicks: in the frontmatter.`,
-            file,
-            node.position?.start,
-          );
-        const at =
-          attributeValue("at") === undefined
-            ? 0
-            : integerAttribute(
-                { ...node, attributes, name: `${node.name} template=${JSON.stringify(name)}` },
-                "at",
-                file,
-              );
-        const known = MOTION_TEMPLATE_NAMES.find((candidate) => candidate === name);
-        if (!known)
-          throw new DeckError(
-            `<${node.name} template=${JSON.stringify(name)}>: unknown template. Valid templates: ${MOTION_TEMPLATE_NAMES.join(", ")}.`,
-            file,
-            node.position?.start,
-          );
-        const rule = MOTION_TEMPLATE_BEATS[known];
+      } else if (motion === "MotionTemplate" || motion === "DataTemplate") {
+        const { name, at } = templateAttributes(node, file);
         const beats =
-          rule.kind === "one"
-            ? 1
-            : rule.kind === "two"
-              ? 2
-              : arrayLiteralLength(
-                  node,
-                  rule.prop,
-                  file,
-                  () =>
-                    `<${node.name}> ${rule.prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
-                );
+          motion === "MotionTemplate"
+            ? motionTemplateBeats(node, file, name)
+            : dataTemplateBeats(node, file, name);
         total = Math.max(total, at + beats - 1);
       } else if (motion === "ChartSteps") {
         // MDX applies JSX props in source order, so the last occurrence wins.
