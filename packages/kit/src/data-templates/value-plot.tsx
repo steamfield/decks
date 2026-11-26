@@ -4,7 +4,7 @@
  * place their marks inside it in percent: `bottom` or `height` against the axis ceiling, `left`
  * from `categoryLeft`.
  */
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, type RefObject, useMemo } from "react";
 import { useNumberLocale } from "../motion-templates/format-number";
 import type { ValueAxis } from "./value-axis";
 import styles from "./value-plot.module.css";
@@ -50,6 +50,7 @@ export function ValuePlot({
   ticks = true,
   above,
   aside,
+  labelRow,
   children,
 }: {
   axis: ValueAxis;
@@ -67,6 +68,11 @@ export function ValuePlot({
   above?: ReactNode;
   /** Content beside the plot that shares its height, such as a line's end labels. */
   aside?: ReactNode;
+  /**
+   * Receives the row of category labels, one child per printed label in order, so a template's
+   * timeline can step a label back with its mark.
+   */
+  labelRow?: RefObject<HTMLDivElement | null>;
   /** The marks, positioned in percent of the plot. */
   children: ReactNode;
 }): ReactNode {
@@ -105,7 +111,7 @@ export function ValuePlot({
         {children}
       </div>
       <div className={styles.aside}>{aside}</div>
-      <div className={styles.labels} aria-hidden="true">
+      <div className={styles.labels} ref={labelRow} aria-hidden="true">
         {printed.map((index) => (
           <span
             key={index}

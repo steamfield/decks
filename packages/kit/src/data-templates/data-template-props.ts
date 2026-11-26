@@ -45,16 +45,22 @@ export type DataTemplateProps = DataBase &
       } & Affixes)
     | ({
         readonly template: "column-growth";
-        /** 2 to 8 periods in time order; labels up to 10 characters, the first value above 0. */
+        /**
+         * 2 to 8 periods in time order, the first value above 0. Labels share the axis, so the
+         * more columns the shorter each: 12 characters at 3 columns, 5 at 8.
+         */
         readonly columns: readonly Datum[];
       } & Affixes)
     | ({
         readonly template: "waterfall";
-        /** The opening total, above 0; label up to 12 characters. */
+        /**
+         * The opening total, above 0. Its label shares the axis with the changes and the close,
+         * so the more columns the shorter each: 10 characters at 4 columns, 5 at 8.
+         */
         readonly start: Datum;
-        /** 1 to 6 signed changes in order, none 0; labels up to 12 characters. */
+        /** 1 to 6 signed changes in order, none 0; labels as short as the opening's. */
         readonly changes: readonly Datum[];
-        /** The closing column's label, up to 12 characters; its value is computed. */
+        /** The closing column's label, as short as the opening's; its value is computed. */
         readonly end: string;
       } & Affixes)
   );
