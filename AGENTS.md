@@ -166,6 +166,12 @@ These come from mistakes made here. They outrank a wish to be thorough.
   through the interleavings: both start at once, one restarts, a third joins mid-change, a
   message arrives late. Report what you find as "Spec concerns". If a flaw would make the
   feature not work for a user, ask before implementing.
+- UI work is reviewed as design, from screenshots, before its code is read. Take every colour,
+  weight and opacity from a theme token; no coloured edge or stripe on a panel or card; text
+  that steps back stays readable (0.6 or above). Shoot every click of what you built, look at
+  each image, and fix what a designer would not sign off before hand-off. A region whose
+  content swaps (a source panel, a tab body) reserves its height so the page below it does
+  not move. These screenshots are for the orchestrator; they need nobody's sign-off.
 - Ask once, completely. One question carries everything you need decided, each with the
   answer you recommend. A run waits idle while a question is open.
 
