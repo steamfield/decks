@@ -239,6 +239,104 @@ Depends on: phase 1
 | c | M | packages/kit/src/data-templates/slope.tsx, packages/kit/src/data-templates/slope.module.css, packages/kit/src/data-templates/slope-layout.ts, packages/kit/src/data-templates/slope.test.tsx, packages/kit/src/data-templates/slope-layout.test.ts, examples/data-templates/slides/15-slope.mdx | | | sol | pending | | |
 | d | M | packages/kit/src/data-templates/funnel.tsx, packages/kit/src/data-templates/funnel.module.css, packages/kit/src/data-templates/funnel-layout.ts, packages/kit/src/data-templates/funnel.test.tsx, packages/kit/src/data-templates/funnel-layout.test.ts, examples/data-templates/slides/16-funnel.mdx | | | sol | pending | | |
 
+Scaffold additions for this phase: the four names in the props union, the dispatcher, the core
+table (`stacked-bars` is `list segments +1`; the others fixed 2) and the beats fixtures; stubs.
+Reads, Tests and the shared rules are as in phase 1; each lane's Done-when is its own test
+files, its beats row, `rr rd-test -- tests/`, lint and typecheck.
+
+#### Lane a brief
+
+- Goal: `stacked-bars`, a total and its mix across groups, as stacked columns built one segment
+  per click, then a focus beat.
+- Interface: `StackedBars(props: DataProps<"stacked-bars">)`;
+  `stackedBarsLayout(segments: readonly Series[], groups: number, normalize: boolean)` returning
+  the `ValueAxis` and, per segment and group, `{ bottom, height }` percentages of the plot.
+- Behavior:
+  - Limits: `groups` 2 to 6 labels of up to 10 characters; `segments` 2 to 5, labels up to 16
+    characters, one value per group, each finite and at least 0; every group's total above 0;
+    `focus` an index into `segments` (default 0).
+  - Without `normalize` the axis is `valueAxis` of the largest group total. With it every column
+    is 100 high, the ticks are 0, 25, 50, 75, 100 and printed values are whole percents of their
+    group ending in `%` (prefix and suffix are then ignored).
+  - Beat k (1 to the segment count) grows segment k-1 on top of the stack in every group at once,
+    groups overlapping left to right inside one spread; its label appears in `ValuePlot`'s
+    `aside` level with the last group's segment, spread with `stackEndLabels`. Beat 1 also plays
+    the frame entrance.
+  - Segments alternate `ink("slate", 2)` and `ink("slate", 3)` from the bottom with a hairline
+    gap between them.
+  - Focus beat: the focus segment takes the accent in every group and its value prints inside or
+    just above each of its blocks; the other segments and their labels step back to 0.4.
+  - List items, one per segment: `"<label>: <group> <value>, <group> <value>, ..."`.
+- Decisions already made: columns are vertical; groups keep the order given; a zero value draws
+  no block and prints no value.
+- Out of scope: horizontal bars, totals above columns, sorting, a legend.
+
+#### Lane b brief
+
+- Goal: `data-table`, exact values in a real table whose rows arrive in order, then one cell or
+  row that matters.
+- Interface: `DataTable(props: DataProps<"data-table">)`; no layout module (the browser lays a
+  table out).
+- Behavior:
+  - Limits: `columns` 2 to 6 headings and `rows` 2 to 7, each row with one cell per column; every
+    heading and cell has text and at most 14 characters; `highlight.row` an index into `rows`;
+    `highlight.column`, when given, an index into `columns`.
+  - Markup is a `table` inside the frame: `th scope="col"` headings, the first cell of each row a
+    `th scope="row"`. Columns after the first are right-aligned with tabular figures.
+  - Beat 1: frame entrance, the heading row, then rows rise in top to bottom inside one spread.
+  - Beat 2: with a `column`, that cell takes the accent at weight 800 and `aria-current="true"`,
+    and every other body cell steps back to 0.4 (its row and column headings stay at full
+    strength). Without one, the whole row takes the accent and the other rows step back.
+- Decisions already made: cells are strings, already formatted by the author; no number
+  formatting, sorting or totals.
+- Out of scope: sparklines, cell colours by value, column groups, wrapping text.
+
+#### Lane c brief
+
+- Goal: `slope`, the same categories before and after, with one change that stands out.
+- Interface: `Slope(props: DataProps<"slope">)`; `slopeLayout(rows)` returning, per row, `fromTop`
+  and `toTop` (percent from the top of the plot, the largest value at 0 and the smallest at 100;
+  all 50 when every value is equal) and `fromLabelTop`, `toLabelTop` (the same, spread apart
+  with `stackEndLabels` using a label height of 12).
+- Behavior:
+  - Limits: `from` and `to` headings up to 12 characters; `rows` 2 to 7, labels up to 14
+    characters, `from` and `to` finite and at least 0; `focus` an index into `rows` (default 0).
+  - The scale runs from the smallest value to the largest, not from zero: a slope encodes
+    position. There is no `ValuePlot`; the template has its own plot box with `PlotLines` across
+    it and a label column each side, sharing the plot's height.
+  - Beat 1: frame entrance and both headings; each row's label and `from` value on the left; the
+    lines wipe left to right; the `to` values land as the wipe ends.
+  - Beat 2: the focus row's line, label and both values take the accent, its signed change
+    (`+12`, `−3` with U+2212, sign before the prefix, "0" unsigned) appears after its `to`
+    value, and the other rows step back to 0.4.
+  - List items: `"<label>: <from> to <to>"`; the focus row is current after beat 2.
+- Decisions already made: rows keep the order given; the change is a difference, not a percent.
+- Out of scope: more than two columns of values, a zero-based option, rank mode (a bump chart).
+
+#### Lane d brief
+
+- Goal: `funnel`, how many are left after each stage and where the most are lost.
+- Interface: `Funnel(props: DataProps<"funnel">)`; `funnelLayout(stages: readonly number[])`
+  returning `widths` (each stage as a percent of the first), `rates` (for each stage after the
+  first, the whole percent of the previous stage that remains) and `worst` (the index of the
+  stage with the lowest rate; the first on a tie).
+- Behavior:
+  - Limits: 2 to 6 stages, labels up to 16 characters, values finite and above 0 (a stage of 0
+    leaves nothing to take a rate of), none larger than the one before, else the error names the
+    stage that rises.
+  - Stages are centred horizontal bars stacked top to bottom, widths proportional to their
+    values, with the label on the left, the value on the right, and each step's rate (`68%`)
+    between the two stages it joins.
+  - Beat 1: frame entrance, then each stage grows from its centre outward with its value
+    counting, top to bottom inside one spread; each rate appears as the stage under it lands.
+  - Beat 2: the worst stage's bar and the rate above it take the accent; the other stages and
+    rates step back to 0.4.
+  - List items: `"<label>: <value>"`, and from the second stage `"<label>: <value>, <rate>% of
+    <previous label>"`; the worst stage is current after beat 2.
+- Decisions already made: bars, not trapezoids, so width alone carries the value; rates are of
+  the previous stage, not of the first.
+- Out of scope: an overall conversion figure, horizontal flow, split stages.
+
 ### Phase 3: position and plan
 
 Demo: data-templates deck, slides "Quadrant", "Scatter", "Gantt" and "Heat grid".
