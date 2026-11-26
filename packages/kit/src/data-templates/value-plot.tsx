@@ -23,6 +23,14 @@ export function categoryLeft(index: number, count: number, spread: CategorySprea
   return spread === "bands" ? ((index + 0.5) / count) * 100 : (index / (count - 1)) * 100;
 }
 
+/**
+ * The most characters a category label may have when `count` bands share the plot: 5 at eight
+ * bands, 10 at four, never more than 12. Templates on a band axis validate their labels with it.
+ */
+export function bandLabelLimit(count: number): number {
+  return Math.min(12, Math.floor(40 / count));
+}
+
 function edgeClass(index: number, count: number, spread: CategorySpread): string | undefined {
   if (spread !== "points") return undefined;
   if (index === 0) return styles.first;

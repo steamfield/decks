@@ -5,7 +5,7 @@ import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, installTheme, resolveTheme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import { valueAxis } from "./value-axis";
-import { categoryLeft, ValuePlot } from "./value-plot";
+import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
 
 beforeEach(() => installTheme(resolveTheme()));
 
@@ -77,4 +77,12 @@ it.each([
   places.forEach((place, index) => {
     expect(place).toBeCloseTo(lefts[index] ?? Number.NaN, 10);
   });
+});
+
+it.each([
+  [2, 12],
+  [4, 10],
+  [8, 5],
+])("gives each of %s bands room for %s characters", (bands, limit) => {
+  expect(bandLabelLimit(bands)).toBe(limit);
 });
