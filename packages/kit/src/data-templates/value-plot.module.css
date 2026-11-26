@@ -47,7 +47,19 @@
   border-left: 0.06em solid var(--od-border-axis);
   border-bottom: 0.06em solid var(--od-border-axis);
 }
+.marks,
 .aside {
+  grid-column-end: span 1;
+}
+.marks {
+  grid-column-start: 2;
+}
+/* Without ticks only the baseline is left, and it runs the plot's full width. */
+.bare .marks {
+  border-left: 0;
+}
+.aside {
+  grid-column-start: 3;
   grid-row: 2;
   position: relative;
   margin-top: var(--headroom);

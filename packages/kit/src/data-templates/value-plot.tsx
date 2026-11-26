@@ -23,6 +23,14 @@ export function categoryLeft(index: number, count: number, spread: CategorySprea
   return spread === "bands" ? ((index + 0.5) / count) * 100 : (index / (count - 1)) * 100;
 }
 
+/**
+ * The most characters a category label may have when `count` bands share the plot: 5 at eight
+ * bands, 10 at four, never more than 12. Templates on a band axis validate their labels with it.
+ */
+export function bandLabelLimit(count: number): number {
+  return Math.min(12, Math.floor(40 / count));
+}
+
 function edgeClass(index: number, count: number, spread: CategorySpread): string | undefined {
   if (spread !== "points") return undefined;
   if (index === 0) return styles.first;
@@ -38,6 +46,7 @@ export function ValuePlot({
   labels,
   shown,
   spread,
+  ticks = true,
   above,
   aside,
   children,
@@ -48,6 +57,11 @@ export function ValuePlot({
   /** The indexes of the labels to print; every label when omitted. */
   shown?: readonly number[];
   spread: CategorySpread;
+  /**
+   * Whether the value axis prints its ticks. Pass `false` when every mark prints its own
+   * value: the ticks would say the same thing twice, and only the baseline stays.
+   */
+  ticks?: boolean;
   /** A line of content over the plot, such as a change between two columns. */
   above?: ReactNode;
   /** Content beside the plot that shares its height, such as a line's end labels. */
@@ -62,16 +76,18 @@ export function ValuePlot({
   );
   const printed = shown ?? labels.map((_, index) => index);
   return (
-    <div className={styles.plot}>
+    <div className={ticks ? styles.plot : `${styles.plot} ${styles.bare}`}>
       <div className={styles.above}>{above}</div>
-      <div className={styles.ticks} aria-hidden="true">
-        {axis.ticks.map((tick) => (
-          <span key={tick} style={{ bottom: `${(tick / axis.ceiling) * 100}%` }}>
-            {format.format(tick)}
-          </span>
-        ))}
-        <span className={styles.reserve}>{format.format(axis.ceiling)}</span>
-      </div>
+      {ticks ? (
+        <div className={styles.ticks} aria-hidden="true">
+          {axis.ticks.map((tick) => (
+            <span key={tick} style={{ bottom: `${(tick / axis.ceiling) * 100}%` }}>
+              {format.format(tick)}
+            </span>
+          ))}
+          <span className={styles.reserve}>{format.format(axis.ceiling)}</span>
+        </div>
+      ) : null}
       <div className={styles.marks}>{children}</div>
       <div className={styles.aside}>{aside}</div>
       <div className={styles.labels} aria-hidden="true">
