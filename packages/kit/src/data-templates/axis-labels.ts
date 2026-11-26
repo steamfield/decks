@@ -14,9 +14,9 @@ export function shownLabels(count: number): readonly number[] {
   if (count <= MOST_LABELS) return Array.from({ length: count }, (_, index) => index);
   const last = count - 1;
   const step = Math.ceil(last / (MOST_LABELS - 1));
-  // A label closer than half a step to the last one would collide with it.
+  // The last label hangs inward from the edge, so a spaced one needs a full step of room before it.
   const spaced = Array.from({ length: Math.ceil(count / step) }, (_, index) => index * step).filter(
-    (index) => last - index > step / 2,
+    (index) => last - index >= step,
   );
   return [...spaced, last];
 }
