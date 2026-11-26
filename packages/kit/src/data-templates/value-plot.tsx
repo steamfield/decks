@@ -1,0 +1,90 @@
+/**
+ * A plot box with a value axis on its left and a row of category labels under it. Templates
+ * place their marks inside it in percent: `bottom` or `height` against the axis ceiling, `left`
+ * from `categoryLeft`.
+ */
+import { type ReactNode, useMemo } from "react";
+import { useNumberLocale } from "../motion-templates/format-number";
+import type { ValueAxis } from "./value-axis";
+import styles from "./value-plot.module.css";
+
+/**
+ * How categories spread across the plot: `"bands"` centres each in an equal band (columns),
+ * `"points"` runs the first to the left edge and the last to the right (a line).
+ */
+export type CategorySpread = "bands" | "points";
+
+/**
+ * Where category `index` of `count` sits across the plot, as a percentage from the left.
+ *
+ * @param count - At least 1 for bands and at least 2 for points.
+ */
+export function categoryLeft(index: number, count: number, spread: CategorySpread): number {
+  return spread === "bands" ? ((index + 0.5) / count) * 100 : (index / (count - 1)) * 100;
+}
+
+function edgeClass(index: number, count: number, spread: CategorySpread): string | undefined {
+  if (spread !== "points") return undefined;
+  if (index === 0) return styles.first;
+  return index === count - 1 ? styles.last : undefined;
+}
+
+/**
+ * The axis, the plot and the category labels around a template's marks. The plot keeps 1.2em
+ * clear above the axis ceiling, so a value printed over a full-height mark has room.
+ */
+export function ValuePlot({
+  axis,
+  labels,
+  shown,
+  spread,
+  above,
+  aside,
+  children,
+}: {
+  axis: ValueAxis;
+  /** One label per category, in order. */
+  labels: readonly string[];
+  /** The indexes of the labels to print; every label when omitted. */
+  shown?: readonly number[];
+  spread: CategorySpread;
+  /** A line of content over the plot, such as a change between two columns. */
+  above?: ReactNode;
+  /** Content beside the plot that shares its height, such as a line's end labels. */
+  aside?: ReactNode;
+  /** The marks, positioned in percent of the plot. */
+  children: ReactNode;
+}): ReactNode {
+  const locale = useNumberLocale();
+  const format = useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: axis.digits }),
+    [axis.digits, locale],
+  );
+  const printed = shown ?? labels.map((_, index) => index);
+  return (
+    <div className={styles.plot}>
+      <div className={styles.above}>{above}</div>
+      <div className={styles.ticks} aria-hidden="true">
+        {axis.ticks.map((tick) => (
+          <span key={tick} style={{ bottom: `${(tick / axis.ceiling) * 100}%` }}>
+            {format.format(tick)}
+          </span>
+        ))}
+        <span className={styles.reserve}>{format.format(axis.ceiling)}</span>
+      </div>
+      <div className={styles.marks}>{children}</div>
+      <div className={styles.aside}>{aside}</div>
+      <div className={styles.labels} aria-hidden="true">
+        {printed.map((index) => (
+          <span
+            key={index}
+            className={edgeClass(index, labels.length, spread)}
+            style={{ left: `${categoryLeft(index, labels.length, spread)}%` }}
+          >
+            {labels[index]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

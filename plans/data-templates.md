@@ -1,0 +1,302 @@
+# Plan: data templates
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.0.6/shared/scripts/plan_graph.py
+Started: 2026-11-26. Timebox: none. Landing branch: deliver/data-templates.
+Gate: `rr rd-check` (about 600s). Filtered tests: `rr rd-test <path>`. Typecheck: `bun run typecheck`.
+Runner: `rr` (every Vitest, Playwright and gate run; a Codex hook blocks the direct forms).
+Worktree setup: `bun install` (foreman `--setup`; frozen by the lockfile, which lanes never edit).
+Manifests: decks.json
+
+Lanes are Codex runs through foreman (`gpt-6.2-sol`, high effort), one worktree each under
+`.claude/worktrees/<run>`, cut from the landing branch at the phase's scaffold. Codex does not
+commit: the orchestrator reviews the diff, commits it on the lane branch, runs `check-lane`,
+has it reviewed, and merges. Lanes write their own tests from the behaviour list in their
+contract (this repo's contract convention), so a lane's Owns includes its test files; the
+scaffold carries the shared modules with their tests and the beats test that pins the click table.
+
+## Spec
+
+`<DataTemplate template="...">` gives a deck author fourteen click-staged charts, each a sibling
+of the motion templates: literal props in, a chart that builds on clicks and ends on a focus
+beat. The product spec, the template table, the design and the motion rules are
+`docs/rfcs/0012-data-templates.md`; it is the contract for every lane.
+
+In scope:
+- Fourteen templates: line-trend, column-growth, waterfall (phase 1); stacked-bars, data-table,
+  slope, funnel (phase 2); quadrant, scatter, gantt, heat-grid (phase 3); progress-goal,
+  market-size, mekko (phase 4).
+- The MDX click counter knows `<DataTemplate>` from `@steamfield/decks/kit`.
+- One demo slide per template in a new deck, `examples/data-templates`, a guide page with a live demo per
+  template, the agent catalog in the plugin's visualization skill, a landing-page section.
+- In the OpenChart repository (`~/Projects/openchart`): a completion signal, duration and ease
+  inputs, and a documented mark-attribute contract. In Decks: OpenChart 9.0.0 to the release
+  carrying them, the kit's timer replaced by the signal, and a map recipe in the guide.
+
+Out of scope: chart choreography inside OpenChart (step reveal, a seekable entrance), combo charts, small multiples, legends, tooltips,
+light-theme work, moving the existing data-ish motion templates.
+
+Assumptions:
+- Values on a value axis are at least 0; a template that needs a signed axis is not in this set
+  (waterfall's running total may not go below 0).
+- Demo figures are illustrative and say so in their source line, as `bar-board`'s demo does.
+- The guide page is `docs/guide/data-templates.md`; the landing section sits after the motion
+  section and links to it.
+
+Error model: a template validates its props at the top of the component and throws
+`Error("<template> <prop> must <rule>, got <value>")` through the shared checks in
+`validate.ts`; the slide's error boundary shows it. The click counter throws `DeckError` with the
+file and position for an unknown template name, a non-literal `template`, or a counted list that
+is not an array literal; those surface in `decks build`, `decks check` and the dev overlay.
+Nothing is caught and defaulted.
+
+## Contracts (scaffold commit)
+
+    packages/core/src/data-template-beats.ts         names and the beat rule per template; the one table node and kit read
+    packages/kit/src/data-templates/
+      data-template-props.ts    the props union and shared row shapes; types only
+      data-template.tsx         picks the component for a template name; wiring only
+      validate.ts               prop checks that throw the shared error messages; pure
+      value-axis.ts             a zero-based axis: ceiling and nice ticks for a largest value; pure
+      axis-labels.ts            which category labels to print when not all fit; pure
+      chart-frame.tsx (+css)    the panel, accent edge and source line, and their entrance
+      value-plot.tsx (+css)     a plot box with a left value axis, a category row under it, headroom and slots above and beside
+      plot-lines.tsx (+css)     lines stretched over a plot and the wipe that draws them; the one place that knows the edge-clipping rule
+      beats.test.tsx            renders each template and checks its last beat against the table
+      <name>.tsx (+css)         one template: validation, markup, timeline
+      <name>-layout.ts          that template's geometry from its data; pure
+    packages/node/src/mdx/clicks.ts                  counts DataTemplate clicks from the core table
+    examples/data-templates/slides/NN-<name>.mdx     one demo slide per template (two-digit prefixes; `decks check` accepts no others)
+
+Shared modules are written in full in the scaffold with their tests; template files are stubs
+that throw "not implemented". `packages/kit/src/index.ts`, `packages/core/src/index.ts`,
+`packages/decks/build.mjs` and every `package.json` are the orchestrator's.
+
+## Phases
+
+### Phase 1: three charts build on clicks (MVP)
+
+Demo: `bun run decks dev data-templates`, slides "Line trend", "Column growth" and "Waterfall"; step each forward and back.
+Test cases: per lane, the behaviour list in its brief; shared modules: value-axis ticks for 42, 7, 50, 1234, 0.9, 0.11 and a throw for 0; validate messages for each check; axis-labels for 2, 8, 9 and 24 labels; chart-frame shows the source and takes the accent; the beats test for the three names.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/line-trend-layout.test.ts, examples/data-templates/slides/10-line-trend.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | pending | | line-trend tests and its beats row pass |
+| b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/11-column-growth.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | pending | | column-growth tests and its beats row pass |
+| c | M | packages/kit/src/data-templates/waterfall.tsx, packages/kit/src/data-templates/waterfall.module.css, packages/kit/src/data-templates/waterfall-layout.ts, packages/kit/src/data-templates/waterfall.test.tsx, packages/kit/src/data-templates/waterfall-layout.test.ts, examples/data-templates/slides/12-waterfall.mdx | RFC 0012, packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.test.tsx | packages/kit/src/data-templates/beats.test.tsx | sol | pending | | waterfall tests and its beats row pass |
+| d | S | packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-data-template.test.ts | packages/core/src/data-template-beats.ts, packages/node/src/mdx/clicks.ts | | sol | pending | | click counter tests pass |
+
+#### Rules every template lane shares
+
+- Read `docs/rfcs/0012-data-templates.md` (grammar, design, motion) and the scaffold's shared
+  modules before the first edit. Use `ChartFrame`, `ValuePlot`, `valueAxis`, the `validate.ts`
+  checks, `numberFormat`/`useNumberLocale` from `../motion-templates/format-number` and
+  `useTemplateMotion` from `../motion-templates/use-template-motion`; do not write a second copy
+  of any of them, and do not edit them. If one is missing something, ask.
+- The component validates every prop first, `at` before the rest and then in prop order, through `validate.ts`, then calls
+  the pure layout function in `<name>-layout.ts`, which returns percentages and has its own unit
+  test file. The component holds markup and the timeline only.
+- Every tween is `fromTo` with tokens from `@react-decks/motion`; value marks and counters use
+  `ease.snap`. Marks start at the time `addFrameEntrance` returns.
+- Text is HTML in em; lines go through `PlotLines` and `addLineWipe` (never a hand-made SVG
+  layer or a dash offset). Marks and lines share the `ValuePlot` plot box with no padding
+  between them, so a percent means the same place for both.
+  Animated SVG opacity goes in an inline style (a kit guard checks it). No hex colours, no raw
+  durations, no `vw`/`vh` (kit guards in `tests/`).
+- Accessible shape: a `figure`; the marks are a list whose items carry an `aria-label` with the
+  label and the formatted value; the focus item gets `aria-current="true"` once the focus beat
+  is reached (`useSlide().clicks`), and loses it stepping back.
+- Tests follow `bar-board.test.tsx`: hidden before `at` and built from it, reversed with
+  `previous()`; mid-build values are between start and end and never overshoot; the focus beat
+  marks the right item and steps the rest back, and reverses; print shows the end state; every
+  validation message with `it.each`; limits accepted at their maximum. `setup()` takes
+  `clicks` (default 3) for a slide with more beats. Under 300 lines per file.
+- The demo slide follows `examples/guide-demos/slides/32-bar-board.mdx` (in this lane's own deck, `examples/data-templates`): `title:` frontmatter,
+  the one import, one element with `at={1}`, plausible figures, and a source line ending
+  "Illustrative figures".
+
+#### Lane a brief
+
+- Goal: `line-trend`, one to four series over an ordered category axis, drawn one series per
+  click, then a focus beat.
+- Interface: `LineTrend(props: DataProps<"line-trend">)` in `line-trend.tsx`;
+  `lineTrendLayout(series: readonly Series[], ceiling: number)` in `line-trend-layout.ts`
+  returning, per series, `path` (an SVG `d` in a 0 to 100 box, x from 0 to 100 across the points,
+  y inverted so 0 is the top) and `points` (`{ left, top }` percentages).
+- Behavior:
+  - Limits: `x` 2 to 24 labels of up to 10 characters; `series` 1 to 4, labels up to 16
+    characters, `values` the same length as `x`, each finite and at least 0, the largest above 0;
+    `focus` an index into `series` (default 0); `note.x` an index into `x` other than the last
+    (the end label already sits there), `note.text` up to 40 characters.
+  - Beat k (k from 1 to the series count) reveals series k-1 with a left-to-right clip wipe over
+    `duration.slow`, then its end label (the series label, at the line's right end). Beat 1 also
+    plays the frame entrance and shows the axis.
+  - The focus beat (click `at` + series count): the focus series takes the accent and its end
+    label gains its last value, formatted with prefix and suffix; the other series step back to
+    0.4 opacity; with a `note`, a dot appears on the focus series at `note.x` and the note text
+    rises beside it.
+  - Category labels printed are those `shownLabels` returns.
+  - End labels sit in `ValuePlot`'s `aside` at their line's last value; ones that would overlap
+    are spread with `stackEndLabels` from `../geometry/scales` (work in percent of the plot,
+    with a label height of 12).
+  - The note sits above its dot, and below it when the dot is in the top quarter of the plot.
+  - One series is valid: beat 1 draws it and beat 2 is the focus beat.
+  - List items are labelled `"<label>: <first value> to <last value>"`.
+- Decisions already made: straight segments between points, no smoothing; no legend; no second
+  axis; negative values are refused.
+- Out of scope: area fills, markers on every point, tooltips, a `stepped` or `curved` option.
+- Done when: `rr rd-test packages/kit/src/data-templates/line-trend`, `rr rd-test
+  packages/kit/src/data-templates/beats.test.tsx -- -t line-trend`, `rr rd-test -- tests/`,
+  `bun run lint` and `bun run typecheck` pass.
+
+#### Lane b brief
+
+- Goal: `column-growth`, a few periods as columns that grow in order, then the last column and
+  the change from first to last.
+- Interface: `ColumnGrowth(props: DataProps<"column-growth">)`;
+  `columnGrowthLayout(columns: readonly Datum[])` returning `ceiling`, `ticks`, `digits`,
+  `heights` (percent of the plot) and `change` (percent change from the first value to the last,
+  rounded to an integer).
+- Behavior:
+  - Limits: 2 to 8 columns, labels up to 10 characters, values finite and at least 0, the first
+    above 0 (the change is a ratio to it), the largest above 0.
+  - Beat 1: frame entrance, then columns grow from the baseline left to right, overlapping inside
+    one spread of at most `duration.base`, each value counting above its column.
+  - Beat 2: the last column and its value take the accent, the others step back to 0.4, and a
+    change line appears above the plot reading `"<signed change>% <first label> to <last
+    label>"` with the sign from `numberFormat(change, locale, true)`, in `ValuePlot`'s `above`
+    slot. A first value equal to the last reads "0%", unsigned.
+  - List items are labelled `"<label>: <value>"`; the last is current after beat 2.
+- Decisions already made: time runs left to right in the order given, never sorted; the change is
+  always a percent.
+- Out of scope: CAGR, a growth arrow drawn between columns, stacked or grouped columns.
+- Done when: `rr rd-test packages/kit/src/data-templates/column-growth`, `rr rd-test
+  packages/kit/src/data-templates/beats.test.tsx -- -t column-growth`, `rr rd-test -- tests/`,
+  `bun run lint` and `bun run typecheck` pass.
+
+#### Lane c brief
+
+- Goal: `waterfall`, a start total that becomes an end total through signed changes.
+- Interface: `Waterfall(props: DataProps<"waterfall">)`;
+  `waterfallLayout(start: number, changes: readonly number[])` returning `ceiling`, `ticks`,
+  `digits`, `end` (the final total), `steps` (per column, start and end included, `{ bottom,
+  height }` percentages, with `rising: boolean` for changes) and `driver` (the index of the
+  change with the largest absolute value; the first on a tie).
+- Behavior:
+  - Limits: `start.value` finite and above 0; 1 to 6 changes, each finite and not 0; labels up to
+    12 characters; `end` is the end column's label, up to 12 characters; the running total after
+    every change is at least 0, else the error names the change that takes it below.
+  - Beat 1: frame entrance and the start column grows from the baseline with its value.
+  - Beat 2: each change column grows from the previous running total in the direction of its
+    sign, in order, overlapping inside one spread, with a hairline connector from the previous
+    column's top and its signed value. The sign goes before the prefix: `+$40`, `−$25` (U+2212),
+    built from the unsigned `numberFormat` of the absolute value. Falling columns are
+    `ink("rose", 3)`; rising ones stay muted.
+  - Beat 3: the end column grows from the baseline to the final total with its value; the driver
+    takes the accent (over rose when it is a fall); the other changes step back to 0.4, which is
+    what sets the driver apart when the accent is itself rose; start and end stay at full
+    strength. Connectors are `PlotLines`.
+  - List items are labelled `"<label>: <value>"` (signed for changes); the driver is current
+    after beat 3.
+- Decisions already made: columns are vertical, in the order given; the end value is computed,
+  never passed; subtotals do not exist.
+- Out of scope: intermediate subtotals, horizontal orientation, a negative axis.
+- Done when: `rr rd-test packages/kit/src/data-templates/waterfall`, `rr rd-test
+  packages/kit/src/data-templates/beats.test.tsx -- -t waterfall`, `rr rd-test -- tests/`,
+  `bun run lint` and `bun run typecheck` pass.
+
+#### Lane d brief
+
+- Goal: the MDX click counter counts `<DataTemplate>` the way it counts `<MotionTemplate>`.
+- Interface: `DATA_TEMPLATE_NAMES` and `DATA_TEMPLATE_BEATS` from `@react-decks/core`; rules are
+  `{ kind: "fixed", beats }` or `{ kind: "list", prop, extra }` (list length plus `extra`).
+- Behavior:
+  - `DataTemplate` imported from `@steamfield/decks/kit` is a step component (same import rule as
+    `MotionTemplate`); a slide's total is at least `at + beats - 1`, `at` defaulting to 0.
+  - Unknown name: `DeckError` `<DataTemplate template="x">: unknown template. Valid templates:
+    <names>.` Non-literal `template`, and a list prop that is not an array literal, throw the
+    same messages the `MotionTemplate` branch uses, with the component's name.
+  - The `MotionTemplate` branch behaves as before; share its attribute reading instead of
+    copying it. The two tables keep their own rule shapes (`one | two | list` and `fixed |
+    list+extra`); turn each into a beat count with its own small function and do not change
+    `motion-template-beats.ts`.
+- Decisions already made: the table lives in core; node does not import kit.
+- Out of scope: validating data props at build time, new CLI output.
+- Done when: `rr rd-test packages/node/src/mdx`, `bun run lint` and `bun run typecheck` pass; the
+  new test file covers a fixed rule, a list rule with `extra`, `at`, the three errors, and one
+  `MotionTemplate` case beside a `DataTemplate` on the same slide.
+
+### Phase 2: composition and comparison
+
+Demo: data-templates deck, slides "Stacked bars", "Data table", "Slope" and "Funnel".
+Depends on: phase 1
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/data-templates/stacked-bars.tsx, packages/kit/src/data-templates/stacked-bars.module.css, packages/kit/src/data-templates/stacked-bars-layout.ts, packages/kit/src/data-templates/stacked-bars.test.tsx, packages/kit/src/data-templates/stacked-bars-layout.test.ts, examples/data-templates/slides/13-stacked-bars.mdx | | | sol | pending | | |
+| b | M | packages/kit/src/data-templates/data-table.tsx, packages/kit/src/data-templates/data-table.module.css, packages/kit/src/data-templates/data-table.test.tsx, examples/data-templates/slides/14-data-table.mdx | | | sol | pending | | |
+| c | M | packages/kit/src/data-templates/slope.tsx, packages/kit/src/data-templates/slope.module.css, packages/kit/src/data-templates/slope-layout.ts, packages/kit/src/data-templates/slope.test.tsx, packages/kit/src/data-templates/slope-layout.test.ts, examples/data-templates/slides/15-slope.mdx | | | sol | pending | | |
+| d | M | packages/kit/src/data-templates/funnel.tsx, packages/kit/src/data-templates/funnel.module.css, packages/kit/src/data-templates/funnel-layout.ts, packages/kit/src/data-templates/funnel.test.tsx, packages/kit/src/data-templates/funnel-layout.test.ts, examples/data-templates/slides/16-funnel.mdx | | | sol | pending | | |
+
+### Phase 3: position and plan
+
+Demo: data-templates deck, slides "Quadrant", "Scatter", "Gantt" and "Heat grid".
+Depends on: phase 2
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/data-templates/quadrant.tsx, packages/kit/src/data-templates/quadrant.module.css, packages/kit/src/data-templates/quadrant.test.tsx, examples/data-templates/slides/17-quadrant.mdx | | | sol | pending | | |
+| b | M | packages/kit/src/data-templates/scatter.tsx, packages/kit/src/data-templates/scatter.module.css, packages/kit/src/data-templates/scatter-layout.ts, packages/kit/src/data-templates/scatter.test.tsx, packages/kit/src/data-templates/scatter-layout.test.ts, examples/data-templates/slides/18-scatter.mdx | | | sol | pending | | |
+| c | M | packages/kit/src/data-templates/gantt.tsx, packages/kit/src/data-templates/gantt.module.css, packages/kit/src/data-templates/gantt.test.tsx, examples/data-templates/slides/19-gantt.mdx | | | sol | pending | | |
+| d | M | packages/kit/src/data-templates/heat-grid.tsx, packages/kit/src/data-templates/heat-grid.module.css, packages/kit/src/data-templates/heat-grid-layout.ts, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/heat-grid-layout.test.ts, examples/data-templates/slides/20-heat-grid.mdx | | | sol | pending | | |
+
+### Phase 4: size and goal, and OpenChart
+
+Demo: data-templates deck, slides "Progress to goal", "Market size" and "Mekko"; the OpenChart slides in guide-demos still play.
+Depends on: phase 3
+
+OpenChart work runs beside the lanes and outside this table, because it is another repository:
+one Codex run in `~/Projects/openchart` on a branch `feat/embedder-animation-hooks`, following
+that repo's own `CONVENTIONS.md` and `CONTRIBUTING.md`, adding `settled()`, duration and
+cubic-bezier ease inputs for enter and update, and the documented mark-attribute contract (RFC
+0012, OpenChart). The orchestrator reviews it there and leaves it unpushed for the user, who
+releases OpenChart. In Decks, inline: `bun update` the two OpenChart packages to the newest
+published 9.2.x, adjust `open-chart.tsx` for 9.1's on-by-default motion, and run the chart
+browser specs. Replacing the timer in `chart-entrance.ts` with `settled()` waits for the
+release that has it and is listed as open in the final report if that has not happened.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/data-templates/progress-goal.tsx, packages/kit/src/data-templates/progress-goal.module.css, packages/kit/src/data-templates/progress-goal.test.tsx, examples/data-templates/slides/21-progress-goal.mdx | | | sol | pending | | |
+| b | M | packages/kit/src/data-templates/market-size.tsx, packages/kit/src/data-templates/market-size.module.css, packages/kit/src/data-templates/market-size-layout.ts, packages/kit/src/data-templates/market-size.test.tsx, packages/kit/src/data-templates/market-size-layout.test.ts, examples/data-templates/slides/22-market-size.mdx | | | sol | pending | | |
+| c | M | packages/kit/src/data-templates/mekko.tsx, packages/kit/src/data-templates/mekko.module.css, packages/kit/src/data-templates/mekko-layout.ts, packages/kit/src/data-templates/mekko.test.tsx, packages/kit/src/data-templates/mekko-layout.test.ts, examples/data-templates/slides/23-mekko.mdx | | | sol | pending | | |
+
+### Phase 5: guide, catalog and landing section
+
+Demo: `make -C site dev`, then `/docs/data-templates/` and the landing page's data section.
+Depends on: phase 4
+
+The guide page, `docs/guide/README.md`, `kit.md` cross-links, the RFC index and the architecture
+note are the orchestrator's inline work (only the orchestrator edits `docs/`), as is `make demo`
+for the posters and recording.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | e2e/data-templates-a.spec.ts, e2e/data-templates-b.spec.ts, e2e/data-templates-c.spec.ts | | | sol | pending | | |
+| b | M | site/src/components/landing/DataShowcase.tsx, site/src/components/landing/DataShowcase.test.tsx, site/src/data/data-showcase.ts, site/src/pages/index.astro, site/src/config.ts, site/src/content-drift.test.ts, site/e2e/guide-demos.spec.ts | | | sol | pending | | |
+| c | S | plugins/decks/skills/visualization/, plugins/decks/skills/deck-motion/references/motion-templates.md, plugins/decks/agents/deck-author.md | | | sol | pending | | |
+
+## Log
+
+- Plan critique (opus, against the code), all eight findings held and were applied before the
+  scaffold: demos moved to their own deck (three-digit slide prefixes fail `decks check` and
+  sort between 10 and 11); `setup()` gained `clicks`; `ValuePlot` gained headroom, `above`,
+  `aside` and edge-hung labels; `PlotLines` owns the edge-clipping rule; `DataTemplate` throws
+  on an unknown name; phase 1 briefs gained the label, sign, tie and `at` cases; lane d keeps
+  both beat-rule shapes.
+- To settle when writing later briefs (from the critique): heat-grid with all values equal;
+  funnel with a tie for the worst step or a stage of 0; slope labels overlapping when values are
+  close; scatter labels colliding at 40 points; quadrant's focus defaulting to the last item
+  where every other template defaults to 0.
+- User, during planning: upgrade OpenChart where the change is a natural fit there, otherwise
+  build in Decks. Recorded as the ownership rule in RFC 0012 and the OpenChart work in phase 4.

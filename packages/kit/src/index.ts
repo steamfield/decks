@@ -5,6 +5,12 @@ export { OdCoverHead } from "./chrome/od-cover-head";
 export { OdEyebrow } from "./chrome/od-eyebrow";
 export { OdLogo } from "./chrome/od-logo";
 export { OdQrCard } from "./chrome/od-qr-card";
+export { DataTemplate } from "./data-templates/data-template";
+export type {
+  DataProps,
+  DataTemplateName,
+  DataTemplateProps,
+} from "./data-templates/data-template-props";
 export {
   BRUSH_DEFAULTS,
   brushRibbon,

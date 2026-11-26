@@ -40,6 +40,9 @@
   "guide-demos": {
     "dir": "examples/guide-demos"
   },
+  "data-templates": {
+    "dir": "examples/data-templates"
+  },
   "agent-hero": {
     "dir": "examples/agent-hero"
   }

@@ -1,0 +1,75 @@
+/* The value axis, the plot and an optional aside share one row, so a tick, a mark and an end
+   label at the same value sit at the same height. */
+.plot {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 0.4em;
+}
+/* A line above the plot, such as a change between two columns. */
+.above {
+  grid-column: 2;
+  min-height: 0;
+}
+.ticks {
+  grid-row: 2;
+  position: relative;
+  /* The same headroom as the marks, so a tick and a mark at one value share a height. */
+  margin-top: var(--headroom);
+  font-variant-numeric: tabular-nums;
+  color: var(--od-text-muted);
+}
+/* Each tick hangs on its value; the invisible widest label holds the column open. */
+.ticks span {
+  position: absolute;
+  right: 0;
+  translate: 0 50%;
+  font-size: 0.8em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ticks .reserve {
+  position: static;
+  display: block;
+  visibility: hidden;
+  translate: none;
+}
+.plot {
+  /* Room above the axis ceiling for the value printed over a full-height mark. */
+  --headroom: 1.2em;
+}
+.marks {
+  grid-row: 2;
+  position: relative;
+  margin-top: var(--headroom);
+  border-left: 0.06em solid var(--od-border-axis);
+  border-bottom: 0.06em solid var(--od-border-axis);
+}
+.aside {
+  grid-row: 2;
+  position: relative;
+  margin-top: var(--headroom);
+}
+.labels {
+  grid-column: 2;
+  position: relative;
+  height: 1.3em;
+  color: var(--od-text-muted);
+}
+.labels span {
+  position: absolute;
+  top: 0.3em;
+  translate: -50% 0;
+  font-size: 0.8em;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* On a point axis the first and last labels sit on the plot's edges, so they hang inward. */
+.labels .first {
+  translate: 0 0;
+}
+.labels .last {
+  translate: -100% 0;
+}

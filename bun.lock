@@ -78,6 +78,14 @@
         "@types/three": "0.185.0",
       },
     },
+    "examples/data-templates": {
+      "name": "@steamfield/example-data-templates",
+      "dependencies": {
+        "@steamfield/decks": "workspace:*",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+    },
     "examples/guide-demos": {
       "name": "@steamfield/example-guide-demos",
       "dependencies": {
@@ -646,6 +654,8 @@
     "@steamfield/example-basic": ["@steamfield/example-basic@workspace:examples/basic"],
 
     "@steamfield/example-building-for-agents": ["@steamfield/example-building-for-agents@workspace:examples/building-for-agents"],
+
+    "@steamfield/example-data-templates": ["@steamfield/example-data-templates@workspace:examples/data-templates"],
 
     "@steamfield/example-guide-demos": ["@steamfield/example-guide-demos@workspace:examples/guide-demos"],
 

@@ -1,0 +1,34 @@
+.figure {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  font-family: var(--od-font-sans);
+}
+/* The same panel as the bar board, so every data figure reads as one family. */
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.8em 0.75em 0.5em;
+  /* The accent edge; its colour is set inline from the accent prop. */
+  border-left: 0.2em solid;
+  background: var(--od-surface);
+  font-size: 1.1em;
+  color: var(--od-text);
+}
+/* The source line rises inside this box; the padding keeps its descenders clear of the edge. */
+.source {
+  overflow: clip;
+  padding: 0.25em 0;
+  margin: -0.25em 0;
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--od-text-muted);
+}
+.source p {
+  margin: 0;
+}
