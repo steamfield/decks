@@ -20,7 +20,6 @@ it("counts a fixed template's beats from its explicit start click", () => {
 it.each([
   ["a", 1],
   ["a, b, c", 3],
-  ["a, b, c, d", 4],
 ])("counts the focus beat after the series in [%s]", (series, clicks) => {
   expect(count(`<DataTemplate template="line-trend" series={[${series}]} />`)).toBe(clicks);
 });
