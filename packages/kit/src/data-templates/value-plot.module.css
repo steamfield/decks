@@ -44,7 +44,6 @@
   grid-row: 2;
   position: relative;
   margin-top: var(--headroom);
-  border-left: 0.06em solid var(--od-border-axis);
   border-bottom: 0.06em solid var(--od-border-axis);
 }
 .marks,
@@ -54,9 +53,12 @@
 .marks {
   grid-column-start: 2;
 }
-/* Without ticks only the baseline is left, and it runs the plot's full width. */
-.bare .marks {
-  border-left: 0;
+/* A rule at each tick carries the eye from the axis to a mark; fainter than the baseline. */
+.rule {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 0.04em solid var(--od-border-axis);
+  opacity: 0.5;
 }
 .aside {
   grid-column-start: 3;
