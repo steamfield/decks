@@ -8,11 +8,6 @@ import { duration, ease, type gsap } from "@react-decks/motion";
 import type { ReactNode, RefObject } from "react";
 import styles from "./plot-lines.module.css";
 
-/** How far the uncovered region reaches past the plot, so strokes on its edge are not cut. */
-const BLEED = "-1em";
-const COVERED = `inset(${BLEED} 100% ${BLEED} ${BLEED})`;
-const UNCOVERED = `inset(${BLEED} ${BLEED} ${BLEED} ${BLEED})`;
-
 /**
  * One wipeable layer of lines over a plot. Give each line that arrives on its own beat its own
  * layer.
@@ -49,8 +44,8 @@ export function addLineWipe(
 ): number {
   tl.fromTo(
     wipe.current,
-    { clipPath: COVERED },
-    { clipPath: UNCOVERED, duration: duration.slow, ease: ease.snap },
+    { "--line-wipe": 0 },
+    { "--line-wipe": 1, duration: duration.slow, ease: ease.snap },
     start,
   );
   return start + duration.slow;

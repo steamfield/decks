@@ -14,6 +14,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.wipe {
+  /* Let CSS resolve the percentage against the plot's width, even as the plot resizes. */
+  --bleed: -1em;
+  clip-path: inset(
+    var(--bleed) calc(100% - var(--bleed) - (100% - 2 * var(--bleed)) * var(--line-wipe, 0))
+      var(--bleed) var(--bleed)
+  );
+}
 .lines * {
   vector-effect: non-scaling-stroke;
 }
