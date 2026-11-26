@@ -18,16 +18,16 @@ it("places a fall and the next rise against their respective running totals", ()
   });
 });
 
-it("scales the chart for its highest intermediate total", () => {
-  const layout = waterfallLayout(40, [41, -70]);
-  expect(layout.ceiling).toBe(100);
-  expect(layout.end).toBe(11);
+it("fills the plot at its highest running total even when the tick ceiling is higher", () => {
+  const layout = waterfallLayout(36, [36, -63]);
+  expect(layout.ceiling).toBe(80);
+  expect(layout.end).toBe(9);
   expect(layout.driver).toBe(1);
   expect(layout.steps).toEqual([
-    { bottom: 0, height: 40 },
-    { bottom: 40, height: 41, rising: true },
-    { bottom: 11, height: 70, rising: false },
-    { bottom: 0, height: 11 },
+    { bottom: 0, height: 50 },
+    { bottom: 50, height: 50, rising: true },
+    { bottom: 12.5, height: 87.5, rising: false },
+    { bottom: 0, height: 12.5 },
   ]);
 });
 

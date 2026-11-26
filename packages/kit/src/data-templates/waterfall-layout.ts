@@ -29,7 +29,8 @@ export function waterfallLayout(start: number, changes: readonly number[]) {
   });
 
   const axis = valueAxis(peak);
-  const percent = (value: number) => (value / axis.ceiling) * 100;
+  // With no axis ticks, the largest running total can use the plot's full height.
+  const percent = (value: number) => (value / peak) * 100;
   const steps: { bottom: number; height: number; rising?: boolean }[] = [
     { bottom: 0, height: percent(start) },
     ...deltas.map(({ bottom, height, rising }) => ({

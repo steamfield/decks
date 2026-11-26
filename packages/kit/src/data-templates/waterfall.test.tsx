@@ -2,7 +2,7 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { setup, tick } from "../kit.test-support";
-import { ink, installTheme, resolveTheme } from "../theme/theme";
+import { ink, installTheme, resolveTheme, theme } from "../theme/theme";
 import { DataTemplate } from "./data-template";
 import type { DataProps } from "./data-template-props";
 
@@ -106,17 +106,27 @@ it("seeks directly to finished changes with the closing total still hidden", asy
   expect(screen.queryByRole("listitem", { name: "Close: $55" })).not.toBeInTheDocument();
 });
 
-it("adds the closing total and keeps the largest fall current while other changes step back", async () => {
+it("keeps each sign colour and dims competing marks more than their text", async () => {
   const view = await show({ click: 2 });
   const current = () => screen.queryByRole("listitem", { current: true });
-  const fuel = () => within(screen.getByRole("listitem", { name: "Fuel: −$60" })).getByText("−$60");
-  const strengths = () => {
-    const visible = screen.getAllByRole("listitem");
-    return visible.map((item) => opacity(within(item).getByText(/./)));
+  const parts = () => {
+    const values = screen.getAllByRole("listitem").map((item) => within(item).getByText(/./));
+    return {
+      values,
+      marks: values.map((value) => value.previousElementSibling),
+      labels: fixture.changes.map(({ label }) => screen.getByText(label)),
+    };
+  };
+  const strengths = (elements: (Element | null)[]) =>
+    elements.map((element) => (element ? opacity(element) : null));
+  const colours = [theme().text.muted, ink("rose", 3), ink("cyan", 3), ink("rose", 3)];
+  const expectColours = (expected: string[]) => {
+    for (const [index, color] of expected.entries())
+      expect(parts().marks[index]).toHaveStyle({ backgroundColor: color });
   };
   expect(current()).toBeNull();
-  expect(strengths()).toEqual([1, 1, 1, 1]);
-  expect(fuel().parentElement).toHaveStyle({ backgroundColor: ink("rose", 3) });
+  expectColours(colours);
+  expect(strengths(parts().values)).toEqual([1, 1, 1, 1]);
   await view.next();
   await tick(0.08);
   const closing = Number(visibleValues().at(-1)?.replace("$", ""));
@@ -124,14 +134,22 @@ it("adds the closing total and keeps the largest fall current while other change
   expect(closing).toBeLessThan(55);
   await tick(1.12);
   expect(current()).toHaveAccessibleName("Fuel: −$60");
-  expect(fuel().parentElement).toHaveStyle({ backgroundColor: ink("cyan", 3) });
-  expect(strengths()).toEqual([1, 1, 0.4, 0.4, 1]);
+  expectColours([...colours, theme().text.muted]);
+  const { marks, values, labels } = parts();
+  expect(strengths(marks)).toEqual([1, 1, 0.4, 0.4, 1]);
+  expect(strengths(values)).toEqual([1, 1, 0.6, 0.6, 1]);
+  expect(strengths(labels)).toEqual([1, 0.6, 0.6]);
+  expect(values[1]).toHaveStyle({ color: theme().text.primary, fontWeight: "800" });
+  expect(values[2]).toHaveStyle({ color: theme().text.muted });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25", "$55"]);
   await view.previous();
   await tick(1.2);
   expect(current()).toBeNull();
-  expect(strengths()).toEqual([1, 1, 1, 1]);
-  expect(fuel().parentElement).toHaveStyle({ backgroundColor: ink("rose", 3) });
+  expectColours(colours);
+  expect(strengths(parts().values)).toEqual([1, 1, 1, 1]);
+  expect(strengths(parts().marks)).toEqual([1, 1, 1, 1]);
+  expect(strengths(parts().labels)).toEqual([1, 1, 1]);
+  expect(parts().values[1]).toHaveStyle({ fontWeight: "700" });
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25"]);
 });
 
@@ -170,7 +188,7 @@ it("shows a small nonzero amount in the chart as well as in its accessible label
   expect(screen.getByRole("listitem", { current: true })).toHaveAccessibleName("Fuel: −1E-7");
 });
 
-const long = "x".repeat(7);
+const long = "x".repeat(9);
 const seven = Array.from({ length: 7 }, () => ({ label: "Fuel", value: -1 }));
 
 it.each<[Partial<DataProps<"waterfall">>, string]>([
@@ -184,7 +202,7 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
   [{ start: { label: " ", value: 100 } }, 'waterfall start.label must contain text, got " "'],
   [
     { start: { label: long, value: 100 } },
-    `waterfall start.label must be at most 6 characters, got "${long}"`,
+    `waterfall start.label must be at most 8 characters, got "${long}"`,
   ],
   ...[0, -1, Infinity, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
     { start: { label: "Open", value } },
@@ -194,8 +212,8 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
   [{ changes: seven }, `waterfall changes must have 1 to 6 entries, got ${JSON.stringify(seven)}`],
   [{ changes: [{ label: "", value: 1 }] }, 'waterfall changes[0].label must contain text, got ""'],
   [
-    { changes: [{ label: long, value: 1 }] },
-    `waterfall changes[0].label must be at most 6 characters, got "${long}"`,
+    { changes: [{ label: long, value: 1 }, ...fixture.changes.slice(1)] },
+    `waterfall changes[0].label must be at most 8 characters, got "${long}"`,
   ],
   ...[0, Infinity, NaN].map<[Partial<DataProps<"waterfall">>, string]>((value) => [
     { changes: [{ label: "Fuel", value }] },
@@ -206,7 +224,7 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
     "waterfall changes[0].value must keep the running total at least 0, got -80",
   ],
   [{ end: "" }, 'waterfall end must contain text, got ""'],
-  [{ end: long }, `waterfall end must be at most 6 characters, got "${long}"`],
+  [{ end: long }, `waterfall end must be at most 8 characters, got "${long}"`],
   [{ prefix: "123456789" }, 'waterfall prefix must be at most 8 characters, got "123456789"'],
   [{ suffix: "123456789" }, 'waterfall suffix must be at most 8 characters, got "123456789"'],
 ])("reports the invalid prop and offending value for %j", async (props, message) => {
@@ -214,8 +232,8 @@ it.each<[Partial<DataProps<"waterfall">>, string]>([
   expect(errors).toEqual([new Error(message)]);
 });
 
-it("accepts six changes, 6-character labels, a 60-character source and 8-character affixes", async () => {
-  const label = "x".repeat(6);
+it("accepts six changes, 5-character labels, a 60-character source and 8-character affixes", async () => {
+  const label = "x".repeat(5);
   const source = "s".repeat(60);
   const prefix = "p".repeat(8);
   const suffix = "s".repeat(8);
@@ -236,4 +254,24 @@ it("accepts six changes, 6-character labels, a 60-character source and 8-charact
     screen.getAllByRole("listitem", { name: `${label}: +${prefix}0.5${suffix}` }),
   ).toHaveLength(6);
   expect(visibleValues().at(-1)).toBe(`${prefix}3.5${suffix}`);
+});
+
+it("accepts 10-character labels for four bands and shows the finding above the plot", async () => {
+  const title = "Fuel used half the float.";
+  await show(
+    { click: 2, instant: true },
+    {
+      title,
+      start: { label: "First cash", value: 100 },
+      changes: [
+        { label: "Fuel costs", value: -50 },
+        { label: "New routes", value: 40 },
+      ],
+      end: "Final cash",
+    },
+  );
+  const figure = screen.getByRole("figure", { name: title });
+  expect(within(figure).getByText(title)).toBeVisible();
+  expect(within(figure).getByRole("listitem", { name: "Fuel costs: −$50" })).toBeVisible();
+  expect(screen.queryByText("20")).not.toBeInTheDocument();
 });

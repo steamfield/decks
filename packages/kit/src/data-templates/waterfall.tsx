@@ -1,7 +1,7 @@
 /** A waterfall that builds its opening balance, signed changes and closing balance in three beats. */
 import { duration, ease, type gsap, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
@@ -9,7 +9,8 @@ import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { addLineWipe, PlotLines } from "./plot-lines";
 import { invalid, requireAffix, requireClick, requireCount, requireText } from "./validate";
-import { categoryLeft, ValuePlot } from "./value-plot";
+import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
+import plotStyles from "./value-plot.module.css";
 import styles from "./waterfall.module.css";
 import { waterfallLayout } from "./waterfall-layout";
 
@@ -23,31 +24,42 @@ function validate({
   suffix = "",
 }: DataProps<"waterfall">) {
   const name = "waterfall";
-  const labelLimit = 6;
   requireClick(name, at);
   requireText(name, "source", source, 60);
-  requireText(name, "start.label", start.label, labelLimit);
+  requireCount(name, "changes", changes, 1, 6);
+  const labelLimit = bandLabelLimit(changes.length + 2);
+  requireText(name, "start.label", start?.label, labelLimit);
   if (!Number.isFinite(start.value) || start.value <= 0)
     invalid(name, "start.value", "be a finite number above 0", start.value);
-  requireCount(name, "changes", changes, 1, 6);
-  changes.forEach(({ label, value }, index) => {
-    requireText(name, `changes[${index}].label`, label, labelLimit);
+  for (const [index, change] of changes.entries()) {
+    requireText(name, `changes[${index}].label`, change?.label, labelLimit);
+    const { value } = change;
     if (!Number.isFinite(value) || value === 0)
       invalid(name, `changes[${index}].value`, "be a finite nonzero number", value);
-  });
+  }
   requireText(name, "end", end, labelLimit);
   requireAffix(name, "prefix", prefix);
   requireAffix(name, "suffix", suffix);
 }
 
 /**
- * Shows how signed changes turn an opening balance into a closing balance, then accents the driver.
+ * Shows how signed changes turn an opening balance into a closing balance, then emphasizes the driver.
  *
  * @throws When a prop violates the template limits or the running total drops below zero.
  */
 export function Waterfall(props: DataProps<"waterfall">) {
   validate(props);
-  const { at = 0, accent = "cyan", source, start, changes, end, prefix = "", suffix = "" } = props;
+  const {
+    at = 0,
+    accent = "cyan",
+    title,
+    source,
+    start,
+    changes,
+    end,
+    prefix = "",
+    suffix = "",
+  } = props;
   const axis = useMemo(
     () =>
       waterfallLayout(
@@ -62,10 +74,10 @@ export function Waterfall(props: DataProps<"waterfall">) {
     [start, changes, end, axis.end],
   );
   const frame = useChartFrame();
+  const { panel } = frame;
+  const plot = useRef<HTMLOListElement>(null);
   const changeWipe = useRef<HTMLDivElement>(null);
   const closingWipe = useRef<HTMLDivElement>(null);
-  const columns = useRef<(HTMLSpanElement | null)[]>([]);
-  const lines = useRef<(SVGLineElement | null)[]>([]);
   const progress = useTween(Object.fromEntries(data.map((_, index) => [index, 0])));
   const { clicks } = useSlide();
   const locale = useNumberLocale();
@@ -74,22 +86,54 @@ export function Waterfall(props: DataProps<"waterfall">) {
     [data, locale],
   );
   const plain = theme().text.muted;
+  const primary = theme().text.primary;
+  const gain = ink(accent, 3);
   const rose = ink("rose", 3);
   const last = data.length - 1;
   const left = (index: number) => categoryLeft(index, data.length, "bands");
-  const width = 64 / data.length;
+  const width = 52 / data.length;
+  const [connectorWidth, setConnectorWidth] = useState(width);
+  const parts = (className: string | undefined) =>
+    Array.from(panel.current?.getElementsByClassName(className ?? "") ?? []);
   const format = (index: number, value: number) => {
     const rising = steps[index]?.rising;
     const sign = rising === undefined ? "" : rising ? "+" : "−";
     return `${sign}${prefix}${formats[index]?.format(value) ?? ""}${suffix}`;
   };
 
+  useLayoutEffect(() => {
+    // Use the shared category labels so the focus beat can dim them independently of the bars.
+    const row = panel.current?.getElementsByClassName(plotStyles.labels ?? "")[0];
+    if (row && styles.categoryLabels) row.classList.add(styles.categoryLabels);
+    const list = plot.current;
+    const column = list?.firstElementChild;
+    if (!list || !column) return;
+    // Read the capped width in plot coordinates so the SVG still meets the bar edges.
+    const measure = () => {
+      const plotWidth = list.getBoundingClientRect().width;
+      if (plotWidth > 0)
+        setConnectorWidth((column.getBoundingClientRect().width / plotWidth) * 100);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [panel]);
+
   function addColumn(tl: gsap.core.Timeline, index: number, time: number, seconds: number) {
     const timing = { duration: seconds, ease: ease.snap };
     tl.fromTo(
-      columns.current[index] ?? null,
-      { height: "0%", opacity: 0 },
-      { height: `${steps[index]?.height ?? 0}%`, opacity: 1, ...timing },
+      parts(styles.column)[index] ?? null,
+      { height: "0%" },
+      { height: `${steps[index]?.height ?? 0}%`, ...timing },
+      time,
+    );
+    tl.fromTo(
+      [parts(styles.mark)[index], parts(styles.value)[index]],
+      { opacity: 0 },
+      { opacity: 1, ...timing },
       time,
     );
     // Tween progress so GSAP's rounding cannot turn a small amount into zero.
@@ -98,7 +142,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
 
   function addConnector(tl: gsap.core.Timeline, index: number, time: number, seconds: number) {
     tl.fromTo(
-      lines.current[index] ?? null,
+      parts(styles.connector)[index] ?? null,
       { opacity: 0 },
       { opacity: 1, duration: seconds, ease: ease.snap },
       time,
@@ -128,16 +172,27 @@ export function Waterfall(props: DataProps<"waterfall">) {
       addLineWipe(tl, closingWipe, time);
       addColumn(tl, last, time, duration.base);
       addConnector(tl, last - 1, time, duration.quick);
-      // Focus starts with the closing total. Delaying its initial styles preserves beat 2.
+      // Keep the sign colours when focus shifts from the whole bridge to its biggest change.
       const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
+      const values = parts(styles.value);
       tl.fromTo(
-        columns.current[driver + 1] ?? null,
-        { backgroundColor: steps[driver + 1]?.rising ? plain : rose },
-        { backgroundColor: ink(accent, 3), ...timing },
+        values[driver + 1] ?? null,
+        { fontWeight: 700 },
+        { color: primary, fontWeight: 800, ...timing },
         time,
       );
-      const others = columns.current.slice(1, last).filter((_, index) => index !== driver);
-      if (others.length) tl.fromTo(others, { opacity: 1 }, { opacity: 0.4, ...timing }, time);
+      if (changes.length > 1) {
+        const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
+        const labels = Array.from(parts(plotStyles.labels)[0]?.children ?? []);
+        tl.fromTo(others(parts(styles.mark)), { opacity: 1 }, { opacity: 0.4, ...timing }, time);
+        tl.fromTo(
+          others(values),
+          { opacity: 1, color: primary },
+          { opacity: 0.6, color: plain, ...timing },
+          time,
+        );
+        tl.fromTo(others(labels), { opacity: 1 }, { opacity: 0.6, ...timing }, time);
+      }
     },
   ]);
 
@@ -147,12 +202,9 @@ export function Waterfall(props: DataProps<"waterfall">) {
     return (
       <line
         key={index}
-        ref={(line) => {
-          lines.current[index] = line;
-        }}
         className={styles.connector}
-        x1={left(index) + width / 2}
-        x2={left(index + 1) - width / 2}
+        x1={left(index) + connectorWidth / 2}
+        x2={left(index + 1) - connectorWidth / 2}
         y1={100 - level}
         y2={100 - level}
         style={{ opacity: 0 }}
@@ -161,38 +213,41 @@ export function Waterfall(props: DataProps<"waterfall">) {
   });
 
   return (
-    <ChartFrame frame={frame} accent={accent} source={source}>
-      <ValuePlot axis={axis} labels={data.map(({ label }) => label)} spread="bands">
+    <ChartFrame frame={frame} accent={accent} source={source} title={title}>
+      <ValuePlot axis={axis} labels={data.map(({ label }) => label)} spread="bands" ticks={false}>
         <PlotLines wipe={changeWipe}>{connectors.slice(0, -1)}</PlotLines>
         <PlotLines wipe={closingWipe}>{connectors.at(-1)}</PlotLines>
-        <ol className={styles.steps}>
+        <ol className={styles.steps} ref={plot}>
           {Array.from(steps.entries(), ([index, { bottom, height, rising }]) => {
             const label = data[index]?.label;
             const value = Math.abs(data[index]?.value ?? 0);
             const click = at + (index === 0 ? 0 : index === last ? 2 : 1);
             const falling = rising === false;
+            const valueBelow = falling && bottom > 0;
             return (
               <li
                 key={`${index}-${label}`}
                 className={styles.step}
-                style={{ left: `${left(index)}%`, width: `${width}%` }}
+                style={{ left: `${left(index)}%`, width: `min(${width}%, 5em)` }}
                 aria-label={`${label}: ${format(index, value)}`}
                 aria-hidden={clicks < click ? true : undefined}
                 aria-current={clicks >= at + 2 && index === driver + 1 ? "true" : undefined}
               >
                 <span
                   className={styles.column}
-                  ref={(column) => {
-                    columns.current[index] = column;
-                  }}
-                  style={{
-                    ...(falling ? { top: `${100 - bottom - height}%` } : { bottom: `${bottom}%` }),
-                    backgroundColor: falling ? rose : plain,
-                    opacity: 0,
-                  }}
+                  style={falling ? { top: `${100 - bottom - height}%` } : { bottom: `${bottom}%` }}
                   aria-hidden="true"
                 >
-                  <span className={styles.value}>
+                  <span
+                    className={styles.mark}
+                    style={{
+                      backgroundColor: rising === undefined ? plain : falling ? rose : gain,
+                    }}
+                  />
+                  <span
+                    className={valueBelow ? `${styles.value} ${styles.lossValue}` : styles.value}
+                    style={{ color: primary }}
+                  >
                     {format(index, value * (progress[index] ?? 0))}
                   </span>
                 </span>

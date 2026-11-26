@@ -1,19 +1,20 @@
 ---
-title: Waterfall
+title: Stock used half the cash float.
 ---
 
 import { DataTemplate } from "@steamfield/decks/kit";
 
 <DataTemplate
   template="waterfall"
-  at={1}
-  start={{ label: "Open", value: 100 }}
+  at={0}
+  title="Stock used half the cash float."
+  start={{ label: "Opening", value: 160 }}
   changes={[
-    { label: "Stock", value: -60 },
-    { label: "Repaid", value: 40 },
-    { label: "Mail", value: -25 },
+    { label: "Stock", value: -80 },
+    { label: "Refunds", value: 35 },
+    { label: "Postage", value: -20 },
   ]}
-  end="Close"
+  end="Closing"
   prefix="$"
-  source="Petty cash for a school fair. Illustrative figures"
+  source="School fair petty cash. Illustrative figures"
 />

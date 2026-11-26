@@ -21,6 +21,14 @@
   position: absolute;
   inset-inline: 0;
 }
+.mark {
+  position: absolute;
+  inset: 0;
+}
+.mark,
+.value {
+  opacity: 0;
+}
 .value {
   position: absolute;
   bottom: 100%;
@@ -28,12 +36,21 @@
   translate: -50% 0;
   margin-bottom: 0.15em;
   font-size: 0.9em;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
+.lossValue {
+  top: 100%;
+  bottom: auto;
+  margin-top: 0.15em;
+  margin-bottom: 0;
+}
+.categoryLabels {
+  font-weight: 500;
+}
 .connector {
-  stroke: var(--od-text-muted);
+  stroke: var(--od-border-axis);
   stroke-width: 0.06em;
 }
