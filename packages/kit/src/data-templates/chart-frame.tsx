@@ -1,11 +1,9 @@
 /**
- * The frame every data template sits in: a surface panel with the accent on its left edge, the
+ * The frame every data template sits in: a surface panel with the
  * finding as its heading and the source line under it, and the entrance that brings both in.
  */
 import { duration, ease, type gsap, rise } from "@react-decks/motion";
 import { type ReactNode, type RefObject, useRef } from "react";
-import { ink } from "../theme/theme";
-import type { Hue } from "../theme/theme-resolve";
 import styles from "./chart-frame.module.css";
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
@@ -24,13 +22,11 @@ export function useChartFrame(): ChartFrameParts {
 /** The panel and source line around a template's chart. */
 export function ChartFrame({
   frame,
-  accent,
   title,
   source,
   children,
 }: {
   frame: ChartFrameParts;
-  accent: Hue;
   /** The finding, as the panel's heading; `DataTemplate` validates it. */
   title?: string;
   /** The credit under the chart; the template validates it. */
@@ -39,7 +35,7 @@ export function ChartFrame({
 }): ReactNode {
   return (
     <figure className={styles.figure} aria-label={title}>
-      <div className={styles.panel} ref={frame.panel} style={{ borderLeftColor: ink(accent, 3) }}>
+      <div className={styles.panel} ref={frame.panel}>
         {title === undefined ? null : <p className={styles.title}>{title}</p>}
         {children}
       </div>
