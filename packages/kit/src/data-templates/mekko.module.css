@@ -1,0 +1,138 @@
+/** Proportional columns share a plot, with labels beside and underneath it. */
+.chart {
+  --tile-inset: 0.025em;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 0.65em max-content;
+  grid-template-rows: minmax(0, 0.1fr) minmax(0, 1fr) auto auto minmax(0, 0.11fr);
+}
+.plot {
+  grid-area: 2 / 1;
+  position: relative;
+}
+.columns {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: disc;
+}
+.columns > .column {
+  position: absolute;
+  inset-block: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
+}
+.column::marker {
+  color: transparent;
+}
+.outline {
+  position: absolute;
+  /* Keep the gutter from consuming a column that is only a pixel or two wide. */
+  inset: 0 min(var(--tile-inset), 5%);
+  outline: var(--tile-inset) solid var(--od-data-rule);
+  outline-offset: calc(-1 * var(--tile-inset));
+  overflow: clip;
+}
+.fills {
+  position: absolute;
+  inset: 0;
+  /* Adjacent tracks share a painted edge even when the heights land between pixels. */
+  display: grid;
+  clip-path: inset(100% 0% 0% 0%);
+}
+.cell {
+  grid-column: 1;
+}
+.ink {
+  display: block;
+  block-size: 100%;
+  /* Match the column gutters while preserving the centre and paint of thin tiles. */
+  clip-path: inset(min(var(--tile-inset), 5%) 0);
+}
+.segments {
+  display: grid;
+  grid-area: 2 / 3;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+}
+.segment {
+  position: relative;
+  grid-area: 1 / 1;
+  translate: 0 -50%;
+}
+.segment,
+.caption {
+  font-size: 0.8em;
+  font-weight: var(--od-data-label-weight);
+  color: var(--od-data-label);
+  line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0;
+}
+.captions {
+  /* Minimum label widths redistribute only the caption row when a column is narrow. */
+  display: grid;
+  grid-area: 4 / 1;
+  container-type: inline-size;
+  padding-top: 0.25em;
+}
+.captionLeaders {
+  grid-area: 3 / 1;
+  position: relative;
+}
+.segmentLeaders {
+  grid-area: 2 / 2;
+  position: relative;
+}
+.leader {
+  stroke: var(--od-data-label);
+  stroke-width: 0.025em;
+}
+.caption {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  justify-self: center;
+  padding-inline: 0.15em;
+  row-gap: 0.14em;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+.total,
+.share {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--od-data-value-weight);
+}
+.total {
+  color: var(--od-data-value);
+}
+.share {
+  position: absolute;
+  translate: -50% 50%;
+  opacity: 0;
+  padding: 0.12em 0.16em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--od-data-panel);
+}
+.shareOutside {
+  background: var(--od-data-panel);
+  color: var(--od-data-value);
+}
+.left {
+  translate: -100% 50%;
+}
+.right {
+  translate: 0 50%;
+}
+.above {
+  translate: -50% 0;
+}
+.below {
+  translate: -50% 100%;
+}
