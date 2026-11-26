@@ -159,7 +159,7 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   `heights` (percent of the plot) and `change` (percent change from the first value to the last,
   rounded to an integer).
 - Behavior:
-  - Limits: 2 to 8 columns, labels up to 10 characters, values finite and at least 0, the first
+  - Limits: 2 to 8 columns, labels up to 6 characters (eight bands leave room for no more), values finite and at least 0, the first
     above 0 (the change is a ratio to it), the largest above 0.
   - Beat 1: frame entrance, then columns grow from the baseline left to right, overlapping inside
     one spread of at most `duration.base`, each value counting above its column.
@@ -252,7 +252,7 @@ files, its beats row, `rr rd-test -- tests/`, lint and typecheck.
   `stackedBarsLayout(segments: readonly Series[], groups: number, normalize: boolean)` returning
   the `ValueAxis` and, per segment and group, `{ bottom, height }` percentages of the plot.
 - Behavior:
-  - Limits: `groups` 2 to 6 labels of up to 10 characters; `segments` 2 to 5, labels up to 16
+  - Limits: `groups` 2 to 6 labels of up to 8 characters; `segments` 2 to 5, labels up to 16
     characters, one value per group, each finite and at least 0; every group's total above 0;
     `focus` an index into `segments` (default 0).
   - Without `normalize` the axis is `valueAxis` of the largest group total. With it every column
