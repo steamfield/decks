@@ -25,13 +25,39 @@ it("keeps the given order and rounds a fall from first to last to a negative per
   });
 });
 
-it("keeps an equal-endpoint callout on the left and clears a full-height first column", () => {
-  expect(columnGrowthLayout(columns(50, 45, 50))).toMatchObject({
-    heights: [100, 90, 100],
-    change: 0,
-    calloutSide: "left",
-    calloutNeedsRoom: true,
-  });
+it.each([
+  [
+    "keeps an equal-endpoint callout on the left and clears a full-height first column",
+    [50, 45, 50],
+    { heights: [100, 90, 100], change: 0, calloutSide: "left", calloutNeedsRoom: true },
+  ],
+  [
+    "reserves room for a tall column next to the first of eight",
+    [10, 60, 60, 60, 60, 60, 60, 80],
+    { calloutSide: "left", calloutNeedsRoom: true },
+  ],
+  [
+    "reserves room for a tall column next to the last of eight",
+    [100, 100, 100, 100, 100, 100, 100, 10],
+    { calloutSide: "right", calloutNeedsRoom: true },
+  ],
+  [
+    "reserves room when the rising callout reaches the fourth value",
+    [10, 20, 25, 60, 60, 60, 60, 80],
+    { calloutSide: "left", calloutNeedsRoom: true },
+  ],
+  [
+    "reserves room at exactly two-thirds of the ceiling",
+    [40, 50, 60],
+    { ceiling: 60, calloutNeedsRoom: true },
+  ],
+  [
+    "keeps the plot at full height just below two-thirds of the ceiling",
+    [39.99, 50, 60],
+    { ceiling: 60, calloutNeedsRoom: false },
+  ],
+] as const)("%s", (_behavior, values, expected) => {
+  expect(columnGrowthLayout(columns(...values))).toMatchObject(expected);
 });
 
 it("uses the highest period for the axis and equal endpoints for zero change", () => {

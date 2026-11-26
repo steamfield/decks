@@ -18,7 +18,6 @@ import {
   requireText,
 } from "./validate";
 import { bandLabelLimit, ValuePlot } from "./value-plot";
-import plotStyles from "./value-plot.module.css";
 
 /**
  * Builds a column chart on one click and accents the last period with the net change on the next.
@@ -49,7 +48,7 @@ export function ColumnGrowth({
 
   const axis = columnGrowthLayout(columns);
   const frame = useChartFrame();
-  const plot = useRef<HTMLDivElement>(null);
+  const labelRow = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const annotation = useRef<HTMLParagraphElement>(null);
   const progress = useTween(Object.fromEntries(columns.map((_, index) => [index, 0])));
@@ -89,10 +88,9 @@ export function ColumnGrowth({
         const items = Array.from(list.current?.children ?? []);
         const earlier = items.slice(0, -1);
         const focused = items.at(-1);
-        const periods = plot.current?.getElementsByClassName(plotStyles.labels ?? "")[0];
         const earlierText = [
           ...earlier.map((item) => item.lastElementChild),
-          ...Array.from(periods?.children ?? []).slice(0, -1),
+          ...Array.from(labelRow.current?.children ?? []).slice(0, -1),
         ];
         const timing = { duration: duration.base, ease: ease.snap };
         tl.fromTo(
@@ -134,9 +132,8 @@ export function ColumnGrowth({
       <ChartFrame frame={frame} title={title} source={source}>
         <div
           className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}
-          ref={plot}
         >
-          <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false}>
+          <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false} labelRow={labelRow}>
             <p
               className={
                 axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change

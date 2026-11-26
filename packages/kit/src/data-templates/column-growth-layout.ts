@@ -13,13 +13,16 @@ export function columnGrowthLayout(columns: readonly Datum[]) {
   const first = values[0] ?? 0;
   const last = values.at(-1) ?? 0;
   const calloutSide = last < first ? "right" : "left";
-  const cornerValue = calloutSide === "left" ? first : last;
+  // Allow for values that extend past their band centers into the callout.
+  const coveredBands = Math.floor(values.length / 2);
+  const coveredValues =
+    calloutSide === "left" ? values.slice(0, coveredBands) : values.slice(-coveredBands);
   return {
     ...axis,
     heights: values.map((value) => (value / axis.ceiling) * 100),
     change: Math.round(((last - first) / first) * 100),
     calloutSide,
-    // Keep the upper third clear for the callout and the value printed on the corner column.
-    calloutNeedsRoom: cornerValue / axis.ceiling >= 2 / 3,
+    // Leave room if a covered column or its printed value reaches the upper third.
+    calloutNeedsRoom: Math.max(...coveredValues) / axis.ceiling >= 2 / 3,
   };
 }
