@@ -255,6 +255,7 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
 
 ### Phase 2: composition and comparison
 
+Tag: data-templates-phase-2
 Demo: data-templates deck, slides "Stacked bars", "Data table", "Slope" and "Funnel".
 Depends on: phase 1
 
@@ -365,6 +366,7 @@ files, its beats row, `rr rd-test -- tests/`, lint and typecheck.
 
 ### Phase 3: position and plan
 
+Tag: data-templates-phase-3
 Demo: data-templates deck, slides "Quadrant", "Scatter", "Gantt" and "Heat grid".
 Depends on: phase 2
 
@@ -478,6 +480,7 @@ as in phase 2.
 
 ### Phase 4: size and goal, and OpenChart
 
+Tag: data-templates-phase-4
 Demo: data-templates deck, slides "Progress to goal", "Market size" and "Mekko"; the OpenChart slides in guide-demos still play.
 Depends on: phase 3
 
