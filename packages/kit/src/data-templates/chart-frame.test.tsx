@@ -36,6 +36,27 @@ it("frames the chart with its source, the accent edge, the value ticks and the s
   expect(screen.queryByText("Tue")).not.toBeInTheDocument();
 });
 
+it("heads the panel with the finding and names the figure after it", async () => {
+  await setup(
+    () => {
+      const frame = useChartFrame();
+      return (
+        <ChartFrame frame={frame} accent="violet" title="Ferries carry the week" source="Log">
+          <ValuePlot axis={valueAxis(42)} labels={["Mon", "Tue"]} spread="bands" ticks={false}>
+            <p>Marks</p>
+          </ValuePlot>
+        </ChartFrame>
+      );
+    },
+    { instant: true },
+  );
+  expect(screen.getByRole("figure", { name: "Ferries carry the week" })).toHaveTextContent(
+    "Ferries carry the week",
+  );
+  // Every mark prints its own value here, so the axis prints none.
+  expect(screen.queryByText("40")).not.toBeInTheDocument();
+});
+
 it("wipes the panel across on its click and back when stepping back", async () => {
   const view = await setup(() => <Framed at={1} />);
   const panel = () => screen.getByText("Marks").closest("[style]");

@@ -20,6 +20,16 @@
   font-size: 1.1em;
   color: var(--od-text);
 }
+/* The finding leads the panel: the chart under it is the evidence. */
+.title {
+  margin: 0 0 0.5em;
+  max-width: 24em;
+  font-size: 1.05em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
 /* The source line rises inside this box; the padding keeps its descenders clear of the edge. */
 .source {
   overflow: clip;

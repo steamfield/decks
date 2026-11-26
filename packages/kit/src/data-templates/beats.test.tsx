@@ -98,6 +98,16 @@ it("names the theme's hues for an accent it does not have", async () => {
   ]);
 });
 
+it("names a title too long for the panel", async () => {
+  const title = "t".repeat(71);
+  const { errors } = await setup(() => <DataTemplate {...fixtures.waterfall} title={title} />, {
+    error: true,
+  });
+  expect(errors).toEqual([
+    new Error(`waterfall title must be at most 70 characters, got ${JSON.stringify(title)}`),
+  ]);
+});
+
 it("the beat table names exactly the templates DataTemplate renders", () => {
   expect([...DATA_TEMPLATE_NAMES].sort()).toEqual(Object.keys(fixtures).sort());
 });
