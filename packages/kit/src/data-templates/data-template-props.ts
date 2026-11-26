@@ -132,7 +132,7 @@ export type DataTemplateProps = DataBase &
           readonly y: number;
           readonly label?: string;
         }[];
-        /** Draw the least-squares line on the last beat. */
+        /** Draw the least-squares line on the last beat. Required when no point has a `label`. */
         readonly trend?: boolean;
       }
     | {
