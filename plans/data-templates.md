@@ -140,7 +140,7 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
   validation message with `it.each`; limits accepted at their maximum. `setup()` takes
   `clicks` (default 3) for a slide with more beats. Under 300 lines per file.
 - The demo slide follows `examples/guide-demos/slides/32-bar-board.mdx` (in this lane's own deck, `examples/data-templates`): `title:` frontmatter,
-  the one import, one element with `at={1}`, plausible figures, and a source line ending
+  the one import, one element with `at={0}`, plausible figures, and a source line ending
   "Illustrative figures".
 
 #### Lane a brief
