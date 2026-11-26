@@ -1,0 +1,18 @@
+---
+title: Only 40% of started applications were submitted.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="funnel"
+  at={0}
+  title="Only 40% of started applications were submitted."
+  stages={[
+    { label: "Registered", value: 2500 },
+    { label: "Started", value: 1800 },
+    { label: "Submitted", value: 720 },
+    { label: "Approved", value: 612 },
+  ]}
+  source="City permit applications. Illustrative figures"
+/>
