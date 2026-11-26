@@ -1,0 +1,82 @@
+/** Each segment covers the same plot as the ticks, with each block centred in its group band. */
+.segments,
+.segments .segment {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.block {
+  position: absolute;
+  translate: -50% 0;
+  --mark-width: 52%;
+  --mark-cap: 5.5em;
+}
+.mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: var(--mark-width);
+  max-width: var(--mark-cap);
+  transform-origin: center bottom;
+}
+.leader {
+  stroke: var(--od-data-label);
+  stroke-width: 0.025em;
+}
+.endLabels {
+  display: grid;
+  height: 100%;
+  inline-size: max-content;
+  padding-inline-start: 0.3em;
+  align-items: start;
+  justify-items: start;
+}
+.endLabel {
+  position: relative;
+  grid-area: 1 / 1;
+  translate: 0 -50%;
+  color: var(--od-data-label);
+  font-size: 0.8em;
+  font-weight: var(--od-data-label-weight);
+  line-height: 1;
+  white-space: nowrap;
+}
+.groupLabels > span {
+  max-inline-size: calc(var(--band-width) - 0.16em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.value {
+  --value-size: 0.8;
+  --half-mark: min(var(--mark-width) / 2, var(--mark-cap) / 2 / var(--value-size));
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--half-mark) + 0.08em);
+  translate: 0 -50%;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 2 * var(--half-mark) - 0.16em);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--od-data-value);
+  font-size: calc(var(--value-size) * 1em);
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.value:not(.inside) {
+  background-color: var(--od-data-panel);
+}
+/* The last gutter can use the space ValuePlot already leaves before the aside. */
+.lastValue {
+  max-inline-size: calc(50% - var(--half-mark) + 0.68em);
+}
+.inside {
+  left: 50%;
+  translate: -50% -50%;
+  max-inline-size: none;
+  color: var(--od-data-panel);
+}
