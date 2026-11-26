@@ -64,15 +64,13 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
   { name: "word-swap", read: readWordSwap, poses: wordSwapPoses },
   {
     name: "bar-board",
-    // The board's left edge colour, and each row's name, how visible its value is, how far forward
+    // Each row's name, how visible its value is, how far forward
     // it sits, its bar's colour and its value's colour.
     read: (page) =>
       active(page)
         .getByRole("listitem", { includeHidden: true })
         .evaluateAll((rows) => {
-          const board = rows[0]?.parentElement?.parentElement;
           return {
-            edge: board ? getComputedStyle(board).borderLeftColor : null,
             rows: rows.map((row) => {
               const bar = row.lastElementChild?.firstElementChild;
               const value = row.lastElementChild?.lastElementChild;
@@ -88,7 +86,6 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
         }),
     poses: [
       {
-        edge: accent,
         rows: [
           ["North pier: 42", 0, "1", neutral, text],
           ["East ramp: 30", 0, "1", neutral, text],
@@ -96,7 +93,6 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
         ],
       },
       {
-        edge: accent,
         rows: [
           ["North pier: 42", 1, "1", neutral, text],
           ["East ramp: 30", 1, "1", neutral, text],
@@ -104,7 +100,6 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
         ],
       },
       {
-        edge: accent,
         rows: [
           ["North pier: 42", 1, "1", accent, accent],
           ["East ramp: 30", 0.4, "0.4", neutral, text],

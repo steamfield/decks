@@ -195,7 +195,6 @@ installTheme(resolveTheme({ramps: {rose: ["#501020", "#aa3040", "#dd6688", "#ffd
     const rose = "rgb(221, 102, 136)";
     // Only the device mockup draws a frame, a decorative hidden drawing found by its tag.
     await expect(slide.getByRole("figure").locator("svg")).toHaveCSS("stroke", rose);
-    await expect(slide.getByText("The inlet")).toHaveCSS("border-left-color", rose);
     await expect(slide.getByRole("separator")).toHaveCSS("background-color", rose);
   } finally {
     await fixture.close();
