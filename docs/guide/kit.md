@@ -118,7 +118,7 @@ Write only what differs from the defaults. From `examples/building-for-agents/th
 
 - Objects merge key by key. Arrays (`ramps.<hue>`, `categorical`) are replaced whole.
 - `{group.token}` is an alias to another token, resolved after the merge. `{ramps.rose.2}` is the same color as `ink("rose", 2)`.
-- Each of the six ramps must be four `#rrggbb` colors. `surfaces.canvas` and every `glows` value must be `#rrggbb`. `shape` may only hold `radius`, `hairline` (CSS lengths), `card-width` and `dim` (unitless numbers as strings). `data` may only hold its listed keys: `accent` is one of the six hue names, `radius` a CSS length, and the weights and step-back opacities unitless numbers as strings. A theme that breaks these throws when resolved.
+- Each of the six ramps must be four `#rrggbb` colors. `surfaces.canvas` and every `glows` value must be `#rrggbb`. `shape` may only hold `radius`, `hairline` (CSS lengths), `card-width` and `dim` (unitless numbers as strings). `data` may only hold its listed keys: `accent` and `neutral` are each one of the six hue names, `radius` a CSS length, and the weights and step-back opacities unitless numbers as strings. A theme that breaks these throws when resolved.
 - The hue names are fixed. Recolor a ramp; do not add or rename one.
 
 Groups and the CSS variables they become:
@@ -132,7 +132,7 @@ Groups and the CSS variables they become:
 | `glows` | `primary`, `secondary`, `amber`, `violet`, `emerald`, `rose` | `--od-glow-<key>-rgb`, an `r, g, b` triplet for `rgba()` |
 | `fonts` | `sans`, `serif`, `mono` | `--od-font-<key>` |
 | `shape` | `radius`, `hairline`, `card-width`, `dim` | `--od-<key>` |
-| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back` | `--od-data-<key>`, all but `accent`. Every data template reads these and nothing else. |
+| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`, `neutral` (a hue name) | `--od-data-<key>`, all but `accent` and `neutral`. Data templates take their colours, weights and step-back opacities from these, plus the ramp of their accent and `--od-font-sans`. |
 | `ramps`, `categorical`, `chart` | | Not emitted as CSS. Read them with `ink()` and `theme()`. |
 | `brand` | `name`, `url`, `wordmark-gradient`, `logo` | `--od-wordmark-gradient`; the rest is read by `OdCoverHead`. |
 

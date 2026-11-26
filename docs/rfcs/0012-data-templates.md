@@ -131,18 +131,18 @@ so it gets a quiet frame and one loud mark.
   default.
 - Theme: every colour, weight and opacity a template uses is a token in the theme's `data`
   group (`accent`, `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`,
-  `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`), whose defaults
+  `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`, and `neutral`, the hue stacked segments draw from), whose defaults
   alias the rest of the theme. CSS reads them as `--od-data-<key>`; a timeline reads
   `theme().data`. A deck restyles every template from its `theme.json` and never edits a
   component, the way a Tailwind theme restyles utilities. A template file holds no colour,
   weight or step-back opacity of its own, and its `accent` prop defaults to `data.accent`.
 - Ink: marks are `theme().text.muted` until the focus beat. The focus is `ink(accent, 3)`.
   A second colour appears only where the data has a sign: in a `waterfall` a rise is the accent
-  and a fall is `ink("rose", 3)` from the moment the changes arrive, and the focus beat steps
+  and a fall is the theme's `data.fall` from the moment the changes arrive, and the focus beat steps
   the other changes back without changing any hue, so a loss never reads as a gain. `heat-grid` shades its cells with the accent ramp's four steps, because there the
-  shade is the value. The segments of a stack and of a `mekko` take steps of the slate ramp so
+  shade is the value. The segments of a stack and of a `mekko` take steps of the theme's `data.neutral` ramp (slate by default) so
   neighbours can be told apart, and only the focus takes the accent. No categorical palette: series are told apart by direct labels and by order of arrival.
-- Type: `--od-font-sans`. Values 800 with tabular figures, labels 500, axis ticks 0.8em muted.
+- Type: `--od-font-sans`. Values 700 with tabular figures, labels 500, axis ticks 0.8em muted.
   Text is HTML sized in em so it follows the slide's type scale in any layout; nothing is SVG
   text.
 - Geometry: text and round marks are HTML positioned in percent. Lines and polygons are an SVG

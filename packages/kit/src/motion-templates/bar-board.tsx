@@ -160,7 +160,7 @@ export function BarBoard({
 
   return (
     <figure className={styles.figure}>
-      <div className={styles.board} ref={board} style={{ borderLeftColor: ink(accent, 3) }}>
+      <div className={styles.board} ref={board}>
         <ul className={styles.rows}>
           {Array.from(rows.entries(), ([index, row]) => (
             <li

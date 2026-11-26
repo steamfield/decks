@@ -107,7 +107,8 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
 - Theme tokens, not literals (RFC 0012, Design, Theme): a template takes every colour, weight
   and step-back opacity from the theme's `data` group: `var(--od-data-<key>)` in CSS,
   `theme().data` in a timeline (`Number(theme().data["step-back"])`), `accent` defaulting to
-  `theme().data.accent`, a fall `theme().data.fall`. No `ink("rose", 3)`, no `0.4`, no
+  `theme().data.accent`, a fall `theme().data.fall`. `ink()` takes only `accent` or
+  `theme().data.neutral` as its hue. No `ink("rose", 3)`, no `ink("slate", …)`, no `0.4`, no
   `--od-text-muted` in a template file. No coloured edge or stripe on any panel or card.
 - Design rules every template follows (RFC 0012, Design): pass `title` from the props to
   `ChartFrame`; a stepped-back mark goes to 0.4 but its value and label no lower than 0.6, so
@@ -207,11 +208,10 @@ Test cases: per lane, the behaviour list in its brief; shared modules: value-axi
     sign, in order, overlapping inside one spread, with a hairline connector from the previous
     column's top and its signed value. The sign goes before the prefix: `+$40`, `−$25` (U+2212),
     built from the unsigned `numberFormat` of the absolute value. Falling columns are
-    `ink("rose", 3)`; rising ones stay muted.
-  - Beat 3: the end column grows from the baseline to the final total with its value; the driver
-    takes the accent (over rose when it is a fall); the other changes step back to 0.4, which is
-    what sets the driver apart when the accent is itself rose; start and end stay at full
-    strength. Connectors are `PlotLines`.
+    `theme().data.fall` and rising ones the accent from the moment they arrive.
+  - Beat 3: the end column grows from the baseline to the final total with its value; the focus
+    changes no hue (a loss never reads as a gain): the changes other than the driver step back,
+    and start and end stay at full strength. Connectors are `PlotLines`.
   - List items are labelled `"<label>: <value>"` (signed for changes); the driver is current
     after beat 3.
 - Decisions already made: columns are vertical, in the order given; the end value is computed,
@@ -277,8 +277,8 @@ files, its beats row, `rr rd-test -- tests/`, lint and typecheck.
     groups overlapping left to right inside one spread; its label appears in `ValuePlot`'s
     `aside` level with the last group's segment, spread with `stackEndLabels`. Beat 1 also plays
     the frame entrance.
-  - Segments alternate `ink("slate", 2)` and `ink("slate", 3)` from the bottom with a hairline
-    gap between them.
+  - Segments alternate steps 2 and 3 of the theme's neutral ramp (`ink(theme().data.neutral, 2)`
+    and `3`) from the bottom with a hairline gap between them.
   - Focus beat: the focus segment takes the accent in every group and its value prints inside or
     just above each of its blocks; the other segments and their labels step back to 0.4.
   - List items, one per segment: `"<label>: <group> <value>, <group> <value>, ..."`.
@@ -432,7 +432,8 @@ as in phase 2.
     one row per task with its bar from `start` to `end`.
   - Beat 1: frame entrance, the tick row and hairlines, then each task's label appears and its
     bar grows from its start to its end, top to bottom inside one spread.
-  - Beat 2: with `today`, a vertical line draws top to bottom at that position with the word
+  - Beat 2: with `today`, a vertical hairline grows down from the top (`scaleY` from the top edge, not the
+    left-to-right line wipe) at that position with the word
     "Today" above it; the focus bar and label take the accent and the others step back to 0.4.
   - List items: `"<label>: <first tick it touches> to <last tick it touches>"`; the focus is
     current after beat 2.
@@ -521,7 +522,7 @@ beats fixtures; stubs. Reads, Tests, shared rules and Done-when are as in phase 
     column to the right, each joined to the top of its circle by a hairline.
   - Beat k grows circle k-1 from the shared bottom point with its value counting; its name and
     hairline arrive as it lands. Beat 1 also plays the frame entrance. Circles are outlines in
-    the muted colour with a faint fill; the last one arrives filled in the accent, and there is
+    `data.mark` filled with the same colour at the `step-back` opacity; the last one arrives filled in the accent, and there is
     no separate focus beat.
   - List items: `"<label>: <value>"`; the last is current once it has arrived.
 - Decisions already made: area carries the value, never diameter; a very small inner market is
@@ -540,9 +541,10 @@ beats fixtures; stubs. Reads, Tests, shared rules and Done-when are as in phase 
     characters, one finite value of at least 0 per segment, every column total above 0;
     `focus.column` and `focus.segment` indexes into them.
   - Columns stand side by side with a hairline gap, every one the full height of the plot. Under
-    each: its label and its total with the affixes. Segment names sit in `aside`, level with the
-    last column's cells and spread with `stackEndLabels`. Segments take steps of the slate ramp
-    from the bottom, so neighbours differ.
+    each: its label and its total with the affixes. Segment names sit beside the last column, level with
+    its cells and spread with `stackEndLabels`. Column widths vary, so mekko builds its own plot
+    box (as `slope` does) and does not use `ValuePlot`. Segments take steps of the theme's
+    neutral ramp (`ink(theme().data.neutral, step)`) from the bottom, so neighbours differ.
   - Beat 1: frame entrance; the columns open to their widths left to right as outlines with
     their labels and totals; then the cells fill from the bottom up inside one spread and the
     segment names appear.
