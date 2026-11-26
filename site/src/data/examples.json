@@ -64,6 +64,15 @@
         { "name": "cover", "slide": 2, "beat": 0 },
         { "name": "finished", "slide": 9, "beat": 0 }
       ]
+    },
+    {
+      "name": "data-templates",
+      "startSlide": 1,
+      "provenance": "agent",
+      "attribution": {
+        "label": "Codex agents wrote these chart slides for the package guide, from illustrative figures."
+      },
+      "listed": false
     }
   ]
 }
