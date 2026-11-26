@@ -1,0 +1,97 @@
+/** Task labels and bars share the height of the time grid. */
+.schedule {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: fit-content(62%) minmax(0, 1fr);
+  column-gap: 0.65em;
+  color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
+}
+.heading,
+.labels,
+.todaySlot {
+  font-size: 0.7em;
+  line-height: 1;
+}
+.heading {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.heading span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  position: relative;
+  translate: -50% 0;
+  font-size: 0.8em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.todaySlot {
+  grid-column: 2;
+  grid-row: -2 / -1;
+  container-type: inline-size;
+  padding-top: 0.25em;
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
+}
+.todayCaption {
+  /* The translation compares the plot width (cqi) with the caption's own width (%). */
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+}
+.labels,
+.plot {
+  grid-row: 2 / -2;
+}
+/* A wrapped label sets the minimum height for both halves of its row. */
+.labels,
+.plot,
+.marks {
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.labels,
+.marks {
+  align-items: center;
+}
+.labels {
+  grid-column: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plot {
+  grid-column: 2;
+  position: relative;
+}
+.marks {
+  grid-row: 1 / -1;
+}
+.todayLine {
+  position: absolute;
+  inset: 0;
+}
+.bar {
+  height: 50%;
+  max-height: 1em;
+  border-radius: var(--od-data-radius);
+  background-color: var(--od-data-mark);
+}
+.rule {
+  stroke: var(--od-data-rule);
+  stroke-width: 0.025em;
+}
+.todayLine {
+  /* Today uses the shared line layer, fully uncovered for its top-down scale. */
+  --line-wipe: 1;
+  pointer-events: none;
+}
+.todayStroke {
+  stroke: var(--od-data-label);
+  stroke-width: 0.025em;
+}
