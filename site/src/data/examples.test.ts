@@ -38,9 +38,9 @@ it("provides two AISD theme stills of the same size with different palettes", as
   const normal = await sharp("public/stills/aisd-showcase-normal-640.webp")
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const warm = await sharp("public/stills/aisd-showcase-warm-640.webp")
+  const light = await sharp("public/stills/aisd-showcase-light-640.webp")
     .raw()
     .toBuffer({ resolveWithObject: true });
-  expect(normal.info).toEqual(warm.info);
-  expect(normal.data.equals(warm.data)).toBe(false);
+  expect(normal.info).toEqual(light.info);
+  expect(normal.data.equals(light.data)).toBe(false);
 });

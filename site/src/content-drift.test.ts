@@ -66,24 +66,23 @@ describe("example decks", () => {
   });
 });
 
-describe("the WARM still's theme.json", () => {
-  const warm = JSON.parse(readFileSync(join(process.cwd(), "demo/warm-theme.json"), "utf8"));
+describe("the LIGHT still's theme.json", () => {
+  const light = JSON.parse(readFileSync(join(process.cwd(), "demo/light-theme.json"), "utf8"));
+  const defaults = JSON.parse(read("packages/kit/src/theme/theme-default.json"));
 
-  it("is a valid override with surfaces and two ramps", () => {
-    expect(Object.keys(warm).sort()).toEqual(["ramps", "surfaces"]);
-    expect(Object.keys(warm.ramps)).toHaveLength(2);
-    expect(() =>
-      resolveTheme(JSON.parse(read("packages/kit/src/theme/theme-default.json")), warm),
-    ).not.toThrow();
+  it("is a valid override", () => {
+    expect(() => resolveTheme(defaults, light)).not.toThrow();
   });
 
-  it("overrides the surfaces and chart ramps while retaining the other theme defaults", () => {
-    const defaults = JSON.parse(read("packages/kit/src/theme/theme-default.json"));
-    const resolved = resolveTheme(defaults, warm);
-    expect(resolved.surfaces).toEqual(warm.surfaces);
-    expect(resolved.ramps).toMatchObject(warm.ramps);
-    expect(resolved.surfaces.canvas).not.toBe(resolveTheme(defaults).surfaces.canvas);
-    expect(resolved.fonts).toEqual(resolveTheme(defaults).fonts);
+  it("restyles the surfaces, text, chart ramps and headline font while retaining the other theme defaults", () => {
+    const resolved = resolveTheme(defaults, light);
+    const base = resolveTheme(defaults);
+    expect(resolved.surfaces).toEqual(light.surfaces);
+    expect(resolved.text).toEqual(light.text);
+    expect(resolved.ramps).toMatchObject(light.ramps);
+    expect(resolved.fonts.serif).toBe(light.fonts.serif);
+    expect(resolved.fonts.sans).toBe(base.fonts.sans);
+    expect(resolved.ramps.cyan).toEqual(base.ramps.cyan);
   });
 });
 

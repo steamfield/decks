@@ -17,7 +17,7 @@ const [firstInstall, secondInstall] = site.install;
 const examples = loadExamples();
 // A docs page with code blocks, each with a copy button.
 const FENCED_DOC = "/docs/getting-started/quickstart/";
-const warmTheme = readFileSync("demo/warm-theme.json", "utf8");
+const lightTheme = readFileSync("demo/light-theme.json", "utf8");
 
 test("the docs index and retired docs URLs lead to the current guide pages", async ({ page }) => {
   await page.goto("/docs/");
@@ -112,16 +112,16 @@ test("install tabs switch commands once hydrated", async ({ page }) => {
   );
 });
 
-test("the theme switch swaps the default and warm slides", async ({ page }) => {
+test("the theme switch swaps the default and light slides", async ({ page }) => {
   await page.goto("/");
   const still = (name: string) => page.locator(`#themes [data-still="${name}"]`);
   await expect(still("default")).toBeVisible();
-  await expect(still("warm")).toBeHidden();
+  await expect(still("light")).toBeHidden();
   await page
     .getByRole("group", { name: "Show the slide with" })
     .getByText("With this theme.json")
     .click();
-  await expect(still("warm")).toBeVisible();
+  await expect(still("light")).toBeVisible();
   await expect(still("default")).toBeHidden();
   await expect(page.getByRole("radio", { name: "With this theme.json" })).toBeChecked();
 });
@@ -170,7 +170,7 @@ test("the landing copy buttons appear and copy", async ({ page, context }) => {
   await expect(code).toBeVisible();
   await code.click();
   await expect(code).toHaveText("Copied");
-  expect((await clipboard()).trim()).toBe(warmTheme.trim());
+  expect((await clipboard()).trim()).toBe(lightTheme.trim());
 
   // The install tabs' own button.
   await expect(page.getByRole("button", { name: "Copy", exact: true }).first()).toBeVisible();

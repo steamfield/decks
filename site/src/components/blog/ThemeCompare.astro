@@ -5,14 +5,14 @@ import { Code } from "astro:components";
 import { loadExamples } from "../../data/examples";
 import "../../styles/theme-compare.css";
 const examples = loadExamples();
-const warmTheme = readFileSync(join(process.cwd(), "demo/warm-theme.json"), "utf8");
+const lightTheme = readFileSync(join(process.cwd(), "demo/light-theme.json"), "utf8");
 const codeThemes = { light: "github-light-high-contrast", dark: "github-dark-default" } as const;
 // The theme.json frame uses the docs' code-frame markup (@steamfield/ui/markdown's), so
 // src/scripts/site.ts wires its copy button the same way: the button copies the <pre>.
 const suffix = (Astro.locals.themeCompareCount = (Astro.locals.themeCompareCount ?? 0) + 1);
 const themeCodeId = suffix === 1 ? "theme-json-code" : `theme-json-code-${suffix}`;
 const defaultId = suffix === 1 ? "still-default" : `still-default-${suffix}`;
-const warmId = suffix === 1 ? "still-warm" : `still-warm-${suffix}`;
+const lightId = suffix === 1 ? "still-light" : `still-light-${suffix}`;
 const radioName = suffix === 1 ? "theme-still" : `theme-still-${suffix}`;
 // Keep this in sync with STILL.deck in scripts/demo.mjs.
 const STILL_DECK = "aisd-showcase";
@@ -29,10 +29,10 @@ const stills = (name: string) => ({
   <fieldset class="theme-switch">
     <legend class="sr-only">Show the slide with</legend>
     <input type="radio" name={radioName} id={defaultId} class="sr-only" checked />
-    <input type="radio" name={radioName} id={warmId} class="sr-only" />
+    <input type="radio" name={radioName} id={lightId} class="sr-only" />
     <div class="theme-tabs">
       <label for={defaultId}>Default theme</label>
-      <label for={warmId}>With this theme.json</label>
+      <label for={lightId}>With this theme.json</label>
     </div>
     <div class="theme-stills">
       <figure class="still" data-still="default">
@@ -56,20 +56,20 @@ const stills = (name: string) => ({
           />
         </picture>
       </figure>
-      <figure class="still" data-still="warm">
+      <figure class="still" data-still="light">
         <picture>
           <source
             type="image/avif"
-            srcset={stills("warm").avif}
+            srcset={stills("light").avif}
             sizes="(min-width: 1024px) 720px, 100vw"
           />
           <source
             type="image/webp"
-            srcset={stills("warm").webp}
+            srcset={stills("light").webp}
             sizes="(min-width: 1024px) 720px, 100vw"
           />
           <img
-            src={stills("warm").src}
+            src={stills("light").src}
             width="1280"
             height="720"
             loading="lazy"
@@ -96,7 +96,7 @@ const stills = (name: string) => ({
       </span>
       <div data-nosnippet>
         <Code
-          code={warmTheme}
+          code={lightTheme}
           lang="json"
           themes={codeThemes}
           defaultColor={false}
@@ -105,8 +105,8 @@ const stills = (name: string) => ({
       </div>
     </figure>
     <p class="text-muted text-sm">
-      This file changes the background colors and the two chart colors the slide uses.{" "}
-      <a href="/docs/kit/#theme">Theming with theme.json</a>
+      This file turns the dark slide light: new surfaces and text, four new chart colors, a serif
+      headline and sharp card corners. <a href="/docs/kit/#theme">Theming with theme.json</a>
     </p>
   </div>
 </div>

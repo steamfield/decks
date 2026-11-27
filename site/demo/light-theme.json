@@ -1,0 +1,31 @@
+{
+  "surfaces": {
+    "canvas": "#f3f4f6",
+    "canvas-cover": "#eceef1",
+    "surface": "#ffffff",
+    "surface-raised": "#ffffff",
+    "muted": "#dfe2e7"
+  },
+  "text": {
+    "primary": "#12151b",
+    "secondary": "#2e3440",
+    "muted": "#4b5262",
+    "faint": "#6b7280",
+    "dim": "#9aa1ad",
+    "highlight": "#000000"
+  },
+  "borders": {
+    "default": "rgba(18, 21, 27, 0.14)",
+    "subtle": "rgba(18, 21, 27, 0.08)",
+    "rule": "rgba(18, 21, 27, 0.10)",
+    "axis": "rgba(18, 21, 27, 0.28)"
+  },
+  "ramps": {
+    "rose": ["#a3241a", "#c2341f", "#d6402a", "#e8735c"],
+    "amber": ["#9c6a0e", "#c48712", "#e3a82b", "#efc66e"],
+    "violet": ["#14254f", "#1c3170", "#233f8f", "#4f68ad"],
+    "slate": ["#cdd1d8", "#b4bac4", "#959cab", "#6f7787"]
+  },
+  "fonts": { "serif": "Charter, Georgia, serif" },
+  "shape": { "radius": "2px" }
+}

@@ -5,7 +5,7 @@
 // the deck reports it settled, so entrances have finished drawing), records the
 // hero loop for each example marked `loop`, shoots a poster for each live demo in the
 // package guide (src/data/guide-demos.ts) at its last step, and takes the normal and
-// warm stills with the repository's `decks shot` CLI.
+// light stills with the repository's `decks shot` CLI.
 //
 //   node scripts/demo.mjs            # everything
 //   node scripts/demo.mjs --build    # deck builds only (what a deploy needs)
@@ -67,7 +67,7 @@ const LOOP = {
   dwellMs: 2600,
   steps: ["next", "next", "next", "prev", "prev", "prev"],
 };
-/** The NORMAL/WARM stills: this deck, at its start slide, after this many clicks. */
+/** The NORMAL/LIGHT stills: this deck, at its start slide, after this many clicks. */
 const STILL = { deck: "aisd-showcase", clicks: 1 };
 const buildOnly = process.argv.includes("--build");
 const noShots = process.argv.includes("--no-shots");
@@ -425,9 +425,9 @@ function shot(entry, slide, clicks, outDir) {
   return png;
 }
 
-/** A copy of the deck with demo/warm-theme.json merged over its own theme.json. */
-function warmCopy(name) {
-  const copy = join(work, `${name}-warm`);
+/** A copy of the deck with demo/light-theme.json merged over its own theme.json. */
+function lightCopy(name) {
+  const copy = join(work, `${name}-light`);
   rmSync(copy, { recursive: true, force: true });
   cpSync(join(repo, "examples", name), copy, {
     recursive: true,
@@ -436,11 +436,13 @@ function warmCopy(name) {
   // Bun installs this deck's direct dependencies beside it, outside the copy.
   symlinkSync(join(repo, "examples", name, "node_modules"), join(copy, "node_modules"), "dir");
   const own = join(copy, "theme.json");
-  const warm = JSON.parse(readFileSync(join(site, "demo/warm-theme.json"), "utf8"));
+  const light = JSON.parse(readFileSync(join(site, "demo/light-theme.json"), "utf8"));
   const defaults = JSON.parse(
     readFileSync(join(repo, "packages/kit/src/theme/theme-default.json"), "utf8"),
   );
-  const override = existsSync(own) ? deepMerge(JSON.parse(readFileSync(own, "utf8")), warm) : warm;
+  const override = existsSync(own)
+    ? deepMerge(JSON.parse(readFileSync(own, "utf8")), light)
+    : light;
   const theme = resolveTheme(defaults, override);
   writeFileSync(own, `${JSON.stringify(theme, null, 2)}\n`);
   writeFileSync(
@@ -559,9 +561,9 @@ async function main() {
     join(work, "shots", "normal"),
   );
   await encode(normal, join(site, "public/stills", `${STILL.deck}-normal`));
-  const copy = warmCopy(STILL.deck);
-  const warm = await shot(copy, startSlide, STILL.clicks, join(work, "shots", "warm"));
-  await encode(warm, join(site, "public/stills", `${STILL.deck}-warm`));
+  const copy = lightCopy(STILL.deck);
+  const light = await shot(copy, startSlide, STILL.clicks, join(work, "shots", "light"));
+  await encode(light, join(site, "public/stills", `${STILL.deck}-light`));
   log("done");
 }
 
