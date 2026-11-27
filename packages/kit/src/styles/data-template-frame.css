@@ -1,8 +1,9 @@
 /* The slide frame a data template sizes itself against: templates are laid out in em and
    stretch to fill a flex column, so the slide holding one needs a type size, a margin and a
    column. base.css pins the slide's padding and type with !important, so this has to as well.
-   A slide that wraps its content in `.od-slide` keeps that layout's own frame. */
-[data-deck-slide]:has(.od-data-template):not(:has(.od-slide)) {
+   A slide that wraps its content in `.od-slide` keeps that layout's own frame. `:where()` keeps
+   this at the specificity of a deck's own `[data-deck-slide]` rule, so a deck's frame wins. */
+[data-deck-slide]:where(:has(.od-data-template):not(:has(.od-slide))) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

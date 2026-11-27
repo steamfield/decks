@@ -237,6 +237,11 @@ it.each([
     'column-growth columns[0].label must be at most 12 characters, got "1234567890123"',
   ],
   [
+    // A short data-module array leaves a hole where an entry should be.
+    { columns: [undefined, data[1]] as unknown as typeof data },
+    "column-growth columns[0].label must contain text, got undefined",
+  ],
+  [
     { columns: [{ label: "A", value: 0 }, data[1]] },
     "column-growth columns[0].value must be a finite number above 0, got 0",
   ],
