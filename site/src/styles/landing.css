@@ -805,6 +805,10 @@ html[data-page="landing"] :focus-visible {
   display: contents;
 }
 #data .motion-source pre {
+  /* Every source is stacked in one cell to hold the page still, so the longest sets the
+     height: capped, it scrolls instead of leaving a screen of blank under the short ones. */
+  max-height: min(34rem, 70svh);
+  overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
