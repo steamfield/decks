@@ -572,6 +572,7 @@ beats fixtures; stubs. Reads, Tests, shared rules and Done-when are as in phase 
 
 ### Phase 5: guide, catalog and landing section
 
+Tag: data-templates-phase-5
 Demo: `make -C site dev`, then `/docs/data-templates/` and the landing page's data section.
 Depends on: phase 4
 
