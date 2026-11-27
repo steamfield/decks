@@ -1,6 +1,6 @@
 # RFC 0012: Data templates
 
-Status: Draft. Being built on `deliver/data-templates` (plan: `plans/data-templates.md`).
+Status: Done. Built on `deliver/data-templates` (plan: `plans/done/data-templates.md`) and merged to main on 2026-11-26.
 
 ## TL;DR
 
