@@ -119,7 +119,11 @@ const files = loadProjectFiles();
       title={showcase.heading(motion.slides.length, motion.longest)}
       lede={showcase.lede}
     >
-      <MotionShowcase client:visible examples={[motionDeck]}>
+      <MotionShowcase
+        client:visible
+        examples={[motionDeck]}
+        posterSizes="(min-width: 1024px) 60vw, 100vw"
+      >
         {motion.slides.map((source, index) => (
           <MotionSource source={source} hidden={index + 1 !== motionDeck.startSlide} />
         ))}
@@ -142,7 +146,7 @@ const files = loadProjectFiles();
   )}
 
   <Section id="data" title={dataShowcase.heading} lede={dataShowcase.lede}>
-    <MotionShowcase client:visible examples={[dataDeck]}>
+    <MotionShowcase client:visible examples={[dataDeck]} deferPoster>
       {dataSlides.map((source, index) => (
         <MotionSource source={source} hidden={index + 1 !== dataDeck.startSlide} />
       ))}
