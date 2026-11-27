@@ -1,6 +1,12 @@
 // Pure deck logic shared by the browser runtime and the Node tooling.
 export { type CanvasFit, fitCanvas } from "./canvas";
 export { clicksForSlide, type StepState, stepState } from "./clicks";
+export {
+  DATA_TEMPLATE_BEATS,
+  DATA_TEMPLATE_NAMES,
+  type DataTemplateBeatName,
+  type DataTemplateBeatRule,
+} from "./data-template-beats";
 export { type DeckLocation, type DeckView, formatHash, parseLocation } from "./location";
 export { assertManifest, type CanvasSize, type DeckManifest, type SlideMeta } from "./manifest";
 export {

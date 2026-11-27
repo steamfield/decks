@@ -12,6 +12,7 @@ Each page stands alone. Read the one that answers your question.
 | [canvas.md](canvas.md) | How big is a slide, how does it fit the window, and how do I size text and lay out for screens that are not 16:9? |
 | [motion.md](motion.md) | How do clicks work, which motion components and hooks exist, how do slide transitions, `Morph`, `Camera` and `ShapeMorph` work, and how do I write custom motion graphics with gsap? |
 | [motion-templates.md](motion-templates.md) | Which ready-made motion graphics can I fill in (titles, stats, timelines, quotes, section breaks), and where in a talk does one fit? |
+| [data-templates.md](data-templates.md) | Which ready-made animated charts can I fill in (trends, waterfalls, funnels, tables, market sizes), which one fits which point, and how do I theme them? |
 | [code-blocks.md](code-blocks.md) | How do I show highlighted code and step through lines? |
 | [config.md](config.md) | What can `deck.config.ts` set, how do I add MDX plugins, layers or a setup file, and how are errors reported? |
 | [cli.md](cli.md) | What do `decks new`, `check`, `lint`, `hook`, `export`, `shot`, `film`, `inspect`, `init` and `mcp` do? |

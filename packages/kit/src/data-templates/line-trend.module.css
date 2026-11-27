@@ -1,0 +1,76 @@
+/* The line layers fill the same plot box as the note and dot. */
+.series,
+.series .line {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.endLabels {
+  display: grid;
+  height: 100%;
+  inline-size: max-content;
+  /* ValuePlot already leaves 0.4em between its columns. */
+  padding-inline-start: 0.1em;
+  align-items: start;
+  justify-items: start;
+}
+/* The shared grid cell reserves the full width, even before the focus value appears. */
+.endLabel {
+  position: relative;
+  grid-area: 1 / 1;
+  translate: 0 -50%;
+  font-size: 0.8em;
+  font-weight: var(--od-data-label-weight);
+  color: var(--od-data-label);
+  line-height: 1;
+  white-space: nowrap;
+}
+.value {
+  margin-inline-start: 0.35em;
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+}
+.annotations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.annotation {
+  position: absolute;
+}
+.dot {
+  position: absolute;
+  width: 0.26em;
+  height: 0.26em;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: currentColor;
+}
+.leader {
+  position: absolute;
+  bottom: 0;
+  width: 0.025em;
+  translate: -50% 0;
+  background: currentColor;
+}
+.caption {
+  width: max-content;
+  max-width: min(100%, 12em);
+  overflow: clip;
+}
+.noteBefore .caption {
+  margin-left: auto;
+  text-align: right;
+}
+.note {
+  display: block;
+  color: var(--od-data-label);
+  font-size: 0.8em;
+  font-weight: var(--od-data-label-weight);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}

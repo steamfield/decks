@@ -47,6 +47,7 @@ export { StoryCover } from "@steamfield/decks/kit";
 | `useStage`, `useScriptedDemo` | Hooks that drive a stage from clicks. |
 | `OpenChart`, `ChartSteps`, `slideChartTheme`, `scaleChartTheme`, `slideChartAnimation`, `useFrameScale` | Charts, and a chart whose data changes per click. |
 | `MotionTemplate`, `useTemplateMotion`<br>Types: `MotionTemplateProps`, `MotionTemplateName`, `TemplateProps` | Ready-made motion graphics and the hook they are built on. See [motion-templates.md](motion-templates.md). |
+| `DataTemplate`<br>Types: `DataTemplateProps`, `DataTemplateName`, `DataProps` | Ready-made animated charts that build one click at a time. See [data-templates.md](data-templates.md). |
 | `Scene3D` | A three.js scene on the click timeline, with a still poster everywhere else. |
 | `OdQrCard`, `OdByline`, `OdCoverHead`, `OdEyebrow`, `OdLogo` | A QR code card, a byline row, the cover's brand row, a small overline label, and the theme's brand mark. |
 | `InkLine`, `InkBars`, `InkTimeline`, `InkTimelineCursor`, `InkRule`, `InkNumber`, `InkChip`, `InkCardRect`, `InkPing`, `UnitGrid`, `Underline`, `CodeInk`, `Graph3D`<br>Handle types: `LineHandle`, `BarsHandle`, `GrowHandle`, `RuleHandle`, `UnitGridHandle`<br>Data types: `InkBarRow`, `InkStep`, `DrawOptions` | Marks for story stages: lines, bars, timelines, rules, figures that count up, chips, card outlines, focus rings, unit grids (waffles), underlines, SQL with ink, and a 3D graph (live WebGL on the slide, an SVG still everywhere else). A mark that grows itself exposes a handle the stage adds to its timeline through a ref. |
@@ -62,7 +63,7 @@ The package also exports `@steamfield/decks/kit/styles.css`. Nothing else is pub
 
 ## Theme
 
-The theme is a set of tokens: surfaces, text colors, borders, six color ramps, accents, glows, fonts, shape values, chart colors and a brand. The kit ships defaults (a dark theme in Inter). A deck overrides any part of them with a `theme.json`.
+The theme is a set of tokens: surfaces, text colors, borders, six color ramps, accents, glows, fonts, shape values, chart colors, data template tokens and a brand. The kit ships defaults (a dark theme in Inter). A deck overrides any part of them with a `theme.json`.
 
 `examples/building-for-agents/setup.ts`:
 
@@ -118,7 +119,7 @@ Write only what differs from the defaults. From `examples/building-for-agents/th
 
 - Objects merge key by key. Arrays (`ramps.<hue>`, `categorical`) are replaced whole.
 - `{group.token}` is an alias to another token, resolved after the merge. `{ramps.rose.2}` is the same color as `ink("rose", 2)`.
-- Each of the six ramps must be four `#rrggbb` colors. `surfaces.canvas` and every `glows` value must be `#rrggbb`. `shape` may only hold `radius`, `hairline` (CSS lengths), `card-width` and `dim` (unitless numbers as strings). A theme that breaks these throws when resolved.
+- Each of the six ramps must be four `#rrggbb` colors. `surfaces.canvas` and every `glows` value must be `#rrggbb`. `shape` may only hold `radius`, `hairline` (CSS lengths), `card-width` and `dim` (unitless numbers as strings). `data` may only hold its listed keys: `accent` and `neutral` are each one of the six hue names, `radius` a CSS length, and the weights and step-back opacities unitless numbers as strings. A theme that breaks these throws when resolved.
 - The hue names are fixed. Recolor a ramp; do not add or rename one.
 
 Groups and the CSS variables they become:
@@ -132,6 +133,7 @@ Groups and the CSS variables they become:
 | `glows` | `primary`, `secondary`, `amber`, `violet`, `emerald`, `rose` | `--od-glow-<key>-rgb`, an `r, g, b` triplet for `rgba()` |
 | `fonts` | `sans`, `serif`, `mono` | `--od-font-<key>` |
 | `shape` | `radius`, `hairline`, `card-width`, `dim` | `--od-<key>` |
+| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`, `neutral` (a hue name) | `--od-data-<key>`, all but `accent` and `neutral`. Data templates take their colours, weights and step-back opacities from these, plus the ramp of their accent and `--od-font-sans`. |
 | `ramps`, `categorical`, `chart` | | Not emitted as CSS. Read them with `ink()` and `theme()`. |
 | `brand` | `name`, `url`, `wordmark-gradient`, `logo` | `--od-wordmark-gradient`; the rest is read by `OdCoverHead`. |
 

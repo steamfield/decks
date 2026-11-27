@@ -43,8 +43,24 @@ describe("theme resolution", () => {
     [{ shape: { radius: "12" } }, "shape.radius"],
     [{ shape: { hairline: "red" } }, "shape.hairline"],
     [{ shape: { radius: "12px; color: red" } }, "shape.radius"],
+    [{ data: { accent: "teal" } }, "data.accent"],
+    [{ data: { radius: "round" } }, "data.radius"],
+    [{ data: { colour: "#ffffff" } }, "data.colour"],
+    [{ data: { mark: "red; --od-canvas: #fff" } }, "data.mark"],
   ])("rejects malformed tokens in %j", (override, problem) => {
     expect(() => resolveTheme(override)).toThrow(String(problem));
+  });
+  it.each([
+    ["neutral", "teal", "be one of cyan, amber, rose, emerald, violet, slate"],
+    ["title-weight", "0.4", 'be an integer from 1 to 1000 as a string, e.g. "700"'],
+    ["value-weight", "1001", 'be an integer from 1 to 1000 as a string, e.g. "700"'],
+    ["label-weight", "0", 'be an integer from 1 to 1000 as a string, e.g. "700"'],
+    ["step-back", "5", 'be a number from 0 to 1 as a string, e.g. "0.4"'],
+    ["text-step-back", "40%", 'be a number from 0 to 1 as a string, e.g. "0.4"'],
+  ])("rejects %s with a value of %s", (key, value, rule) => {
+    expect(() => resolveTheme({ data: { [key]: value } })).toThrow(
+      new Error(`theme: data.${key} must ${rule}, got "${value}"`),
+    );
   });
   it("emits the original custom property names, shape defaults and RGB glow triplets", () => {
     const css = themeCss(resolveTheme());
@@ -60,5 +76,46 @@ describe("theme resolution", () => {
     expect(resolveTheme({ shape: { radius: "0.5rem", hairline: "0" } }).shape.radius).toBe(
       "0.5rem",
     );
+  });
+  it("gives every data template one set of tokens that follows the rest of the theme", () => {
+    const base = resolveTheme();
+    expect(base.data).toMatchObject({
+      accent: "cyan",
+      neutral: "slate",
+      fall: base.ramps.rose[2],
+      "step-back": "0.4",
+    });
+    const light = resolveTheme({
+      surfaces: { surface: "#ffffff" },
+      shape: { dim: "0.3" },
+      data: {
+        accent: "violet",
+        neutral: "cyan",
+        fall: "#b91c1c",
+        radius: "8px",
+        "title-weight": "1000",
+        "label-weight": "1",
+        "text-step-back": "0",
+      },
+    });
+    expect(light.data).toMatchObject({
+      accent: "violet",
+      neutral: "cyan",
+      panel: "#ffffff",
+      "step-back": "0.3",
+    });
+    const css = themeCss(light);
+    for (const property of [
+      "--od-data-panel: #ffffff;",
+      "--od-data-fall: #b91c1c;",
+      "--od-data-radius: 8px;",
+      "--od-data-step-back: 0.3;",
+      "--od-data-title-weight: 1000;",
+      "--od-data-label-weight: 1;",
+      "--od-data-text-step-back: 0;",
+    ])
+      expect(css).toContain(property);
+    expect(css).not.toContain("--od-data-accent");
+    expect(css).not.toContain("--od-data-neutral");
   });
 });

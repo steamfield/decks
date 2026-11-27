@@ -2,19 +2,11 @@ import { duration, ease } from "@react-decks/motion";
 import { registerSettleProbe } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./photo-reveal.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function PhotoReveal({
-  src,
-  alt,
-  caption,
-  credit,
-  at = 0,
-  accent = "cyan",
-}: TemplateProps<"photo-reveal">) {
+export function PhotoReveal({ src, alt, caption, credit, at = 0 }: TemplateProps<"photo-reveal">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`photo-reveal: invalid at ${at}`);
   if (typeof src !== "string" || !src.trim())
     throw new Error(`photo-reveal: invalid src ${JSON.stringify(src)}`);
@@ -59,7 +51,7 @@ export function PhotoReveal({
         </>
       )}
       <div className={styles.caption}>
-        <h2 style={{ borderLeftColor: ink(accent, 3) }}>{caption}</h2>
+        <h2>{caption}</h2>
         {credit && <p className="od-body">{credit}</p>}
       </div>
       {image !== "loading" && <PhotoEntrance figure={figure} at={at} />}

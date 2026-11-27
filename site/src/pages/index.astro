@@ -17,6 +17,7 @@ import {
 } from "../components/landing/sections";
 import { agents, site } from "../config";
 import { phoneScript, turns } from "../data/agent-session";
+import { dataTemplateNames, loadDataShowcase } from "../data/data-showcase";
 import { entryFor, loadExample, loadExamples, loadPosters } from "../data/examples";
 import { loadMotionShowcase } from "../data/motion-showcase";
 import { loadProjectFiles, setupCommands } from "../data/project";
@@ -29,6 +30,12 @@ const showcase = site.motionShowcase;
 const motionDeck = examples.find((example) => example.name === showcase.example);
 const motion = motionDeck && loadMotionShowcase(motionDeck.name);
 const templatesLink = motion && showcase.templates(motion.templates);
+const dataShowcase = site.dataShowcase;
+const dataEntry = entryFor(dataShowcase.example);
+if (!dataEntry) throw new Error(`src/data/examples.json has no ${dataShowcase.example} entry`);
+const dataDeck = loadExample(dataEntry);
+const dataSlides = loadDataShowcase(dataDeck.name);
+const dataLink = dataShowcase.templates(dataTemplateNames().length);
 const sessionEntry = entryFor("agent-hero");
 if (!sessionEntry) throw new Error("src/data/examples.json has no agent-hero entry for the hero");
 const sessionDeck = loadExample(sessionEntry);
@@ -112,7 +119,11 @@ const files = loadProjectFiles();
       title={showcase.heading(motion.slides.length, motion.longest)}
       lede={showcase.lede}
     >
-      <MotionShowcase client:visible examples={[motionDeck]}>
+      <MotionShowcase
+        client:visible
+        examples={[motionDeck]}
+        posterSizes="(min-width: 1024px) 60vw, 100vw"
+      >
         {motion.slides.map((source, index) => (
           <MotionSource source={source} hidden={index + 1 !== motionDeck.startSlide} />
         ))}
@@ -133,6 +144,24 @@ const files = loadProjectFiles();
       </div>
     </Section>
   )}
+
+  <Section id="data" title={dataShowcase.heading} lede={dataShowcase.lede}>
+    <MotionShowcase client:visible examples={[dataDeck]} deferPoster>
+      {dataSlides.map((source, index) => (
+        <MotionSource source={source} hidden={index + 1 !== dataDeck.startSlide} />
+      ))}
+    </MotionShowcase>
+    <div class="no-js-only" data-nosnippet>
+      <ol class="list-decimal pl-6">
+        {dataDeck.slideTitles.map((title) => (
+          <li>{title}</li>
+        ))}
+      </ol>
+    </div>
+    <p class="text-ink-2">
+      <a href={dataLink.href}>{dataLink.label}</a>
+    </p>
+  </Section>
 
   <Section
     id="install"

@@ -15,7 +15,7 @@ Every template takes two optional props besides its content:
 - `at`: the click its entrance plays on. `0`, the default, plays it when the slide arrives,
   after the slide transition.
 - `accent`: a theme hue (`cyan`, `amber`, `rose`, `emerald`, `violet`, `slate`) for the accent
-  colour. Never a raw colour.
+  colour. Never a raw colour. `photo-reveal` has no accent mark and ignores it.
 
 Like every motion component, a template steps with clicks and reverses when you go back. The
 presenter window, the overview, print, PDF export and instant motion all show its finished pose

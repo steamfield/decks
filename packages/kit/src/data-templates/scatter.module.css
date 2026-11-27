@@ -1,0 +1,88 @@
+/* The signed endpoints and both titles sit outside the rectangle shared by dots and line. */
+.axes {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template:
+    ". y-title" auto
+    "y-ticks plot" minmax(0, 1fr)
+    ". x-axis" auto / max-content minmax(0, 1fr);
+  column-gap: 0.5em;
+  row-gap: 0.5em;
+  padding: 0.35em 0.55em 0.2em 0.3em;
+  direction: ltr;
+  color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
+  line-height: 1;
+}
+.yTitle {
+  grid-area: y-title;
+  font-size: 0.8em;
+}
+.yTicks {
+  grid-area: y-ticks;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: space-between;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.yTicks span:first-child {
+  translate: 0 -50%;
+}
+.yTicks span:last-child {
+  translate: 0 50%;
+}
+.xAxis {
+  grid-area: x-axis;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 0.5em;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+.xAxis span:last-child {
+  justify-self: end;
+}
+.plot {
+  grid-area: plot;
+  position: relative;
+}
+.plot::before {
+  position: absolute;
+  inset: 0;
+  border-bottom: 0.05em solid var(--od-data-baseline);
+  border-left: 0.05em solid var(--od-data-baseline);
+  content: "";
+}
+.trend {
+  stroke-width: 0.09em;
+  stroke-linecap: butt;
+}
+.cloud {
+  position: absolute;
+  inset: 0;
+}
+.point,
+.dot,
+.name {
+  position: absolute;
+}
+.dot {
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.name {
+  left: 0.45em;
+  translate: 0 -50%;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.nameBefore {
+  left: auto;
+  right: 0.45em;
+}

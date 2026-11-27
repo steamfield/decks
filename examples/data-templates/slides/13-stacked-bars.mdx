@@ -1,0 +1,19 @@
+---
+title: Weekend riders drove the rise in ferry boardings.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="stacked-bars"
+  at={0}
+  title="Weekend riders drove the rise in ferry boardings."
+  groups={["2022", "2023", "2024", "2025"]}
+  segments={[
+    { label: "Weekday", values: [52, 53, 52, 54] },
+    { label: "Weekend", values: [18, 23, 34, 46] },
+  ]}
+  focus={1}
+  suffix="k"
+  source="Annual harbour ferry boardings. Illustrative figures"
+/>

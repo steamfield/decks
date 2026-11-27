@@ -4,9 +4,13 @@ import { DeckPlayer } from "./DeckPlayer";
 
 export function MotionShowcase({
   examples,
+  posterSizes,
+  deferPoster,
   children,
 }: {
   examples: Example[];
+  posterSizes?: string;
+  deferPoster?: boolean;
   children: ReactNode;
 }) {
   const [reading, setReading] = useState(false);
@@ -25,7 +29,14 @@ export function MotionShowcase({
   }, []);
   return (
     <div className="motion-showcase">
-      <DeckPlayer examples={examples} autoplay={!reading} onSlide={showSlide} captions={false} />
+      <DeckPlayer
+        examples={examples}
+        autoplay={!reading}
+        onSlide={showSlide}
+        captions={false}
+        posterSizes={posterSizes}
+        deferPoster={deferPoster}
+      />
       <div
         ref={sources}
         onFocusCapture={() => setReading(true)}

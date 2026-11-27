@@ -28,8 +28,6 @@
 .photo h2 {
   max-width: 24ch;
   margin: 0;
-  border-left: 0.065em solid;
-  padding-left: 0.35em;
   text-wrap: balance;
 }
 .photo p {

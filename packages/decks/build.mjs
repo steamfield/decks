@@ -65,5 +65,11 @@ await cp(
   new URL("docs/motion-templates/", import.meta.url),
   { recursive: true, filter: (source) => !/\.test\.|test-support/.test(source) },
 );
+// Each data template likewise, a reference for writing custom charts.
+await cp(
+  new URL("../kit/src/data-templates/", import.meta.url),
+  new URL("docs/data-templates/", import.meta.url),
+  { recursive: true, filter: (source) => !/\.test\.|test-support/.test(source) },
+);
 await cp(new URL("../../LICENSE", import.meta.url), new URL("LICENSE", import.meta.url));
 await chmod(new URL("dist/cli.js", import.meta.url), 0o755);

@@ -789,6 +789,33 @@ html[data-page="landing"] :focus-visible {
     overflow-wrap: anywhere;
   }
 }
+#data .motion-showcase {
+  grid-template-columns: minmax(0, 1fr);
+}
+#data .motion-showcase > :has(.motion-source) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#data .motion-source {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+#data .motion-source > div[data-nosnippet] {
+  display: contents;
+}
+#data .motion-source pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@layer base {
+  /* Hidden sources still size the grid at their wrapped height. */
+  #data .motion-source[hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: Match Tailwind's important hidden reset. */
+    display: grid !important;
+    visibility: hidden;
+  }
+}
 @container deck-player (min-width: 480px) and (max-width: 899px) {
   /* Matches player.css's single-example rule, which loads later, so this one has to outrank it. */
   .motion-showcase .player-toolbar[data-single-example] {

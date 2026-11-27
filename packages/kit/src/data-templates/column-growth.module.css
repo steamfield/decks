@@ -1,0 +1,82 @@
+/** Columns fill the same equal bands as the category axis and start at its baseline. */
+.plot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-weight: var(--od-data-label-weight);
+}
+.calloutRoom {
+  padding-top: 2em;
+}
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  direction: ltr;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: disc;
+}
+/* The slide's prose list indentation would move bars away from their labels. */
+.columns > .column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+/* WebKit uses marker style to recognize native lists in the accessibility tree. */
+.column::marker {
+  color: transparent;
+}
+.mark {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 44%;
+  max-width: 5.5em;
+  background-color: var(--od-data-mark);
+}
+.value {
+  position: absolute;
+  bottom: calc(100% + 0.06em);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  line-height: 1;
+  color: var(--od-data-value);
+}
+.value,
+.percent {
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+}
+.change {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin: 0;
+  line-height: 1;
+}
+.decline {
+  right: 0;
+  left: auto;
+}
+/* Use the added space and the plot's existing headroom above full-height values. */
+.calloutRoom .change {
+  top: -3.2em;
+}
+.percent {
+  font-size: 1.9em;
+}
+.period {
+  color: var(--od-data-label);
+  font-size: 0.8em;
+}

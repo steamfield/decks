@@ -45,6 +45,25 @@ test("a guide demo goes live in view and replays its motion to the last step", a
   await expect(live.getByRole("button", { name: "Step forward" })).toBeDisabled();
 });
 
+test("the first data template demo goes live and steps to its last step", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/docs/${guideId("data-templates.md")}/`);
+  const live = player(page, 0);
+  await stage(page, 0).scrollIntoViewIfNeeded();
+  await expect(live.getByRole("status")).toContainText("Live deck", { timeout: 20_000 });
+
+  const counter = live.getByText(/^Step \d+ of \d+$/);
+  const last = Number((await counter.textContent())?.match(/of (\d+)$/)?.[1]);
+  expect(last).toBeGreaterThan(1);
+  await expect(counter).toHaveText(`Step ${last} of ${last}`);
+  await live.getByRole("button", { name: "Step back" }).click();
+  await expect(counter).toHaveText(`Step ${last - 1} of ${last}`);
+  const forward = live.getByRole("button", { name: "Step forward" });
+  await forward.click();
+  await expect(counter).toHaveText(`Step ${last} of ${last}`);
+  await expect(forward).toBeDisabled();
+});
+
 test("a guide demo starts loading just before it scrolls into view", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(PAGE);

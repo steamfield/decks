@@ -1,0 +1,63 @@
+/** A single readout and its horizontal track. */
+.chart {
+  display: flex;
+  flex-direction: column;
+  margin-block: auto;
+}
+.summary,
+.amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.55em;
+}
+.summary {
+  row-gap: 0.2em;
+  margin: 0 0.4em 0.7em;
+  color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.percent {
+  margin-inline-start: auto;
+}
+.value {
+  font-size: 2.15em;
+  line-height: 1;
+  color: var(--od-data-value);
+  font-weight: var(--od-data-value-weight);
+}
+.track {
+  /* The tick fades with its caption, so its line layer stays fully uncovered. */
+  --line-wipe: 1;
+  position: relative;
+  height: 1.343em;
+  margin: 1.2em 0.4em 0.257em;
+}
+.bar {
+  position: absolute;
+  inset: 0;
+  background: var(--od-data-baseline);
+  border-radius: var(--od-data-radius);
+}
+.fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: inherit;
+}
+.marker {
+  stroke: var(--od-data-value);
+  stroke-width: 0.1em;
+}
+.goal {
+  position: absolute;
+  bottom: calc(100% + 0.4em);
+  white-space: nowrap;
+  color: var(--od-data-label);
+  font-weight: var(--od-data-label-weight);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8em;
+  line-height: 1;
+}

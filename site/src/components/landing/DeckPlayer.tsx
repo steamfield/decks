@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { track } from "../../lib/analytics";
 import { Events } from "../../lib/events";
@@ -150,6 +151,8 @@ function movedOn(example: Example, range: Range | undefined, from: Position, mes
   return within(range, to.slide) ? to : from;
 }
 
+const noSubscription = () => () => {};
+
 export function DeckPlayer({
   examples,
   initial = 0,
@@ -159,6 +162,8 @@ export function DeckPlayer({
   range,
   onSlide,
   captions = true,
+  posterSizes = "100vw",
+  deferPoster = false,
 }: {
   examples: Example[];
   initial?: number;
@@ -173,6 +178,13 @@ export function DeckPlayer({
   onSlide?: (slide: number) => void;
   /** Show the slide's copy under the rail. Off where the page already shows it (the motion showcase). */
   captions?: boolean;
+  /** The poster's `sizes`, for a player narrower than the viewport, so it loads no larger a poster than it shows. */
+  posterSizes?: string;
+  /**
+   * Leave the poster out of the server's HTML, so a player far below the fold costs the page
+   * nothing until its island hydrates, which with `client:visible` is when it is on screen.
+   */
+  deferPoster?: boolean;
 }) {
   const [index, setIndex] = useState(initial);
   const example = examples[index] ?? examples[0];
@@ -490,10 +502,15 @@ export function DeckPlayer({
     return () => window.removeEventListener(PICK_EVENT, onPick);
   }, [pick, gallery]);
 
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
   if (!example) return null;
   const liveFailure = phase === "failed" && positioned.current;
   const loading = phase === "poster" || phase === "booting";
-  const showPoster = phase !== "ready" && !liveFailure;
+  const showPoster = phase !== "ready" && !liveFailure && (hydrated || !deferPoster);
   const shown = deck ?? recordedState(example, target.current);
   const titles = meta?.slideTitles.length ? meta.slideTitles : example.slideTitles;
   const caption = mirrorCopy(shown, titles);
@@ -682,12 +699,12 @@ export function DeckPlayer({
                   <source
                     type="image/avif"
                     srcSet={posterSrcset(example.poster, "avif")}
-                    sizes={range ? DEMO_SIZES : "100vw"}
+                    sizes={range ? DEMO_SIZES : posterSizes}
                   />
                   <source
                     type="image/webp"
                     srcSet={posterSrcset(example.poster, "webp")}
-                    sizes={range ? DEMO_SIZES : "100vw"}
+                    sizes={range ? DEMO_SIZES : posterSizes}
                   />
                   <img
                     src={`${example.poster.base}-${example.poster.width >= 1920 ? 1920 : 1280}.webp`}

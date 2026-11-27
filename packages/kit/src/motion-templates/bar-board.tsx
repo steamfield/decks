@@ -1,23 +1,12 @@
 import { duration, ease, rise, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useMemo, useRef } from "react";
+import { valueAxis } from "../data-templates/value-axis";
 import { ink, theme } from "../theme/theme";
 import styles from "./bar-board.module.css";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
-
-/**
- * The tick step: the smallest of 1, 2, 2.5 and 5 (times a power of ten) giving at most 5 steps,
- * and the fraction digits its multiples need, so a step of 0.025 labels 0.075 and not 0.08.
- */
-function tickStep(top: number) {
-  const rough = top / 5;
-  const exponent = Math.floor(Math.log10(rough));
-  const multiple = [1, 2, 2.5, 5, 10].find((each) => each * 10 ** exponent >= rough) ?? 10;
-  const digits = -exponent + (multiple === 2.5 ? 1 : 0) - (multiple === 10 ? 1 : 0);
-  return { step: multiple * 10 ** exponent, digits: Math.max(0, digits) };
-}
 
 /**
  * A ranked board. Click 1 wipes it across and grows the bars one after another, each starting
@@ -77,9 +66,7 @@ export function BarBoard({
     );
   // Every row tied for the lead shares the accent; rows are sorted, so they come first.
   const leaders = rows.filter((row) => row.value === top).length;
-  const { step, digits } = tickStep(top);
-  const ceiling = Math.ceil(top / step - 1e-9) * step;
-  const ticks = Array.from({ length: Math.round(ceiling / step) + 1 }, (_, index) => index * step);
+  const { ceiling, ticks, digits } = valueAxis(top);
   const board = useRef<HTMLDivElement>(null);
   const credit = useRef<HTMLParagraphElement>(null);
   const counts = useTween(Object.fromEntries(rows.map((_, index) => [index, 0])));
@@ -173,7 +160,7 @@ export function BarBoard({
 
   return (
     <figure className={styles.figure}>
-      <div className={styles.board} ref={board} style={{ borderLeftColor: ink(accent, 3) }}>
+      <div className={styles.board} ref={board}>
         <ul className={styles.rows}>
           {Array.from(rows.entries(), ([index, row]) => (
             <li

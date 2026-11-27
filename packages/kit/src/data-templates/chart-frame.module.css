@@ -1,0 +1,44 @@
+.figure {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  font-family: var(--od-font-sans);
+}
+/* Every colour here is a `data` theme token, so a deck's theme.json restyles all templates. */
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.8em 0.75em 0.5em;
+  border-radius: var(--od-data-radius);
+  background: var(--od-data-panel);
+  font-size: 1.1em;
+  color: var(--od-data-value);
+}
+/* The finding leads the panel: the chart under it is the evidence. */
+.title {
+  margin: 0 0 0.5em;
+  max-width: 24em;
+  font-size: 1.05em;
+  font-weight: var(--od-data-title-weight);
+  line-height: 1.15;
+  color: var(--od-data-title);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* The source line rises inside this box; the padding keeps its descenders clear of the edge. */
+.source {
+  overflow: clip;
+  padding: 0.25em 0;
+  margin: -0.25em 0;
+  font-size: 0.6em;
+  font-weight: var(--od-data-label-weight);
+  color: var(--od-data-source);
+}
+.source p {
+  margin: 0;
+}

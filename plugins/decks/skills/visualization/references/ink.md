@@ -1,6 +1,6 @@
 # Story marks
 
-Use the public marks from `@steamfield/decks/kit` for a scene that must remain pinned and evolve over beats. For a conventional statistical chart, prefer `OpenChart` rather than rebuilding axes, legends and accessibility yourself. Read the installed kit declarations for exact props and handle signatures.
+Use the public marks from `@steamfield/decks/kit` for a scene that must remain pinned and evolve over beats. For a conventional statistical chart, prefer `DataTemplate` ([data templates](data-templates.md)) or `OpenChart` rather than rebuilding axes, legends and accessibility yourself. Read the installed kit declarations for exact props and handle signatures.
 
 | Mark | Fits |
 | --- | --- |

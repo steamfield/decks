@@ -64,7 +64,15 @@ export async function setup(
     context = "slide",
     instant = false,
     error = false,
-  }: { click?: number; context?: RenderContext; instant?: boolean; error?: boolean } = {},
+    clicks = 3,
+  }: {
+    click?: number;
+    context?: RenderContext;
+    instant?: boolean;
+    error?: boolean;
+    /** How many clicks the slide under test has; raise it for a template with more beats. */
+    clicks?: number;
+  } = {},
 ) {
   window.history.replaceState(null, "", `/${instant ? "?motion=instant" : ""}#/1?clicks=${click}`);
   function Content() {
@@ -89,7 +97,7 @@ export async function setup(
     id: `s${no}`,
     file: `${no}.mdx`,
     title: `Slide ${no}`,
-    clicks: no === 1 ? 3 : 0,
+    clicks: no === 1 ? clicks : 0,
   }));
   const source: DeckSource = {
     manifest: { name: "kit-test", title: "Kit", canvas: { width: 1920, height: 1080 }, slides },
