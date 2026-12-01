@@ -1,8 +1,10 @@
 ---
 import { Font } from "astro:assets";
+import { GitHubStarButton } from "@steamfield/ui/react/github-star";
 import Logo from "../components/Logo.astro";
 import { site } from "../config";
 import { softwareJsonLd } from "../lib/blog";
+import { starCount } from "../lib/stars";
 import { landingCss } from "../lib/tokens";
 import "../styles/global.css";
 
@@ -36,6 +38,7 @@ const {
   modifiedTime,
   jsonLd = [],
 } = Astro.props;
+const stars = await starCount(site.repoName);
 const canonical = new URL(path, site.url);
 const ogImage = new URL(image, site.url);
 const isHome = path === "/";
@@ -121,8 +124,12 @@ const structuredData = [
     </script>
     <script>
       import { createConsentStore, mountConsentBanner } from "@steamfield/ui/consent";
+      import { enhanceStarButtons } from "@steamfield/ui/github-star";
       import { initAnalytics } from "../lib/analytics";
       import "../scripts/site";
+
+      // Star counts were fetched at build time; refresh them on idle (6 hour cache).
+      enhanceStarButtons(document);
 
       // A build without a key ships no analytics or consent code: this branch is
       // dropped. One sf-consent cookie on .steamfield.io covers every Steamfield site.
@@ -165,11 +172,12 @@ const structuredData = [
               <a href="#examples">Examples</a>
               <a href="/docs/">Docs</a>
               <a href="/blog/">Blog</a>
-              {site.social.map((link) => (
-                <a href={link.href} class="nav-wide">
-                  {link.label}
-                </a>
-              ))}
+              <GitHubStarButton
+                variant="compact"
+                repo={site.repoName}
+                stars={stars}
+                className="nav-wide"
+              />
               <a href="#install" class="nav-install">
                 Install
               </a>
@@ -195,11 +203,7 @@ const structuredData = [
             <a href="/blog/" class="no-underline hover:underline">
               Blog
             </a>
-            {site.social.map((link) => (
-              <a href={link.href} class="no-underline hover:underline">
-                {link.label}
-              </a>
-            ))}
+            <GitHubStarButton variant="compact" repo={site.repoName} stars={stars} />
           </nav>
           <!-- Search goes here: a search fragment fills this slot. -->
           <slot name="search" />
@@ -263,11 +267,20 @@ const structuredData = [
         {site.footer.map((column) => (
           <div class="flex flex-col gap-2">
             <span class="text-ink font-medium">{column.title}</span>
-            {column.links.map((link) => (
-              <a href={link.href} class="text-muted hover:text-ink no-underline hover:underline">
-                {link.label}
-              </a>
-            ))}
+            {column.links.map((link) =>
+              link.href === site.repo ? (
+                <GitHubStarButton
+                  variant="split"
+                  repo={site.repoName}
+                  stars={stars}
+                  className="w-fit"
+                />
+              ) : (
+                <a href={link.href} class="text-muted hover:text-ink no-underline hover:underline">
+                  {link.label}
+                </a>
+              ),
+            )}
           </div>
         ))}
       </div>

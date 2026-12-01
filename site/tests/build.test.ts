@@ -369,6 +369,25 @@ describe("the whole site", () => {
     }
   });
 
+  it("puts the GitHub star button in every page's header and footer", () => {
+    for (const file of htmlFiles("dist").filter((file) => !file.startsWith("d/"))) {
+      const doc = page("dist", file);
+      if (doc.querySelector('meta[http-equiv="refresh"]')) continue;
+      for (const [where, variant] of [
+        ["header", "compact"],
+        ["footer", "split"],
+      ] as const) {
+        const stars = doc.querySelectorAll(`${where} a[data-part="github-star"]`);
+        expect(stars, `${file} ${where}`).toHaveLength(1);
+        expect(stars[0]?.getAttribute("data-variant"), `${file} ${where}`).toBe(variant);
+        expect(stars[0]?.getAttribute("data-repo"), `${file} ${where}`).toBe("steamfield/decks");
+        expect(stars[0]?.getAttribute("href"), `${file} ${where}`).toBe(
+          "https://github.com/steamfield/decks",
+        );
+      }
+    }
+  });
+
   it("shows only real product output as images (R3)", () => {
     const home = page("dist", "index.html");
     const sources = [

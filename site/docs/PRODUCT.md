@@ -40,7 +40,7 @@ Run functional checks against both the protocol stub and real built excerpts. Co
 
 Review full-page captures at 390, 1440 and 1920px, plus checks at 360px, tablet and mobile landscape. Capture loading, live, chooser, failure and fullscreen states. Review continuous recordings of initial live loading, forward/reverse motion and example switching. Clipping, blurry desktop media, unclear state, inaccessible controls, abrupt loading transitions or inconsistent section composition block completion even if automated tests pass.
 
-The shell and poster budget is 350 KB. Live deck assets load for the selected deck when the player hydrates in view and are measured separately. Recorded-video budgets and frame-rate targets are not release gates. Preserve source provenance, literal copy, generated metrics, existing docs support and the accessibility checks.
+The shell and poster budget is 355 KB. Live deck assets load for the selected deck when the player hydrates in view and are measured separately. Recorded-video budgets and frame-rate targets are not release gates. Preserve source provenance, literal copy, generated metrics, existing docs support and the accessibility checks.
 
 ## Earlier Keeling showcase
 

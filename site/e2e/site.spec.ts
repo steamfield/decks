@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { site } from "../src/config";
 import { loadExamples } from "../src/data/examples";
 import { guideId } from "../src/lib/guide";
+import { test } from "./fixtures/test";
 
 // The first two docs pages on disk stand in for every docs page.
 const [firstDoc, secondDoc] = readdirSync("../docs/guide", {

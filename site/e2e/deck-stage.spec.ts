@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { build } from "esbuild";
+import { test } from "./fixtures/test";
 
 // The landing's hero mounts DeckStage inside the agent session, which drives it on its own
 // clock; to test the stage alone, the spec bundles a harness that mounts only DeckStage and

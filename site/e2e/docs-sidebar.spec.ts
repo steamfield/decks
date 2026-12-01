@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/test";
 
 test("only the current page lists its sections in the sidebar, and a sub-link lands on its heading", async ({
   page,

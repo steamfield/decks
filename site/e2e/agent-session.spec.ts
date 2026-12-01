@@ -1,6 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { site } from "../src/config";
 import { phoneScript, turns } from "../src/data/agent-session";
+import { test } from "./fixtures/test";
 
 const labels = site.agentSession.stageLabels;
 // The transcripts' names in AgentSession.tsx, which imports CSS and so can't load here.

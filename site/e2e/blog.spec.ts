@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { loadExamples } from "../src/data/examples";
+import { test } from "./fixtures/test";
 
 const post = readFileSync("src/content/blog/data-storytelling-presentation.mdx", "utf8");
 const exampleName = /<DeckDemo\s[^>]*\bexample="([^"]+)"/.exec(post)?.[1];

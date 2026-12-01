@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { site } from "../src/config";
 import { deckDir, loadExamples } from "../src/data/examples";
 import { announcement, mirrorCopy } from "../src/lib/player/format";
+import { test } from "./fixtures/test";
 
 const examples = loadExamples();
 // The AISD branch below exercises that deck's own keyboard handling: fail loudly if it is
