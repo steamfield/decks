@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { site } from "../src/config";
+import { test } from "./fixtures/test";
 
 // The hero's first viewport (RFC 0011): the agent session starts high enough to be seen at
 // once, with the install command under it on a laptop and the deck on screen on a phone.

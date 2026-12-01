@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { site } from "../src/config";
 import { loadDataShowcase } from "../src/data/data-showcase";
+import { test } from "./fixtures/test";
 
 const slides = loadDataShowcase(site.dataShowcase.example);
 const byLength = slides.toSorted((a, b) => a.lines - b.lines);

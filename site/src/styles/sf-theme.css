@@ -12,6 +12,7 @@
 @import "@steamfield/ui/tabs/styles.css";
 @import "@steamfield/ui/react/install-tabs/styles.css";
 @import "@steamfield/ui/consent/styles.css";
+@import "@steamfield/ui/github-star/styles.css";
 
 :root,
 [data-tone] {
@@ -37,6 +38,13 @@
   --sf-demo-accent-strong: var(--color-data);
   --sf-demo-shadow: none;
   --sf-window-dot: var(--color-line-strong);
+
+  /* The GitHub star button (BaseLayout.astro): ink-2 text on a hairline, as the nav links are. */
+  --sf-github-star-fg: var(--color-ink-2);
+  --sf-github-star-border: var(--color-line);
+  --sf-github-star-hover-bg: var(--color-panel);
+  --sf-github-star-count-bg: var(--color-panel);
+  --sf-github-star-radius: var(--radius-sm);
 
   /* The consent banner (BaseLayout.astro, only in builds with a PostHog key). */
   --sf-consent-background: var(--color-panel);

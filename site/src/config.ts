@@ -13,6 +13,8 @@ export type Comparison = { topic: string; vclick: string; decks: string };
 export type Requirement = { label: string; text: string };
 
 const repo = "https://github.com/steamfield/decks";
+/** The repository as "owner/name", for the GitHub star button and its count. */
+const repoName = new URL(repo).pathname.slice(1);
 /** Package runners resolve the decks bin installed in the project first. */
 const run = (runner: "bunx" | "npx" | "pnpm", args: string) =>
   runner === "pnpm" ? `pnpm exec decks ${args}` : `${runner} -p @steamfield/decks decks ${args}`;
@@ -97,6 +99,7 @@ export const site = {
   /** Absolute production URL: canonicals, the sitemap, OG images and llms.txt use it. */
   url: "https://decks.steamfield.io",
   repo,
+  repoName,
   author: { "@type": "Person", name: "Riley Hilliard" },
   publisher: { "@type": "Organization", name: "Steamfield", url: "https://steamfield.io" },
   /** Current release, shown in the header. Empty hides it. */
@@ -212,7 +215,6 @@ export const site = {
       ],
     },
   ] as FooterColumn[],
-  social: [{ label: "GitHub", href: repo }] as Link[],
   releasesUrl: `${repo}/blob/main/CHANGELOG.md`,
   /** From the package's package.json. */
   license,

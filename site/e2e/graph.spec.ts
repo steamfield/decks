@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { loadExamples } from "../src/data/examples";
 import { announcement } from "../src/lib/player/format";
+import { test } from "./fixtures/test";
 
 test("the files and graph slides survive two complete forward and reverse walks", async ({
   page,

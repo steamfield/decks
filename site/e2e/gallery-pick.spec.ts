@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import data from "../src/data/examples.json" with { type: "json" };
+import { test } from "./fixtures/test";
 
 // The landing has two players: the motion section's reel above, and the gallery player in
 // #examples. A row in the gallery list loads its deck into the gallery player.

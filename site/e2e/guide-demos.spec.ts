@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { guideDemos } from "../src/data/guide-demos";
 import { guideId } from "../src/lib/guide";
+import { test } from "./fixtures/test";
 
 // motion-templates.md has the most demos: one per template, each a single slide.
 const PAGE = `/docs/${guideId("motion-templates.md")}/`;
