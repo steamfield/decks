@@ -2,8 +2,10 @@
 // the past tense (install_copied) and keep properties snake_case. No SDK import here,
 // so server code and tests can read the catalog without loading posthog-js.
 export const Events = {
-  /** An install command was copied; `method` is hero, bun, npm or pnpm. */
+  /** An install command was copied; `method` is hero, blog, bun, npm or pnpm. */
   installCopied: "install_copied",
+  /** A link to the product's GitHub repo was activated. */
+  outboundClicked: "outbound_clicked",
   /** Play was pressed on the deck player; `example` is the deck name. */
   playerPlayed: "player_played",
   /** A step control or arrow key was used; `cmd` is next, prev, nextSlide or prevSlide. */

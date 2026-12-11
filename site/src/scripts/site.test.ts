@@ -3,6 +3,7 @@
 // the DOM first and then imports a fresh copy of the module.
 
 import { createSatteriMarkdownProcessor, satteriHeadingIdsPlugin } from "@astrojs/markdown-satteri";
+import { screen } from "@testing-library/dom";
 import { act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -178,6 +179,24 @@ describe("copy blocks (CopyBlock.astro)", () => {
     await user.click(document.querySelector("button") as HTMLButtonElement);
     expect(await navigator.clipboard.readText()).toBe(lines.join("\n"));
     expect(captured()).toEqual([]);
+  });
+
+  it("tracks a successful blog install copy with the method alone", async () => {
+    const user = userEvent.setup();
+    await load(
+      copyBlockHtml({
+        id: "blog-install-commands",
+        lines,
+        label: "Copy the install commands",
+        track: "install_copied",
+        trackMethod: "blog",
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Copy the install commands" }));
+
+    expect(await navigator.clipboard.readText()).toBe(lines.join("\n"));
+    expect(captured()).toEqual([["capture", "install_copied", { method: "blog" }]]);
   });
 
   it("show without the Clipboard API and copy through execCommand", async () => {

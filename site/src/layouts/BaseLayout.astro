@@ -125,7 +125,9 @@ const structuredData = [
     <script>
       import { createConsentStore, mountConsentBanner } from "@steamfield/ui/consent";
       import { enhanceStarButtons } from "@steamfield/ui/github-star";
-      import { initAnalytics } from "../lib/analytics";
+      import { initAnalytics, track } from "../lib/analytics";
+      import { Events } from "../lib/events";
+      import { watchOutboundClicks } from "../lib/outbound";
       import "../scripts/site";
 
       // Star counts were fetched at build time; refresh them on idle (6 hour cache).
@@ -142,6 +144,7 @@ const structuredData = [
           site: "decks",
           consent,
         });
+        watchOutboundClicks(document, (props) => track(Events.outboundClicked, props));
         mountConsentBanner(consent, {
           message:
             "The Decks site counts visits and clicks with PostHog. Accept lets it set cookies so repeat visits count once, and turns on session recordings and heatmaps.",
