@@ -2,7 +2,7 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: 2026-12-14. Timebox: none. Landing branch: deliver/feature-parity.
+Started: 2026-12-14. Done: 2026-12-14, merged to main. Timebox: none. Landing branch: deliver/feature-parity.
 Gate: `rr rd-check` (about 600s). Filtered tests: `rr rd-test <path>`; browser: `rr rd-e2e -- <spec>`. Typecheck: `bun run typecheck`. Lint: `bun run lint`.
 Runner: `rr` (every Vitest, Playwright and gate run).
 Worktree setup: `bun install --frozen-lockfile`.
@@ -518,6 +518,24 @@ timer record). Lane c: phase review.
   transient instant move (embed `show`) must not restart a playing video.
 - 2026-12-14: user asked to merge to main, clean up and push once production ready (no
   separate approval step needed at the end).
+- Phase 3 lanes merged (3a, then a transport fix: `broadcast-transport.ts` dropped signal
+  messages; then 3c, 3b). Guide updated: presenting, config, slides, cli, and the plugin's
+  component list.
+- Exercised the parity deck in a browser: math, diagrams, blank, laser across windows, pace and
+  the video control work. Fixed: the presenter's blank banner floated over the countdown (now
+  over the foot of the current slide box), and a 1024 px presenter window broke the status bar
+  (it now wraps whole items).
+- Final review (opus): 2 blocks, 6 follow-ups. Fixed: a presenter that opens, reloads or
+  returns from the overview sends a `video-query` signal and the audience re-reports, so a
+  paused video gets Play and `k` (new DeckSignal kind); the laser sends `laser-off` on
+  `pagehide` and hidden visibility; the remote page validates `screen`, `duration`, `time`;
+  the kit theme maps `--deck-laser` (rose, not the accent, so the dot stands apart from
+  highlighted text), timer and blank tokens; `toggleDeckVideo` rename; `setScreen` @throws;
+  the late-join signal test asserts a delivery first. Rejected: the remote following a
+  browser-set talk length (block 2). A remote user has no presenter window to set one in, so
+  config `duration` is their path; documented in presenting.md. Every new test was watched
+  failing with its fix reverted; touched specs passed `--repeat-each=5` and 6x CPU.
+- Full gate green on the final commit: 4390 tests, browser, tarball 24, mcpb 13.
 
 ## Follow-ups
 
@@ -526,3 +544,10 @@ timer record). Lane c: phase review.
 - `packages/node/src/dev/layout-findings.test.ts` "on the default slide styles" `beforeAll`
   times out at 10 s when the rr host is shared with browser runs; passes alone. Warm its server
   or size the hook from its work.
+- One `TalkTiming` record has two owners: `Presentation` (deck.tsx) saves it and
+  `PresenterClock.useTiming` reloads and recomputes it. With storage blocked, returning from the
+  overview measures pace from the wrong slide. Expose timing from `PresentationContext`, and
+  move the talk-length store out of `presenter-clock.tsx` into `views/talk-length.ts`.
+- `?motion=instant` is parsed in `video.tsx`, `laser-pointer.tsx` and `motion-mode.ts`; export
+  one `instantMotionRequested()` from `motion-mode.ts`.
+- A talk length set in the presenter window does not reach the remote (see Log).

@@ -1,6 +1,6 @@
 # Feature parity with mainstream presentation apps
 
-Status: draft product requirements, ranked. Nothing here is approved for build.
+Status: draft product requirements, ranked. Items 2 to 4 shipped 2026-12-14 (plans/done/feature-parity-2-4.md); the rest is not approved for build.
 Date: 2026-12-14.
 
 This file ranks the gaps between Decks and the presentation apps people already know
