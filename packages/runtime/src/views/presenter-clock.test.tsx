@@ -6,17 +6,20 @@ import { makeSource } from "../deck.test-support";
 import { createDeckStore, Deck } from "../index";
 
 /**
- * A presenter window on slide 2 of the five-slide fixture. `reload()` throws the window away
+ * A presenter window on `slide` of the five-slide fixture. `reload()` throws the window away
  * and opens it again on the same URL, keeping the browser's storage.
  */
-function presenter(manifest: Partial<DeckManifest> = {}) {
+function presenter(manifest: Partial<DeckManifest> = {}, slide = 2) {
   const source = makeSource();
   const deck = { ...source, manifest: { ...source.manifest, ...manifest } };
-  window.history.replaceState(null, "", "/#/presenter/2");
+  window.history.replaceState(null, "", `/#/presenter/${slide}`);
   function open() {
     const store = createDeckStore(deck.manifest);
     const view = render(<Deck source={deck} store={store} />);
+    let isOpen = true;
     function close() {
+      if (!isOpen) return;
+      isOpen = false;
       view.unmount();
       store.destroy();
     }
@@ -38,20 +41,28 @@ function presenter(manifest: Partial<DeckManifest> = {}) {
       current.close();
       current = open();
     },
-    /** Starts the talk timer the way a speaker does, with the first click. */
+    close: () => current.close(),
+    /** Moves on as a speaker does; the first move starts the talk timer. */
     start: () => act(() => current.store.dispatch({ type: "next" })),
+    go: (slide: number) => act(() => current.store.dispatch({ type: "go", slide })),
     advance: (seconds: number) => act(async () => vi.advanceTimersByTimeAsync(seconds * 1000)),
     status: () => within(screen.getByRole("contentinfo", { name: "Presentation status" })),
   };
 }
 
-/** Ten minutes: slide 1 plans 2, slide 2 plans 1, and slides 3 to 5 share the other 7. */
+/**
+ * Ten minutes: slide 1 plans 2, slide 2 plans 1, and slides 3 to 5 share the other 7. The
+ * speaker opens on slide 1 and the timer starts on the move to slide 2, so slide 3 is planned
+ * one minute in.
+ */
 function plannedTalk() {
   const slides = makeSource().manifest.slides.map((slide) =>
     slide.no === 1 ? { ...slide, time: 2 } : slide.no === 2 ? { ...slide, time: 1 } : slide,
   );
   vi.useFakeTimers();
-  return presenter({ duration: 10, slides });
+  const talk = presenter({ duration: 10, slides }, 1);
+  talk.start();
+  return talk;
 }
 
 function remaining() {
@@ -168,32 +179,77 @@ it("Escape closes the talk length form without changing the length", async () =>
   expect(remaining()).toHaveTextContent("20:00 left");
 });
 
-it.each([
-  [270, "1:30 behind"],
-  [120, "1:00 ahead"],
-  [200, "on pace"],
-])("reaching slide 3 (planned at 3:00) %i seconds in shows %s", async (seconds, pace) => {
+it("the countdown takes focus and describes the elapsed time", async () => {
+  presenter({ duration: 20 });
+  const user = userEvent.setup();
+  screen.getByRole("button", { name: "Set talk length" }).focus();
+  await user.tab({ shift: true });
+  expect(remaining()).toHaveFocus();
+  expect(remaining()).toHaveAccessibleDescription("00:00 elapsed");
+});
+
+it("a talk length is remembered per deck", async () => {
+  const first = presenter({ name: "first", duration: 20 });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Set talk length" }));
+  await user.clear(screen.getByRole("spinbutton", { name: "Minutes" }));
+  await user.keyboard("30{Enter}");
+  expect(remaining()).toHaveTextContent("30:00 left");
+  first.close();
+  presenter({ name: "second", duration: 20 });
+  expect(remaining()).toHaveTextContent("20:00 left");
+});
+
+it("a talk length set in another window or tab applies here", () => {
+  presenter({ duration: 20 });
+  const key = "react-decks:talk-length:fixture";
+  window.localStorage.setItem(key, JSON.stringify({ version: 1, minutes: 35 }));
+  act(() => window.dispatchEvent(new StorageEvent("storage", { key })));
+  expect(remaining()).toHaveTextContent("35:00 left");
+});
+
+it("an on-plan talk reads on pace on slides 2 and 3", async () => {
   const talk = plannedTalk();
-  talk.start();
+  expect(talk.status().getByText("2 / 5")).toBeVisible();
+  expect(talk.status().getByText("on pace")).toBeVisible();
+  await talk.advance(60);
+  talk.go(3);
+  expect(talk.status().getByText("on pace")).toBeVisible();
+});
+
+it.each([
+  [150, "1:30 behind"],
+  [0, "1:00 ahead"],
+  [80, "on pace"],
+])("reaching slide 3 (planned at 1:00) %i seconds in shows %s", async (seconds, pace) => {
+  const talk = plannedTalk();
   await talk.advance(seconds);
-  act(() => talk.store.dispatch({ type: "go", slide: 3 }));
+  talk.go(3);
   expect(talk.status().getByText(pace)).toBeVisible();
 });
 
 it("pace holds while the speaker stays on a slide", async () => {
   const talk = plannedTalk();
-  talk.start();
-  await talk.advance(270);
-  act(() => talk.store.dispatch({ type: "go", slide: 3 }));
+  await talk.advance(150);
+  talk.go(3);
   await talk.advance(120);
+  expect(talk.status().getByText("1:30 behind")).toBeVisible();
+});
+
+it("pace holds across a reload in the middle of a slide", async () => {
+  const talk = plannedTalk();
+  await talk.advance(150);
+  talk.go(3);
+  await talk.advance(60);
+  talk.reload();
+  expect(talk.status().getByText("3 / 5")).toBeVisible();
   expect(talk.status().getByText("1:30 behind")).toBeVisible();
 });
 
 it("slides without a time share the rest of the talk length evenly", async () => {
   const talk = plannedTalk();
-  talk.start();
-  // Slides 3 and 4 take 140 seconds each, so slide 5 is planned at 7:40.
-  await talk.advance(460);
-  act(() => talk.store.dispatch({ type: "go", slide: 5 }));
+  // Slides 3 and 4 take 140 seconds each, so slide 5 is planned at 5:40.
+  await talk.advance(340);
+  talk.go(5);
   expect(talk.status().getByText("on pace")).toBeVisible();
 });

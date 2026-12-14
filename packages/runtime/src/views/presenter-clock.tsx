@@ -2,18 +2,29 @@
  * The presenter's status clock: local time, the talk timer (counting down when a talk length
  * is set), the speaker's pace, the "Set talk length" control and the timer reset.
  */
-import { type FormEvent, type ReactElement, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type ReactElement,
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useDeckContext, useDeckSelector, usePresentation } from "../hooks";
 import {
+  arriveAt,
   countdown,
   elapsedSeconds,
   formatClock,
   isPositiveMinutes,
-  paceLabel,
+  paceFor,
   parseTalkLength,
-  plannedStart,
+  parseTimerRecord,
+  startTiming,
+  type TalkTiming,
   talkLengthKey,
   talkLengthRecord,
+  timerKey,
 } from "../talk-time";
 import "./presenter-clock.css";
 
@@ -22,27 +33,27 @@ const TICK_MS = 1000;
 /** Owns the one-second tick, so only the clock and timer render each second. */
 export function PresenterClock(): ReactElement {
   const { source } = useDeckContext();
+  const deck = source.manifest.name;
   const { started, reset } = usePresentation();
   const slide = useDeckSelector((state) => state.nav.slide);
   const now = useNow();
-  const [talkLength, setTalkLength] = useTalkLength(source.manifest.name);
+  const [talkLength, setTalkLength] = useTalkLength(deck);
   const minutes = talkLength ?? source.manifest.duration;
-  const elapsed = elapsedSeconds(started, now);
-  const arrived = useArrival(slide, started, elapsed);
+  const timing = useTiming(deck, started, slide);
   const date = new Date(now);
   const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  const pace =
-    minutes !== undefined && started !== null
-      ? paceLabel(arrived, plannedStart(source.manifest.slides, minutes, slide))
-      : null;
   return (
     <>
       <time role="timer" aria-label="Local time">
         {clock}
       </time>
-      <TalkTimer minutes={minutes} elapsed={elapsed} />
+      <TalkTimer minutes={minutes} elapsed={elapsedSeconds(started, now)} />
       {/* Present but empty before the start, so the timer does not shift when pace appears. */}
-      {minutes !== undefined && <span className="rd-talk-pace">{pace}</span>}
+      {minutes !== undefined && (
+        <span className="rd-talk-pace">
+          {timing && paceFor(source.manifest.slides, minutes, timing)}
+        </span>
+      )}
       <TalkLengthControl chosen={talkLength} current={minutes} onChange={setTalkLength} />
       <button type="button" onClick={reset}>
         Reset timer
@@ -53,8 +64,8 @@ export function PresenterClock(): ReactElement {
 
 /**
  * The talk timer: time left (or overtime) when a talk length is set, elapsed time otherwise.
- * `data-tone` carries the countdown's urgency for the stylesheet; the elapsed time stays in
- * the description, shown on hover.
+ * `data-tone` carries the countdown's urgency for the stylesheet. The countdown takes focus,
+ * and its description, the elapsed time, shows on hover and focus.
  */
 export function TalkTimer({
   minutes,
@@ -63,25 +74,35 @@ export function TalkTimer({
   minutes: number | undefined;
   elapsed: number;
 }): ReactElement {
+  const elapsedId = useId();
   if (minutes === undefined) {
     return (
-      <span role="timer" aria-label="Elapsed time" className="rd-talk-timer">
-        {formatClock(elapsed)}
-      </span>
+      <div className="rd-talk-clock">
+        <span role="timer" aria-label="Elapsed time" className="rd-talk-timer">
+          {formatClock(elapsed)}
+        </span>
+      </div>
     );
   }
   const { time, overtime, tone } = countdown(minutes, elapsed);
   return (
-    <span
-      role="timer"
-      aria-label="Time remaining"
-      title={`${formatClock(elapsed)} elapsed`}
-      data-tone={tone}
-      className="rd-talk-timer"
-    >
-      {time}
-      {!overtime && <span className="rd-talk-timer-unit"> left</span>}
-    </span>
+    <div className="rd-talk-clock">
+      <span
+        role="timer"
+        aria-label="Time remaining"
+        aria-describedby={elapsedId}
+        data-tone={tone}
+        className="rd-talk-timer"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Focus reveals the elapsed time, as hover does.
+        tabIndex={0}
+      >
+        {time}
+        {!overtime && <span className="rd-talk-timer-unit"> left</span>}
+      </span>
+      <span id={elapsedId} className="rd-talk-elapsed">
+        {`${formatClock(elapsed)} elapsed`}
+      </span>
+    </div>
   );
 }
 
@@ -95,28 +116,55 @@ function useNow(): number {
 }
 
 /**
- * Seconds into the talk at which the speaker reached the current slide. It is taken again on
- * each slide change and when the timer starts or is reset, so pace holds steady while the
- * speaker stays on a slide.
+ * The running timer's start slide and the speaker's arrival on the current slide, for pace;
+ * null while the timer is stopped. A remount (a reload, a return from overview) picks up the
+ * record `<Deck>` saved, so pace carries on rather than restarting mid-slide.
  */
-function useArrival(slide: number, started: number | null, elapsed: number): number {
-  const [arrival, setArrival] = useState({ slide, started, elapsed });
-  if (arrival.slide === slide && arrival.started === started) return arrival.elapsed;
-  // The tick can be up to a second old when the slide changes, so read the clock afresh.
-  const now = elapsedSeconds(started, Date.now());
-  setArrival({ slide, started, elapsed: now });
-  return now;
+function useTiming(deck: string, started: number | null, slide: number): TalkTiming | null {
+  const [timing, setTiming] = useState(() => loadTiming(deck));
+  const next =
+    started === null
+      ? null
+      : timing?.started === started
+        ? arriveAt(timing, slide, Date.now())
+        : startTiming(started, slide);
+  if (next !== timing) setTiming(next);
+  return next;
+}
+
+function loadTiming(deck: string): TalkTiming | null {
+  try {
+    return parseTimerRecord(window.sessionStorage.getItem(timerKey(deck)));
+  } catch {
+    // Storage can be blocked: pace then counts from when this window saw the timer start.
+    return null;
+  }
+}
+
+// Windows of this page that show a talk length; storage events reach only the other windows.
+const talkLengthListeners = new Set<() => void>();
+// The talk length chosen in this page, used only when storage is unavailable.
+const localTalkLength = new Map<string, number | undefined>();
+
+function subscribeTalkLength(listener: () => void): () => void {
+  talkLengthListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    talkLengthListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
 }
 
 /**
  * The talk length chosen for this deck in this browser (undefined when none is), and its
- * setter, which saves it to localStorage or clears it so the deck config applies again.
+ * setter, which saves it to localStorage or clears it so the deck config applies again. A
+ * choice made in another window or tab arrives through the storage event.
  */
 function useTalkLength(deck: string): [number | undefined, (minutes: number | undefined) => void] {
-  const [minutes, setMinutes] = useState(() => loadTalkLength(deck));
+  const minutes = useSyncExternalStore(subscribeTalkLength, () => loadTalkLength(deck));
   function change(next: number | undefined) {
     saveTalkLength(deck, next);
-    setMinutes(next);
+    for (const listener of talkLengthListeners) listener();
   }
   return [minutes, change];
 }
@@ -125,17 +173,18 @@ function loadTalkLength(deck: string): number | undefined {
   try {
     return parseTalkLength(window.localStorage.getItem(talkLengthKey(deck)));
   } catch {
-    // Storage can be blocked (private mode): the deck config's length applies.
-    return undefined;
+    // Storage can be blocked (private mode): the choice holds for this page only.
+    return localTalkLength.get(deck);
   }
 }
 
 function saveTalkLength(deck: string, minutes: number | undefined): void {
+  localTalkLength.set(deck, minutes);
   try {
     if (minutes === undefined) window.localStorage.removeItem(talkLengthKey(deck));
     else window.localStorage.setItem(talkLengthKey(deck), talkLengthRecord(minutes));
   } catch {
-    // See loadTalkLength: without storage the length holds for this window only.
+    // See loadTalkLength.
   }
 }
 

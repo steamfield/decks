@@ -1,12 +1,15 @@
 import { expect, it } from "vitest";
 import {
+  arriveAt,
   countdown,
   elapsedSeconds,
   formatClock,
+  paceFor,
   paceLabel,
   parseTalkLength,
   parseTimerRecord,
   plannedStart,
+  startTiming,
   talkLengthRecord,
   timerRecord,
 } from "./talk-time";
@@ -68,17 +71,44 @@ it("pace names how far behind or ahead of the planned start the slide was reache
   expect(paceLabel(900, 180)).toBe("12:00 behind");
 });
 
-it("a saved timer start reads back as the same instant", () => {
-  expect(parseTimerRecord(timerRecord(1_765_000_000_123))).toBe(1_765_000_000_123);
+it("pace counts the plan from the slide the timer started on", () => {
+  const slides = [{ time: 2 }, { time: 1 }, { time: 3 }, { time: 4 }];
+  const timing = startTiming(1_000_000, 2);
+  expect(paceFor(slides, 10, timing)).toBe("on pace");
+  expect(paceFor(slides, 10, arriveAt(timing, 3, 1_060_000))).toBe("on pace");
+  expect(paceFor(slides, 10, arriveAt(timing, 4, 1_330_000))).toBe("1:30 behind");
+});
+
+it("the arrival stays put while the speaker is seen on the same slide", () => {
+  const timing = arriveAt(startTiming(1_000_000, 2), 3, 1_060_000);
+  expect(arriveAt(timing, 3, 1_500_000)).toBe(timing);
+});
+
+it("a saved timer reads back with its start slide and the arrival on the current slide", () => {
+  const timing = {
+    started: 1_765_000_000_123,
+    startSlide: 2,
+    slide: 4,
+    arrived: 1_765_000_200_000,
+  };
+  expect(parseTimerRecord(timerRecord(timing))).toEqual(timing);
 });
 
 it.each([
   ["no record", null],
   ["unreadable JSON", "{started"],
   ["a bare number", "1765000000123"],
-  ["another version", JSON.stringify({ version: 2, started: 1 })],
-  ["no version", JSON.stringify({ started: 1 })],
-  ["a start that is not a number", JSON.stringify({ version: 1, started: "1" })],
+  [
+    "another version",
+    JSON.stringify({ version: 2, started: 1, startSlide: 1, slide: 1, arrived: 1 }),
+  ],
+  ["no version", JSON.stringify({ started: 1, startSlide: 1, slide: 1, arrived: 1 })],
+  [
+    "a start that is not a number",
+    JSON.stringify({ version: 1, started: "1", startSlide: 1, slide: 1, arrived: 1 }),
+  ],
+  ["no arrival", JSON.stringify({ version: 1, started: 1, startSlide: 1, slide: 1 })],
+  ["slide 0", JSON.stringify({ version: 1, started: 1, startSlide: 0, slide: 1, arrived: 1 })],
 ])("a timer record with %s reads as no saved start", (_case, raw) => {
   expect(parseTimerRecord(raw)).toBeNull();
 });

@@ -10,8 +10,15 @@
     white-space: nowrap;
   }
 
-  .rd-presenter-status .rd-talk-timer {
+  .rd-talk-clock {
+    position: relative;
+  }
+
+  .rd-presenter-status .rd-talk-clock {
     margin-inline-start: auto;
+  }
+
+  .rd-presenter-status .rd-talk-timer {
     font-size: 2.25rem;
     font-weight: 600;
     line-height: 1;
@@ -23,6 +30,27 @@
 
   .rd-talk-timer[data-tone="error"] {
     color: var(--deck-timer-error);
+  }
+
+  /* Above the timer rather than beside it, so revealing it never moves the status bar. */
+  .rd-talk-elapsed {
+    position: absolute;
+    inset-block-end: calc(100% + 0.375rem);
+    inset-inline-start: 0;
+    visibility: hidden;
+    color: var(--rd-ui-dim, currentColor);
+    font-size: 1rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .rd-talk-timer:focus-visible {
+    outline-offset: 0.375rem;
+    border-radius: 0.25rem;
+  }
+
+  .rd-talk-timer:is(:hover, :focus-visible) + .rd-talk-elapsed {
+    visibility: visible;
   }
 
   .rd-talk-timer-unit {

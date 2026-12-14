@@ -30,6 +30,27 @@ export interface PlannedSlide {
   readonly time?: number;
 }
 
+/**
+ * A running timer: when it started (epoch ms) and on which slide, and the slide the speaker
+ * is on with when they reached it (epoch ms). This is the record saved for a reload.
+ */
+export interface TalkTiming {
+  readonly started: number;
+  readonly startSlide: number;
+  readonly slide: number;
+  readonly arrived: number;
+}
+
+/** The timing of a timer that started at `started` (epoch ms) on slide `slide`. */
+export function startTiming(started: number, slide: number): TalkTiming {
+  return { started, startSlide: slide, slide, arrived: started };
+}
+
+/** The timing after the speaker is seen on `slide` at `now`; unchanged on the same slide. */
+export function arriveAt(timing: TalkTiming, slide: number, now: number): TalkTiming {
+  return timing.slide === slide ? timing : { ...timing, slide, arrived: now };
+}
+
 /** Whole seconds since the timer started at `started` (epoch ms); 0 while it is stopped. */
 export function elapsedSeconds(started: number | null, now: number): number {
   if (started === null) return 0;
@@ -85,6 +106,20 @@ export function paceLabel(arrived: number, planned: number): string {
   return drift > 0 ? `${text} behind` : `${text} ahead`;
 }
 
+/**
+ * The speaker's pace on the current slide of `timing`. The timer starts on the speaker's first
+ * move, so the plan is counted from the slide it started on, not from the deck's first slide.
+ */
+export function paceFor(
+  slides: readonly PlannedSlide[],
+  minutes: number,
+  timing: TalkTiming,
+): string {
+  const planned =
+    plannedStart(slides, minutes, timing.slide) - plannedStart(slides, minutes, timing.startSlide);
+  return paceLabel(elapsedSeconds(timing.started, timing.arrived), planned);
+}
+
 /** The sessionStorage key for a deck's running timer. */
 export function timerKey(deck: string): string {
   return `react-decks:timer:${deck}`;
@@ -95,20 +130,31 @@ export function talkLengthKey(deck: string): string {
   return `react-decks:talk-length:${deck}`;
 }
 
-/** Serialises the timer's start (epoch ms) as a versioned record. */
-export function timerRecord(started: number): string {
-  return JSON.stringify({ version: RECORD_VERSION, started });
+/** Serialises a running timer as a versioned record. */
+export function timerRecord(timing: TalkTiming): string {
+  return JSON.stringify({ version: RECORD_VERSION, ...timing });
 }
 
 /**
- * Reads a saved timer start. Returns null for a missing, unreadable or foreign record: a
- * record from another version or a corrupted write is recovered from by starting fresh, and
- * the caller overwrites it, so it never reaches render as an error.
+ * Reads a saved timer. Returns null for a missing, unreadable or foreign record: a record
+ * from another version or a corrupted write is recovered from by starting fresh, and the
+ * caller overwrites it, so it never reaches render as an error.
  */
-export function parseTimerRecord(raw: string | null): number | null {
+export function parseTimerRecord(raw: string | null): TalkTiming | null {
   const record = parseRecord(raw);
-  const started = record?.started;
-  return typeof started === "number" && Number.isFinite(started) ? started : null;
+  if (record === null) return null;
+  const { started, startSlide, slide, arrived } = record;
+  if (!isFiniteNumber(started) || !isFiniteNumber(arrived)) return null;
+  if (!isSlideNumber(startSlide) || !isSlideNumber(slide)) return null;
+  return { started, startSlide, slide, arrived };
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isSlideNumber(value: unknown): value is number {
+  return Number.isInteger(value) && typeof value === "number" && value >= 1;
 }
 
 /** Serialises a chosen talk length in minutes as a versioned record. */
@@ -127,7 +173,7 @@ export function parseTalkLength(raw: string | null): number | undefined {
 
 /** True for a finite number of minutes above zero, the only talk length a speaker can set. */
 export function isPositiveMinutes(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0;
+  return isFiniteNumber(value) && value > 0;
 }
 
 function parseRecord(raw: string | null): Record<string, unknown> | null {
