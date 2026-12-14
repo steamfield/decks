@@ -383,21 +383,85 @@ audience window, `l` shows a laser dot on it, the presenter controls the video, 
 `decks dev parity --remote` shows the countdown and a Blank button.
 Depends on: phase 2
 
+Phase 3 scaffold (serial, before the lanes), all implemented unless marked stub:
+- core `sync.ts`: `SyncState.screen?: "black" | "white"`; `DeckSignal` =
+  `{ kind: "laser"; x: number; y: number } | { kind: "laser-off" } | { kind: "video-toggle" } |
+  { kind: "video-state"; slide: number; playing: boolean; time: number; duration: number;
+  muted: boolean }` (laser x and y in canvas units); `SyncMessage` gains `{ type: "signal";
+  from; signal }`; `SyncSessionOptions.onSignal?`; `SyncSession.signal(signal)` posts without
+  touching the stamp; own signals ignored; never answered to `hello`. Tests in
+  `sync-signal.test.ts`; architecture 2.6 and 4.2 updated.
+- core `manifest.ts`: `DeckManifest.duration?` (minutes), `SlideMeta.time?` (minutes), validated
+  by `assertManifest`. node: `duration` in config, `time` in frontmatter (positive numbers),
+  carried into the manifest.
+- core `remote-protocol.ts`: `RemoteIntent` gains `{ type: "screen"; screen: "black" | "white" |
+  null }`; `RemotePosition` and the `position` server message gain `screen: "black" | "white" |
+  null`; `RemoteDeck.duration?`, `RemoteSlide.time?`. node `remote-messages.ts` schemas follow.
+- runtime store: `DeckState.screen?`, `signal(signal)` and `onSignal(listener)` passthrough to
+  the session; `setScreen(screen | null)` stub.
+- runtime: `PresenterClock` moved unchanged from `presenter-view.tsx` to `presenter-clock.tsx`,
+  the remote `Clock` from `remote-view.tsx` to `remote-clock.tsx`; stubs `BlankScreen` (play
+  view overlay) and `BlankBanner` (presenter) in `views/blank-screen.tsx`, `LaserPointer` in
+  `views/laser-pointer.tsx` with `toggleLaser()` and `useLaserMode()` in `views/laser-mode.ts`,
+  `toggleVideo(store)` in `slides/video-signal.ts`, `PresenterVideo` in
+  `views/presenter-video.tsx`; all mounted in the play and presenter views.
+- `deck-keys.ts`: `b`/`.` toggle black, `w`/`,` toggle white (`setScreen`), `l` calls
+  `toggleLaser()`, `k` calls `toggleVideo(store)` (which falls back to `toggleActiveVideo()`).
+
+Test cases:
+- Lane 3/a, blank screen:
+  - `b` in the play view blanks it black; `b` again shows the slide; `w` and `,` blank white;
+    `.` works like `b`; `w` while black switches to white.
+  - `b` in the presenter window blanks every audience window; the presenter keeps its slide
+    boxes and shows "Audience screen is black. Press b to show it." (white: "...is white...").
+  - While blank, ArrowRight (or Space, PageDown, a remote Next) removes the blank and does not
+    move; the next press moves. An explicit jump (go-to dialog, overview, `Home`, `End`, a
+    link) unblanks and moves; only next and previous presses are swallowed.
+  - A window opened while the room is blank joins blank; a reload clears it (not in the URL).
+  - Both windows toggling at once end in the same state (stamp ordering); unit test with the
+    memory hub's interleavings.
+  - Remote: a "Blank screen" button sends the intent; the remote shows the current state and a
+    "Show slide" button while blank; Next while blank unblanks first.
+- Lane 3/b, countdown, pace, persistence:
+  - With `duration: 20` the presenter shows "20:00 left" before the start and counts down;
+    without it the timer counts up as today.
+  - At 5:00 left the timer takes the warning tone, at 1:00 the error tone; past zero it shows
+    "+01:12" in the error tone (fake timers in jsdom, real tokens checked by role and text).
+  - "Set talk length" in the presenter sets or clears the duration for that deck in this
+    browser; it overrides the config and survives reload.
+  - Reloading the presenter window keeps the elapsed time within a second (sessionStorage);
+    "Reset timer" clears it.
+  - Pace: with per-slide `time`, the status shows "on pace", "1:30 behind" or "1:00 ahead"
+    against the planned time at the start of the current slide; slides without `time` share
+    the remaining budget evenly; without `duration` no pace is shown.
+  - Remote: shows the same remaining time and tones from `RemoteDeck.duration`.
+- Lane 3/c, laser and presenter video:
+  - `l` in the presenter, then moving the pointer over Current, shows a dot on the audience
+    window at the same canvas position (within one canvas pixel after rounding) for audience
+    windows of a different size and aspect; leaving the box or `l` again hides it; a slide
+    change hides it.
+  - `l` in the play view turns the cursor into the dot there and in other audience windows.
+  - The dot never shows in overview, print, preview, `decks shot`.
+  - A window that joins later never shows a stale dot.
+  - Presenter on a video slide shows "0:02 / 0:06" progress and a Play/Pause button for the
+    audience's video; the button and `k` in the presenter toggle the audience video; the
+    presenter shows "Sound off on the audience screen. Click it once, or press k there." when
+    the audience fell back to muted autoplay.
+
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/store/store.ts, packages/runtime/src/views/blank-screen.tsx, packages/runtime/src/remote/remote-view.tsx, packages/runtime/src/remote/window-link.ts | | | opus | pending | | |
-| b | M | packages/runtime/src/views/presenter-clock.tsx, packages/runtime/src/talk-time.ts, packages/runtime/src/deck.tsx, packages/runtime/src/remote/remote-clock.tsx, packages/node/src/remote/remote-payload.ts | | | opus | pending | | |
-| c | M | packages/runtime/src/views/laser-pointer.tsx, packages/runtime/src/slides/video-signal.ts | | | opus | pending | | |
+| a | M | packages/runtime/src/store/store.ts, packages/runtime/src/store/store.blank-screen.test.tsx, packages/runtime/src/views/blank-screen.tsx, packages/runtime/src/views/blank-screen.css, packages/runtime/src/remote/remote-view.tsx, packages/runtime/src/remote/window-link.ts, packages/node/src/remote/relay.ts, packages/node/src/remote/relay-screen.test.ts, e2e/blank-screen.spec.ts | | | opus | pending | | |
+| b | M | packages/runtime/src/views/presenter-clock.tsx, packages/runtime/src/views/presenter-clock.test.tsx, packages/runtime/src/talk-time.ts, packages/runtime/src/talk-time.test.ts, packages/runtime/src/deck.tsx, packages/runtime/src/deck-timer.test.tsx, packages/runtime/src/remote/remote-clock.tsx, packages/runtime/src/remote/remote-clock.test.tsx, packages/node/src/remote/remote-payload.ts | | | opus | pending | | |
+| c | M | packages/runtime/src/views/laser-pointer.tsx, packages/runtime/src/views/laser-pointer.css, packages/runtime/src/views/laser-mode.ts, packages/runtime/src/views/presenter-video.tsx, packages/runtime/src/slides/video-signal.ts, packages/runtime/src/slides/video.tsx, e2e/laser.spec.ts, e2e/presenter-video.spec.ts | | | opus | pending | | |
 
-Phase 3 scaffold (serial, before the lanes): `SyncState.screen` and the lossy `signal` message
-implemented in `core/sync.ts` with tests and the architecture update; the store's
-`signal`/`onSignal` passthrough; `PresenterClock` moved out of `presenter-view.tsx` into
-`presenter-clock.tsx` and the remote `Clock` into `remote-clock.tsx` unchanged; mount points
-for `<BlankScreen>` and `<LaserPointer>` stubs in the play and presenter views; keys `b` `.` `w`
-`,` `l` bound in `deck-keys.ts` to store and laser stubs; `duration` and `time` in config,
-frontmatter and manifest; remote protocol additions. Lanes a and b carry `review: lane` (the
-sync contract; the saved timer record). (Briefs, owned test files and test cases written
-during phases 1 and 2.)
+Lane briefs: each lane's brief is its test-case group above plus `plans/feature-parity.md`
+item 4 (4a countdown and pace for lane b, 4b blank screen for lane a, 4c laser for lane c,
+item 3's presenter control for lane c), the scaffold contracts listed above, and these rules:
+colours from tokens (new `--deck-*` variables in a co-located CSS file inside
+`@layer react-decks` where the runtime has none), nothing synced through the stamped `state`
+channel except `screen`, laser and video signals rate-limited to one per animation frame.
+Lane a review: `lane` (the sync contract and remote protocol). Lane b review: `lane` (the saved
+timer record). Lane c: phase review.
 
 ## Log
 
