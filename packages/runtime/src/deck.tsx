@@ -1,4 +1,5 @@
-import { type ReactElement, useLayoutEffect, useMemo, useRef, useState } from "react";
+/** The `<Deck>` root: the deck and presentation providers and the view the URL asks for. */
+import { type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeckAttention } from "./embed/deck-attention";
 import { DeckContext, PresentationContext, useDeckContext, useDeckSelector } from "./hooks";
 import { deckMotionMode, subscribeMotionMode } from "./motion-mode";
@@ -6,6 +7,7 @@ import { useDeckKeys } from "./navigation/deck-keys";
 import { GoToDialog } from "./navigation/go-to-dialog";
 import { createSlideModules, type DeckSource } from "./source";
 import type { DeckStore } from "./store/store";
+import { parseTimerRecord, timerKey, timerRecord } from "./talk-time";
 import { OverviewView } from "./views/overview-view";
 import { PlayView } from "./views/play-view";
 import { PresenterView } from "./views/presenter-view";
@@ -46,9 +48,31 @@ function DeckView(): ReactElement {
   );
 }
 
+/** The saved start of this deck's timer in this tab, or null when none was saved. */
+function loadTimerStart(deck: string): number | null {
+  try {
+    return parseTimerRecord(window.sessionStorage.getItem(timerKey(deck)));
+  } catch {
+    // Storage can be blocked (a sandboxed embed): the timer then lasts as long as the page.
+    return null;
+  }
+}
+
+/** Saves the timer's start for a reload of this tab, or clears it when the timer is reset. */
+function saveTimerStart(deck: string, started: number | null): void {
+  try {
+    if (started === null) window.sessionStorage.removeItem(timerKey(deck));
+    else window.sessionStorage.setItem(timerKey(deck), timerRecord(started));
+  } catch {
+    // See loadTimerStart: without storage the timer is not kept across a reload.
+  }
+}
+
 function Presentation(): ReactElement {
-  const { store } = useDeckContext();
-  const [started, setStarted] = useState<number | null>(null);
+  const { source, store } = useDeckContext();
+  const deck = source.manifest.name;
+  const [started, setStarted] = useState(() => loadTimerStart(deck));
+  useEffect(() => saveTimerStart(deck, started), [deck, started]);
   const home = useRef<"play" | "presenter">(
     store.getState().view === "presenter" ||
       (store.getState().view === "overview" && window.name.startsWith("react-decks-presenter:"))
@@ -74,6 +98,7 @@ function Presentation(): ReactElement {
   );
 }
 
+/** Renders a deck from its source, driven by `store`. */
 export function Deck({ source, store }: { source: DeckSource; store: DeckStore }): ReactElement {
   const value = useMemo(() => {
     return { source, store, modules: createSlideModules(source) };
