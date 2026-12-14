@@ -17,26 +17,10 @@ import {
 import { useSlide } from "../hooks";
 import { registerSettleProbe } from "../settle/settle";
 import { playVideo, registerActiveVideo, toggleVideo } from "./video-control";
+import { checkVideoProps, startPastDuration, type VideoProps } from "./video-props";
 import "./video.css";
 
-export interface VideoProps {
-  /** The file, usually under the deck's `public/` folder (`/clip.mp4`). */
-  readonly src: string;
-  /** The accessible name, read by screen readers and shown nowhere else. */
-  readonly label: string;
-  /** An image shown before the first frame decodes. */
-  readonly poster?: string;
-  /** Where playback starts, in seconds or `m:ss`; 0 by default. */
-  readonly start?: number | string;
-  /** Where playback stops, in seconds or `m:ss`; the end of the file by default. */
-  readonly end?: number | string;
-  /** The click on which it starts playing; without it, it plays when the slide opens. */
-  readonly at?: number;
-  /** Return to `start` at `end` and keep playing. */
-  readonly loop?: boolean;
-  /** Play without sound. */
-  readonly muted?: boolean;
-}
+export type { VideoProps } from "./video-props";
 
 /**
  * Renders the video for the slide's context: playing on the active slide once its click is
@@ -237,50 +221,4 @@ function subscribeToReducedMotion(onChange: () => void): () => void {
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.(reducedMotionQuery).matches === true;
-}
-
-/**
- * The trim in seconds and the click to play on, after checking every prop that can be checked
- * before the file loads.
- */
-function checkVideoProps(props: VideoProps): { start: number; end?: number; at: number } {
-  if (typeof props.label !== "string" || props.label.trim() === "")
-    throw new Error(`Video label must not be empty, got ${shown(props.label)}`);
-  const at = props.at ?? 0;
-  if (!Number.isInteger(at) || at < 0)
-    throw new Error(`Video at must be a whole number of clicks, 0 or more, got ${shown(at)}`);
-  const start = props.start === undefined ? 0 : seconds("start", props.start);
-  const end = props.end === undefined ? undefined : seconds("end", props.end);
-  if (end !== undefined && start >= end)
-    throw new Error(
-      `Video start must be before end (${shown(props.end)}), got ${shown(props.start)}`,
-    );
-  return { start, end, at };
-}
-
-const clockTime = /^(\d+):([0-5]\d(?:\.\d+)?)$/;
-const plainSeconds = /^\d+(?:\.\d+)?$/;
-
-function seconds(prop: "start" | "end", value: number | string): number {
-  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
-  if (typeof value === "string" && plainSeconds.test(value)) return Number(value);
-  const clock = typeof value === "string" ? clockTime.exec(value) : null;
-  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
-  throw new Error(`Video ${prop} must be seconds or m:ss, got ${shown(value)}`);
-}
-
-function startPastDuration(
-  src: string,
-  authored: VideoProps["start"],
-  start: number,
-  duration: number,
-): Error | undefined {
-  if (!(start >= duration)) return undefined;
-  return new Error(
-    `Video start must be before the end of ${src} (${duration} s), got ${shown(authored)}`,
-  );
-}
-
-function shown(value: unknown): string {
-  return typeof value === "string" ? JSON.stringify(value) : String(value);
 }
