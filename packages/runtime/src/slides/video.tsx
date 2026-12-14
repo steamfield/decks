@@ -1,8 +1,9 @@
 /**
  * A video on a slide. It plays only on the active slide of the play view, where the audience
- * sees it, and shows the frame at `start`, muted and paused, in every other context. Under
- * instant motion it does not start by itself; a viewer who prefers reduced motion gets a
- * "Play video" button instead. Capture tools open with instant motion and get the plain frame.
+ * sees it, and shows the frame at `start`, muted and paused, in every other context. When the
+ * viewer asked for instant motion it does not start by itself; a viewer who prefers reduced
+ * motion gets a "Play video" button instead. Capture tools open with `?motion=instant` and get
+ * the plain frame. The presenter follows and controls the active video through video-signal.ts.
  */
 import {
   type ReactElement,
@@ -16,8 +17,9 @@ import {
 } from "react";
 import { useSlide } from "../hooks";
 import { registerSettleProbe } from "../settle/settle";
-import { playVideo, registerActiveVideo, toggleVideo } from "./video-control";
+import { playVideo, toggleVideo } from "./video-control";
 import { checkVideoProps, startPastDuration, type VideoProps } from "./video-props";
+import { useActiveVideoSignals } from "./video-signal";
 import "./video.css";
 
 export type { VideoProps } from "./video-props";
@@ -33,9 +35,11 @@ export type { VideoProps } from "./video-props";
 export function Video(props: VideoProps): ReactElement {
   const { src, label, poster, loop = false, muted = false } = props;
   const { start, end, at } = checkVideoProps(props);
-  const { renderContext, isActive, clicks } = useSlide();
-  const live = useSyncExternalStore(subscribeToMotionMode, isMotionLive);
+  const { renderContext, isActive, clicks, no } = useSlide();
   const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion);
+  // The viewer's own choice, not the deck's motion mode: an embed's `show` makes motion instant
+  // for one move, and a video already playing on the slide must keep playing through it.
+  const live = !reducedMotion && !instantMotionRequested();
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [failure, setFailure] = useState<Error>();
@@ -43,10 +47,7 @@ export function Video(props: VideoProps): ReactElement {
   useFrameProbe(video, renderContext !== "slide" || isActive, src);
   useDurationCheck(video, { src, start, authored: props.start, onFailure: setFailure });
   usePlaybackState(video, { playing, muted, isActive, start, src });
-  useEffect(() => {
-    if (!isActive || !video.current) return undefined;
-    return registerActiveVideo(video.current);
-  }, [isActive]);
+  useActiveVideoSignals(video, { active: isActive, slide: no, start, end, muted });
   if (failure) throw failure;
 
   return (
@@ -72,7 +73,7 @@ export function Video(props: VideoProps): ReactElement {
           if (loop) restart(event.currentTarget, start);
         }}
       />
-      {isActive && !live && reducedMotion && paused && (
+      {isActive && reducedMotion && paused && (
         <PlayButton onPress={() => video.current && playVideo(video.current)} />
       )}
     </div>
@@ -199,16 +200,9 @@ function rewindOutsideTrim(video: HTMLVideoElement, start: number, end: number |
     video.currentTime = start;
 }
 
-const motionAttribute = "data-deck-motion";
-
-function subscribeToMotionMode(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: [motionAttribute] });
-  return () => observer.disconnect();
-}
-
-function isMotionLive(): boolean {
-  return document.documentElement.getAttribute(motionAttribute) === "live";
+/** Whether the page was opened with `?motion=instant`, as capture tools do. */
+function instantMotionRequested(): boolean {
+  return new URLSearchParams(window.location.search).get("motion") === "instant";
 }
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
