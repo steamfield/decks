@@ -1,0 +1,57 @@
+/*
+ * A slide's video and the "Play video" button shown over its still frame under instant motion.
+ * The video fills the width it is given and stays within the slide's height. The button keeps a
+ * light-on-dark scheme of its own, like the control tray, so it reads over any frame.
+ */
+@layer react-decks {
+  .rd-video {
+    position: relative;
+    display: block;
+    width: 100%;
+  }
+
+  .rd-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 76cqh;
+    object-fit: contain;
+  }
+
+  .rd-video-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.6em 1.2em 0.6em 1em;
+    border: 1px solid oklch(0.97 0 0 / 0.28);
+    border-radius: 999px;
+    color: oklch(0.97 0 0);
+    background: oklch(0.2 0 0 / 0.78);
+    backdrop-filter: blur(8px);
+    font:
+      600 calc(28px * var(--deck-text-scale, 1)) / 1 system-ui,
+      sans-serif;
+    cursor: pointer;
+    transition: background var(--deck-dur-quick, 140ms) var(--deck-ease-settle, ease-out);
+  }
+
+  .rd-video-play:hover,
+  .rd-video-play:focus-visible {
+    background: oklch(0.1 0 0 / 0.9);
+  }
+
+  .rd-video-play:focus-visible {
+    outline: 3px solid oklch(0.97 0 0);
+    outline-offset: 3px;
+  }
+
+  .rd-video-play svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+}
