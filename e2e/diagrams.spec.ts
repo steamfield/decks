@@ -138,20 +138,14 @@ test("Print shows one page per click with that click's blocks", async ({ page })
     await expect.poll(() => shownLabels(pipeline(pages.nth(click)))).toEqual(labels);
 });
 
-test("A flowchart is an SVG named by its accTitle once settled() resolves", async ({
-  page,
-  deck,
-}) => {
+test("A flowchart is a named SVG once settled() resolves", async ({ page, deck }) => {
   await deck.goto(flowchart);
   // Read once, without retrying: settled() must already have waited for the render.
   expect(await pipeline(active(page)).locator("svg").count()).toBe(1);
   await expect(pipeline(active(page)).locator("svg")).toBeVisible();
 });
 
-test("Two diagrams on one slide draw separately and follow their own at", async ({
-  page,
-  deck,
-}) => {
+test("Two diagrams on one slide each follow their own at", async ({ page, deck }) => {
   await deck.goto(twoDiagrams, 1);
   const diagrams = active(page).getByRole("img", { name: "Diagram" });
   await expect.poll(() => shownLabels(diagrams.first())).toEqual(["Plan", "Review", "Write"]);
@@ -259,12 +253,9 @@ test("A diagram Mermaid cannot parse shows its message in place", async ({ page,
 });
 
 test("A source with step markers in a pie chart shows why in place", async ({ page, deck }) => {
+  const reason = "Diagram: line 3: %% step works in flowchart and sequence diagrams, not pie";
   await deck.goto(broken);
-  await expect(
-    active(page).getByText(
-      "Diagram: line 3: %% step works in flowchart and sequence diagrams, not pie",
-    ),
-  ).toBeVisible();
+  await expect(active(page).getByText(reason)).toBeVisible();
 });
 
 test("A Mermaid chunk that fails to load shows the failure in place", async ({ page, deck }) => {
@@ -274,11 +265,18 @@ test("A Mermaid chunk that fails to load shows the failure in place", async ({ p
   await expect(active(page).getByRole("heading", { name: "Release pipeline" })).toBeVisible();
 });
 
+test("A flowchart draws its labels in the slide's font", async ({ page, deck }) => {
+  await deck.goto(flowchart);
+  const font = (part: Locator) => part.evaluate((element) => getComputedStyle(element).fontFamily);
+  const heading = await font(active(page).getByRole("heading", { name: "Release pipeline" }));
+  await expect.poll(() => font(node(pipeline(active(page)), "Source").locator("p"))).toBe(heading);
+});
+
 test("Labels fit their boxes when the diagram font loads with the slide", async ({
   page,
   deck,
 }) => {
-  // The slide's diagram font is a scaled-up face fetched only when the diagram asks for it.
+  // The slide's font is a scaled-up face that Mermaid must wait for before measuring.
   const path = "packages/kit/src/styles/fonts/inter-latin-wght-normal.woff2";
   await page.route("**/parity-diagram.woff2", (route) => route.fulfill({ path }));
   await deck.goto(flowchart, 3);

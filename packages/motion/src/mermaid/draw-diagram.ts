@@ -34,8 +34,7 @@ export async function drawDiagram(
   }
   return inTurn(async () => {
     try {
-      // Mermaid measures each label once; a font that arrives later would overflow its box.
-      await document.fonts.load(`${LABEL_FONT_SIZE} ${theme.fontFamily}`);
+      await fontReady(theme.fontFamily);
       mermaid.initialize(mermaidConfig(theme));
       const { svg } = await mermaid.render(id, source);
       return { svg, label: accessibleName(svg) };
@@ -51,6 +50,15 @@ export async function drawDiagram(
 function accessibleName(svg: string): string {
   const title = new DOMParser().parseFromString(svg, "text/html").querySelector("title");
   return title?.textContent?.trim() || "Diagram";
+}
+
+/**
+ * Waits for the diagram's font: Mermaid measures each label once, and a font that arrived later
+ * would overflow its box. A font that fails to load leaves the fallback, which the labels are
+ * then both measured and drawn in, so that failure needs no handling.
+ */
+async function fontReady(fontFamily: string): Promise<void> {
+  await document.fonts.load(`${LABEL_FONT_SIZE} ${fontFamily}`).catch(() => undefined);
 }
 
 function messageOf(cause: unknown): string {
