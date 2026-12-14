@@ -94,13 +94,12 @@ async function exportHtml(deck: ResolvedDeck, out: string): Promise<void> {
     const built = await readFile(join(outDir, "index.html"), "utf8");
     const publicDir = join(deck.dir, "public");
     const files = await listPublicFiles(publicDir);
-    const html = await inlinePublicFiles(built, publicDir, files);
+    const { html, inlined } = await inlinePublicFiles(built, publicDir, files);
     const missing = files.filter((file) => html.includes(file));
     if (missing.length > 0)
       console.warn(
         `decks export: ${missing.map((file) => `public/${file}`).join(", ")} still referenced but not inlined, so the HTML file will lack them. Reference them as "/<path>" in quotes or url().`,
       );
-    const inlined = files.filter((file) => built.includes(file) && !missing.includes(file));
     const mediaWarning = largeMediaWarning(await measureMedia(publicDir, inlined));
     if (mediaWarning) console.warn(mediaWarning);
     await mkdir(dirname(out), { recursive: true });

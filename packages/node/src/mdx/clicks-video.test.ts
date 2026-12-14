@@ -27,3 +27,11 @@ it("rejects an at that is not a literal whole number", () => {
     }),
   );
 });
+
+it("counts a Video imported from the framework, under its own name or another", () => {
+  const imported = 'import { Video } from "@steamfield/decks";\n\n<Video src="/c.mp4" at={2} />';
+  expect(clicks(imported)).toBe(2);
+  const renamed =
+    'import { Video as Clip } from "@steamfield/decks";\n\n<Clip src="/c.mp4" at={3} />';
+  expect(clicks(renamed)).toBe(3);
+});

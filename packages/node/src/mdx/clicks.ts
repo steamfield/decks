@@ -31,6 +31,9 @@ export const stepNames = new Set([
 ]);
 
 const parser = unified().use(remarkParse).use(remarkMdx);
+/** A slide's MDX syntax tree, as remark-mdx parses it. */
+export type SlideTree = ReturnType<typeof parser.parse>;
+type SlideTreeNode = SlideTree["children"][number];
 type Element = Extract<
   ReturnType<typeof parser.parse>["children"][number],
   { type: "mdxJsxFlowElement" }
@@ -225,28 +228,15 @@ function rejectExpressionSteps(
   for (const child of Object.values(node)) rejectExpressionSteps(child, file, names);
 }
 
-/** Syntax errors belong to the slide compiler; mid-edit they retain the last total. */
-export function countClicks(
-  source: string,
-  file: string,
-  previous = 0,
-  motionNames: ReadonlyMap<string, string> = new Map(Array.from(stepNames, (name) => [name, name])),
-  remarkPlugins: PluggableList = [],
-): number {
-  let tree: ReturnType<typeof parser.parse>;
-  try {
-    tree = parser().use(remarkPlugins).parse(source);
-  } catch (cause) {
-    if (
-      cause instanceof Error &&
-      "source" in cause &&
-      typeof cause.source === "string" &&
-      "ruleId" in cause &&
-      typeof cause.ruleId === "string"
-    )
-      return previous;
-    throw cause;
-  }
+/**
+ * The step components a slide's JSX names resolve to: the deck-wide `motionNames`, minus names
+ * the slide rebinds (a local import, function, class or variable), plus names it imports from
+ * the framework under another name. Keys are JSX names; values are the built-in they mean.
+ */
+export function slideStepNames(
+  tree: { children: readonly SlideTreeNode[] },
+  motionNames: ReadonlyMap<string, string>,
+): Map<string, string> {
   const names = new Map(motionNames);
   for (const node of tree.children) {
     if (node.type !== "mdxjsEsm") continue;
@@ -266,6 +256,8 @@ export function countClicks(
             stepNames.has(imported) &&
             (source === "@react-decks/motion" ||
               source === PUBLIC_SPECIFIERS.motion ||
+              (imported === "Video" &&
+                (source === "@react-decks/runtime" || source === PUBLIC_SPECIFIERS.runtime)) ||
               ((imported === "ChartSteps" ||
                 imported === "MotionTemplate" ||
                 imported === "DataTemplate") &&
@@ -302,6 +294,32 @@ export function countClicks(
   for (const name of names.keys()) {
     if (/^[a-z]|[.-]/.test(name)) names.delete(name);
   }
+  return names;
+}
+
+/** Syntax errors belong to the slide compiler; mid-edit they retain the last total. */
+export function countClicks(
+  source: string,
+  file: string,
+  previous = 0,
+  motionNames: ReadonlyMap<string, string> = new Map(Array.from(stepNames, (name) => [name, name])),
+  remarkPlugins: PluggableList = [],
+): number {
+  let tree: ReturnType<typeof parser.parse>;
+  try {
+    tree = parser().use(remarkPlugins).parse(source);
+  } catch (cause) {
+    if (
+      cause instanceof Error &&
+      "source" in cause &&
+      typeof cause.source === "string" &&
+      "ruleId" in cause &&
+      typeof cause.ruleId === "string"
+    )
+      return previous;
+    throw cause;
+  }
+  const names = slideStepNames(tree, motionNames);
   let total = 0;
   const walk = (node: ClickNode): void => {
     if (

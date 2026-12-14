@@ -3,7 +3,8 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { expect, it, onTestFinished } from "vitest";
 import { DeckError } from "../dev/errors";
-import { fixture, serve } from "../dev/server.test-support";
+import { cli, fixture, serve } from "../dev/server.test-support";
+import { stepNames } from "./clicks";
 import { checkMedia } from "./media-check";
 
 const slide = "slides/03-demo.mdx";
@@ -18,9 +19,14 @@ async function deckWithClip() {
   return dir;
 }
 
+const builtIns = new Map(Array.from(stepNames, (name) => [name, name]));
+
 /** Runs the plugin over `source` as slide `slides/03-demo.mdx` of the deck at `dir`. */
-async function check(dir: string, source: string) {
-  const processor = unified().use(remarkParse).use(remarkMdx).use(checkMedia(dir));
+async function check(dir: string, source: string, motionNames = builtIns) {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkMdx)
+    .use(checkMedia(dir, () => motionNames));
   await processor.run(processor.parse(source), { path: slide });
 }
 
@@ -82,4 +88,35 @@ it("fails the slide's compile in the dev server, naming the slide and line", asy
   await expect(app.server.transformRequest("/slides/01-first.mdx")).rejects.toThrow(
     /slides\/01-first\.mdx:3:1: <Video src="\/missing\.mp4">: no file at public\/missing\.mp4/,
   );
+});
+
+it("leaves alone a Video the slide or the deck binds to its own component", async () => {
+  const dir = await deckWithClip();
+  const local = 'import { Video } from "../components/player";\n\n<Video src="intro" />';
+  await expect(check(dir, local)).resolves.toBeUndefined();
+  const deckOwn = new Map(builtIns);
+  deckOwn.delete("Video");
+  await expect(check(dir, '<Video src="intro" />', deckOwn)).resolves.toBeUndefined();
+});
+
+it("checks a Video imported from the framework under another name", async () => {
+  const dir = await deckWithClip();
+  const renamed =
+    'import { Video as Clip } from "@steamfield/decks";\n\n<Clip src="/missing.mp4" />';
+  await expect(check(dir, renamed)).rejects.toThrow("no file at public/missing.mp4");
+});
+
+it("decks check reports a missing video file and exits 1", async () => {
+  const { dir, put } = await fixture(onTestFinished, { "public/clip.mp4": "video" });
+  await put("decks.json", JSON.stringify({ talk: { dir: "." } }));
+  await put("slides/01-first.mdx", '# Demo\n\n<Video src="/clip.mp4" label="ok" />');
+  await put("slides/02-second.mdx", '# Demo\n\n<Video src="/gone.mp4" label="missing" />');
+  const process = cli(dir, ["check"]);
+  const [code] = await process.exit;
+  expect(code).toBe(1);
+  expect(process.output().stderr.trimEnd().split("\n")).toEqual([
+    expect.stringMatching(
+      /^talk: media: .*slides\/02-second\.mdx:3:1: <Video src="\/gone\.mp4">: no file at public\/gone\.mp4\./,
+    ),
+  ]);
 });

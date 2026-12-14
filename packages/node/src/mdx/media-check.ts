@@ -4,7 +4,12 @@
  */
 import { statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { DeckError } from "../dev/errors";
+import remarkFrontmatter from "remark-frontmatter";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import { type PluggableList, unified } from "unified";
+import { compileError, DeckError } from "../dev/errors";
+import { type SlideTree, slideStepNames } from "./clicks";
 
 interface MediaNode {
   type?: string;
@@ -45,18 +50,23 @@ function literalSrc(node: MediaNode): string | undefined {
 
 /**
  * Remark plugin: throws for a `<Video src="...">` (block or inline) whose literal local `src` is
- * not a file under `<deckDir>/public/`. Remote URLs and `src={expression}` are not checked.
+ * not a file under `<deckDir>/public/`. Remote URLs and `src={expression}` are not checked, and
+ * neither is a `Video` the deck or slide binds to its own component.
  *
  * @param deckDir - The deck's folder, whose `public/` holds its media.
+ * @param motionNames - The deck-wide step names, as the click counter resolves them.
  * @throws {DeckError} Naming the slide file, the element's position and the missing path.
  */
-export function checkMedia(deckDir: string) {
+export function checkMedia(deckDir: string, motionNames: () => ReadonlyMap<string, string>) {
   const publicDir = join(deckDir, "public");
   return () =>
-    (tree: MediaNode, file: { path?: string }): void => {
+    (tree: SlideTree, file: { path?: string }): void => {
+      const names = slideStepNames(tree, motionNames());
       const visit = (node: MediaNode): void => {
         const isElement = node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
-        const src = isElement && node.name === "Video" ? literalSrc(node) : undefined;
+        const builtIn =
+          isElement && typeof node.name === "string" && names.get(node.name) === "Video";
+        const src = builtIn ? literalSrc(node) : undefined;
         const path = src === undefined ? undefined : publicRelativePath(src);
         if (path !== undefined && !isPublicFile(publicDir, path))
           throw new DeckError(
@@ -68,4 +78,37 @@ export function checkMedia(deckDir: string) {
       };
       visit(tree);
     };
+}
+
+/**
+ * Runs the media check over one slide's source, for `decks check`, which reads slides without
+ * compiling them.
+ *
+ * @param file - The slide's path, named in the error.
+ * @param remarkPlugins - The deck's slide remark plugins, so its syntax (math) parses as compiled.
+ * @throws {DeckError} For the first `<Video>` whose `src` names no file under `public/`, or when
+ *   the slide does not parse.
+ */
+export function checkSlideMedia(
+  source: string,
+  file: string,
+  check: {
+    deckDir: string;
+    motionNames: ReadonlyMap<string, string>;
+    remarkPlugins: PluggableList;
+  },
+): void {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkFrontmatter)
+    .use(remarkMdx)
+    .use(check.remarkPlugins)
+    .use(checkMedia(check.deckDir, () => check.motionNames));
+  let tree: ReturnType<typeof processor.parse>;
+  try {
+    tree = processor.parse(source);
+  } catch (cause) {
+    throw compileError(cause, file);
+  }
+  processor.runSync(tree, { path: file });
 }

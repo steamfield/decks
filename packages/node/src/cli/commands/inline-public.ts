@@ -22,26 +22,34 @@ export async function listPublicFiles(publicDir: string): Promise<string[]> {
  * Replaces each quoted or `url()` reference to a public file ("/rel", "./rel" or "rel") with a
  * data: URI. Vite copies public/ beside the build instead of inlining it, and a file:// page
  * cannot load those copies once only the HTML file is sent.
+ *
+ * @returns The new HTML and the files it inlined at least once.
  */
 export async function inlinePublicFiles(
   html: string,
   publicDir: string,
   files: string[],
-): Promise<string> {
-  let inlined = html;
+): Promise<{ html: string; inlined: string[] }> {
+  let page = html;
+  const inlined: string[] = [];
   for (const file of files) {
     // Most public files are never referenced; skip reading them.
-    if (!inlined.includes(file)) continue;
+    if (!page.includes(file)) continue;
     const dataUri = `data:${mimeType(file)};base64,${(await readFile(join(publicDir, file))).toString("base64")}`;
     const path = `(?:\\.?/)?${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`;
-    inlined = inlined
-      .replace(new RegExp(`url\\(\\s*(["']?)${path}\\1\\s*\\)`, "g"), () => `url("${dataUri}")`)
-      .replace(
-        new RegExp(`(["'\`])${path}\\1`, "g"),
-        (_match, quote: string) => `${quote}${dataUri}${quote}`,
-      );
+    let replaced = false;
+    page = page
+      .replace(new RegExp(`url\\(\\s*(["']?)${path}\\1\\s*\\)`, "g"), () => {
+        replaced = true;
+        return `url("${dataUri}")`;
+      })
+      .replace(new RegExp(`(["'\`])${path}\\1`, "g"), (_match, quote: string) => {
+        replaced = true;
+        return `${quote}${dataUri}${quote}`;
+      });
+    if (replaced) inlined.push(file);
   }
-  return inlined;
+  return { html: page, inlined };
 }
 
 const MEDIA_EXTENSIONS = new Set(["mp4", "webm", "mp3", "wav"]);

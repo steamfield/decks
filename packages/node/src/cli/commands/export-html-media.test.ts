@@ -55,3 +55,11 @@ it("does not count large media that no slide references", async () => {
   const warnings = await exportWarnings(video("clip.mp4"), { "clip.mp4": 10, "unused.mp4": 60 });
   expect(warnings).toEqual([]);
 });
+
+it("does not count an unreferenced file whose name ends a referenced path", async () => {
+  const warnings = await exportWarnings(video("intro/clip.mp4"), {
+    "clip.mp4": 51,
+    "intro/clip.mp4": 1,
+  });
+  expect(warnings).toEqual([]);
+});

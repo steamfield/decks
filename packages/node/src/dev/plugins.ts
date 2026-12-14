@@ -463,7 +463,7 @@ export function createDeckPlugins(
         removeNotes,
         ...slideRemarkPlugins(current.config),
         mermaidFences,
-        checkMedia(current.dir),
+        checkMedia(current.dir, () => motionNames),
         checkComponents(() => componentNames),
       ],
       rehypePlugins: [...slideRehypePlugins(current.config), codeBlocks],

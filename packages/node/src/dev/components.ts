@@ -6,9 +6,11 @@ import { stepNames } from "../mdx/clicks";
 import { DeckError } from "./errors";
 import { PUBLIC_SPECIFIERS } from "./specifiers";
 
-// Step components (counted for clicks) come from motion, and ChartSteps, MotionTemplate and DataTemplate
-// from the kit; a deck may re-export either under its own name.
+// Step components (counted for clicks) come from motion, Video from the runtime, and ChartSteps,
+// MotionTemplate and DataTemplate from the kit; a deck may re-export any under its own name.
 const stepModules = new Set([
+  "@react-decks/runtime",
+  PUBLIC_SPECIFIERS.runtime,
   "@react-decks/motion",
   PUBLIC_SPECIFIERS.motion,
   "@react-decks/kit",

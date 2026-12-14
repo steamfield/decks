@@ -26,10 +26,14 @@ export interface VideoProps {
  * The trim in seconds and the click to play on, after checking every prop that can be checked
  * before the file loads.
  *
- * @throws {Error} When `label` is missing or empty, `at` is negative or fractional, `start` or
- *   `end` is not seconds or `m:ss`, or `start` is not before `end`.
+ * @throws {Error} When `src` or `label` is missing or empty, `at` is negative or fractional,
+ *   `start` or `end` is not seconds or `m:ss`, or `start` is not before `end`.
  */
 export function checkVideoProps(props: VideoProps): { start: number; end?: number; at: number } {
+  // MDX does not type-check props, and a video with no source never loads a frame, which would
+  // hold settled() until a capture times out.
+  if (typeof props.src !== "string" || props.src.trim() === "")
+    throw new Error(`Video src must be a non-empty path or URL, got ${shown(props.src)}`);
   if (typeof props.label !== "string" || props.label.trim() === "")
     throw new Error(`Video label must not be empty, got ${shown(props.label)}`);
   const at = props.at ?? 0;

@@ -8,6 +8,7 @@ import { loadDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
 import { slideRemarkPlugins } from "../../mdx/math";
 import { findMathErrors } from "../../mdx/math-check";
+import { checkSlideMedia } from "../../mdx/media-check";
 import { renderNotes } from "../../mdx/notes";
 import { readSource } from "../../mdx/read-source";
 import { scanSlidesWithCounts } from "../../mdx/slides";
@@ -65,7 +66,7 @@ export const check = defineCommand({
         const loaded = await loadDeck(deck.dir, deck.alias);
         // Only a deck whose config loads can be linted; a broken one is already reported.
         present.push(deck);
-        const { slides } = await scanSlidesWithCounts(loaded, new Map());
+        const { slides, motionNames } = await scanSlidesWithCounts(loaded, new Map());
         // Cues marked with [click] belong to one click each; once the slide gains or loses a
         // click they drift onto the wrong step, which the presenter only finds on stage. A hidden
         // slide is not presented, so it is checked once it is restored.
@@ -81,6 +82,16 @@ export const check = defineCommand({
               slideRemarkPlugins(loaded.config),
             ))
               problems.push(`${deck.alias}: math: ${path}:${line} ${message}`);
+          try {
+            checkSlideMedia(source, path, {
+              deckDir: deck.dir,
+              motionNames,
+              remarkPlugins: slideRemarkPlugins(loaded.config),
+            });
+          } catch (cause) {
+            if (!(cause instanceof DeckError)) throw cause;
+            problems.push(`${deck.alias}: media: ${cause.message}`);
+          }
           const cues = segments?.at(-1)?.click ?? 0;
           if (cues > 0 && cues !== clicks)
             problems.push(

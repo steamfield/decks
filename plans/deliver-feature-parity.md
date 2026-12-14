@@ -508,6 +508,14 @@ timer record). Lane c: phase review.
   `?motion=instant` and would paint the button over the frame. Also: no rewind when a video
   started by `k` reaches its `at` click; a missing `label` gets the Video error, not a
   TypeError; the e2e playback helpers move to `e2e/fixtures/video.ts`.
+- Phase 2 gate green (4259 tests, all browser, tarball, mcpb); tagged.
+- Phase 2 review (opus): 6 findings, all accepted. Fixed in `phase 2: review fixes`: a `Video`
+  imported or re-exported from the framework now counts its clicks (block); a `Video` with no
+  `src` throws instead of holding `settled()`; `decks check` runs the media check, parsing with
+  the deck's remark plugins; the media check resolves `Video` through the click counter's
+  name resolution (`slideStepNames`), so a deck's own `Video` is not checked; the export
+  measures only the files `inlinePublicFiles` replaced. Sent to lane 3/c (owns `video.tsx`): a
+  transient instant move (embed `show`) must not restart a playing video.
 - 2026-12-14: user asked to merge to main, clean up and push once production ready (no
   separate approval step needed at the end).
 
@@ -515,3 +523,6 @@ timer record). Lane c: phase review.
 
 - `LiveTerm.test.ts:119` fails under full-suite load (17 distinct colours vs at most 16) and
   passes alone, on main too. Diagnose per `references/flaky-tests.md`.
+- `packages/node/src/dev/layout-findings.test.ts` "on the default slide styles" `beforeAll`
+  times out at 10 s when the rr host is shared with browser runs; passes alone. Warm its server
+  or size the hook from its work.
