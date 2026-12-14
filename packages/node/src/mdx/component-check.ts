@@ -20,6 +20,7 @@ const provided = [
   "ImageSide",
   "Toc",
   "Link",
+  "Video",
   "Notes",
 ];
 

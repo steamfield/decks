@@ -27,6 +27,7 @@ export const stepNames = new Set([
   "ChartSteps",
   "MotionTemplate",
   "DataTemplate",
+  "Video",
 ]);
 
 const parser = unified().use(remarkParse).use(remarkMdx);
@@ -406,6 +407,12 @@ export function countClicks(
             `<${node.name}> ${prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
         );
         total = Math.max(total, at + length - 2);
+      } else if (motion === "Video") {
+        // A video without `at` plays when the slide opens, so it adds no click.
+        const hasAt = node.attributes?.some(
+          (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === "at",
+        );
+        if (hasAt) total = Math.max(total, integerAttribute(node, "at", file));
       } else {
         const at = integerAttribute(node, "at", file);
         const hasUntil = node.attributes?.some(

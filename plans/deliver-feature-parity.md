@@ -291,7 +291,9 @@ Depends on: phase 1
 | b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/media-check.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-video.test.ts, packages/node/src/cli/commands/export.ts, packages/node/src/cli/commands/inline-public.ts, packages/node/src/cli/commands/export-html-media.test.ts | | | sonnet | pending | | |
 
 Phase 2 scaffold: `Video` (stub) exported from runtime and provided to every slide by the
-entry; `Video` in component-check's provided names and in the click counter's step names;
+entry; `Video` in component-check's provided names and in the click counter's step names, with its
+counting branch (`at` adds its value when present, nothing when absent; a non-literal `at` is
+the usual error), since a step name without it requires `at`;
 `video-control.ts` stub (`registerActiveVideo`, `toggleActiveVideo`) with `k` bound in
 `deck-keys.ts` (play and presenter views) to `toggleActiveVideo()`; `checkMedia(deckDir)` remark
 plugin stub (no-op) wired into the compiler after `mermaidFences`; `examples/parity/public/clip.mp4`
@@ -363,8 +365,8 @@ Test cases:
 
 - Goal: count `<Video at>` clicks, check `src` paths at compile time, and warn on large
   single-file exports.
-- Interface: in `clicks.ts`, `Video` counts `at` only when the attribute is present (the
-  generic step branch requires `at`; Video's is optional). `checkMedia(deckDir)` in
+- Interface: the scaffold already counts `Video` clicks in `clicks.ts`; this lane tests it in
+  `clicks-video.test.ts` and fixes the branch if a test shows it wrong. `checkMedia(deckDir)` in
   `mdx/media-check.ts` (stub wired by the scaffold): a remark plugin that throws `DeckError`
   for a literal `src` on a `Video` element naming a missing file under `public/`. In
   `export.ts`/`inline-public.ts`, measure inlined media (mp4, webm, mp3, wav) and warn above

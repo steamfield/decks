@@ -17,7 +17,7 @@ export function entryModule(deck: ResolvedDeck, remote = false): string {
   } }`
     : "";
   const math = mathStylesheet(deck.config);
-  return `${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link } from "${PUBLIC_SPECIFIERS.runtime}";
+  return `${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video } from "${PUBLIC_SPECIFIERS.runtime}";
 import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, ShapeMorph } from "${PUBLIC_SPECIFIERS.motion}";
 ${math ? `import ${JSON.stringify(math)};\n` : ""}${existsSync(join(deck.dir, "styles/index.css")) ? 'import "/styles/index.css";' : ""}
 Promise.all([
@@ -26,7 +26,7 @@ Promise.all([
   import("virtual:react-decks/layers")
 ]).then(([{ manifest, slides, frontmatter }, { components }, { layers }]) => {
 mountDeck({ manifest, slides, frontmatter, layers,
-  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, ...components },
+  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video, ...components },
   loadNotes: () => import("virtual:react-decks/notes").then(module => module.notes)
 }${options});
 }).catch(error => {

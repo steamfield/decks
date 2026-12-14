@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { defaultKeybindingsHandlerIgnore, type KeybindingsMap, tinykeys } from "tinykeys";
 import { stepTextScale } from "../canvas/text-scale";
 import { useDeckContext, useDeckSelector, usePresentation } from "../hooks";
+import { toggleActiveVideo } from "../slides/video-control";
 import { openPresenter, toggleFullscreen, toggleOverview } from "./deck-actions";
 import { showGoTo } from "./go-to-state";
 
@@ -51,6 +52,9 @@ export function useDeckKeys() {
           showGoTo(store);
         };
       }
+      keys.k = (event) => {
+        if (toggleActiveVideo()) event.preventDefault();
+      };
       Object.assign(keys, {
         ArrowRight: bind({ type: "next" }),
         Space: bind({ type: "next" }),

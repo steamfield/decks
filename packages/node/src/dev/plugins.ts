@@ -8,6 +8,7 @@ import { mergeConfig, normalizePath, type Plugin, type ViteDevServer } from "vit
 import { codeBlocks } from "../mdx/code-blocks";
 import { checkComponents } from "../mdx/component-check";
 import { slideRehypePlugins, slideRemarkPlugins } from "../mdx/math";
+import { checkMedia } from "../mdx/media-check";
 import { mermaidFences } from "../mdx/mermaid-fence";
 import { removeNotes } from "../mdx/notes";
 import { readSource } from "../mdx/read-source";
@@ -462,6 +463,7 @@ export function createDeckPlugins(
         removeNotes,
         ...slideRemarkPlugins(current.config),
         mermaidFences,
+        checkMedia(current.dir),
         checkComponents(() => componentNames),
       ],
       rehypePlugins: [...slideRehypePlugins(current.config), codeBlocks],

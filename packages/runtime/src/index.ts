@@ -28,6 +28,7 @@ export { registerSettleProbe } from "./settle/settle";
 export { Link } from "./slides/link";
 export { SlideHost } from "./slides/slide-host";
 export { Toc } from "./slides/toc";
+export { Video, type VideoProps } from "./slides/video";
 export type { DeckSource, NoteHtml, SlideLoader } from "./source";
 export { createBroadcastTransport } from "./store/broadcast-transport";
 export { createDeckStore, type DeckState, type DeckStore } from "./store/store";
