@@ -1,0 +1,19 @@
+/*
+ * The audience video control in the presenter's status bar: a play or pause button, the
+ * progress beside it, and the sound-off notice in bold, readable on light and dark themes.
+ */
+@layer react-decks {
+  .rd-presenter-video {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .rd-presenter-video > button {
+    min-inline-size: 4.5rem;
+  }
+
+  .rd-presenter-video-muted {
+    font-weight: 600;
+  }
+}

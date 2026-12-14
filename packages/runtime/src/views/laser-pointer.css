@@ -1,0 +1,64 @@
+/*
+ * The laser dot and its trail. The layer is the design area, centred in the frame, so a point
+ * in canvas units lands on the same spot of the slide in every window. Sizes are canvas pixels,
+ * scaled with the slide, so the dot reads on a projector. A theme sets `--deck-laser`.
+ */
+@layer react-decks {
+  :root {
+    --deck-laser: oklch(0.64 0.25 28);
+  }
+
+  .rd-laser {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    z-index: 2147483000;
+    pointer-events: none;
+  }
+
+  /* In laser mode the pointer is the dot, so the system cursor would only cover it. */
+  .rd-frame:has(> .rd-laser-local),
+  .rd-frame:has(> .rd-laser-local) * {
+    cursor: none;
+  }
+
+  .rd-laser-dot,
+  .rd-laser-trail {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--deck-laser);
+  }
+
+  .rd-laser-dot {
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--deck-laser) 35%, transparent),
+      0 0 24px 6px color-mix(in oklab, var(--deck-laser) 55%, transparent);
+  }
+
+  /* Each earlier position fades and shrinks once as it mounts, then stays invisible until dropped. */
+  .rd-laser-trail {
+    opacity: 0;
+    animation: rd-laser-fade var(--deck-dur-base, 300ms) var(--deck-ease-settle, ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rd-laser-trail {
+      animation: none;
+    }
+  }
+
+  @keyframes rd-laser-fade {
+    from {
+      opacity: 0.55;
+      scale: 0.8;
+    }
+    to {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+}
