@@ -12,6 +12,12 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** Absent, or a positive number of minutes. */
+function minutes(value: unknown): boolean {
+  return value === undefined || (typeof value === "number" && Number.isFinite(value) && value > 0);
+}
+
+// A remote tab left open across a `decks dev` upgrade can receive fields it does not know.
 function isServerMessage(value: unknown): value is RemoteServerMessage {
   if (!record(value)) return false;
   switch (value.type) {
@@ -22,13 +28,15 @@ function isServerMessage(value: unknown): value is RemoteServerMessage {
       return (
         Number.isFinite(value.slide) &&
         Number.isFinite(value.click) &&
-        (value.elapsed === null || Number.isFinite(value.elapsed))
+        (value.elapsed === null || Number.isFinite(value.elapsed)) &&
+        (value.screen === undefined || value.screen === "black" || value.screen === "white")
       );
     case "deck": {
       const deck = value.deck;
       return (
         record(deck) &&
         typeof deck.title === "string" &&
+        minutes(deck.duration) &&
         Array.isArray(deck.slides) &&
         deck.slides.every(
           (slide: unknown) =>
@@ -36,6 +44,7 @@ function isServerMessage(value: unknown): value is RemoteServerMessage {
             typeof slide.id === "string" &&
             typeof slide.title === "string" &&
             Number.isFinite(slide.clicks) &&
+            minutes(slide.time) &&
             Array.isArray(slide.notes) &&
             slide.notes.every(
               (note: unknown) =>

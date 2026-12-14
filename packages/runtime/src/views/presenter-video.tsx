@@ -5,7 +5,7 @@
  */
 import type { ReactElement } from "react";
 import { useDeckContext, useDeckSelector } from "../hooks";
-import { type AudienceVideoState, toggleVideo, useAudienceVideo } from "../slides/video-signal";
+import { type AudienceVideoState, toggleDeckVideo, useAudienceVideo } from "../slides/video-signal";
 import "./presenter-video.css";
 
 /** Shown in the presenter's status bar on a slide with a video. */
@@ -17,7 +17,7 @@ export function PresenterVideo(): ReactElement | null {
   if (!video) return null;
   return (
     <div className="rd-presenter-video">
-      <button type="button" onClick={() => toggleVideo(store)}>
+      <button type="button" onClick={() => toggleDeckVideo(store)}>
         {video.playing ? "Pause" : "Play"}
       </button>
       <span>{formatProgress(video)}</span>

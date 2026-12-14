@@ -47,7 +47,11 @@ export interface DeckStore {
   subscribe(listener: () => void): () => void;
   dispatch(action: NavAction): void;
   setView(view: DeckView, nav?: NavState): void;
-  /** Blanks every audience window to `screen`, or shows the slide again with null. */
+  /**
+   * Blanks every audience window to `screen`, or shows the slide again with null.
+   *
+   * @throws {Error} When `screen` is not "black", "white" or null.
+   */
   setScreen(screen: "black" | "white" | null): void;
   /** Sends a momentary signal (laser, video) to the deck's other windows. */
   signal(signal: DeckSignal): void;

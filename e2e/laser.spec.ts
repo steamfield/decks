@@ -109,6 +109,20 @@ test("the dot hides when the pointer leaves the Current box", async ({ page, con
   await expect(dot(presenter)).toHaveCount(0);
 });
 
+test("reloading the presenter while pointing hides the dot on the audience", async ({
+  page,
+  context,
+}) => {
+  const { audience, second, presenter } = await talk(page, () => context.newPage());
+  await presenter.keyboard.press("l");
+  await pointAt(presenter, { x: 0.5, y: 0.5 });
+  await expect(dot(audience)).toBeVisible();
+  // A keyboard reload fires no pointerleave, and the page's React cleanup never runs.
+  await presenter.reload();
+  await expect(dot(audience)).toHaveCount(0);
+  await expect(dot(second)).toHaveCount(0);
+});
+
 test("pressing l again hides the dot", async ({ page, context }) => {
   const { audience, second, presenter } = await talk(page, () => context.newPage());
   await presenter.keyboard.press("l");

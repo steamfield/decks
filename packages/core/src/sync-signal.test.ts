@@ -57,6 +57,8 @@ describe("signals between windows", () => {
     const seen: SyncMessage[] = [];
     connect(hub).subscribe((message) => seen.push(message));
     await vi.runAllTimersAsync();
+    // The late join's answers arrived, so the absence follows a delivery that happened.
+    expect(seen.map((message) => message.type)).toContain("state");
     expect(late.signals).toEqual([]);
     expect(seen.filter((message) => message.type === "signal")).toEqual([]);
   });

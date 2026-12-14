@@ -73,7 +73,8 @@ function LaserLayer(): ReactElement {
 /**
  * While `on`, follows the pointer over the frame around `layer`: draws it here and sends it to
  * the other windows at most once per animation frame, and sends `laser-off` when the pointer
- * leaves the frame, when laser mode ends or when the layer unmounts.
+ * leaves the frame, when laser mode ends, when the layer unmounts, and when the window is hidden
+ * or unloaded (a reload or an app switch fires no `pointerleave` and runs no React cleanup).
  */
 function usePointerLaser(
   layer: RefObject<HTMLDivElement | null>,
@@ -113,11 +114,18 @@ function usePointerLaser(
       draw(() => []);
       store.signal({ kind: "laser-off" });
     };
+    const hideWhenHidden = () => {
+      if (document.visibilityState === "hidden") hide();
+    };
     frame.addEventListener("pointermove", move);
     frame.addEventListener("pointerleave", hide);
+    window.addEventListener("pagehide", hide);
+    document.addEventListener("visibilitychange", hideWhenHidden);
     return () => {
       frame.removeEventListener("pointermove", move);
       frame.removeEventListener("pointerleave", hide);
+      window.removeEventListener("pagehide", hide);
+      document.removeEventListener("visibilitychange", hideWhenHidden);
       hide();
     };
   }, [layer, on, design, store, draw]);

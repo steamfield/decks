@@ -8,10 +8,12 @@ import { test } from "./fixtures/parity.fixture";
 import {
   ARRIVAL_LABEL,
   active,
+  CLICK_LABEL,
   expectPlaying,
   LOOP_LABEL,
   looping,
   onArrival,
+  onClick,
   playback,
 } from "./fixtures/video";
 
@@ -114,4 +116,24 @@ test("a video muted by its author shows no sound-off notice", async ({ page, con
   await expect(status.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(status.getByText(/ \/ 0:01$/)).toBeVisible();
   await expect(status.getByText(SOUND_OFF)).toHaveCount(0);
+});
+
+test("a presenter opened beside a paused video offers Play, and Play starts it", async ({
+  page,
+  context,
+}) => {
+  // Before its click the video waits paused at its start, so it sends no media events.
+  const { audienceVideo, presenter, status } = await talkOn(
+    page,
+    () => context.newPage(),
+    onClick,
+    CLICK_LABEL,
+  );
+  await expect(status.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(status.getByText("0:00 / 0:02")).toBeVisible();
+  // The overview unmounts the control; coming back asks again.
+  await presenter.keyboard.press("o");
+  await presenter.keyboard.press("Escape");
+  await status.getByRole("button", { name: "Play" }).click();
+  await expect.poll(async () => (await playback(audienceVideo)).paused).toBe(false);
 });

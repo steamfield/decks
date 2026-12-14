@@ -1,3 +1,13 @@
+/* ── Presenting: the runtime's laser, timer and blank-screen tokens from the theme ── */
+:root {
+  /* Rose rather than the accent, so the dot stands apart from highlighted text. */
+  --deck-laser: var(--od-rose);
+  --deck-timer-warning: var(--od-amber);
+  --deck-timer-error: var(--od-rose);
+  --deck-blank-black: var(--od-canvas);
+  --deck-blank-white: var(--od-text);
+}
+
 /* ── Base canvas + typography ── */
 [data-deck-slide] {
   background: var(--od-canvas) !important;

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { defaultKeybindingsHandlerIgnore, type KeybindingsMap, tinykeys } from "tinykeys";
 import { stepTextScale } from "../canvas/text-scale";
 import { useDeckContext, useDeckSelector, usePresentation } from "../hooks";
-import { toggleVideo } from "../slides/video-signal";
+import { toggleDeckVideo } from "../slides/video-signal";
 import { toggleLaser } from "../views/laser-mode";
 import { openPresenter, toggleFullscreen, toggleOverview } from "./deck-actions";
 import { showGoTo } from "./go-to-state";
@@ -54,7 +54,7 @@ export function useDeckKeys() {
         };
       }
       keys.k = (event) => {
-        if (toggleVideo(store)) event.preventDefault();
+        if (toggleDeckVideo(store)) event.preventDefault();
       };
       keys.l = (event) => {
         event.preventDefault();

@@ -79,6 +79,11 @@ it("offers Play while the audience video is paused", async () => {
   expect(within(status).getByRole("button", { name: "Play" })).toBeVisible();
 });
 
+it("asks the audience to report its video as soon as the presenter opens", async () => {
+  const { signals } = await presenterWithAudience();
+  expect(signals()).toEqual([{ kind: "video-query" }]);
+});
+
 it("shows no video control before the audience reports one", async () => {
   const { status } = await presenterWithAudience();
   expect(within(status).queryByRole("button", { name: /^(Play|Pause)$/ })).toBeNull();
@@ -106,7 +111,7 @@ it("the button asks the audience window to toggle its video", async () => {
   await report();
   await click("Pause");
   await deliver();
-  expect(signals()).toEqual([{ kind: "video-toggle" }]);
+  expect(signals()).toEqual([{ kind: "video-query" }, { kind: "video-toggle" }]);
 });
 
 it("k asks the audience window to toggle its video", async () => {
@@ -114,16 +119,17 @@ it("k asks the audience window to toggle its video", async () => {
   await report();
   await press("k");
   await deliver();
-  expect(signals()).toEqual([{ kind: "video-toggle" }]);
+  expect(signals()).toEqual([{ kind: "video-query" }, { kind: "video-toggle" }]);
 });
 
 it("k sends nothing while no video is known for the slide", async () => {
-  const { store, press, sent } = await presenterWithAudience();
+  const { store, press, sent, signals } = await presenterWithAudience();
   await press("k");
   // A navigation afterwards is a sentinel: everything k sent would arrive before it.
   act(() => store.dispatch({ type: "next" }));
   await deliver();
-  expect(sent.map((message) => message.type)).toEqual(["hello", "state"]);
+  expect(signals()).toEqual([{ kind: "video-query" }]);
+  expect(sent.map((message) => message.type)).toEqual(["hello", "signal", "state"]);
 });
 
 it("says the sound is off when the audience's browser muted a video with sound", async () => {

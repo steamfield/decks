@@ -4,7 +4,8 @@ const isFiniteNumber = (value: unknown) => typeof value === "number" && Number.i
 
 function isSignal(value: unknown): value is DeckSignal {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
-  if (value.kind === "laser-off" || value.kind === "video-toggle") return true;
+  if (value.kind === "laser-off" || value.kind === "video-toggle" || value.kind === "video-query")
+    return true;
   if (value.kind === "laser")
     return "x" in value && isFiniteNumber(value.x) && "y" in value && isFiniteNumber(value.y);
   return (

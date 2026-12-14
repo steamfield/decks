@@ -51,6 +51,7 @@ it("delivers every kind of signal another window sends", async () => {
     { type: "signal", from: "a", signal: { kind: "laser", x: 960, y: 540 } },
     { type: "signal", from: "a", signal: { kind: "laser-off" } },
     { type: "signal", from: "a", signal: { kind: "video-toggle" } },
+    { type: "signal", from: "a", signal: { kind: "video-query" } },
     {
       type: "signal",
       from: "a",

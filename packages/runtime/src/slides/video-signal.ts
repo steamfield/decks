@@ -1,8 +1,10 @@
 /**
  * The current slide's video across windows. The audience window reports its active video's
  * playback as `video-state` signals and toggles it on a `video-toggle`; the presenter keeps the
- * latest report for its slide and sends the toggle, for its button and for `k`. Its own copy of
- * the video is a still frame and is never toggled.
+ * latest report for its slide and sends the toggle, for its button and for `k`. Signals are not
+ * replayed, so a presenter that opens, reloads or returns from the overview sends a
+ * `video-query` and the audience reports again. Its own copy of the video is a still frame and
+ * is never toggled.
  */
 import type { DeckSignal } from "@react-decks/core";
 import { type RefObject, useEffect, useSyncExternalStore } from "react";
@@ -35,7 +37,7 @@ let reporting: HTMLVideoElement | undefined;
  * toggle to the audience and returns false while no report for its slide has arrived; any other
  * window toggles its own active video and returns false when there is none.
  */
-export function toggleVideo(store: DeckStore): boolean {
+export function toggleDeckVideo(store: DeckStore): boolean {
   if (store.getState().view !== "presenter") return toggleActiveVideo();
   if (!audienceVideoFor(store)) return false;
   store.signal({ kind: "video-toggle" });
@@ -44,7 +46,7 @@ export function toggleVideo(store: DeckStore): boolean {
 
 /**
  * The audience's latest report for the presenter's current slide, or undefined before one
- * arrives. Mounted once in the presenter, it is what lets `toggleVideo` signal.
+ * arrives. Mounted once in the presenter, it is what lets `toggleDeckVideo` signal.
  */
 export function useAudienceVideo(store: DeckStore): AudienceVideoState | undefined {
   useEffect(() => {
@@ -59,6 +61,7 @@ export function useAudienceVideo(store: DeckStore): AudienceVideoState | undefin
       audienceVideos.delete(store);
       notifyAudienceListeners();
     });
+    store.signal({ kind: "video-query" });
     return () => {
       offSignal();
       offStore();
@@ -94,7 +97,9 @@ export function useActiveVideoSignals(
     for (const type of PLAYBACK_EVENTS) video.addEventListener(type, report);
     report();
     const offSignal = store.onSignal((signal) => {
-      if (signal.kind === "video-toggle" && reporting === video) toggleActiveVideo();
+      if (reporting !== video) return;
+      if (signal.kind === "video-toggle") toggleActiveVideo();
+      if (signal.kind === "video-query") report();
     });
     return () => {
       offSignal();

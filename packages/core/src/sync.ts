@@ -16,6 +16,8 @@ export type DeckSignal =
   | { readonly kind: "laser"; readonly x: number; readonly y: number }
   | { readonly kind: "laser-off" }
   | { readonly kind: "video-toggle" }
+  /** Asks the window with an active video to report it now, for a presenter that just opened. */
+  | { readonly kind: "video-query" }
   | {
       readonly kind: "video-state";
       readonly slide: number;
