@@ -289,7 +289,7 @@ Scaffold: ca8ea52
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/slides/video.tsx, packages/runtime/src/slides/video.css, packages/runtime/src/slides/video-control.ts, examples/parity/slides/07-video.mdx, examples/parity/slides/08-video-at.mdx, examples/parity/slides/09-video-loop.mdx, examples/parity/slides/10-video-errors.mdx, e2e/video.spec.ts, e2e/video-contexts.spec.ts, e2e/video-settle.spec.ts, e2e/video-errors.spec.ts, packages/runtime/src/slides/video.css.d.ts | | | opus | running | deliver/feature-parity-2a | |
+| a | M | packages/runtime/src/slides/video.tsx, packages/runtime/src/slides/video.css, packages/runtime/src/slides/video-control.ts, e2e/fixtures/video.ts, e2e/video-autoplay.spec.ts, examples/parity/slides/07-video.mdx, examples/parity/slides/08-video-at.mdx, examples/parity/slides/09-video-loop.mdx, examples/parity/slides/10-video-errors.mdx, e2e/video.spec.ts, e2e/video-contexts.spec.ts, e2e/video-settle.spec.ts, e2e/video-errors.spec.ts, packages/runtime/src/slides/video.css.d.ts | | | opus | running | deliver/feature-parity-2a | |
 | b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/media-check.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-video.test.ts, packages/node/src/cli/commands/export.ts, packages/node/src/cli/commands/inline-public.ts, packages/node/src/cli/commands/export-html-media.test.ts | | | sonnet | merged | deliver/feature-parity-2b | |
 
 Phase 2 scaffold: `Video` (stub) exported from runtime and provided to every slide by the
@@ -495,6 +495,15 @@ timer record). Lane c: phase review.
 - Phase 1 gate: one failure, `examples/building-for-agents/components/LiveTerm.test.ts:119`
   ("all sixteen ANSI colors remain visually distinct"), which passes alone on main and on this
   branch: a pre-existing load-flaky test, see Follow-ups.
+- Lane 2/b merged. Accepted: a plain string `src` is literal and checked, `src={"..."}` is not;
+  any `scheme:` or `//host` source is unchecked; 50 MB means the total of inlined media.
+- Lane 2/a review (opus): 5 findings, all accepted and sent back to the lane. Block: the
+  autoplay-policy fallback and error log had no test that could fail (Playwright allows
+  autoplay). Decided: the "Play video" button follows the viewer's reduced-motion preference,
+  not `?motion=instant`, because every capture tool (`decks shot`, inspect, og.png) uses
+  `?motion=instant` and would paint the button over the frame. Also: no rewind when a video
+  started by `k` reaches its `at` click; a missing `label` gets the Video error, not a
+  TypeError; the e2e playback helpers move to `e2e/fixtures/video.ts`.
 - 2026-12-14: user asked to merge to main, clean up and push once production ready (no
   separate approval step needed at the end).
 
