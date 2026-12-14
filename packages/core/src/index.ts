@@ -9,6 +9,7 @@ export {
 } from "./data-template-beats";
 export { type DeckLocation, type DeckView, formatHash, parseLocation } from "./location";
 export { assertManifest, type CanvasSize, type DeckManifest, type SlideMeta } from "./manifest";
+export { type MermaidSteps, STEPPED_MERMAID_KINDS, splitMermaidSteps } from "./mermaid-steps";
 export {
   MOTION_TEMPLATE_BEATS,
   MOTION_TEMPLATE_NAMES,

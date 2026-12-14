@@ -6,6 +6,7 @@ import { defineCommand } from "citty";
 import { glob } from "tinyglobby";
 import { loadDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
+import { slideRemarkPlugins } from "../../mdx/math";
 import { renderNotes } from "../../mdx/notes";
 import { readSource } from "../../mdx/read-source";
 import { scanSlidesWithCounts } from "../../mdx/slides";
@@ -73,7 +74,7 @@ export const check = defineCommand({
           const segments = await renderNotes(
             await readSource(path),
             path,
-            loaded.config.mdx?.remarkPlugins,
+            slideRemarkPlugins(loaded.config),
           );
           const cues = segments?.at(-1)?.click ?? 0;
           if (cues > 0 && cues !== clicks)

@@ -1543,7 +1543,8 @@ a slide, and a `morphSteps` that is not a boolean.
 The generated entry provides the motion package's components to every slide, so a new deck
 uses `<Step>` with no import and no re-export file: `Step`, `Steps`, `Stagger`,
 `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, and `pre` mapped to `CodeBlock`
-(below). A deck component with the same name replaces the framework's for that deck.
+(below). A deck component with the same name replaces the framework's for that deck. `Mermaid`
+is imported only into slides with a mermaid fence (section 6.9).
 
 Click counting (section 6.2) follows the same resolution: a name counts as a motion
 component when it is one of the provided names and no deck component, slide import or
@@ -1655,6 +1656,36 @@ and such a slide sets `clicks:`.
 | `mdx: { remarkPlugins: "x" }` | Config error naming `mdx.remarkPlugins`. |
 | A deck remark plugin and a `<Step at={2}>` in the same slide | The click total is still 2. |
 | A deck rehype plugin and a fenced code block | The block is highlighted and the plugin's change is present. |
+
+### Built-in math
+
+`math: true` in the deck config adds `remark-math` (with `singleDollarTextMath: false`) and
+`rehype-katex` ahead of the deck's own plugins, through `slideRemarkPlugins` and
+`slideRehypePlugins` in `node/src/mdx/math.ts`, which every compiler and parser call site uses.
+`$$...$$` on its own lines is display math and inside a line is inline math; a single `$` is
+never math. The entry imports KaTeX's stylesheet. An invalid expression renders KaTeX's error
+in place; it is not a compile error. `math` must be a boolean; anything else is a config error
+naming the key.
+
+## 6.9 Mermaid diagrams (Final)
+
+A fence whose language is `mermaid` is replaced at compile time by
+`<DecksMermaid source="<fence text>" at={n} />`, and that slide alone gets
+`import { Mermaid as DecksMermaid } from "@steamfield/decks/motion"` (remark plugin
+`mermaidFences`, after the deck's remark plugins), so a deck without diagrams never bundles
+Mermaid, its single-file export included. `splitMermaidSteps` in core splits the fence at lines that read `%% step`:
+block 0 shows from click 0 and block `k` is added at click `at + k - 1`. The only info-string
+option is `at=<n>`, a whole number from 1, default 1; anything else is a compile error naming
+the option. Markers are allowed in flowchart (`flowchart`, `graph`) and sequence
+(`sequenceDiagram`) diagrams only. The click counter adds `at + steps - 2` for a fence with
+markers and nothing for one without.
+
+`Mermaid` (motion package) lays out the whole diagram once, so revealed parts never move,
+hides the parts of steps not yet reached, marks the newest step's parts as current and steps
+earlier ones back, and renders the end state for its click outside the `slide` context and
+when motion is `instant`. Colours and fonts come from the `--deck-diagram-*` variables. It
+holds `settled()` until the SVG is in the page. A Mermaid parse or render error is shown in
+place of the diagram with the parser's message.
 
 ## 6.5 Layers (Final)
 

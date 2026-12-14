@@ -8,6 +8,7 @@ import { componentsModule } from "../dev/components";
 import type { ResolvedDeck } from "../dev/config";
 import { compileError, DeckError, displayPath, validationError } from "../dev/errors";
 import { countClicks } from "./clicks";
+import { slideRemarkPlugins } from "./math";
 import { readSource } from "./read-source";
 
 export interface ScannedSlide {
@@ -92,7 +93,7 @@ export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<strin
         join(deck.dir, file),
         totals.get(file),
         motionNames,
-        deck.config.mdx?.remarkPlugins,
+        slideRemarkPlugins(deck.config),
       );
       metadata.set(file, fingerprint);
       totals.set(file, clicks);

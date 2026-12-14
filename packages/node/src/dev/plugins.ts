@@ -7,6 +7,8 @@ import remarkFrontmatter from "remark-frontmatter";
 import { mergeConfig, normalizePath, type Plugin, type ViteDevServer } from "vite";
 import { codeBlocks } from "../mdx/code-blocks";
 import { checkComponents } from "../mdx/component-check";
+import { slideRehypePlugins, slideRemarkPlugins } from "../mdx/math";
+import { mermaidFences } from "../mdx/mermaid-fence";
 import { removeNotes } from "../mdx/notes";
 import { readSource } from "../mdx/read-source";
 import { readSlide, scanSlidesWithCounts } from "../mdx/slides";
@@ -18,7 +20,6 @@ import { deckHtml, entryModule } from "./entry";
 import { errorReporting } from "./error-reporting";
 import { compileError, DeckError } from "./errors";
 import { layersModule } from "./layers";
-
 import { manifestModule, notesModule } from "./virtual-modules";
 
 const prefix = "virtual:react-decks/";
@@ -419,7 +420,7 @@ export function createDeckPlugins(
           file,
           totals.get(key),
           motionNames,
-          current.config.mdx?.remarkPlugins,
+          slideRemarkPlugins(current.config),
         );
         const wasFailed = failures.delete(file);
         if (wasFailed) reporting.fixed(file);
@@ -459,10 +460,11 @@ export function createDeckPlugins(
       remarkPlugins: [
         remarkFrontmatter,
         removeNotes,
-        ...(current.config.mdx?.remarkPlugins ?? []),
+        ...slideRemarkPlugins(current.config),
+        mermaidFences,
         checkComponents(() => componentNames),
       ],
-      rehypePlugins: [...(current.config.mdx?.rehypePlugins ?? []), codeBlocks],
+      rehypePlugins: [...slideRehypePlugins(current.config), codeBlocks],
     });
     return {
       ...mdxPlugin,

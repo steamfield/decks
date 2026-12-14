@@ -23,6 +23,11 @@ export interface DeckConfig {
   readonly credit?: boolean;
   readonly vite?: UserConfig;
   readonly term?: { readonly dirs?: Record<string, string> };
+  /**
+   * Built-in math: `$$...$$` renders with KaTeX, on its own lines as display math and inside a
+   * line as inline math. A single `$` is never math, so prices stay text. Off by default.
+   */
+  readonly math?: boolean;
   /** remark and rehype plugins added to the slide compiler. */
   readonly mdx?: {
     readonly remarkPlugins?: PluggableList;
@@ -54,6 +59,7 @@ const schema = z.strictObject({
   transition: z.string().min(1).optional(),
   htmlAttrs: z.record(z.string(), z.string()).optional(),
   credit: z.boolean().default(true),
+  math: z.boolean().optional(),
   term: z.strictObject({ dirs: z.record(z.string(), z.string()).optional() }).optional(),
   vite: z
     .custom<UserConfig>(

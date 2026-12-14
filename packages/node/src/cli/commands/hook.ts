@@ -6,6 +6,7 @@ import { defineCommand } from "citty";
 import { z } from "zod";
 import { loadDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
+import { slideRemarkPlugins } from "../../mdx/math";
 import { loadPatterns } from "../../prose/prose-patterns";
 import type { ProseHit } from "../../prose/prose-scan";
 import { patchWrites, replay, type WriteCall } from "./hook-edit";
@@ -76,7 +77,7 @@ async function lintPayload(payload: z.infer<typeof payloadSchema>, project: stri
     const scan = (src: string) =>
       scanSource(absolute, src, patterns ?? [], {
         errorsOnly: true,
-        remarkPlugins: deck.config.mdx?.remarkPlugins,
+        remarkPlugins: slideRemarkPlugins(deck.config),
       });
     const afterHits = scan(after.src);
     let oldHits: ProseHit[] = [];

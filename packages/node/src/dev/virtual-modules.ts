@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { normalizePath } from "vite";
+import { slideRemarkPlugins } from "../mdx/math";
 import { renderNotes } from "../mdx/notes";
 import { readSource } from "../mdx/read-source";
 import { buildManifest, type ScannedSlide } from "../mdx/slides";
@@ -29,7 +30,7 @@ export async function notesModule(
     const segments = await renderNotes(
       await readSource(file),
       file,
-      deck().config.mdx?.remarkPlugins,
+      slideRemarkPlugins(deck().config),
     ).catch(onRenderError);
     if (segments !== undefined) notes.push([meta.id, segments]);
   }
