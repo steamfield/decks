@@ -36,6 +36,8 @@ function setup(source = presenterSource(), hash = "#/presenter/2") {
     result.unmount();
     store.destroy();
     window.history.replaceState(null, "", "/");
+    // The presenter saves its timer for a reload; each test is a fresh tab.
+    window.sessionStorage.clear();
   });
   return { ...result, store, hub };
 }

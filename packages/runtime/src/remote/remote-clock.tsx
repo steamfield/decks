@@ -1,5 +1,9 @@
-/** The remote presenter's clock: elapsed talk time counted on from the relay's last position. */
+/**
+ * The remote presenter's clock: the talk timer counted on from the relay's last position, as
+ * time left when the deck sets a talk length, and the local time.
+ */
 import { type ReactElement, useEffect, useState } from "react";
+import { TalkTimer } from "../views/presenter-clock";
 import type { RemoteState } from "./remote-connection";
 
 /** Pads a clock field to two digits. */
@@ -16,11 +20,16 @@ function readTime() {
   return { local: new Date(), tick: performance.now() };
 }
 
-/** The remote's talk timer and local time; owns the one-second tick. */
+/**
+ * The remote's talk timer and local time; owns the one-second tick. `duration` is the deck's
+ * talk length in minutes (`RemoteDeck.duration`); without it the timer counts up.
+ */
 export function RemoteClock({
   position,
+  duration,
 }: {
   position: NonNullable<RemoteState["position"]>;
+  duration?: number;
 }): ReactElement {
   const [now, setNow] = useState(readTime);
   useEffect(() => {
@@ -33,9 +42,7 @@ export function RemoteClock({
       : Math.floor((position.elapsed + Math.max(0, now.tick - position.received)) / 1000);
   return (
     <>
-      <span role="timer" aria-label="Elapsed time">
-        {digits(Math.floor(seconds / 60))}:{digits(seconds % 60)}
-      </span>
+      <TalkTimer minutes={duration} elapsed={seconds} />
       <time role="timer" aria-label="Local time">
         {localTime(now.local)}
       </time>

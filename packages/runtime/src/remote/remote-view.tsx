@@ -147,7 +147,7 @@ export function RemoteView({
       </section>
       <footer className="rd-remote-controls">
         <div className="rd-remote-clock">
-          <RemoteClock position={position} />
+          <RemoteClock position={position} duration={deck.duration} />
           <button type="button" disabled={offline} onClick={() => send({ type: "reset-timer" })}>
             Reset timer
           </button>

@@ -99,13 +99,6 @@
     color: var(--rd-ui-dim);
   }
 
-  .rd-presenter-status [aria-label="Elapsed time"] {
-    margin-inline-start: auto;
-    font-size: 2.25rem;
-    font-weight: 600;
-    line-height: 1;
-  }
-
   .rd-presenter-status [aria-label="Local time"] {
     font-size: 1.25rem;
   }
