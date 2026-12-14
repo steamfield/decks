@@ -11,6 +11,7 @@ import { DeckError } from "../dev/errors";
 import { PUBLIC_SPECIFIERS } from "../dev/specifiers";
 import { parseCodeOptions } from "./code-options";
 import { isMagicMove, parseMagicMove } from "./magic-move";
+import { parseMermaidFence } from "./mermaid-fence";
 
 export const stepNames = new Set([
   "Step",
@@ -308,6 +309,17 @@ export function countClicks(
     )
       return;
     if (node.type === "code" && typeof node.value === "string") {
+      // A mermaid fence's info string is the diagram's `at=<n>`, not code-block options.
+      if (node.lang === "mermaid") {
+        const { steps, at } = parseMermaidFence(
+          node.value,
+          node.meta ?? "",
+          file,
+          node.position?.start,
+        );
+        if (steps.length > 1) total = Math.max(total, at + steps.length - 2);
+        return;
+      }
       if (isMagicMove(node.lang, node.meta)) {
         const move = parseMagicMove(
           node.value,

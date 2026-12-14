@@ -82,6 +82,7 @@ payload, check, lint, hook, the HMR re-count) now passes `slideRemarkPlugins(con
 
 Demo: `bun run decks dev parity`, then slides 2 to 6: an equation, a flowchart that builds in
 three clicks, a sequence diagram, two diagrams on one slide, a broken diagram's message.
+Scaffold: 0d926a0
 
 Test cases:
 - Lane 1/a, math (node tests unless marked):
@@ -143,8 +144,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/mdx/math.ts, packages/node/src/mdx/math.test.ts, packages/node/src/mdx/math-check.ts, packages/node/src/mdx/math-check.test.ts, packages/node/src/cli/commands/check.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-mermaid.test.ts, packages/node/src/mdx/mermaid-fence.test.ts, packages/node/src/cli/commands/export-html-math.test.ts, examples/parity/slides/02-math.mdx, e2e/math.spec.ts | contracts, packages/node/src/dev/plugins-mdx.test.ts, packages/node/src/mdx/clicks-data-template.test.ts | | sonnet | pending | | its tests pass under rr; typecheck; check-lane |
-| b | M | packages/motion/src/mermaid/, examples/parity/slides/03-flowchart.mdx, examples/parity/slides/04-sequence.mdx, examples/parity/slides/05-two-diagrams.mdx, examples/parity/slides/06-diagram-error.mdx, e2e/diagrams.spec.ts | contracts, packages/motion/src/code-block.tsx, e2e/data-templates-a.spec.ts | | opus | pending | | its spec passes with --repeat-each=5 and once under 6x CPU throttle; typecheck; check-lane |
+| a | M | packages/node/src/mdx/math.ts, packages/node/src/mdx/math.test.ts, packages/node/src/mdx/math-check.ts, packages/node/src/mdx/math-check.test.ts, packages/node/src/cli/commands/check.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-mermaid.test.ts, packages/node/src/mdx/mermaid-fence.test.ts, packages/node/src/cli/commands/export-html-math.test.ts, examples/parity/slides/02-math.mdx, e2e/math.spec.ts | contracts, packages/node/src/dev/plugins-mdx.test.ts, packages/node/src/mdx/clicks-data-template.test.ts | | sonnet | merged | deliver/feature-parity-1a | its tests pass under rr; typecheck; check-lane |
+| b | M | packages/motion/src/mermaid/, examples/parity/slides/03-flowchart.mdx, examples/parity/slides/04-sequence.mdx, examples/parity/slides/05-two-diagrams.mdx, examples/parity/slides/06-diagram-error.mdx, e2e/diagrams.spec.ts | contracts, packages/motion/src/code-block.tsx, e2e/data-templates-a.spec.ts | | opus | running | deliver/feature-parity-1b | its spec passes with --repeat-each=5 and once under 6x CPU throttle; typecheck; check-lane |
 
 #### Lane a brief
 
@@ -286,13 +287,94 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/slides/video.tsx, packages/runtime/src/slides/video.css, packages/runtime/src/slides/video-control.ts, e2e/video.spec.ts | | | opus | pending | | |
-| b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/clicks.ts, packages/node/src/cli/commands/export.ts | | | sonnet | pending | | |
+| a | M | packages/runtime/src/slides/video.tsx, packages/runtime/src/slides/video.css, packages/runtime/src/slides/video-control.ts, examples/parity/slides/07-video.mdx, examples/parity/slides/08-video-at.mdx, examples/parity/slides/09-video-loop.mdx, examples/parity/slides/10-video-errors.mdx, e2e/video.spec.ts | | | opus | pending | | |
+| b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/media-check.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-video.test.ts, packages/node/src/cli/commands/export.ts, packages/node/src/cli/commands/inline-public.ts, packages/node/src/cli/commands/export-html-media.test.ts | | | sonnet | pending | | |
 
-Phase 2 scaffold: `Video` in the entry's provided components and component-check's provided
-names, the runtime export, the `k` key bound in `deck-keys.ts` to `toggleActiveVideo()` from a
-`video-control.ts` stub, and the `video` fixture slides' media. Lane a carries `review: lane`
-(public `<Video>` props). (Briefs and test cases written during phase 1.)
+Phase 2 scaffold: `Video` (stub) exported from runtime and provided to every slide by the
+entry; `Video` in component-check's provided names and in the click counter's step names;
+`video-control.ts` stub (`registerActiveVideo`, `toggleActiveVideo`) with `k` bound in
+`deck-keys.ts` (play and presenter views) to `toggleActiveVideo()`; `checkMedia(deckDir)` remark
+plugin stub (no-op) wired into the compiler after `mermaidFences`; `examples/parity/public/clip.mp4`
+(6 s, 480x270, H.264 with a 440 Hz tone, 210 KB).
+
+Test cases:
+- Lane 2/a (`e2e/video.spec.ts` against slides `07-video` (no `at`), `08-video-at` (`at={1}`,
+  `start`/`end` trimmed), `09-video-loop` (`loop muted`), `10-video-errors`):
+  - On entering a slide with a `Video` and no `at`, the video plays from `start` (not paused,
+    `currentTime` advances past `start`); it is unmuted.
+  - With `at={1}`: at click 0 it is paused at `start`; ArrowRight plays it; ArrowLeft back to
+    click 0 pauses it and returns to `start`.
+  - Leaving the slide pauses it; returning plays from `start` again.
+  - Playback stops at `end`; with `loop` it returns to `start` and keeps playing.
+  - `k` pauses and resumes the current slide's video; clicking the video does the same;
+    ArrowRight, Space and PageDown never pause it (they move the deck).
+  - Presenter (Current and Next), overview tiles and the print view show the video paused at
+    `start`, muted, never playing; with presenter, preview and overview open at once exactly
+    one video element on the audience page is playing.
+  - Motion instant (`?motion=instant` or reduced motion): no autoplay; a "Play video" button
+    shows over the poster; pressing it plays.
+  - `settled()` resolves only after the frame at `start` is decoded (`readyState >= 2`), so
+    `decks shot` of the slide shows the frame, not a blank box.
+  - The video's accessible name is its `label`.
+  - Invalid props render the slide's error with the message: `start` after `end`, `start`
+    past the duration, a negative `at`, an empty `label`.
+- Lane 2/b (node tests):
+  - `<Video src="/clip.mp4" label="x" />` adds 0 clicks; with `at={2}` the slide total is 2;
+    `at={n}` from an expression is the usual "must be a literal whole number" error.
+  - `<Video src="/missing.mp4">` is a compile error naming the slide file, its line and the
+    path; a file under `public/` passes; an `https://` URL passes unchecked; a `src` given as
+    an expression passes unchecked.
+  - `decks export --html` of a deck whose inlined media total more than 50 MB prints a
+    warning listing each media file and its size; under the limit, no warning. (Use a sparse
+    or generated large file in a temp deck, not a committed one.)
+
+#### Lane 2/a brief
+
+- Goal: `<Video>` in `packages/runtime/src/slides/video.tsx`: plays only where the audience
+  sees it, shows the frame at `start` everywhere else, and `k` toggles it.
+- Interface: `Video(props: VideoProps)` and `VideoProps` from the scaffold stub:
+  `src: string`, `label: string`, `poster?: string`, `start?: number | string` (seconds or
+  `m:ss`), `end?: number | string`, `at?: number`, `loop?: boolean`, `muted?: boolean`.
+  `registerActiveVideo(element): () => void` and `toggleActiveVideo(): boolean` in
+  `video-control.ts` (the key binding is already wired). `useSlide()` for `renderContext`,
+  `isActive`, `clicks`; `useDeck().view`; `registerSettleProbe`.
+- Behavior: the context table in `plans/feature-parity.md` item 3, "Behaviour by context",
+  with these specifics: plays when `renderContext === "slide" && isActive` and the click is at
+  least `at` (or always, without `at`), and motion is live; otherwise paused at `start`. Use the
+  media fragment `#t=<start>` or an explicit seek for the still frame; `preload="auto"` on the
+  active and neighbouring slide, `"metadata"` elsewhere. Every non-`slide` context renders
+  `muted`. A play() rejected by the autoplay policy retries muted (a `NotAllowedError`); any
+  other rejection is logged with `console.error`, not swallowed. Only the active slide's video
+  registers with `video-control`.
+- Entry points: mount, slide becoming active or inactive, click change across `at`, `src` or
+  trim change (HMR), context change, motion mode change, unmount (pause and unregister).
+- Invalid inputs: as the test list, each `Error("Video <prop> must <rule>, got <value>")`.
+- Mutations: playing in the `presenter` context; not rewinding on revisit; `k` bound to the
+  first registered video instead of the active slide's; settle probe released before the
+  frame decodes.
+- Decisions already made: no remote embeds, no captions track, two audience windows both play
+  sound. Presenter play/pause and progress are phase 3 (lane 3/c); do not add sync here.
+- Out of scope: click counting, media path checks, export warnings (lane 2/b).
+- Review: `lane`, the `<Video>` props are a public API.
+- Done when: `rr rd-e2e -- e2e/video.spec.ts --repeat-each=5` passes, typecheck and lint
+  clean, check-lane passes.
+
+#### Lane 2/b brief
+
+- Goal: count `<Video at>` clicks, check `src` paths at compile time, and warn on large
+  single-file exports.
+- Interface: in `clicks.ts`, `Video` counts `at` only when the attribute is present (the
+  generic step branch requires `at`; Video's is optional). `checkMedia(deckDir)` in
+  `mdx/media-check.ts` (stub wired by the scaffold): a remark plugin that throws `DeckError`
+  for a literal `src` on a `Video` element naming a missing file under `public/`. In
+  `export.ts`/`inline-public.ts`, measure inlined media (mp4, webm, mp3, wav) and warn above
+  50 MB.
+- Invalid inputs: as the test list.
+- Mutations: `at` counted as `at - 1`; a missing `at` throwing; the check passing a path that
+  exists only outside `public/`; the warning firing under the limit.
+- Out of scope: the component.
+- Done when: `rr rd-test packages/node/src/mdx packages/node/src/cli/commands` passes,
+  typecheck and lint clean, check-lane passes.
 
 ### Phase 3: presenter countdown, blank screen, laser pointer
 
@@ -328,5 +410,10 @@ during phases 1 and 2.)
   errors; Mermaid import failure and leftover error nodes handled; step-membership rules for
   shared nodes, subgraphs and styles; Mermaid imported per slide so `--html` exports without
   diagrams do not carry it; `review: lane` on phase 2a, 3a, 3b.
+- Lane 1/a merged. Accepted: the mermaid compile test aliases `@steamfield/decks/motion` to a
+  bare `Mermaid` in its temp deck, since SSR-loading the motion bundle crashes and the test reads
+  only the compiled element's props; one-line display math is its own remark step after
+  remark-math; `check` also reports a slide that fails to parse while finding math. The
+  published-package path of `mathStylesheet` is covered by the gate's tarball test.
 
 ## Follow-ups

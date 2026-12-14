@@ -7,6 +7,7 @@ import { glob } from "tinyglobby";
 import { loadDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
 import { slideRemarkPlugins } from "../../mdx/math";
+import { findMathErrors } from "../../mdx/math-check";
 import { renderNotes } from "../../mdx/notes";
 import { readSource } from "../../mdx/read-source";
 import { scanSlidesWithCounts } from "../../mdx/slides";
@@ -71,11 +72,15 @@ export const check = defineCommand({
         for (const { meta } of slides) {
           const { file, clicks } = meta;
           const path = join(deck.dir, file);
-          const segments = await renderNotes(
-            await readSource(path),
-            path,
-            slideRemarkPlugins(loaded.config),
-          );
+          const source = await readSource(path);
+          const segments = await renderNotes(source, path, slideRemarkPlugins(loaded.config));
+          if (loaded.config.math)
+            for (const { line, message } of findMathErrors(
+              source,
+              path,
+              slideRemarkPlugins(loaded.config),
+            ))
+              problems.push(`${deck.alias}: math: ${path}:${line} ${message}`);
           const cues = segments?.at(-1)?.click ?? 0;
           if (cues > 0 && cues !== clicks)
             problems.push(
