@@ -8,7 +8,9 @@ afterEach(() => vi.useRealTimers());
 it("creation sends only hello and never publishes its initial position", async () => {
   const { received } = setup();
   await deliver();
-  expect(received.map((message) => message.type)).toEqual(["hello"]);
+  // The presenter also asks the audience for its video, which publishes no position.
+  expect(received.map((message) => message.type)).toEqual(["hello", "signal"]);
+  expect(received[1]).toMatchObject({ signal: { kind: "video-query" } });
   expect(screen.getByRole("region", { name: "Current slide" })).toHaveTextContent("Title 2");
 });
 
@@ -41,7 +43,8 @@ it("view-only changes replace history and unchanged navigation does not publish 
   expect(window.history.length).toBe(length);
   expect(window.location.hash).toBe("#/overview/2?clicks=1");
   await deliver();
-  expect(received.map((m) => m.type)).toEqual(["hello"]);
+  // Only the presenter's mount-time video query, no position.
+  expect(received.map((m) => m.type)).toEqual(["hello", "signal"]);
 });
 
 it("back and forward URL events publish once even when popstate and hashchange arrive together", async () => {
