@@ -1,0 +1,20 @@
+---
+title: Video errors
+clicks: 4
+---
+
+import { useSlide, Video } from "@steamfield/decks";
+
+{/* Each click renders one invalid Video, since a slide shows only its first error. */}
+export function InvalidVideo() {
+  const { clicks } = useSlide();
+  if (clicks === 0) return <Video src="/clip.mp4" label="Start after end" start={4} end="0:02" />;
+  if (clicks === 1) return <Video src="/clip.mp4" label="Start past the file" start={10} />;
+  if (clicks === 2) return <Video src="/clip.mp4" label="Negative click" at={-1} />;
+  if (clicks === 3) return <Video src="/clip.mp4" label="" />;
+  return <Video src="/clip.mp4" />;
+}
+
+# Invalid videos
+
+<InvalidVideo />

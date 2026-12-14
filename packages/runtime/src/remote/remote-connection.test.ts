@@ -184,3 +184,24 @@ it("a second disconnect before resynchronization still shows the last received n
   expect(screen.getByText("click 2 of 3")).toBeVisible();
   expect(screen.getByRole("region", { name: "Notes" })).toHaveTextContent("Describe the river.");
 });
+
+it("ignores a position with an unknown screen and a deck with an invalid duration or time", () => {
+  const page = remotePage();
+  page.present();
+  const frame = (message: unknown) =>
+    act(() => page.sockets.at(-1)?.frame(JSON.stringify(message)));
+  frame({ type: "position", slide: 2, click: 0, elapsed: null, screen: "grey" });
+  frame({ type: "deck", deck: { ...deck, duration: "soon" } });
+  const [first, second] = deck.slides;
+  frame({
+    type: "deck",
+    deck: { ...deck, slides: [{ ...first, title: "Renamed", time: 0 }, second] },
+  });
+  // A valid position afterwards shows the ones before it were read and dropped.
+  page.position(1, 1);
+  expect(screen.getByRole("heading", { name: "Arrival" })).toBeVisible();
+  expect(screen.getByText("Next: Departure")).toBeVisible();
+  expect(screen.queryByText(/grey/)).toBeNull();
+  expect(screen.queryByText(/NaN|left/)).toBeNull();
+  expect(screen.getByText("Describe the river.")).toBeVisible();
+});

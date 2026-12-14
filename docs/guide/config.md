@@ -27,6 +27,8 @@ Only `title` is required. An unknown key is an error that lists the known ones. 
 | `htmlAttrs` | `Record<string, string>` | none | Attributes set on `<html>`. Each key must be a valid HTML attribute name. |
 | `credit` | `boolean` | `true` | The "Created with Decks" credit on every slide. `false` removes it. |
 | `vite` | Vite `UserConfig` | none | Merged into the framework's Vite config. `vite.plugins` are added after the framework's. |
+| `duration` | `number` (minutes) | none | The planned talk length. The presenter window and the remote count down from it and show your pace. Must be positive. See [presenting.md](presenting.md#presenter-window). |
+| `math` | `boolean` | `false` | Built-in math: `$$...$$` renders with KaTeX. See [slides.md](slides.md#math). |
 | `mdx` | `{ remarkPlugins?: PluggableList; rehypePlugins?: PluggableList }` | none | Plugins added to the slide compiler. Each key, when present, must be an array. |
 | `term` | `{ dirs?: Record<string, string> }` | none | Working directories a `LiveTerm` pane can start in, by key, relative to the deck. Each must exist when `decks dev --live-term` starts. See [terminal.md](terminal.md). |
 
@@ -63,7 +65,7 @@ Notes on individual options:
 
 ## MDX plugins
 
-Add remark and rehype plugins under `mdx` to extend slide markdown: math, diagrams, your own syntax.
+Add remark and rehype plugins under `mdx` to extend slide markdown with your own syntax. Math and Mermaid diagrams are built in: set `math: true` (see [slides.md](slides.md#math)) and write a `mermaid` fence (see [code-blocks.md](code-blocks.md#diagrams)) instead of adding plugins for them.
 
 ```ts
 mdx: {

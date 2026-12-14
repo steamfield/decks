@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { REMOTE_INTENT, REMOTE_POSITION } from "@react-decks/core";
+import { mathStylesheet } from "../mdx/math";
 import type { ResolvedDeck } from "./config";
 import { PUBLIC_SPECIFIERS } from "./specifiers";
 
@@ -15,16 +16,17 @@ export function entryModule(deck: ResolvedDeck, remote = false): string {
     }
   } }`
     : "";
-  return `${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link } from "${PUBLIC_SPECIFIERS.runtime}";
+  const math = mathStylesheet(deck.config);
+  return `${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video } from "${PUBLIC_SPECIFIERS.runtime}";
 import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, ShapeMorph } from "${PUBLIC_SPECIFIERS.motion}";
-${existsSync(join(deck.dir, "styles/index.css")) ? 'import "/styles/index.css";' : ""}
+${math ? `import ${JSON.stringify(math)};\n` : ""}${existsSync(join(deck.dir, "styles/index.css")) ? 'import "/styles/index.css";' : ""}
 Promise.all([
   import("virtual:react-decks/manifest"),
   import("virtual:react-decks/components"),
   import("virtual:react-decks/layers")
 ]).then(([{ manifest, slides, frontmatter }, { components }, { layers }]) => {
 mountDeck({ manifest, slides, frontmatter, layers,
-  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, ...components },
+  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video, ...components },
   loadNotes: () => import("virtual:react-decks/notes").then(module => module.notes)
 }${options});
 }).catch(error => {

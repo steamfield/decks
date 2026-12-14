@@ -108,7 +108,7 @@ async function writeDeck(project) {
     "decks.json": '{"hello":{"dir":"decks/hello"}}\n',
     "decks/hello/deck.config.ts": `import { defineDeck } from "@steamfield/decks/node";
 
-export default defineDeck({ title: "Hello" });
+export default defineDeck({ title: "Hello", math: true });
 `,
     "decks/hello/setup.ts": `import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 
@@ -152,6 +152,17 @@ export function Story() {
 }
 
 <Story />
+`,
+    "decks/hello/slides/03-figures.mdx": `# Figures
+
+$$
+e^{i\\pi} + 1 = 0
+$$
+
+\`\`\`mermaid
+flowchart LR
+  Draft --> Published
+\`\`\`
 `,
     "decks/hello/styles/index.css": `@import "@steamfield/decks/kit/styles.css";
 `,
@@ -220,6 +231,20 @@ async function browse(url) {
     await expect(page.getByText("The story advances.", { exact: true })).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByText("A story starts here.", { exact: true })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/#\/3$/);
+    await expect(page.getByRole("heading", { name: "Figures" })).toBeVisible();
+    await expect(page.getByRole("img").getByText("Published", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    const mathFont = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return Array.from(document.fonts).some(
+        (face) => face.family === "KaTeX_Main" && face.status === "loaded",
+      );
+    });
+    assert(mathFont, "The shipped KaTeX font must load for an equation");
     assert.deepEqual(errors, [], "Browser must have no console or page errors");
   } catch (cause) {
     throw new Error(`Browser at ${url}\n${errors.join("\n")}`, { cause });
@@ -326,7 +351,7 @@ async function exportPdf(project) {
   await command(project, join(project, "node_modules/.bin/decks"), ["export", "hello"], offline);
   const pdf = await readFile(join(project, "dist/hello.pdf"), "latin1");
   assert(pdf.startsWith("%PDF-"));
-  assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 5, "PDF must contain every click frame");
+  assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 6, "PDF must contain every click frame");
 }
 
 async function typecheck(project) {
@@ -377,7 +402,7 @@ async function consumerCommands(project) {
   await step("packed declarations compile through all four public entry points", () =>
     typecheck(project),
   );
-  await step("packed decks export writes five PDF frames", () => exportPdf(project));
+  await step("packed decks export writes six PDF frames", () => exportPdf(project));
 }
 
 async function bunCase(tarball) {

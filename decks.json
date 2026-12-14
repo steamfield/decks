@@ -45,5 +45,8 @@
   },
   "agent-hero": {
     "dir": "examples/agent-hero"
+  },
+  "parity": {
+    "dir": "examples/parity"
   }
 }

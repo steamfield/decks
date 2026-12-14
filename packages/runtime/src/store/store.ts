@@ -2,6 +2,7 @@ import {
   clampNav,
   createSyncSession,
   type DeckManifest,
+  type DeckSignal,
   type DeckView,
   formatHash,
   type NavAction,
@@ -15,6 +16,21 @@ import {
 import { createStore } from "zustand/vanilla";
 import { cancelPresentation } from "../transitions/transition";
 
+/** The colour a blank audience screen shows; undefined shows the slide. */
+type Screen = DeckState["screen"];
+const SCREENS: readonly Screen[] = ["black", "white", undefined];
+
+/**
+ * Relative presses (arrows, Space, Page keys, a remote's Next and Previous). While the screen
+ * is blank, one of these only shows the slide again, so a presenter never skips by accident.
+ */
+const STEP_ACTIONS: ReadonlySet<NavAction["type"]> = new Set([
+  "next",
+  "prev",
+  "nextSlide",
+  "prevSlide",
+]);
+
 export interface DeckState {
   readonly syncStamp: SyncStamp;
   readonly nav: NavState;
@@ -22,6 +38,8 @@ export interface DeckState {
   readonly embedded: boolean;
   readonly bridge: boolean;
   readonly audienceAspect?: number;
+  /** The audience screen is blanked to this colour; undefined shows the slide. */
+  readonly screen?: "black" | "white";
 }
 
 export interface DeckStore {
@@ -29,6 +47,16 @@ export interface DeckStore {
   subscribe(listener: () => void): () => void;
   dispatch(action: NavAction): void;
   setView(view: DeckView, nav?: NavState): void;
+  /**
+   * Blanks every audience window to `screen`, or shows the slide again with null.
+   *
+   * @throws {Error} When `screen` is not "black", "white" or null.
+   */
+  setScreen(screen: "black" | "white" | null): void;
+  /** Sends a momentary signal (laser, video) to the deck's other windows. */
+  signal(signal: DeckSignal): void;
+  /** Calls `listener` with each signal another window sends; returns an unsubscribe function. */
+  onSignal(listener: (signal: DeckSignal) => void): () => void;
   destroy(): void;
 }
 
@@ -84,7 +112,8 @@ export function createDeckStore(
       presented.view !== logical.view ||
       presented.embedded !== logical.embedded ||
       presented.bridge !== logical.bridge ||
-      presented.audienceAspect !== logical.audienceAspect
+      presented.audienceAspect !== logical.audienceAspect ||
+      presented.screen !== logical.screen
     )
       store.setState(logical, true);
   }
@@ -96,10 +125,15 @@ export function createDeckStore(
   const positionChanged = (a: NavState, b: NavState) => a.slide !== b.slide || a.click !== b.click;
   let lastAspect = window.innerWidth / window.innerHeight;
   function current(state = logical): SyncState {
-    const { nav, view, audienceAspect } = state;
+    const { nav, view, audienceAspect, screen } = state;
     const aspect = view === "play" ? window.innerWidth / window.innerHeight : audienceAspect;
-    return aspect === undefined ? { nav } : { nav, aspect };
+    return {
+      nav,
+      ...(aspect === undefined ? {} : { aspect }),
+      ...(screen === undefined ? {} : { screen }),
+    };
   }
+  const signalListeners = new Set<(signal: DeckSignal) => void>();
   const session = options?.transport
     ? createSyncSession({
         id: identity.origin,
@@ -114,14 +148,19 @@ export function createDeckStore(
             syncStamp: session?.getStamp() ?? previous.syncStamp,
             nav,
             ...(remote.aspect === undefined ? {} : { audienceAspect: remote.aspect }),
+            screen: remote.screen,
           };
           if (
             !positionChanged(nav, previous.nav) &&
-            next.audienceAspect === previous.audienceAspect
+            next.audienceAspect === previous.audienceAspect &&
+            next.screen === previous.screen
           )
             return;
           writeLocation(next, nav.slide !== previous.nav.slide);
           present(next);
+        },
+        onSignal(signal) {
+          for (const listener of [...signalListeners]) listener(signal);
         },
       })
     : undefined;
@@ -142,7 +181,10 @@ export function createDeckStore(
       next.embedded !== previous.embedded ||
       next.bridge !== previous.bridge
     ) {
-      if (positionChanged(next.nav, previous.nav)) next.syncStamp = publish(next);
+      if (positionChanged(next.nav, previous.nav)) {
+        next.screen = undefined;
+        next.syncStamp = publish(next);
+      }
       present(next);
     }
   }
@@ -160,6 +202,13 @@ export function createDeckStore(
       if (logical.view === "play") publish();
     }, 250);
   }
+  function showScreen(screen: Screen) {
+    if (!SCREENS.includes(screen))
+      throw new Error(`Unknown screen "${String(screen)}": use "black", "white" or null.`);
+    if (screen === logical.screen) return;
+    const next = { ...logical, screen };
+    present({ ...next, syncStamp: publish(next) });
+  }
   window.addEventListener("hashchange", onLocation);
   window.addEventListener("popstate", onLocation);
   window.addEventListener("resize", onResize);
@@ -169,9 +218,13 @@ export function createDeckStore(
     dispatch(action) {
       const previous = logical;
       if (previous.view === "overview" || previous.view === "print") return;
+      if (previous.screen && STEP_ACTIONS.has(action.type)) {
+        showScreen(undefined);
+        return;
+      }
       const nav = navigate(previous.nav, action, manifest);
       if (nav === previous.nav) return;
-      const next = { ...previous, nav };
+      const next = { ...previous, nav, screen: undefined };
       writeLocation(next, nav.slide !== previous.nav.slide);
       present({ ...next, syncStamp: publish(next) });
     },
@@ -180,12 +233,25 @@ export function createDeckStore(
       const nav = position ? clampNav(position, manifest) : previous.nav;
       const moved = positionChanged(nav, previous.nav);
       if (view === previous.view && !moved) return;
-      const next = { ...previous, view, nav };
+      const next = { ...previous, view, nav, ...(moved ? { screen: undefined } : {}) };
       if (nav.slide !== previous.nav.slide) writeLocation({ ...previous, view }, false);
       writeLocation(next, nav.slide !== previous.nav.slide);
       present(moved ? { ...next, syncStamp: publish(next) } : next);
     },
+    setScreen(screen) {
+      showScreen(screen ?? undefined);
+    },
+    signal(signal) {
+      session?.signal(signal);
+    },
+    onSignal(listener) {
+      signalListeners.add(listener);
+      return () => {
+        signalListeners.delete(listener);
+      };
+    },
     destroy() {
+      signalListeners.clear();
       if (options?.present) cancelPresentation(options.present);
       window.removeEventListener("hashchange", onLocation);
       window.removeEventListener("popstate", onLocation);

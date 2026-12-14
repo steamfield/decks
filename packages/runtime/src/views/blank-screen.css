@@ -1,0 +1,42 @@
+@layer react-decks {
+  /* The runtime has no colour theme of its own; a deck's theme can override these two. */
+  :root {
+    --deck-blank-black: black;
+    --deck-blank-white: white;
+  }
+
+  /* Above the slide and the control tray, which follows it in the play view. */
+  .rd-blank-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .rd-blank-screen.rd-blank-black,
+  .rd-blank-banner.rd-blank-black {
+    background: var(--deck-blank-black);
+    color: var(--deck-blank-white);
+  }
+
+  .rd-blank-screen.rd-blank-white,
+  .rd-blank-banner.rd-blank-white {
+    background: var(--deck-blank-white);
+    color: var(--deck-blank-black);
+  }
+
+  /* Over the foot of the presenter's current slide, which is the slide the room no longer sees;
+     the status bar has no room for it beside the countdown. */
+  .rd-blank-banner {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2147483001;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px var(--rd-ui-line);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

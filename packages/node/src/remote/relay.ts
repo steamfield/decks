@@ -1,3 +1,8 @@
+/**
+ * The remote relay: tracks the deck windows connected to the dev server, pushes the room's
+ * position, talk time and blank screen to every remote, and forwards a remote's intents to one
+ * window.
+ */
 import { isDeepStrictEqual } from "node:util";
 import type {
   RemoteClientMessage,
@@ -10,6 +15,7 @@ import type {
 type Window = (intent: RemoteIntent) => void;
 type Remote = (message: RemoteServerMessage) => void;
 
+/** Creates the relay for one deck, starting from its remote payload `deck`. */
 export function createRelay(deck: RemoteDeck) {
   const windows = new Map<
     Window,
@@ -17,7 +23,7 @@ export function createRelay(deck: RemoteDeck) {
   >();
   // A remote that received waiting needs a position even if the next report repeats it.
   const remotes = new Map<Remote, boolean>();
-  let position: Pick<RemotePosition, "slide" | "click"> | undefined;
+  let position: Pick<RemotePosition, "slide" | "click" | "screen"> | undefined;
   let started: number | undefined;
   function current(now = performance.now()): RemoteServerMessage {
     return position && windows.size
@@ -59,7 +65,7 @@ export function createRelay(deck: RemoteDeck) {
       deck = updated;
       broadcast({ type: "deck", deck });
     },
-    report(window: Window, { slide, click, view, focused }: RemotePosition) {
+    report(window: Window, { slide, click, view, focused, screen }: RemotePosition) {
       const first = windows.size === 0;
       const previous = windows.get(window);
       const focusedPlay = view === "play" && (focused || previous?.focusedPlay === true);
@@ -67,17 +73,19 @@ export function createRelay(deck: RemoteDeck) {
       // Insertion order breaks ties even if two focus reports arrive in the same millisecond.
       if (!focusedPlay || gainedFocus) windows.delete(window);
       windows.set(window, { view, focusedPlay, focused });
-      const changed =
+      const moved =
         position !== undefined && (slide !== position.slide || click !== position.click);
+      const screenChanged = position !== undefined && screen !== position.screen;
       const now = performance.now();
-      if (changed) started ??= now;
-      if (!first && !changed) {
+      // Blanking the screen is not talk progress, so only a move starts the timer.
+      if (moved) started ??= now;
+      if (!first && !moved && !screenChanged) {
         if (target()) {
           for (const [remote, waiting] of remotes) if (waiting) send(remote, current());
         }
         return;
       }
-      position = { slide, click };
+      position = { slide, click, ...(screen === undefined ? {} : { screen }) };
       broadcast(current(now));
     },
     disconnect(window: Window) {

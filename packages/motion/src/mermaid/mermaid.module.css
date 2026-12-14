@@ -1,0 +1,59 @@
+/*
+ * The diagram theme and the look of revealed, current and stepped-back parts. Colours derive
+ * from the text colour, so a diagram reads on any slide background. Two variables are unset by
+ * default: --deck-diagram-font (the slide's font is used) and --deck-diagram-label-fill (the
+ * colour behind the diagram is used).
+ */
+@layer react-decks {
+  :root {
+    --deck-diagram-text: currentColor;
+    --deck-diagram-line: color-mix(in srgb, currentColor 70%, transparent);
+    --deck-diagram-node-fill: color-mix(in srgb, currentColor 8%, transparent);
+    --deck-diagram-node-stroke: color-mix(in srgb, currentColor 55%, transparent);
+    --deck-diagram-group-fill: color-mix(in srgb, currentColor 4%, transparent);
+    --deck-diagram-note-fill: color-mix(in srgb, var(--deck-code-constant) 22%, transparent);
+    --deck-diagram-step-back: 0.6;
+  }
+
+  .diagram {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+  }
+
+  .canvas {
+    width: 100%;
+  }
+
+  .canvas svg {
+    width: 100%;
+    height: auto;
+    /* The canvas height less room for a slide title and padding. */
+    max-height: 76cqh;
+  }
+
+  .hidden {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .earlier {
+    opacity: var(--deck-diagram-step-back);
+  }
+
+  .live :is(.hidden, .shown, .current, .earlier) {
+    transition:
+      opacity var(--deck-dur-base) var(--deck-ease-enter),
+      visibility var(--deck-dur-base) var(--deck-ease-enter);
+  }
+
+  .error {
+    width: 100%;
+    margin: 0;
+    font:
+      calc(24px * var(--deck-text-scale, 1)) / 1.5 ui-monospace,
+      monospace;
+    white-space: pre-wrap;
+  }
+}

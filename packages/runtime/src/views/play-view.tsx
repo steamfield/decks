@@ -2,7 +2,9 @@ import { type ReactElement, useEffect } from "react";
 import { SlideFrame } from "../canvas/slide-frame";
 import { useDeckContext, useDeckSelector } from "../hooks";
 import { SlideHost } from "../slides/slide-host";
+import { BlankScreen } from "./blank-screen";
 import { ControlTray } from "./control-tray";
+import { LaserPointer } from "./laser-pointer";
 import "./play-view.css";
 
 export function PlayView(): ReactElement {
@@ -31,7 +33,9 @@ export function PlayView(): ReactElement {
           .map(({ no }) => (
             <SlideHost key={no} no={no} context="slide" />
           ))}
+        <LaserPointer />
       </SlideFrame>
+      <BlankScreen />
       {!hideTray && <ControlTray />}
     </div>
   );

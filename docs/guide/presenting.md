@@ -27,6 +27,10 @@ Views and display:
 | `Cmd/Ctrl` + `+` or `=` | Larger slide text. | Play view and presenter window. |
 | `Cmd/Ctrl` + `-` | Smaller slide text. | Play view and presenter window. |
 | `Cmd/Ctrl` + `0` | Slide text back to its authored size. | Play view and presenter window. |
+| `b` or `.` | Blank the audience screen to black, or show the slide again. | Play view and presenter window, when not embedded. |
+| `w` or `,` | Blank the audience screen to white, or show the slide again. | Play view and presenter window, when not embedded. |
+| `l` | Laser pointer on or off. | Play view and presenter window. |
+| `k` | Play or pause the video on the current slide. | Play view and presenter window, on a slide with a `<Video>`. |
 
 In the overview the arrow keys move between tiles instead: `ArrowRight` and `ArrowDown` to the next tile, `ArrowLeft` and `ArrowUp` to the previous, `Home` and `End` to the first and last.
 
@@ -70,11 +74,31 @@ The presenter window shows:
 - the current slide, at the current click;
 - the next state: what the next key press leads to, or "End of deck" on the last one;
 - the speaker notes for the slide, with the segment for the current click marked and scrolled into view (write them with `<Notes>` and `[click]` markers, see [slides.md](slides.md));
-- a status bar with the position ("5 / 12"), the click ("click 2 of 3") when the slide has clicks, the local time, and a timer.
+- a status bar with the position ("5 / 12"), the click ("click 2 of 3") when the slide has clicks, the local time, the talk timer, your pace, and play and pause for a video on the slide.
 
-The timer starts at the first navigation and counts up. "Reset timer" stops it at `00:00` until the next navigation. Opening the overview does not reset it; a reload does.
+The timer starts at the first navigation. Without a talk length it counts up. With one, set as `duration` in `deck.config.ts` (see [config.md](config.md)) or with "Set talk length" in the status bar, it counts down: "12:30 left", in the warning colour from five minutes left, red from one minute left, and `+02:15` in red once you run over. Hover or focus the countdown to see the time elapsed. A length set in the window is remembered per deck in the browser and beats the config's `duration`; "Clear" goes back to it.
+
+With a talk length the status bar also shows your pace, measured when you reach each slide: "on pace" within 30 seconds of the plan, otherwise "1:30 behind" or "1:00 ahead". The plan splits the talk length evenly across the slides, except slides that set `time` in their frontmatter (minutes; see [slides.md](slides.md#frontmatter)), which get that much and leave the rest to the others.
+
+"Reset timer" stops the timer at `00:00` until the next navigation. Opening the overview does not reset it, and neither does a reload of the presenter window: the timer and pace carry on.
 
 Both slide boxes take the shape of the audience window, so you see the framing the room sees. Nothing animates in the presenter window: each click shows its finished state.
+
+## Blank screen
+
+Press `b` (or `.`, which most clickers send for their blank button) to turn the audience screen black, and `w` (or `,`) for white. The same key shows the slide again. Pressed in the presenter window, it blanks the audience window, and the presenter window keeps showing the slide with a banner saying the audience screen is blank and which key brings it back.
+
+Navigation keeps working while the screen is blank, so you can move to the next slide in the dark and show it when you are ready. A window that joins the talk while the screen is blank joins blank. An embedded deck has no blank keys.
+
+## Laser pointer
+
+Press `l` in either window and the pointer over the slide becomes a dot with a short fading trail (red by default; a theme sets `--deck-laser`); press `l` again to turn it off. The dot shows in every window of the talk at the same spot on the slide, whatever the windows' sizes, so pointing in the presenter window points on the projector. The dot goes away when the pointer leaves the slide, laser mode ends or the slide changes.
+
+## Video in the presenter window
+
+On a slide with a `<Video>` (see [slides.md](slides.md#video)) the presenter window's status bar shows the video's progress ("0:02 / 0:06") and a Play or Pause button, and `k` does the same from the keyboard. The video plays only in the audience window; the presenter window shows the frame at `start`.
+
+A browser may refuse to play sound before anyone has clicked the page. The video then plays muted, and the presenter window says so: click the audience window once, or press `k` there, and the sound comes back.
 
 ## Two-window sync
 
@@ -98,7 +122,8 @@ After the dev server's address the terminal prints `Remote presenter:` with one 
 - The dev server itself stays on the laptop only (loopback); `--remote` starts a second, small server on the network that serves the remote page and relays its requests to one deck window. It never serves slide code or the live terminal. `--remote-port` picks its port (by default, the first free port above the dev server's) and implies `--remote`.
 - Every URL carries a random token that changes each time `decks dev` starts. Without it the page and its socket are refused. The traffic is plain HTTP, so anyone on the same open network who sees the URL can read the notes and step the deck, which also runs a live terminal slide's prepared commands. On venue wifi, prefer a phone hotspot that both devices join.
 - Venue networks often keep devices from reaching each other. Open the URL on the second device before you go on stage; if it does not load, join both devices to a phone hotspot, or connect a second Mac with a Thunderbolt cable.
-- The timer starts at the first slide change and survives a reload of the remote. Reset timer on the remote restarts it.
+- The timer starts at the first slide change and survives a reload of the remote. Reset timer on the remote restarts it. With `duration` in the deck's config the remote counts down, with the same colours as the presenter window; a talk length set in the presenter window does not reach the remote.
+- "Blank screen" on the remote turns the audience screen black. While it is blank the button reads "Show slide", and Previous and Next still move the deck.
 - If the connection drops, the remote keeps the last notes on screen under a "Disconnected" line and reconnects on its own. A link from an earlier `decks dev` run says it has expired; scan the new code.
 - Over plain HTTP an iPad cannot keep its screen awake by itself: set Auto-Lock to Never for the talk.
 - The remote shows titles and notes, not slide images.

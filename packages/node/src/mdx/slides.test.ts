@@ -60,6 +60,9 @@ describe("slide scanning and manifest", () => {
     'transition: ""',
     "morphSteps: 1",
     "morphSteps: null",
+    "time: 0",
+    "time: -2",
+    "time: soon",
   ])("rejects %s naming file and key", async (value) => {
     const { dir } = await fixture({ "slides/01-first.mdx": `---\n${value}\n---\n# Invalid` });
     await expect(scanSlides(await loadDeck(dir))).rejects.toThrow(
@@ -88,6 +91,23 @@ describe("slide scanning and manifest", () => {
       });
     },
   );
+  it("carries the deck's duration and each slide's time into the manifest", async () => {
+    const { dir } = await fixture({
+      "deck.config.ts": 'export default { title: "Timed", duration: 20 };',
+      "slides/01-first.mdx": "---\ntime: 1.5\n---\n# Timed",
+      "slides/02-second.mdx": "# Untimed",
+    });
+    const deck = await loadDeck(dir);
+    const manifest = buildManifest(deck, await scanSlides(deck));
+    expect(manifest.duration).toBe(20);
+    expect(manifest.slides.map((slide) => slide.time)).toEqual([1.5, undefined]);
+  });
+  it("rejects a deck duration that is not a positive number", async () => {
+    const { dir } = await fixture({
+      "deck.config.ts": 'export default { title: "T", duration: 0 };',
+    });
+    await expect(loadDeck(dir)).rejects.toThrow(/duration/);
+  });
   it("numbers visible slides consecutively when a hidden slide sits between them", async () => {
     const { dir } = await fixture({
       "slides/01-first.mdx": "# Cover",

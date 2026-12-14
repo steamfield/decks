@@ -1,6 +1,11 @@
+/**
+ * The remote presenter page: the talk's position, notes, clock and the controls a phone sends
+ * back to the deck (previous, next, go to slide, blank screen).
+ */
 import type { RemoteClientMessage } from "@react-decks/core";
-import { useEffect, useState } from "react";
+import { type ReactElement, useEffect } from "react";
 import { defaultKeybindingsHandlerIgnore, tinykeys } from "tinykeys";
+import { digits, localTime, RemoteClock } from "./remote-clock";
 import type { RemoteState } from "./remote-connection";
 import "./remote-view.css";
 
@@ -8,40 +13,47 @@ function revealNote(element: HTMLDivElement | null) {
   element?.scrollIntoView?.({ block: "start" });
 }
 
-function digits(value: number) {
-  return String(value).padStart(2, "0");
-}
-
-function localTime(date: Date) {
-  return `${digits(date.getHours())}:${digits(date.getMinutes())}`;
-}
-
-function readTime() {
-  return { local: new Date(), tick: performance.now() };
-}
-
-function Clock({ position }: { position: NonNullable<RemoteState["position"]> }) {
-  const [now, setNow] = useState(readTime);
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(readTime()), 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-  const seconds =
-    position.elapsed === null
-      ? 0
-      : Math.floor((position.elapsed + Math.max(0, now.tick - position.received)) / 1000);
+/**
+ * Blanks the audience screen, or while it is blank names its colour and shows the slide again.
+ * Both states fill one row of the same height, so the controls below do not move.
+ */
+function BlankControl({
+  screen,
+  disabled,
+  send,
+}: {
+  screen: "black" | "white" | undefined;
+  disabled: boolean;
+  send: (intent: RemoteClientMessage) => void;
+}): ReactElement {
+  if (!screen) {
+    return (
+      <div className="rd-remote-blank">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => send({ type: "screen", screen: "black" })}
+        >
+          Blank screen
+        </button>
+      </div>
+    );
+  }
   return (
-    <>
-      <span role="timer" aria-label="Elapsed time">
-        {digits(Math.floor(seconds / 60))}:{digits(seconds % 60)}
-      </span>
-      <time role="timer" aria-label="Local time">
-        {localTime(now.local)}
-      </time>
-    </>
+    <div className="rd-remote-blank">
+      <p role="status">{`Screen is ${screen}`}</p>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => send({ type: "screen", screen: null })}
+      >
+        Show slide
+      </button>
+    </div>
   );
 }
 
+/** Renders the remote page for the relay's latest `state`; `send` carries intents back. */
 export function RemoteView({
   state,
   send,
@@ -135,7 +147,7 @@ export function RemoteView({
       </section>
       <footer className="rd-remote-controls">
         <div className="rd-remote-clock">
-          <Clock position={position} />
+          <RemoteClock position={position} duration={deck.duration} />
           <button type="button" disabled={offline} onClick={() => send({ type: "reset-timer" })}>
             Reset timer
           </button>
@@ -155,6 +167,7 @@ export function RemoteView({
             </option>
           ))}
         </select>
+        <BlankControl screen={position.screen} disabled={offline} send={send} />
         <div className="rd-remote-buttons">
           <button type="button" disabled={offline} onClick={() => send({ type: "prev" })}>
             Previous

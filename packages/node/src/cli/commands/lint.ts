@@ -5,6 +5,7 @@ import { defineCommand, showUsage } from "citty";
 import { glob } from "tinyglobby";
 import { loadDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
+import { slideRemarkPlugins } from "../../mdx/math";
 import { loadPatterns, patternsFile } from "../../prose/prose-patterns";
 import type { ProseHit } from "../../prose/prose-scan";
 import { readRegistry, resolveDeck } from "../registry";
@@ -97,7 +98,7 @@ export async function lintDecks(
     hits.push(
       ...scanSource(relative(process.cwd(), resolve(file)), source, patterns, {
         ...options,
-        remarkPlugins: deck.config.mdx?.remarkPlugins,
+        remarkPlugins: slideRemarkPlugins(deck.config),
       }),
     );
   }

@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { defaultKeybindingsHandlerIgnore, type KeybindingsMap, tinykeys } from "tinykeys";
 import { stepTextScale } from "../canvas/text-scale";
 import { useDeckContext, useDeckSelector, usePresentation } from "../hooks";
+import { toggleDeckVideo } from "../slides/video-signal";
+import { toggleLaser } from "../views/laser-mode";
 import { openPresenter, toggleFullscreen, toggleOverview } from "./deck-actions";
 import { showGoTo } from "./go-to-state";
 
@@ -50,6 +52,22 @@ export function useDeckKeys() {
           event.preventDefault();
           showGoTo(store);
         };
+      }
+      keys.k = (event) => {
+        if (toggleDeckVideo(store)) event.preventDefault();
+      };
+      keys.l = (event) => {
+        event.preventDefault();
+        toggleLaser();
+      };
+      // Blanking is for presenting; a deck embedded in a page has a host driving it instead.
+      if (!embedded && !bridge) {
+        const blank = (screen: "black" | "white") => (event: KeyboardEvent) => {
+          event.preventDefault();
+          store.setScreen(store.getState().screen === screen ? null : screen);
+        };
+        Object.assign(keys, { b: blank("black"), Period: blank("black") });
+        Object.assign(keys, { w: blank("white"), Comma: blank("white") });
       }
       Object.assign(keys, {
         ArrowRight: bind({ type: "next" }),

@@ -295,7 +295,18 @@ export interface SyncState {
   readonly nav: NavState
   /** Width / height of the audience window, when the sender is an audience view. */
   readonly aspect?: number
+  /** The audience screen is blanked to this colour; undefined shows the slide. */
+  readonly screen?: 'black' | 'white'
 }
+
+/** A momentary event between windows: lossy, unordered, never stamped or replayed to a window
+ *  that joins later. Laser positions are in canvas units; times are seconds. */
+export type DeckSignal =
+  | { readonly kind: 'laser'; readonly x: number; readonly y: number }
+  | { readonly kind: 'laser-off' }
+  | { readonly kind: 'video-toggle' }
+  | { readonly kind: 'video-state'; readonly slide: number; readonly playing: boolean;
+      readonly time: number; readonly duration: number; readonly muted: boolean }
 
 /** Orders states across tabs. See "newer" below. */
 export interface SyncStamp {
@@ -309,6 +320,7 @@ export interface SyncStamp {
 export type SyncMessage =
   | { readonly type: 'hello'; readonly from: string }
   | { readonly type: 'state'; readonly from: string; readonly stamp: SyncStamp; readonly state: SyncState }
+  | { readonly type: 'signal'; readonly from: string; readonly signal: DeckSignal }
 
 export interface Transport {
   post(message: SyncMessage): void
@@ -338,11 +350,15 @@ export interface SyncSessionOptions {
   readonly current: () => SyncState
   /** Called when a newer state from another participant should be applied locally. */
   readonly onRemote: (state: SyncState) => void
+  /** Called with each signal another participant sends. */
+  readonly onSignal?: (signal: DeckSignal) => void
 }
 
 export interface SyncSession {
   /** Tell the other participants about a local change. */
   publish(state: SyncState): void
+  /** Sends a momentary signal to the other participants without touching the stamp. */
+  signal(signal: DeckSignal): void
   /** Stops listening and closes the transport. Later publishes do nothing. */
   close(): void
 }
@@ -368,6 +384,10 @@ been open longer wins a tie); or both are equal and `a.origin > b.origin` as str
    `{ seq: seq + 1, started: startedAt, origin: id }` and posts `state` with it.
 5. A message whose `from` equals the session's own id is ignored.
 6. Receiving a `state` never causes a post.
+7. `signal(signal)` posts `signal` without touching the stamp. A session that receives a
+   `signal` from another id calls `onSignal(signal)`; it never answers it, and `hello` is never
+   answered with signals, so a window that joins later sees none sent before it. After
+   `close()`, `signal` does nothing.
 
 What this guarantees, each of which is a test:
 
@@ -791,7 +811,8 @@ The decision is made once at mount. With a transport, the store creates one
 from `crypto.getRandomValues` as hex where that is missing, as on plain HTTP) and
 `startedAt = performance.timeOrigin + performance.now()`.
 
-`current()` returns `{ nav, aspect }`, where `aspect` is `innerWidth / innerHeight` when the
+`current()` returns `{ nav, aspect, screen }`, where `screen` is the store's blank colour
+(absent while the slide shows), and `aspect` is `innerWidth / innerHeight` when the
 view is `play`, and the store's `audienceAspect` (absent until known) in any other view, so a
 presenter's answer to a newcomer carries the room's aspect. Every publish sends the same shape, read at the moment
 of publishing.
@@ -813,6 +834,13 @@ Accepted limits:
 
 - A mistyped hash (`#/abc`) parses as slide 1, as it does on load, and the room follows.
 - With several play windows open, the presenter shows the aspect of whichever published last.
+
+The store also passes signals through: `store.signal(signal)` calls the session's `signal`,
+and `store.onSignal(listener)` registers a listener the session's `onSignal` calls, returning
+an unsubscribe function. Without a transport, `signal` does nothing. Laser and video signals
+are sent at most once per animation frame. `store.setScreen(screen | null)` sets the blank
+colour and publishes it like a position change; only `screen` and position travel through the
+stamped `state` channel.
 - A resize publish and a navigation in another window within the same few milliseconds tie on
   `seq`; the window that has been open longer wins, which can undo the navigation.
 - A window mounted in `print` and then edited to another view stays unsynced until reload.
@@ -1543,7 +1571,8 @@ a slide, and a `morphSteps` that is not a boolean.
 The generated entry provides the motion package's components to every slide, so a new deck
 uses `<Step>` with no import and no re-export file: `Step`, `Steps`, `Stagger`,
 `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, and `pre` mapped to `CodeBlock`
-(below). A deck component with the same name replaces the framework's for that deck.
+(below). A deck component with the same name replaces the framework's for that deck. `Mermaid`
+is imported only into slides with a mermaid fence (section 6.9).
 
 Click counting (section 6.2) follows the same resolution: a name counts as a motion
 component when it is one of the provided names and no deck component, slide import or
@@ -1655,6 +1684,36 @@ and such a slide sets `clicks:`.
 | `mdx: { remarkPlugins: "x" }` | Config error naming `mdx.remarkPlugins`. |
 | A deck remark plugin and a `<Step at={2}>` in the same slide | The click total is still 2. |
 | A deck rehype plugin and a fenced code block | The block is highlighted and the plugin's change is present. |
+
+### Built-in math
+
+`math: true` in the deck config adds `remark-math` (with `singleDollarTextMath: false`) and
+`rehype-katex` ahead of the deck's own plugins, through `slideRemarkPlugins` and
+`slideRehypePlugins` in `node/src/mdx/math.ts`, which every compiler and parser call site uses.
+`$$...$$` on its own lines is display math and inside a line is inline math; a single `$` is
+never math. The entry imports KaTeX's stylesheet. An invalid expression renders KaTeX's error
+in place; it is not a compile error. `math` must be a boolean; anything else is a config error
+naming the key.
+
+## 6.9 Mermaid diagrams (Final)
+
+A fence whose language is `mermaid` is replaced at compile time by
+`<DecksMermaid source="<fence text>" at={n} />`, and that slide alone gets
+`import { Mermaid as DecksMermaid } from "@steamfield/decks/motion"` (remark plugin
+`mermaidFences`, after the deck's remark plugins), so a deck without diagrams never bundles
+Mermaid, its single-file export included. `splitMermaidSteps` in core splits the fence at lines that read `%% step`:
+block 0 shows from click 0 and block `k` is added at click `at + k - 1`. The only info-string
+option is `at=<n>`, a whole number from 1, default 1; anything else is a compile error naming
+the option. Markers are allowed in flowchart (`flowchart`, `graph`) and sequence
+(`sequenceDiagram`) diagrams only. The click counter adds `at + steps - 2` for a fence with
+markers and nothing for one without.
+
+`Mermaid` (motion package) lays out the whole diagram once, so revealed parts never move,
+hides the parts of steps not yet reached, marks the newest step's parts as current and steps
+earlier ones back, and renders the end state for its click outside the `slide` context and
+when motion is `instant`. Colours and fonts come from the `--deck-diagram-*` variables. It
+holds `settled()` until the SVG is in the page. A Mermaid parse or render error is shown in
+place of the diagram with the parser's message.
 
 ## 6.5 Layers (Final)
 

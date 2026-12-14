@@ -1,0 +1,33 @@
+---
+title: Flowchart
+---
+
+{/* The slide's font. The bold heading uses its own face, so the regular face is first
+    requested by the diagram's labels and is still loading when Mermaid starts to measure them.
+    e2e/diagrams.spec.ts serves the regular file; without it the serif fallback applies. */}
+<style>{`
+@font-face { font-family: "Parity Diagram"; font-weight: 400; src: url("/parity-diagram.woff2") format("woff2"); size-adjust: 130%; }
+@font-face { font-family: "Parity Diagram"; font-weight: 700; src: url("/parity-diagram-bold.woff2") format("woff2"); }
+`}</style>
+
+<div style={{ fontFamily: '"Parity Diagram", serif' }}>
+
+# Release pipeline
+
+```mermaid
+flowchart LR
+  accTitle: Release pipeline
+  Source[Source] --> Build[Build]
+%% step
+  Build --> Test[Run integration tests]
+%% step
+  Test --> Ship[Ship to every region]
+  Source -. cache .-> Ship
+%% step
+  subgraph Watch[Watch]
+    Monitor[Monitor]
+  end
+  Ship --> Monitor
+```
+
+</div>

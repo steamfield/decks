@@ -27,12 +27,17 @@ describe("motion bindings", () => {
       clicks: 3,
     },
     {
+      component: 'export { Video as Clip } from "@steamfield/decks";',
+      slide: '<Clip src="/c.mp4" label="Demo" at={2} />',
+      clicks: 2,
+    },
+    {
       component: 'export { MotionTemplate } from "@react-decks/kit";',
       slide: '<MotionTemplate template="myth-fact" at={2} myth="m" fact="f" />',
       clicks: 3,
     },
   ])(
-    "counts a kit component the deck re-exports: $component",
+    "counts a framework component the deck re-exports: $component",
     async ({ component, slide, clicks }) => {
       const { dir } = await fixture({
         "components/graphics.tsx": component,

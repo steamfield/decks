@@ -6,6 +6,7 @@ export { CodeBlock } from "./code-block";
 export { CountUp } from "./count-up";
 export { MagicMove } from "./magic-move";
 export { Mark, type MarkKind } from "./mark";
+export { Mermaid, type MermaidProps } from "./mermaid/mermaid";
 export { Morph } from "./morph";
 export {
   CustomEase,

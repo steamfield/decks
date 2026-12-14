@@ -12,6 +12,8 @@ export interface SlideMeta {
   readonly transition?: string;
   /** True when a click on this slide commits through a view transition. */
   readonly morphSteps?: boolean;
+  /** Planned minutes on this slide, for the presenter's pace. */
+  readonly time?: number;
 }
 
 export interface CanvasSize {
@@ -26,6 +28,8 @@ export interface DeckManifest {
   readonly canvas: CanvasSize;
   /** The deck's default slide transition; undefined means fade. */
   readonly transition?: string;
+  /** Planned talk length in minutes; the presenter timer counts down from it. */
+  readonly duration?: number;
   readonly slides: readonly SlideMeta[];
 }
 
@@ -33,6 +37,8 @@ export interface DeckManifest {
 export function assertManifest(manifest: DeckManifest): DeckManifest {
   if (manifest.transition !== undefined && !manifest.transition.length)
     throw new Error("Manifest transition must not be empty");
+  if (!isPositiveMinutes(manifest.duration))
+    throw new Error(`Manifest duration must be a positive number of minutes: ${manifest.duration}`);
   if (manifest.slides.length === 0) {
     throw new Error("Manifest has 0 slides");
   }
@@ -50,6 +56,8 @@ export function assertManifest(manifest: DeckManifest): DeckManifest {
       throw new Error(`Slide ${slide.id} has empty transition`);
     if (slide.morphSteps !== undefined && typeof slide.morphSteps !== "boolean")
       throw new Error(`Slide ${slide.id} has invalid morphSteps: ${slide.morphSteps}`);
+    if (!isPositiveMinutes(slide.time))
+      throw new Error(`Slide ${slide.id} time must be a positive number of minutes: ${slide.time}`);
     if (!Number.isInteger(slide.clicks) || slide.clicks < 0) {
       throw new Error(`Slide ${slide.id} has invalid clicks: ${slide.clicks}`);
     }
@@ -62,4 +70,8 @@ export function assertManifest(manifest: DeckManifest): DeckManifest {
     }
   }
   return manifest;
+}
+
+function isPositiveMinutes(value: number | undefined): boolean {
+  return value === undefined || (Number.isFinite(value) && value > 0);
 }
