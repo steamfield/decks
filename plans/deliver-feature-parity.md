@@ -286,6 +286,7 @@ Demo: `bun run decks dev parity`, the video slides: plays on entry or on its cli
 in presenter, overview and print, `k` pauses.
 Depends on: phase 1
 Scaffold: ca8ea52
+Tag: deliver-feature-parity-phase-2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -386,6 +387,7 @@ Demo: open the presenter (`p`): a countdown with warning colours and pace, `b` b
 audience window, `l` shows a laser dot on it, the presenter controls the video, and
 `decks dev parity --remote` shows the countdown and a Blank button.
 Depends on: phase 2
+Scaffold: 9c8510f
 
 Phase 3 scaffold (serial, before the lanes), all implemented unless marked stub:
 - core `sync.ts`: `SyncState.screen?: "black" | "white"`; `DeckSignal` =
@@ -456,9 +458,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/store/store.ts, packages/runtime/src/store/store.blank-screen.test.tsx, packages/runtime/src/views/blank-screen.tsx, packages/runtime/src/views/blank-screen.css, packages/runtime/src/remote/remote-view.tsx, packages/runtime/src/remote/window-link.ts, packages/node/src/remote/relay.ts, packages/node/src/remote/relay-screen.test.ts, e2e/blank-screen.spec.ts | | | opus | pending | | |
-| b | M | packages/runtime/src/views/presenter-clock.tsx, packages/runtime/src/views/presenter-clock.test.tsx, packages/runtime/src/talk-time.ts, packages/runtime/src/talk-time.test.ts, packages/runtime/src/deck.tsx, packages/runtime/src/deck-timer.test.tsx, packages/runtime/src/remote/remote-clock.tsx, packages/runtime/src/remote/remote-clock.test.tsx, packages/node/src/remote/remote-payload.ts | | | opus | pending | | |
-| c | M | packages/runtime/src/views/laser-pointer.tsx, packages/runtime/src/views/laser-pointer.css, packages/runtime/src/views/laser-mode.ts, packages/runtime/src/views/presenter-video.tsx, packages/runtime/src/slides/video-signal.ts, packages/runtime/src/slides/video.tsx, e2e/laser.spec.ts, e2e/presenter-video.spec.ts | | | opus | pending | | |
+| a | M | packages/runtime/src/store/store.ts, packages/runtime/src/store/store.blank-screen.test.tsx, packages/runtime/src/views/blank-screen.tsx, packages/runtime/src/views/blank-screen.css, packages/runtime/src/remote/remote-view.tsx, packages/runtime/src/remote/window-link.ts, packages/node/src/remote/relay.ts, packages/node/src/remote/relay-screen.test.ts, e2e/blank-screen.spec.ts | | | opus | running | deliver/feature-parity-3a | |
+| b | M | packages/runtime/src/views/presenter-clock.tsx, packages/runtime/src/views/presenter-clock.test.tsx, packages/runtime/src/talk-time.ts, packages/runtime/src/talk-time.test.ts, packages/runtime/src/deck.tsx, packages/runtime/src/deck-timer.test.tsx, packages/runtime/src/remote/remote-clock.tsx, packages/runtime/src/remote/remote-clock.test.tsx, packages/node/src/remote/remote-payload.ts | | | opus | running | deliver/feature-parity-3b | |
+| c | M | packages/runtime/src/views/laser-pointer.tsx, packages/runtime/src/views/laser-pointer.css, packages/runtime/src/views/laser-mode.ts, packages/runtime/src/views/presenter-video.tsx, packages/runtime/src/slides/video-signal.ts, packages/runtime/src/slides/video.tsx, e2e/laser.spec.ts, e2e/presenter-video.spec.ts | | | opus | running | deliver/feature-parity-3c | |
 
 Lane briefs: each lane's brief is its test-case group above plus `plans/feature-parity.md`
 item 4 (4a countdown and pace for lane b, 4b blank screen for lane a, 4c laser for lane c,
