@@ -1,4 +1,26 @@
-import type { SyncMessage, Transport } from "@react-decks/core";
+import type { DeckSignal, SyncMessage, Transport } from "@react-decks/core";
+
+const isFiniteNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+
+function isSignal(value: unknown): value is DeckSignal {
+  if (typeof value !== "object" || value === null || !("kind" in value)) return false;
+  if (value.kind === "laser-off" || value.kind === "video-toggle") return true;
+  if (value.kind === "laser")
+    return "x" in value && isFiniteNumber(value.x) && "y" in value && isFiniteNumber(value.y);
+  return (
+    value.kind === "video-state" &&
+    "slide" in value &&
+    isFiniteNumber(value.slide) &&
+    "playing" in value &&
+    typeof value.playing === "boolean" &&
+    "time" in value &&
+    isFiniteNumber(value.time) &&
+    "duration" in value &&
+    isFiniteNumber(value.duration) &&
+    "muted" in value &&
+    typeof value.muted === "boolean"
+  );
+}
 
 function isMessage(value: unknown): value is SyncMessage {
   if (
@@ -10,6 +32,7 @@ function isMessage(value: unknown): value is SyncMessage {
   )
     return false;
   if (value.type === "hello") return true;
+  if (value.type === "signal") return "signal" in value && isSignal(value.signal);
   if (value.type !== "state" || !("state" in value) || !("stamp" in value)) return false;
   const { state, stamp } = value;
   if (
@@ -38,7 +61,11 @@ function isMessage(value: unknown): value is SyncMessage {
     Number.isFinite(stamp.started) &&
     "origin" in stamp &&
     typeof stamp.origin === "string" &&
-    (!("aspect" in state) || (typeof state.aspect === "number" && Number.isFinite(state.aspect)))
+    (!("aspect" in state) || (typeof state.aspect === "number" && Number.isFinite(state.aspect))) &&
+    (!("screen" in state) ||
+      state.screen === undefined ||
+      state.screen === "black" ||
+      state.screen === "white")
   );
 }
 
