@@ -69,6 +69,7 @@ export function PresenterView(): ReactElement {
             <SlideHost key={nav.slide} no={nav.slide} clicks={nav.click} context="presenter" />
             <LaserPointer />
           </SlideFrame>
+          <BlankBanner />
         </div>
       </section>
       <section aria-label="Next" className="rd-presenter-next">
@@ -105,7 +106,6 @@ export function PresenterView(): ReactElement {
         <PresenterVideo />
         <PresenterClock />
       </footer>
-      <BlankBanner />
     </div>
   );
 }

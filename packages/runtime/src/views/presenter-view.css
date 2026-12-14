@@ -89,9 +89,15 @@
     grid-column: 1 / -1;
     grid-row: 3;
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 1.5rem;
+    gap: 0.5rem 1.5rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* A narrow window moves whole items to a second row rather than breaking a label. */
+  .rd-presenter-status > * {
+    white-space: nowrap;
   }
 
   .rd-presenter-status > span:not([role]),
