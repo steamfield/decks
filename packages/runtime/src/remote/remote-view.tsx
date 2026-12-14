@@ -1,45 +1,12 @@
 import type { RemoteClientMessage } from "@react-decks/core";
 import { useEffect, useState } from "react";
 import { defaultKeybindingsHandlerIgnore, tinykeys } from "tinykeys";
+import { digits, localTime, RemoteClock } from "./remote-clock";
 import type { RemoteState } from "./remote-connection";
 import "./remote-view.css";
 
 function revealNote(element: HTMLDivElement | null) {
   element?.scrollIntoView?.({ block: "start" });
-}
-
-function digits(value: number) {
-  return String(value).padStart(2, "0");
-}
-
-function localTime(date: Date) {
-  return `${digits(date.getHours())}:${digits(date.getMinutes())}`;
-}
-
-function readTime() {
-  return { local: new Date(), tick: performance.now() };
-}
-
-function Clock({ position }: { position: NonNullable<RemoteState["position"]> }) {
-  const [now, setNow] = useState(readTime);
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(readTime()), 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-  const seconds =
-    position.elapsed === null
-      ? 0
-      : Math.floor((position.elapsed + Math.max(0, now.tick - position.received)) / 1000);
-  return (
-    <>
-      <span role="timer" aria-label="Elapsed time">
-        {digits(Math.floor(seconds / 60))}:{digits(seconds % 60)}
-      </span>
-      <time role="timer" aria-label="Local time">
-        {localTime(now.local)}
-      </time>
-    </>
-  );
 }
 
 export function RemoteView({
@@ -135,7 +102,7 @@ export function RemoteView({
       </section>
       <footer className="rd-remote-controls">
         <div className="rd-remote-clock">
-          <Clock position={position} />
+          <RemoteClock position={position} />
           <button type="button" disabled={offline} onClick={() => send({ type: "reset-timer" })}>
             Reset timer
           </button>

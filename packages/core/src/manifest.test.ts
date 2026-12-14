@@ -34,6 +34,28 @@ describe("assertManifest", () => {
     };
     expect(assertManifest(input)).toBe(input);
   });
+  it("accepts a positive deck duration and slide times in minutes", () => {
+    const input = {
+      ...manifest(),
+      duration: 20,
+      slides: manifest().slides.map((slide) => ({ ...slide, time: 2.5 })),
+    };
+    expect(assertManifest(input)).toBe(input);
+  });
+  it.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects a deck duration of %s",
+    (duration) => {
+      expect(() => assertManifest({ ...manifest(), duration })).toThrow(
+        `Manifest duration must be a positive number of minutes: ${duration}`,
+      );
+    },
+  );
+  it("rejects a slide time that is not positive, naming the slide", () => {
+    const input = manifest();
+    expect(() =>
+      assertManifest({ ...input, slides: input.slides.map((slide) => ({ ...slide, time: 0 })) }),
+    ).toThrow("Slide intro time must be a positive number of minutes: 0");
+  });
   it("rejects an empty deck transition", () => {
     expect(() => assertManifest({ ...manifest(), transition: "" })).toThrow(/Manifest.*transition/);
   });

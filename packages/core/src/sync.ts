@@ -4,7 +4,28 @@ export interface SyncState {
   readonly nav: NavState;
   /** Width / height of the audience window, when the sender is an audience view. */
   readonly aspect?: number;
+  /** The audience screen is blanked to this colour; undefined shows the slide. */
+  readonly screen?: "black" | "white";
 }
+
+/**
+ * A momentary event between windows: lossy, unordered, never stamped or replayed to a window
+ * that joins later. Laser positions are in canvas units.
+ */
+export type DeckSignal =
+  | { readonly kind: "laser"; readonly x: number; readonly y: number }
+  | { readonly kind: "laser-off" }
+  | { readonly kind: "video-toggle" }
+  | {
+      readonly kind: "video-state";
+      readonly slide: number;
+      readonly playing: boolean;
+      /** Seconds. */
+      readonly time: number;
+      /** Seconds. */
+      readonly duration: number;
+      readonly muted: boolean;
+    };
 
 /** Orders states by sequence, then earlier start, then origin as strings. */
 export interface SyncStamp {
@@ -22,7 +43,8 @@ export type SyncMessage =
       readonly from: string;
       readonly stamp: SyncStamp;
       readonly state: SyncState;
-    };
+    }
+  | { readonly type: "signal"; readonly from: string; readonly signal: DeckSignal };
 
 export interface Transport {
   post(message: SyncMessage): void;
@@ -82,6 +104,8 @@ export interface SyncSessionOptions {
   readonly current: () => SyncState;
   /** Called when a newer state from another participant should be applied locally. */
   readonly onRemote: (state: SyncState) => void;
+  /** Called with each signal another participant sends. */
+  readonly onSignal?: (signal: DeckSignal) => void;
 }
 
 export interface SyncSession {
@@ -89,17 +113,21 @@ export interface SyncSession {
   getStamp(): SyncStamp;
   /** Tell the other participants about a local change. */
   publish(state: SyncState): void;
+  /** Sends a momentary signal to the other participants without touching the stamp. */
+  signal(signal: DeckSignal): void;
   /** Stops listening and closes the transport. Later publishes do nothing. */
   close(): void;
 }
 
 export function createSyncSession(options: SyncSessionOptions): SyncSession {
-  const { id, startedAt, transport, current, onRemote } = options;
+  const { id, startedAt, transport, current, onRemote, onSignal } = options;
   let stamp: SyncStamp = { seq: 0, started: startedAt, origin: id };
   let closed = false;
   const unsubscribe = transport.subscribe((message) => {
     if (closed || message.from === id) return;
-    if (message.type === "hello") {
+    if (message.type === "signal") {
+      onSignal?.(message.signal);
+    } else if (message.type === "hello") {
       transport.post({ type: "state", from: id, stamp, state: current() });
     } else if (
       message.stamp.seq > stamp.seq ||
@@ -118,6 +146,10 @@ export function createSyncSession(options: SyncSessionOptions): SyncSession {
       if (closed) return;
       stamp = { seq: stamp.seq + 1, started: startedAt, origin: id };
       transport.post({ type: "state", from: id, stamp, state });
+    },
+    signal(signal) {
+      if (closed) return;
+      transport.post({ type: "signal", from: id, signal });
     },
     close() {
       closed = true;

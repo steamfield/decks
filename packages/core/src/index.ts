@@ -38,6 +38,7 @@ export {
 export {
   createMemoryHub,
   createSyncSession,
+  type DeckSignal,
   type MemoryHub,
   type SyncMessage,
   type SyncSession,

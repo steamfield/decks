@@ -22,6 +22,7 @@ const frontmatterSchema = z.looseObject({
   hide: z.boolean().default(false),
   transition: z.string().min(1).optional(),
   morphSteps: z.boolean().optional(),
+  time: z.number().positive().optional(),
   layers: z.union([z.literal(false), z.literal("above"), z.literal("below")]).optional(),
 });
 
@@ -108,6 +109,7 @@ export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<strin
           clicks,
           ...(frontmatter.transition === undefined ? {} : { transition: frontmatter.transition }),
           ...(frontmatter.morphSteps === undefined ? {} : { morphSteps: frontmatter.morphSteps }),
+          ...(frontmatter.time === undefined ? {} : { time: frontmatter.time }),
         },
         frontmatter,
       });
@@ -135,6 +137,7 @@ export function buildManifest(deck: ResolvedDeck, slides: readonly ScannedSlide[
     title: deck.config.title,
     canvas: deck.config.canvas,
     ...(deck.config.transition === undefined ? {} : { transition: deck.config.transition }),
+    ...(deck.config.duration === undefined ? {} : { duration: deck.config.duration }),
     slides: slides.map(({ meta }) => meta),
   });
 }

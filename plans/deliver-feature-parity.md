@@ -399,8 +399,8 @@ Phase 3 scaffold (serial, before the lanes), all implemented unless marked stub:
   by `assertManifest`. node: `duration` in config, `time` in frontmatter (positive numbers),
   carried into the manifest.
 - core `remote-protocol.ts`: `RemoteIntent` gains `{ type: "screen"; screen: "black" | "white" |
-  null }`; `RemotePosition` and the `position` server message gain `screen: "black" | "white" |
-  null`; `RemoteDeck.duration?`, `RemoteSlide.time?`. node `remote-messages.ts` schemas follow.
+  null }`; `RemotePosition` and the `position` server message gain `screen?: "black" | "white"`
+  (absent while the slide shows, like `SyncState.screen`); `RemoteDeck.duration?`, `RemoteSlide.time?`. node `remote-messages.ts` schemas follow.
 - runtime store: `DeckState.screen?`, `signal(signal)` and `onSignal(listener)` passthrough to
   the session; `setScreen(screen | null)` stub.
 - runtime: `PresenterClock` moved unchanged from `presenter-view.tsx` to `presenter-clock.tsx`,
@@ -409,6 +409,8 @@ Phase 3 scaffold (serial, before the lanes), all implemented unless marked stub:
   `views/laser-pointer.tsx` with `toggleLaser()` and `useLaserMode()` in `views/laser-mode.ts`,
   `toggleVideo(store)` in `slides/video-signal.ts`, `PresenterVideo` in
   `views/presenter-video.tsx`; all mounted in the play and presenter views.
+- `window-link.ts` routes the `screen` intent to `store.setScreen`; the presenter and remote
+  clocks are extracted unchanged.
 - `deck-keys.ts`: `b`/`.` toggle black, `w`/`,` toggle white (`setScreen`), `l` calls
   `toggleLaser()`, `k` calls `toggleVideo(store)` (which falls back to `toggleActiveVideo()`).
 

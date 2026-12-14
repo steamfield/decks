@@ -2,6 +2,7 @@ import {
   clampNav,
   createSyncSession,
   type DeckManifest,
+  type DeckSignal,
   type DeckView,
   formatHash,
   type NavAction,
@@ -22,6 +23,8 @@ export interface DeckState {
   readonly embedded: boolean;
   readonly bridge: boolean;
   readonly audienceAspect?: number;
+  /** The audience screen is blanked to this colour; undefined shows the slide. */
+  readonly screen?: "black" | "white";
 }
 
 export interface DeckStore {
@@ -29,6 +32,12 @@ export interface DeckStore {
   subscribe(listener: () => void): () => void;
   dispatch(action: NavAction): void;
   setView(view: DeckView, nav?: NavState): void;
+  /** Blanks every audience window to `screen`, or shows the slide again with null. */
+  setScreen(screen: "black" | "white" | null): void;
+  /** Sends a momentary signal (laser, video) to the deck's other windows. */
+  signal(signal: DeckSignal): void;
+  /** Calls `listener` with each signal another window sends; returns an unsubscribe function. */
+  onSignal(listener: (signal: DeckSignal) => void): () => void;
   destroy(): void;
 }
 
@@ -100,6 +109,7 @@ export function createDeckStore(
     const aspect = view === "play" ? window.innerWidth / window.innerHeight : audienceAspect;
     return aspect === undefined ? { nav } : { nav, aspect };
   }
+  const signalListeners = new Set<(signal: DeckSignal) => void>();
   const session = options?.transport
     ? createSyncSession({
         id: identity.origin,
@@ -122,6 +132,9 @@ export function createDeckStore(
             return;
           writeLocation(next, nav.slide !== previous.nav.slide);
           present(next);
+        },
+        onSignal(signal) {
+          for (const listener of [...signalListeners]) listener(signal);
         },
       })
     : undefined;
@@ -185,7 +198,20 @@ export function createDeckStore(
       writeLocation(next, nav.slide !== previous.nav.slide);
       present(moved ? { ...next, syncStamp: publish(next) } : next);
     },
+    setScreen() {
+      // Scaffold stub; lane 3/a implements it.
+    },
+    signal(signal) {
+      session?.signal(signal);
+    },
+    onSignal(listener) {
+      signalListeners.add(listener);
+      return () => {
+        signalListeners.delete(listener);
+      };
+    },
     destroy() {
+      signalListeners.clear();
       if (options?.present) cancelPresentation(options.present);
       window.removeEventListener("hashchange", onLocation);
       window.removeEventListener("popstate", onLocation);

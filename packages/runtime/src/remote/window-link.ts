@@ -22,7 +22,9 @@ export function connectWindow(store: DeckStore, link: RemoteLink): () => void {
     link.report(previous);
   }
   const unsubscribe = store.subscribe(report);
-  const stopIntents = link.onIntent(store.dispatch);
+  const stopIntents = link.onIntent((intent) =>
+    intent.type === "screen" ? store.setScreen(intent.screen) : store.dispatch(intent),
+  );
   window.addEventListener("focus", report);
   window.addEventListener("blur", report);
   report();

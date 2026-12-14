@@ -1,9 +1,13 @@
 import { navigate } from "@react-decks/core";
 import { type CSSProperties, type ReactElement, useCallback, useEffect, useState } from "react";
 import { SlideFrame } from "../canvas/slide-frame";
-import { useDeckContext, useDeckSelector, usePresentation } from "../hooks";
+import { useDeckContext, useDeckSelector } from "../hooks";
 import { SlideHost } from "../slides/slide-host";
 import type { NoteHtml } from "../source";
+import { BlankBanner } from "./blank-screen";
+import { LaserPointer } from "./laser-pointer";
+import { PresenterClock } from "./presenter-clock";
+import { PresenterVideo } from "./presenter-video";
 import "./presenter-view.css";
 
 export function PresenterView(): ReactElement {
@@ -63,6 +67,7 @@ export function PresenterView(): ReactElement {
         <div className="rd-presenter-box" style={box}>
           <SlideFrame main>
             <SlideHost key={nav.slide} no={nav.slide} clicks={nav.click} context="presenter" />
+            <LaserPointer />
           </SlideFrame>
         </div>
       </section>
@@ -97,40 +102,10 @@ export function PresenterView(): ReactElement {
       <footer role="contentinfo" aria-label="Presentation status" className="rd-presenter-status">
         <span>{`${nav.slide} / ${source.manifest.slides.length}`}</span>
         {meta && meta.clicks > 0 && <span>{`click ${nav.click} of ${meta.clicks}`}</span>}
+        <PresenterVideo />
         <PresenterClock />
       </footer>
+      <BlankBanner />
     </div>
-  );
-}
-
-/** Owns the one-second tick, so only the clock and timer render each second. */
-function PresenterClock(): ReactElement {
-  const { started, reset } = usePresentation();
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-  const elapsed = started === null ? 0 : Math.max(0, Math.floor((now - started) / 1000));
-  const date = new Date(now);
-  const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  const minutes = Math.floor(elapsed / 60);
-  const seconds = String(elapsed % 60).padStart(2, "0");
-  const timer =
-    elapsed >= 3600
-      ? `${Math.floor(elapsed / 3600)}:${String(minutes % 60).padStart(2, "0")}:${seconds}`
-      : `${String(minutes).padStart(2, "0")}:${seconds}`;
-  return (
-    <>
-      <time role="timer" aria-label="Local time">
-        {clock}
-      </time>
-      <span role="timer" aria-label="Elapsed time">
-        {timer}
-      </span>
-      <button type="button" onClick={reset}>
-        Reset timer
-      </button>
-    </>
   );
 }

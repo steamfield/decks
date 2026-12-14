@@ -295,7 +295,18 @@ export interface SyncState {
   readonly nav: NavState
   /** Width / height of the audience window, when the sender is an audience view. */
   readonly aspect?: number
+  /** The audience screen is blanked to this colour; undefined shows the slide. */
+  readonly screen?: 'black' | 'white'
 }
+
+/** A momentary event between windows: lossy, unordered, never stamped or replayed to a window
+ *  that joins later. Laser positions are in canvas units; times are seconds. */
+export type DeckSignal =
+  | { readonly kind: 'laser'; readonly x: number; readonly y: number }
+  | { readonly kind: 'laser-off' }
+  | { readonly kind: 'video-toggle' }
+  | { readonly kind: 'video-state'; readonly slide: number; readonly playing: boolean;
+      readonly time: number; readonly duration: number; readonly muted: boolean }
 
 /** Orders states across tabs. See "newer" below. */
 export interface SyncStamp {
@@ -309,6 +320,7 @@ export interface SyncStamp {
 export type SyncMessage =
   | { readonly type: 'hello'; readonly from: string }
   | { readonly type: 'state'; readonly from: string; readonly stamp: SyncStamp; readonly state: SyncState }
+  | { readonly type: 'signal'; readonly from: string; readonly signal: DeckSignal }
 
 export interface Transport {
   post(message: SyncMessage): void
@@ -338,11 +350,15 @@ export interface SyncSessionOptions {
   readonly current: () => SyncState
   /** Called when a newer state from another participant should be applied locally. */
   readonly onRemote: (state: SyncState) => void
+  /** Called with each signal another participant sends. */
+  readonly onSignal?: (signal: DeckSignal) => void
 }
 
 export interface SyncSession {
   /** Tell the other participants about a local change. */
   publish(state: SyncState): void
+  /** Sends a momentary signal to the other participants without touching the stamp. */
+  signal(signal: DeckSignal): void
   /** Stops listening and closes the transport. Later publishes do nothing. */
   close(): void
 }
@@ -368,6 +384,10 @@ been open longer wins a tie); or both are equal and `a.origin > b.origin` as str
    `{ seq: seq + 1, started: startedAt, origin: id }` and posts `state` with it.
 5. A message whose `from` equals the session's own id is ignored.
 6. Receiving a `state` never causes a post.
+7. `signal(signal)` posts `signal` without touching the stamp. A session that receives a
+   `signal` from another id calls `onSignal(signal)`; it never answers it, and `hello` is never
+   answered with signals, so a window that joins later sees none sent before it. After
+   `close()`, `signal` does nothing.
 
 What this guarantees, each of which is a test:
 
@@ -791,7 +811,8 @@ The decision is made once at mount. With a transport, the store creates one
 from `crypto.getRandomValues` as hex where that is missing, as on plain HTTP) and
 `startedAt = performance.timeOrigin + performance.now()`.
 
-`current()` returns `{ nav, aspect }`, where `aspect` is `innerWidth / innerHeight` when the
+`current()` returns `{ nav, aspect, screen }`, where `screen` is the store's blank colour
+(absent while the slide shows), and `aspect` is `innerWidth / innerHeight` when the
 view is `play`, and the store's `audienceAspect` (absent until known) in any other view, so a
 presenter's answer to a newcomer carries the room's aspect. Every publish sends the same shape, read at the moment
 of publishing.
@@ -813,6 +834,13 @@ Accepted limits:
 
 - A mistyped hash (`#/abc`) parses as slide 1, as it does on load, and the room follows.
 - With several play windows open, the presenter shows the aspect of whichever published last.
+
+The store also passes signals through: `store.signal(signal)` calls the session's `signal`,
+and `store.onSignal(listener)` registers a listener the session's `onSignal` calls, returning
+an unsubscribe function. Without a transport, `signal` does nothing. Laser and video signals
+are sent at most once per animation frame. `store.setScreen(screen | null)` sets the blank
+colour and publishes it like a position change; only `screen` and position travel through the
+stamped `state` channel.
 - A resize publish and a navigation in another window within the same few milliseconds tie on
   `seq`; the window that has been open longer wins, which can undo the navigation.
 - A window mounted in `print` and then edited to another view stays unsynced until reload.

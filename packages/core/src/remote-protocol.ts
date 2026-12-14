@@ -9,24 +9,31 @@ export const REMOTE_INTENT = "deck-remote:intent";
 export type RemoteIntent =
   | { readonly type: "next" }
   | { readonly type: "prev" }
-  | { readonly type: "go"; readonly slide: number };
+  | { readonly type: "go"; readonly slide: number }
+  | { readonly type: "screen"; readonly screen: "black" | "white" | null };
 
 export interface RemotePosition {
   readonly slide: number;
   readonly click: number;
   readonly view: "play" | "presenter" | "overview";
   readonly focused: boolean;
+  /** The audience screen's blank colour; absent while the slide shows. */
+  readonly screen?: "black" | "white";
 }
 
 export interface RemoteSlide {
   readonly id: string;
   readonly title: string;
   readonly clicks: number;
+  /** Planned minutes on this slide. */
+  readonly time?: number;
   readonly notes: readonly { readonly click: number; readonly html: string }[];
 }
 
 export interface RemoteDeck {
   readonly title: string;
+  /** Planned talk length in minutes. */
+  readonly duration?: number;
   readonly slides: readonly RemoteSlide[];
 }
 
@@ -41,6 +48,8 @@ export type RemoteServerMessage =
       readonly slide: number;
       readonly click: number;
       readonly elapsed: number | null;
+      /** The audience screen's blank colour; absent while the slide shows. */
+      readonly screen?: "black" | "white";
     }
   | { readonly type: "waiting" }
   | { readonly type: "pong" };
