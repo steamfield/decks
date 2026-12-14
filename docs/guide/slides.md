@@ -122,6 +122,22 @@ slides/03-x.mdx:3:1: <Nonexistent> is not defined. Export it from a file in comp
 
 Lowercase elements and member names such as `<motion.div>` are not checked.
 
+## Math
+
+Set `math: true` in `deck.config.ts` and write TeX between double dollar signs:
+
+```mdx
+The wave travels at $$v = \lambda f$$ in open water.
+
+$$
+\eta(x, t) = A \cos(kx - \omega t)
+$$
+```
+
+`$$...$$` inside a line is inline math. On its own lines, or alone in a paragraph on one line, it is display math, centred. A single `$` is never math, so "$4.2M to $6M" stays text. Math takes the surrounding text colour and grows with the presenter's text size keys. KaTeX draws it; its stylesheet and fonts come with the deck, including the single-file `decks export --html`.
+
+An expression KaTeX cannot parse shows KaTeX's error in red where the math would be, and `decks check` lists it with the slide file and line. In speaker notes math shows as its TeX source.
+
 ## Links between slides
 
 `<Link to={5}>the results</Link>` is a link to slide 5 at click 0. In the play view and the presenter window a click goes there, and in a synced talk the other windows follow. A `Cmd`- or `Ctrl`-click opens the slide in a new tab, which joins the talk's sync and then follows the talk's position. A `to` that is not a slide number in the deck is an error naming it.

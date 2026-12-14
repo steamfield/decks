@@ -103,6 +103,35 @@ Each version holds for as many clicks as it has emphasis steps, at least one, an
 
 The morph plays only on a forward step in the play view with live motion. Going back, jumping, reloading, the presenter window, the overview and print show the version for the click at once, and each printed click page shows its own version. Slidev's `{*}` emphasis is not supported; use `{all}`. A fence that does not parse is a compile error naming the slide and the line.
 
+## Diagrams
+
+A fence whose language is `mermaid` draws a [Mermaid](https://mermaid.js.org) diagram in the deck's colours instead of showing the code. Nothing to install or import.
+
+````mdx
+```mermaid
+flowchart LR
+  A[Request] --> B{Cached?}
+%% step
+  B -- yes --> C[Return]
+%% step
+  B -- no --> D[Fetch] --> C
+```
+````
+
+A line that reads `%% step` splits the diagram into click steps. Everything before the first marker shows from the start; each block after one adds its nodes and edges on its own click, and going back hides them again. The whole diagram is laid out once, so nodes already on screen never move when later ones appear. The newest step is drawn at full strength and earlier steps step back, as the data templates do.
+
+- A node belongs to the first step that mentions it, as a declaration or either end of an edge. An edge belongs to the step of its line. A subgraph's frame appears with the step that opens it.
+- In a sequence diagram, a message, note or activation belongs to the step of its line, a participant to the first step that mentions it, and a `loop`, `alt` or `opt` frame to the step that opens it.
+- `style`, `classDef` and `linkStyle` lines apply from the start, wherever they sit.
+- Steps work in flowcharts (`flowchart` or `graph`) and sequence diagrams (`sequenceDiagram`). Other diagram types draw whole; a `%% step` in one is a compile error naming the type.
+- The only fence option is `at=<n>`, the click on which the first step shows (1 by default): ```` ```mermaid at=3 ````. Any other option, `at=0`, or an empty step is a compile error naming the slide file and the fence.
+- The click total counts the steps, so the slide needs no `clicks:` in its frontmatter.
+- Outside the play view (the presenter, the overview, print, `decks shot`) a diagram shows the state for its click with no animation, and `settled()` waits for it.
+- A diagram Mermaid cannot parse shows Mermaid's error in its place. `decks check` does not catch these, because Mermaid needs a browser: look at the slide, or run `decks shot`.
+- Mermaid is loaded only by slides with a diagram, so a deck without one does not carry it.
+
+Diagrams take their colours and font from CSS variables a deck can set in `styles/index.css`: `--deck-diagram-node`, `--deck-diagram-node-stroke`, `--deck-diagram-text`, `--deck-diagram-line`, `--deck-diagram-font` and `--deck-diagram-step-back` (the opacity of earlier steps). By default they follow the slide's text colour.
+
 ## Languages
 
 The language is the first word on the fence. Any language Shiki bundles works. A block with no language is plain text. An unknown language is rendered as plain text and logs a warning naming the file.
