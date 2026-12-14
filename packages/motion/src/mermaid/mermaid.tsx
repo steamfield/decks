@@ -5,6 +5,7 @@
 import { splitMermaidSteps } from "@react-decks/core";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactElement, useMemo, useRef } from "react";
+import { motionMode } from "../tokens";
 import type { Drawing } from "./draw-diagram";
 import styles from "./mermaid.module.css";
 import { shownBlock } from "./reveal";
@@ -42,8 +43,8 @@ export function Mermaid({ source, at = 1 }: MermaidProps): ReactElement {
   const drawing = useDiagramDrawing("message" in fence ? undefined : source, figure);
   const svg = drawing !== undefined && "svg" in drawing ? drawing.svg : undefined;
   useStepStates(canvas, svg, diagram, shown);
-  // Only the active play slide moves; every other context shows each click's end state.
-  const animate = renderContext === "slide" && isActive;
+  // Only the active play slide moves, and only in live motion; otherwise each click's end state.
+  const animate = renderContext === "slide" && isActive && motionMode() === "live";
 
   const message = failureOf(fence, drawing);
   if (message !== undefined)

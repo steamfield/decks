@@ -80,4 +80,10 @@ describe("flowchartSteps", () => {
   it("strips class shorthand and statement separators from ids", () => {
     expect(read("flowchart LR\n  A:::hot --> B; B --> C").nodes).toEqual({ A: 0, B: 0, C: 0 });
   });
+
+  it("keeps a semicolon inside a node label from splitting the statement", () => {
+    const { nodes, edges } = read('flowchart LR\n  A["load; parse"] --> B(one; two)', "  B --> C");
+    expect(nodes).toEqual({ A: 0, B: 0, C: 1 });
+    expect(edges).toEqual({ L_A_B_0: 0, L_B_C_0: 1 });
+  });
 });

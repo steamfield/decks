@@ -222,6 +222,7 @@ test("With reduced motion a click shows its end state with no transition", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   await holdTransitions(page);
   await deck.goto(flowchart);
+  await page.addStyleTag({ content: ":root { --deck-dur-base: 300ms; }" });
   await deck.press("ArrowRight");
   await deck.settled();
   await expect.poll(() => shownLabels(pipeline(active(page)))).toEqual(FLOW[1]);

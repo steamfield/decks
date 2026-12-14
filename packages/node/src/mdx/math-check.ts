@@ -26,10 +26,20 @@ const parser = unified().use(remarkParse).use(remarkFrontmatter).use(remarkMdx);
 function collectMath(node: MathTreeNode, found: { node: MathTreeNode; displayMode: boolean }[]) {
   const oneLine = isOneLineDisplayMath(node);
   for (const child of node.children ?? []) {
+    // Speaker notes are not compiled into the slide, so their TeX is never rendered.
+    if (isNotes(child)) continue;
     if (child.type === "math") found.push({ node: child, displayMode: true });
     else if (child.type === "inlineMath") found.push({ node: child, displayMode: oneLine });
     else collectMath(child, found);
   }
+}
+
+function isNotes(node: MathTreeNode): boolean {
+  return (
+    (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+    "name" in node &&
+    node.name === "Notes"
+  );
 }
 
 /**

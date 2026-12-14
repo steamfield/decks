@@ -52,11 +52,27 @@ export function flowchartSteps(blocks: readonly string[]): FlowchartSteps {
   return { nodes, edges, subgraphs };
 }
 
+/** Splits on newlines and on `;` outside a label, so `A["x; y"]` stays one statement. */
 function statementsOf(text: string): string[] {
-  return text
-    .split(/\r?\n|;/)
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
+  const statements: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    let depth = 0;
+    let quoted = false;
+    let start = 0;
+    for (let index = 0; index < line.length; index++) {
+      const char = line[index];
+      if (char === '"') quoted = !quoted;
+      else if (quoted) continue;
+      else if (char === "[" || char === "(" || char === "{") depth++;
+      else if ((char === "]" || char === ")" || char === "}") && depth > 0) depth--;
+      else if (char === ";" && depth === 0) {
+        statements.push(line.slice(start, index));
+        start = index + 1;
+      }
+    }
+    statements.push(line.slice(start));
+  }
+  return statements.map((statement) => statement.trim()).filter((statement) => statement !== "");
 }
 
 /** The node ids of a statement, one group per side of each link (`A & B --> C` is [[A, B], [C]]). */

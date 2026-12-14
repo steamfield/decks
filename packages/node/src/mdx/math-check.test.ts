@@ -32,6 +32,11 @@ it("checks a paragraph holding only $$...$$ as display math, and inline math as 
   );
 });
 
+it("skips TeX inside speaker notes, which the slide does not render", () => {
+  const source = "$$x^2$$\n\n<Notes>\n\nSay $$\\frac{a$$ aloud.\n\n</Notes>\n\n$$\\sqrt{$$";
+  expect(findMathErrors(source, file, plugins).map(({ line }) => line)).toEqual([9]);
+});
+
 it("finds nothing when the slide has no math syntax enabled", () => {
   expect(findMathErrors("$$\\sqrt$$", file, [])).toEqual([]);
 });

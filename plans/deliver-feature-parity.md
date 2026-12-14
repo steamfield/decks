@@ -478,8 +478,23 @@ timer record). Lane c: phase review.
   bare `Mermaid` in its temp deck, since SSR-loading the motion bundle crashes and the test reads
   only the compiled element's props; one-line display math is its own remark step after
   remark-math; `check` also reports a slide that fails to parse while finding math. The
-  published-package path of `mathStylesheet` is covered by the gate's tarball test.
+  published-package path of math and Mermaid is covered by the tarball test since the phase 1
+  review fixes (it was not before them).
+- Lane 1/b merged after one design round (flowchart labels were monospace: the fixture font
+  failed to load; draw-diagram now falls back to the deck font).
+- Phase 1 review (opus): 6 findings, all accepted and fixed in `phase 1: review fixes`. Blocks:
+  the tarball deck now has `math: true`, an equation and a mermaid fence, and asserts the KaTeX
+  font loads and the diagram draws; an `--html` export test shows a deck without a fence carries
+  no Mermaid (fails when the entry provides `Mermaid`). Follow-ups fixed too: diagram steps
+  animate only in live motion; `decks check` skips TeX in `<Notes>`; flowchart statements split
+  on `;` only outside labels; the SVG height cap is `76cqh` of the canvas, not 820px.
+- Phase 1 gate: one failure, `examples/building-for-agents/components/LiveTerm.test.ts:119`
+  ("all sixteen ANSI colors remain visually distinct"), which passes alone on main and on this
+  branch: a pre-existing load-flaky test, see Follow-ups.
 - 2026-12-14: user asked to merge to main, clean up and push once production ready (no
   separate approval step needed at the end).
 
 ## Follow-ups
+
+- `LiveTerm.test.ts:119` fails under full-suite load (17 distinct colours vs at most 16) and
+  passes alone, on main too. Diagnose per `references/flaky-tests.md`.

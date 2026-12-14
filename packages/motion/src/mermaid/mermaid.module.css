@@ -29,7 +29,8 @@
   .canvas svg {
     width: 100%;
     height: auto;
-    max-height: 820px;
+    /* The canvas height less room for a slide title and padding. */
+    max-height: 76cqh;
   }
 
   .hidden {
