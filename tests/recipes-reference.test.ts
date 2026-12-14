@@ -24,13 +24,16 @@ test("every recipe slide file appears in recipes.md with identical MDX", async (
   expect(snippets).toEqual(slides);
 });
 
+// A cold CLI process that compiles the node package and parses every slide of every registered
+// deck: about 1.5 s on a laptop, past the 30 s default on a loaded CI runner. The limit bounds
+// a hang.
 test("bun run decks check passes for every deck", async () => {
   expect(await decks("check")).toEqual({
     code: 0,
     stdout: "All decks check out.\n",
     stderr: "",
   });
-});
+}, 60_000);
 
 test("bun run decks lint recipes passes", async () => {
   expect(await decks("lint", "recipes")).toEqual({ code: 0, stdout: "", stderr: "" });
