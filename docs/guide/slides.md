@@ -57,6 +57,7 @@ export const month = new Date(`${BYLINE.month}-01`).toLocaleDateString('en-US', 
 | `hide` | `true`, `false` | `false` | A hidden slide is dropped before numbering and never compiled. |
 | `transition` | non-empty string | the deck's `transition`, else `fade` | Transition between this slide and the next one, in both directions. Built in: `cut`, `fade`, `push`, `zoom`, `rise`, `cover`, `reveal`, `wipe`, `iris`, `blur`, `flip`, `cube` (see [motion.md](motion.md#slide-transitions)). |
 | `morphSteps` | `true`, `false` | `false` | Clicks on this slide run through a view transition, so a `Morph` can move between clicks. |
+| `time` | positive number of minutes | an even share of the talk length | The slide's share of the deck's `duration`, for the presenter's pace. See [presenting.md](presenting.md#presenter-window). |
 | `layers` | `false`, `"above"`, `"below"` | both layers | Which of the deck's layers this slide shows. `false` shows neither. It does not affect the credit. |
 
 Any other key is kept and reaches components through `useSlide().frontmatter`. A value of the wrong type is an error naming the file and the key. A deck where every slide is hidden is an error.
@@ -95,6 +96,7 @@ Every slide can use these names with no import.
 | Motion (`@steamfield/decks/motion`) | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Mark`, `Camera`, `ShapeMorph` |
 | Layouts (`@steamfield/decks`) | `Center`, `Cover`, `Section`, `TwoCol`, `ImageSide` |
 | Navigation (`@steamfield/decks`) | `Toc`, `Link` |
+| Media (`@steamfield/decks`) | `Video` |
 | Built in | `Notes`; fenced code blocks render through `CodeBlock` |
 
 A deck component with the same name as a framework one replaces it for that deck. A replaced motion component no longer adds clicks.
@@ -137,6 +139,28 @@ $$
 `$$...$$` inside a line is inline math. On its own lines, or alone in a paragraph on one line, it is display math, centred. A single `$` is never math, so "$4.2M to $6M" stays text. Math takes the surrounding text colour and grows with the presenter's text size keys. KaTeX draws it; its stylesheet and fonts come with the deck, including the single-file `decks export --html`.
 
 An expression KaTeX cannot parse shows KaTeX's error in red where the math would be, and `decks check` lists it with the slide file and line. In speaker notes math shows as its TeX source.
+
+## Video
+
+Put the file in the deck's `public/` folder and place it with `<Video>`:
+
+```mdx
+<Video src="/launch.mp4" label="The launch, filmed from the pad" start="0:12" end="0:40" at={1} />
+```
+
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `src` | required | The file, as a path under `public/` (`/launch.mp4`) or a URL. |
+| `label` | required | The accessible name, read by screen readers. |
+| `poster` | none | An image shown until the first frame loads. |
+| `start`, `end` | the whole file | The part to play, in seconds (`12`) or `m:ss` (`"0:12"`). |
+| `at` | plays when the slide opens | The click on which it starts. Going back before that click stops it and rewinds. With `at`, the video counts toward the slide's clicks. |
+| `loop` | `false` | Go back to `start` at `end` and keep playing. |
+| `muted` | `false` | Play without sound. |
+
+The video plays only on the current slide of the audience window. The presenter window, the overview, print and PDF export show the frame at `start`. Leaving the slide and coming back starts it over. A viewer whose system asks for reduced motion gets a "Play video" button instead of autoplay, and `?motion=instant` never starts it. `k` plays and pauses it, and the presenter window can control it (see [presenting.md](presenting.md#video-in-the-presenter-window)).
+
+A literal `src` with no file under `public/` fails `decks dev`, `decks build` and `decks check` with the slide's file and line. An invalid prop (an empty `label`, `start` after `end`, a `start` past the file's length) shows an error on the slide. `decks export --html` inlines the video into the single file, and warns when the videos it inlines add up to more than 50 MB.
 
 ## Links between slides
 

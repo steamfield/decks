@@ -20,6 +20,7 @@ Checks the whole project and exits 1 if anything is wrong, one problem per line:
 | `<alias>: slide name: <file> (<reason>)` | A slide file is not `NN-slug.mdx`, or two share a number; the reason says which. |
 | `<alias>: notes: <file> has [click] cues for N click(s), but the slide has M` | A visible slide's notes use `[click]` markers, and they cover a different number of clicks than the slide has, so cues would highlight on the wrong step. Notes with no markers are not checked. |
 | `<alias>: math: <file>:<line> <message>` | The deck sets `math: true` and KaTeX cannot parse an expression on a visible slide. |
+| `<alias>: media: <file>:<line>:<col>: <Video src="...">: no file at public/<path>` | A `<Video>` on a visible slide names a local file that is not in the deck's `public/` folder. |
 | `N error-level prose hit(s)` | `decks lint` finds error-level patterns. |
 
 ## `decks lint [alias...] [--stdin]`
