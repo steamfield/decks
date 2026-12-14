@@ -536,14 +536,14 @@ timer record). Lane c: phase review.
   config `duration` is their path; documented in presenting.md. Every new test was watched
   failing with its fix reverted; touched specs passed `--repeat-each=5` and 6x CPU.
 - Full gate green on the final commit: 4390 tests, browser, tarball 24, mcpb 13.
+- CI on the merge (0e5781a) failed one shard: `layout-findings.test.ts`'s build hook hit the
+  default 10 s hook limit. A no-diagram build carries no Mermaid or KaTeX chunk and takes 5 s, so
+  the features did not slow it; the hook now has 60 s, like the repo's other build tests.
 
 ## Follow-ups
 
 - `LiveTerm.test.ts:119` fails under full-suite load (17 distinct colours vs at most 16) and
   passes alone, on main too. Diagnose per `references/flaky-tests.md`.
-- `packages/node/src/dev/layout-findings.test.ts` "on the default slide styles" `beforeAll`
-  times out at 10 s when the rr host is shared with browser runs; passes alone. Warm its server
-  or size the hook from its work.
 - One `TalkTiming` record has two owners: `Presentation` (deck.tsx) saves it and
   `PresenterClock.useTiming` reloads and recomputes it. With storage blocked, returning from the
   overview measures pace from the wrong slide. Expose timing from `PresentationContext`, and

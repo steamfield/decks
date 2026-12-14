@@ -22,6 +22,8 @@ let browser: Browser;
  */
 function servedDeck(sources: string[], files: Record<string, string> = {}) {
   let preview: Awaited<ReturnType<typeof startPreview>>;
+  // A full production build and a preview server: about 5 s alone, past the default 10 s hook
+  // limit on a loaded CI runner. The limit bounds a hang; it is not an assertion.
   beforeAll(async () => {
     const cleanups: (() => Promise<void>)[] = [];
     // The first source replaces the fixture's own first slide, so slide n is source n.
@@ -40,7 +42,7 @@ function servedDeck(sources: string[], files: Record<string, string> = {}) {
     return async () => {
       for (const cleanup of cleanups.reverse()) await cleanup();
     };
-  });
+  }, 60_000);
   return async (slide: number) => {
     const hash = formatHash({ view: "play", slide, click: 0 });
     const capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`);
