@@ -1,6 +1,6 @@
 # Feature parity with mainstream presentation apps
 
-Status: draft product requirements, ranked. Items 2 to 4 shipped 2026-12-14 (plans/done/feature-parity-2-4.md); the rest is not approved for build.
+Status: in progress. Items 2, 3 and 4 shipped 2026-12-14. Start the next session at "Progress and next" below.
 Date: 2026-12-14.
 
 This file ranks the gaps between Decks and the presentation apps people already know
@@ -10,6 +10,41 @@ Marp, Spectacle), and gives each gap a product spec detailed enough to turn into
 sees, the rules for every render context and export, what is out of scope, and how we will
 know it worked. Implementation choices are left to the RFC except where a product
 requirement forces one.
+
+## Progress and next
+
+Updated 2026-12-14, main at 49f66d0 (CI green, docs live on decks.steamfield.io).
+
+| Rank | Gap | State |
+| --- | --- | --- |
+| 1 | Editable PPTX export | Not started. No RFC yet (next free number: `docs/rfcs/0013-...`). |
+| 2 | Math and Mermaid diagrams | Shipped 2026-12-14. Record: `plans/done/feature-parity-2-4.md`. |
+| 3 | `Video` component | Shipped 2026-12-14. Same record. |
+| 4 | Presenter basics | Shipped 2026-12-14. Same record. |
+| 5 | Review comments | Not started. Needs discovery before any build. |
+| 6 | Notes handouts, alt-text check | Not started. Approved scope: the spec below. |
+| 7 | Skip slides | Not started. Approved scope: the spec below. |
+| 8 | Several languages | Deferred. |
+
+Next, in order:
+
+1. Items 6 and 7 as one `ce:deliver` run, the second half of the cheap batch. They are
+   independent of each other, so they can be parallel lanes. The specs below are the input;
+   convert them to a plan under `plans/` as items 2 to 4 were.
+2. In parallel with 1, write the RFC for item 1 (PPTX export) and get it reviewed before any
+   build. It is the one-way door described under the ranked list.
+3. Item 5: gather the cheap signal first (questions Decks users have asked, workarounds in the
+   example decks) before an RFC.
+
+Open follow-ups from the items 2 to 4 run, each small enough to fold into the next run that
+touches the file (details in `plans/done/feature-parity-2-4.md`, Follow-ups):
+
+- Pace timing has two owners (`deck.tsx` and `presenter-clock.tsx`'s `useTiming`); with
+  storage blocked, returning from the overview measures pace from the wrong slide.
+- `?motion=instant` is parsed in three places; export one helper from `motion-mode.ts`.
+- A talk length set in the presenter window does not reach the remote (kept on purpose: the
+  remote uses config `duration`; revisit only if a remote user asks).
+- `LiveTerm.test.ts:119` flakes under full-suite load.
 
 ## How the ranking was made
 
@@ -247,7 +282,7 @@ Won't have (this version):
 
 ---
 
-## 2. Built-in math and Mermaid diagrams with click steps
+## 2. Built-in math and Mermaid diagrams with click steps (shipped)
 
 ### TL;DR
 
@@ -390,7 +425,7 @@ Won't have:
 
 ---
 
-## 3. A `Video` component
+## 3. A `Video` component (shipped)
 
 ### TL;DR
 
@@ -523,7 +558,7 @@ Won't have:
 
 ---
 
-## 4. Presenter basics: countdown, blank screen, laser pointer
+## 4. Presenter basics: countdown, blank screen, laser pointer (shipped)
 
 ### TL;DR
 
