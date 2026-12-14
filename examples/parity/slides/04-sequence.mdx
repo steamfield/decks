@@ -1,0 +1,23 @@
+---
+title: Sequence diagram
+---
+
+# Signing in
+
+```mermaid
+sequenceDiagram
+  accTitle: Signing in
+  participant Browser
+  participant Server
+  Browser->>+Server: Sign in
+%% step
+  Server->>Store: Look up user
+  Store-->>Server: User record
+%% step
+  Server-->>-Browser: Session cookie
+  Note over Browser: Keeps the cookie
+%% step
+  loop Every minute
+    Browser->>Server: Heartbeat
+  end
+```

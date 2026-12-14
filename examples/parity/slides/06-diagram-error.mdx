@@ -1,0 +1,15 @@
+---
+title: Diagram error
+---
+
+import { Mermaid } from "@steamfield/decks/motion";
+
+# A broken diagram
+
+```mermaid
+flowchart LR
+  A[Start --> B
+```
+
+{/* Written by hand, since the compiler rejects step markers in a pie chart. */}
+<Mermaid source={'pie\n  "Kept" : 3\n%% step\n  "Dropped" : 1'} />

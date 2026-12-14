@@ -145,7 +145,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/mdx/math.ts, packages/node/src/mdx/math.test.ts, packages/node/src/mdx/math-check.ts, packages/node/src/mdx/math-check.test.ts, packages/node/src/cli/commands/check.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-mermaid.test.ts, packages/node/src/mdx/mermaid-fence.test.ts, packages/node/src/cli/commands/export-html-math.test.ts, examples/parity/slides/02-math.mdx, e2e/math.spec.ts | contracts, packages/node/src/dev/plugins-mdx.test.ts, packages/node/src/mdx/clicks-data-template.test.ts | | sonnet | merged | deliver/feature-parity-1a | its tests pass under rr; typecheck; check-lane |
-| b | M | packages/motion/src/mermaid/, examples/parity/slides/03-flowchart.mdx, examples/parity/slides/04-sequence.mdx, examples/parity/slides/05-two-diagrams.mdx, examples/parity/slides/06-diagram-error.mdx, e2e/diagrams.spec.ts | contracts, packages/motion/src/code-block.tsx, e2e/data-templates-a.spec.ts | | opus | running | deliver/feature-parity-1b | its spec passes with --repeat-each=5 and once under 6x CPU throttle; typecheck; check-lane |
+| b | M | packages/motion/src/mermaid/, examples/parity/slides/03-flowchart.mdx, examples/parity/slides/04-sequence.mdx, examples/parity/slides/05-two-diagrams.mdx, examples/parity/slides/06-diagram-error.mdx, e2e/diagrams.spec.ts | contracts, packages/motion/src/code-block.tsx, e2e/data-templates-a.spec.ts | | opus | merged | deliver/feature-parity-1b | its spec passes with --repeat-each=5 and once under 6x CPU throttle; typecheck; check-lane |
 
 #### Lane a brief
 
@@ -479,5 +479,7 @@ timer record). Lane c: phase review.
   only the compiled element's props; one-line display math is its own remark step after
   remark-math; `check` also reports a slide that fails to parse while finding math. The
   published-package path of `mathStylesheet` is covered by the gate's tarball test.
+- 2026-12-14: user asked to merge to main, clean up and push once production ready (no
+  separate approval step needed at the end).
 
 ## Follow-ups

@@ -130,7 +130,7 @@ A line that reads `%% step` splits the diagram into click steps. Everything befo
 - A diagram Mermaid cannot parse shows Mermaid's error in its place. `decks check` does not catch these, because Mermaid needs a browser: look at the slide, or run `decks shot`.
 - Mermaid is loaded only by slides with a diagram, so a deck without one does not carry it.
 
-Diagrams take their colours and font from CSS variables a deck can set in `styles/index.css`: `--deck-diagram-node`, `--deck-diagram-node-stroke`, `--deck-diagram-text`, `--deck-diagram-line`, `--deck-diagram-font` and `--deck-diagram-step-back` (the opacity of earlier steps). By default they follow the slide's text colour.
+Diagrams take their colours and font from CSS variables a deck can set in `styles/index.css`: `--deck-diagram-text`, `--deck-diagram-line`, `--deck-diagram-node-fill`, `--deck-diagram-node-stroke`, `--deck-diagram-group-fill` (subgraphs and sequence frames), `--deck-diagram-note-fill`, `--deck-diagram-label-fill` (the box behind an edge label; by default the colour behind the diagram), `--deck-diagram-font` (by default the slide's font) and `--deck-diagram-step-back` (the opacity of earlier steps, 0.6). By default the colours follow the slide's text colour.
 
 ## Languages
 
