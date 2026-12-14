@@ -1,48 +1,20 @@
-import { expect, type Locator, type Page } from "@playwright/test";
-import { slideNo, test } from "./fixtures/parity.fixture";
-
-const onArrival = slideNo("video");
-const onClick = slideNo("video-at");
-const looping = slideNo("video-loop");
-
-const ARRIVAL_LABEL = "Colour bars with a steady tone";
-const CLICK_LABEL = "Colour bars, seconds one to three";
-const LOOP_LABEL = "Colour bars on a loop";
-// The trims the fixtures set, in seconds.
-const CLICK_START = 1;
-const CLICK_END = 3;
-const LOOP_START = 1;
-
-const active = (page: Page) => page.locator("[data-deck-active]");
-
-interface Playback {
-  paused: boolean;
-  muted: boolean;
-  time: number;
-}
-
-function playback(video: Locator): Promise<Playback> {
-  return video.evaluate((element: HTMLVideoElement) => ({
-    paused: element.paused,
-    muted: element.muted,
-    time: element.currentTime,
-  }));
-}
-
-/** Waits until the video plays, with sound as given, and has moved past `from`. */
-async function expectPlaying(video: Locator, muted: boolean, from = 0) {
-  await expect
-    .poll(() => playback(video))
-    .toEqual({ paused: false, muted, time: expect.any(Number) });
-  await expect.poll(async () => (await playback(video)).time).toBeGreaterThan(from);
-}
-
-/** Waits until the video is paused at `time`. */
-async function expectStill(video: Locator, time: number, muted?: boolean) {
-  await expect
-    .poll(() => playback(video))
-    .toEqual({ paused: true, muted: muted ?? expect.any(Boolean), time });
-}
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/parity.fixture";
+import {
+  ARRIVAL_LABEL,
+  active,
+  CLICK_END,
+  CLICK_LABEL,
+  CLICK_START,
+  expectPlaying,
+  expectStill,
+  LOOP_LABEL,
+  LOOP_START,
+  looping,
+  onArrival,
+  onClick,
+  playback,
+} from "./fixtures/video";
 
 test("A video without at plays from its start with sound on arriving", async ({ page, deck }) => {
   await deck.goto(onArrival);
@@ -108,6 +80,25 @@ test("k and a click on the video pause and resume the current slide's video", as
   await expect.poll(async () => (await playback(video)).paused).toBe(true);
   await video.click();
   await expect.poll(async () => (await playback(video)).paused).toBe(false);
+});
+
+test("Reaching at leaves a video the viewer already started where it is", async ({
+  page,
+  deck,
+}) => {
+  await deck.goto(onClick);
+  const video = active(page).getByLabel(CLICK_LABEL);
+  await deck.press("k");
+  await expectPlaying(video, false, CLICK_START + 0.5);
+  await video.evaluate((element: HTMLVideoElement) => {
+    window.videoSeeks = [];
+    element.addEventListener("seeking", () => window.videoSeeks?.push(element.currentTime));
+  });
+  await deck.press("ArrowRight");
+  await expect(page).toHaveURL(/clicks=1$/);
+  await deck.settled();
+  expect(await page.evaluate(() => window.videoSeeks)).toEqual([]);
+  expect((await playback(video)).paused).toBe(false);
 });
 
 test("After moving from one video slide to the next, k toggles the new slide's video", async ({

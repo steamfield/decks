@@ -1,47 +1,18 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
-import { slideNo, test } from "./fixtures/parity.fixture";
-
-const onArrival = slideNo("video");
-const onClick = slideNo("video-at");
-
-const ARRIVAL_LABEL = "Colour bars with a steady tone";
-const CLICK_LABEL = "Colour bars, seconds one to three";
-const LOOP_LABEL = "Colour bars on a loop";
-// The trimmed starts the fixtures set, in seconds.
-const CLICK_START = 1;
-const LOOP_START = 1;
-
-const active = (page: Page) => page.locator("[data-deck-active]");
-
-interface Playback {
-  paused: boolean;
-  muted: boolean;
-  time: number;
-}
-
-function playback(video: Locator): Promise<Playback> {
-  return video.evaluate((element: HTMLVideoElement) => ({
-    paused: element.paused,
-    muted: element.muted,
-    time: element.currentTime,
-  }));
-}
-
-/** Waits until the video plays, with sound as given, and has moved past `from`. */
-async function expectPlaying(video: Locator, muted: boolean, from = 0) {
-  await expect
-    .poll(() => playback(video))
-    .toEqual({ paused: false, muted, time: expect.any(Number) });
-  await expect.poll(async () => (await playback(video)).time).toBeGreaterThan(from);
-}
-
-/** Waits until the video is paused at `time`. */
-async function expectStill(video: Locator, time: number, muted?: boolean) {
-  await expect
-    .poll(() => playback(video))
-    .toEqual({ paused: true, muted: muted ?? expect.any(Boolean), time });
-}
+import { test } from "./fixtures/parity.fixture";
+import {
+  ARRIVAL_LABEL,
+  active,
+  CLICK_LABEL,
+  CLICK_START,
+  expectPlaying,
+  expectStill,
+  LOOP_LABEL,
+  LOOP_START,
+  onArrival,
+  onClick,
+} from "./fixtures/video";
 
 declare global {
   interface Window {
@@ -136,23 +107,29 @@ test("With the presenter and overview open only the audience's video plays", asy
   }
 });
 
-const instantModes: [string, (page: Page) => Promise<void>, string][] = [
-  ["?motion=instant", async () => {}, `/?motion=instant#/${onArrival}`],
-  ["reduced motion", (page) => page.emulateMedia({ reducedMotion: "reduce" }), `/#/${onArrival}`],
-];
+test("Under reduced motion a video waits at its start until Play video is pressed", async ({
+  page,
+  deck,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/#/${onArrival}`);
+  await deck.settled();
+  const video = active(page).getByLabel(ARRIVAL_LABEL);
+  await expectStill(video, 0);
+  const play = active(page).getByRole("button", { name: "Play video" });
+  await play.click();
+  await expectPlaying(video, false);
+  await expect(play).toBeHidden();
+});
 
-for (const [mode, setUp, url] of instantModes)
-  test(`Under ${mode} a video waits at its start until Play video is pressed`, async ({
-    page,
-    deck,
-  }) => {
-    await setUp(page);
-    await page.goto(url);
-    await deck.settled();
-    const video = active(page).getByLabel(ARRIVAL_LABEL);
-    await expectStill(video, 0);
-    const play = active(page).getByRole("button", { name: "Play video" });
-    await play.click();
-    await expectPlaying(video, false);
-    await expect(play).toBeHidden();
-  });
+test("Under ?motion=instant alone a video shows its still frame with no button", async ({
+  page,
+  deck,
+}) => {
+  await recordPlays(page);
+  await page.goto(`/?motion=instant#/${onArrival}`);
+  await deck.settled();
+  await expectStill(active(page).getByLabel(ARRIVAL_LABEL), 0);
+  await expect(active(page).getByRole("button", { name: "Play video" })).toHaveCount(0);
+  expect(await page.evaluate(() => window.videoPlays)).toEqual([]);
+});

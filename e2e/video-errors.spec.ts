@@ -12,6 +12,7 @@ const invalidProps = [
   ],
   ["a negative at", "Video at must be a whole number of clicks, 0 or more, got -1"],
   ["an empty label", 'Video label must not be empty, got ""'],
+  ["no label", "Video label must not be empty, got undefined"],
 ] as const;
 
 for (const [click, [problem, message]] of invalidProps.entries())

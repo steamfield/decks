@@ -1,11 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, type Route } from "@playwright/test";
-import { slideNo, test } from "./fixtures/parity.fixture";
-
-const onClick = slideNo("video-at");
-const CLICK_LABEL = "Colour bars, seconds one to three";
-// The trimmed start the fixture sets, in seconds.
-const CLICK_START = 1;
+import { test } from "./fixtures/parity.fixture";
+import { active, CLICK_LABEL, CLICK_START, onClick } from "./fixtures/video";
 
 declare global {
   interface Window {
@@ -51,7 +47,7 @@ test("settled() waits until the frame at start is decoded", async ({ page }) => 
   const clip = await holdClip(page);
   await page.goto(`/#/${onClick}`);
   await clip.requested;
-  const video = page.locator("[data-deck-active]").getByLabel(CLICK_LABEL);
+  const video = active(page).getByLabel(CLICK_LABEL);
   // The test is about settled() itself, so it records the frame at the moment it resolves.
   await video.evaluate((element: HTMLVideoElement) => {
     if (!window.__deck) throw new Error("Missing deck settle API");
