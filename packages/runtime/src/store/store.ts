@@ -16,6 +16,21 @@ import {
 import { createStore } from "zustand/vanilla";
 import { cancelPresentation } from "../transitions/transition";
 
+/** The colour a blank audience screen shows; undefined shows the slide. */
+type Screen = DeckState["screen"];
+const SCREENS: readonly Screen[] = ["black", "white", undefined];
+
+/**
+ * Relative presses (arrows, Space, Page keys, a remote's Next and Previous). While the screen
+ * is blank, one of these only shows the slide again, so a presenter never skips by accident.
+ */
+const STEP_ACTIONS: ReadonlySet<NavAction["type"]> = new Set([
+  "next",
+  "prev",
+  "nextSlide",
+  "prevSlide",
+]);
+
 export interface DeckState {
   readonly syncStamp: SyncStamp;
   readonly nav: NavState;
@@ -93,7 +108,8 @@ export function createDeckStore(
       presented.view !== logical.view ||
       presented.embedded !== logical.embedded ||
       presented.bridge !== logical.bridge ||
-      presented.audienceAspect !== logical.audienceAspect
+      presented.audienceAspect !== logical.audienceAspect ||
+      presented.screen !== logical.screen
     )
       store.setState(logical, true);
   }
@@ -105,9 +121,13 @@ export function createDeckStore(
   const positionChanged = (a: NavState, b: NavState) => a.slide !== b.slide || a.click !== b.click;
   let lastAspect = window.innerWidth / window.innerHeight;
   function current(state = logical): SyncState {
-    const { nav, view, audienceAspect } = state;
+    const { nav, view, audienceAspect, screen } = state;
     const aspect = view === "play" ? window.innerWidth / window.innerHeight : audienceAspect;
-    return aspect === undefined ? { nav } : { nav, aspect };
+    return {
+      nav,
+      ...(aspect === undefined ? {} : { aspect }),
+      ...(screen === undefined ? {} : { screen }),
+    };
   }
   const signalListeners = new Set<(signal: DeckSignal) => void>();
   const session = options?.transport
@@ -124,10 +144,12 @@ export function createDeckStore(
             syncStamp: session?.getStamp() ?? previous.syncStamp,
             nav,
             ...(remote.aspect === undefined ? {} : { audienceAspect: remote.aspect }),
+            screen: remote.screen,
           };
           if (
             !positionChanged(nav, previous.nav) &&
-            next.audienceAspect === previous.audienceAspect
+            next.audienceAspect === previous.audienceAspect &&
+            next.screen === previous.screen
           )
             return;
           writeLocation(next, nav.slide !== previous.nav.slide);
@@ -155,7 +177,10 @@ export function createDeckStore(
       next.embedded !== previous.embedded ||
       next.bridge !== previous.bridge
     ) {
-      if (positionChanged(next.nav, previous.nav)) next.syncStamp = publish(next);
+      if (positionChanged(next.nav, previous.nav)) {
+        next.screen = undefined;
+        next.syncStamp = publish(next);
+      }
       present(next);
     }
   }
@@ -173,6 +198,13 @@ export function createDeckStore(
       if (logical.view === "play") publish();
     }, 250);
   }
+  function showScreen(screen: Screen) {
+    if (!SCREENS.includes(screen))
+      throw new Error(`Unknown screen "${String(screen)}": use "black", "white" or null.`);
+    if (screen === logical.screen) return;
+    const next = { ...logical, screen };
+    present({ ...next, syncStamp: publish(next) });
+  }
   window.addEventListener("hashchange", onLocation);
   window.addEventListener("popstate", onLocation);
   window.addEventListener("resize", onResize);
@@ -182,9 +214,13 @@ export function createDeckStore(
     dispatch(action) {
       const previous = logical;
       if (previous.view === "overview" || previous.view === "print") return;
+      if (previous.screen && STEP_ACTIONS.has(action.type)) {
+        showScreen(undefined);
+        return;
+      }
       const nav = navigate(previous.nav, action, manifest);
       if (nav === previous.nav) return;
-      const next = { ...previous, nav };
+      const next = { ...previous, nav, screen: undefined };
       writeLocation(next, nav.slide !== previous.nav.slide);
       present({ ...next, syncStamp: publish(next) });
     },
@@ -193,13 +229,13 @@ export function createDeckStore(
       const nav = position ? clampNav(position, manifest) : previous.nav;
       const moved = positionChanged(nav, previous.nav);
       if (view === previous.view && !moved) return;
-      const next = { ...previous, view, nav };
+      const next = { ...previous, view, nav, ...(moved ? { screen: undefined } : {}) };
       if (nav.slide !== previous.nav.slide) writeLocation({ ...previous, view }, false);
       writeLocation(next, nav.slide !== previous.nav.slide);
       present(moved ? { ...next, syncStamp: publish(next) } : next);
     },
-    setScreen() {
-      // Scaffold stub; lane 3/a implements it.
+    setScreen(screen) {
+      showScreen(screen ?? undefined);
     },
     signal(signal) {
       session?.signal(signal);
