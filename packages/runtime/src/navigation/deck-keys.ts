@@ -60,12 +60,15 @@ export function useDeckKeys() {
         event.preventDefault();
         toggleLaser();
       };
-      const blank = (screen: "black" | "white") => (event: KeyboardEvent) => {
-        event.preventDefault();
-        store.setScreen(store.getState().screen === screen ? null : screen);
-      };
-      Object.assign(keys, { b: blank("black"), Period: blank("black") });
-      Object.assign(keys, { w: blank("white"), Comma: blank("white") });
+      // Blanking is for presenting; a deck embedded in a page has a host driving it instead.
+      if (!embedded && !bridge) {
+        const blank = (screen: "black" | "white") => (event: KeyboardEvent) => {
+          event.preventDefault();
+          store.setScreen(store.getState().screen === screen ? null : screen);
+        };
+        Object.assign(keys, { b: blank("black"), Period: blank("black") });
+        Object.assign(keys, { w: blank("white"), Comma: blank("white") });
+      }
       Object.assign(keys, {
         ArrowRight: bind({ type: "next" }),
         Space: bind({ type: "next" }),

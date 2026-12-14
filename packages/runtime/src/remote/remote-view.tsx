@@ -1,5 +1,9 @@
+/**
+ * The remote presenter page: the talk's position, notes, clock and the controls a phone sends
+ * back to the deck (previous, next, go to slide, blank screen).
+ */
 import type { RemoteClientMessage } from "@react-decks/core";
-import { useEffect, useState } from "react";
+import { type ReactElement, useEffect } from "react";
 import { defaultKeybindingsHandlerIgnore, tinykeys } from "tinykeys";
 import { digits, localTime, RemoteClock } from "./remote-clock";
 import type { RemoteState } from "./remote-connection";
@@ -9,6 +13,47 @@ function revealNote(element: HTMLDivElement | null) {
   element?.scrollIntoView?.({ block: "start" });
 }
 
+/**
+ * Blanks the audience screen, or while it is blank names its colour and shows the slide again.
+ * Both states fill one row of the same height, so the controls below do not move.
+ */
+function BlankControl({
+  screen,
+  disabled,
+  send,
+}: {
+  screen: "black" | "white" | undefined;
+  disabled: boolean;
+  send: (intent: RemoteClientMessage) => void;
+}): ReactElement {
+  if (!screen) {
+    return (
+      <div className="rd-remote-blank">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => send({ type: "screen", screen: "black" })}
+        >
+          Blank screen
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="rd-remote-blank">
+      <p role="status">{`Screen is ${screen}`}</p>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => send({ type: "screen", screen: null })}
+      >
+        Show slide
+      </button>
+    </div>
+  );
+}
+
+/** Renders the remote page for the relay's latest `state`; `send` carries intents back. */
 export function RemoteView({
   state,
   send,
@@ -122,6 +167,7 @@ export function RemoteView({
             </option>
           ))}
         </select>
+        <BlankControl screen={position.screen} disabled={offline} send={send} />
         <div className="rd-remote-buttons">
           <button type="button" disabled={offline} onClick={() => send({ type: "prev" })}>
             Previous
