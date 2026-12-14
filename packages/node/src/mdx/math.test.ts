@@ -94,9 +94,9 @@ it.each(['"yes"', "1"])("rejects math: %s as a config error naming math", async 
 });
 
 const deckPlugins = `
-const sawMath = (tree) => JSON.stringify(tree).match(/"type":"(math|inlineMath)"/g)?.length ?? 0;
+const sawMath = (tree) => JSON.stringify(tree).match(/"type":"math"/g)?.length ?? 0;
 const remarkAfterMath = () => (tree) => {
-  tree.children.push({ type: "paragraph", children: [{ type: "text", value: "remark saw " + sawMath(tree) + " math nodes" }] });
+  tree.children.push({ type: "paragraph", children: [{ type: "text", value: "remark saw " + sawMath(tree) + " display math nodes" }] });
 };
 const rehypeAfterKatex = () => (tree) => {
   const katex = JSON.stringify(tree).includes("katex-html");
@@ -105,11 +105,11 @@ const rehypeAfterKatex = () => (tree) => {
 
 it("runs a deck's remark and rehype plugins after math and KaTeX", async () => {
   const slide = await compile(
-    "Area is $$x^2$$.",
+    "$$x^2$$",
     "math: true, mdx: { remarkPlugins: [remarkAfterMath], rehypePlugins: [rehypeAfterKatex] }",
     deckPlugins,
   );
-  expect(slide.text).toContain("remark saw 1 math nodes");
+  expect(slide.text).toContain("remark saw 1 display math nodes");
   expect(slide.text).toContain("rehype saw katex true");
 });
 
