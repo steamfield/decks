@@ -290,7 +290,7 @@ Scaffold: ca8ea52
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/runtime/src/slides/video.tsx, packages/runtime/src/slides/video.css, packages/runtime/src/slides/video-control.ts, examples/parity/slides/07-video.mdx, examples/parity/slides/08-video-at.mdx, examples/parity/slides/09-video-loop.mdx, examples/parity/slides/10-video-errors.mdx, e2e/video.spec.ts | | | opus | running | deliver/feature-parity-2a | |
-| b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/media-check.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-video.test.ts, packages/node/src/cli/commands/export.ts, packages/node/src/cli/commands/inline-public.ts, packages/node/src/cli/commands/export-html-media.test.ts | | | sonnet | running | deliver/feature-parity-2b | |
+| b | S | packages/node/src/mdx/media-check.ts, packages/node/src/mdx/media-check.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-video.test.ts, packages/node/src/cli/commands/export.ts, packages/node/src/cli/commands/inline-public.ts, packages/node/src/cli/commands/export-html-media.test.ts | | | sonnet | merged | deliver/feature-parity-2b | |
 
 Phase 2 scaffold: `Video` (stub) exported from runtime and provided to every slide by the
 entry; `Video` in component-check's provided names and in the click counter's step names, with its
