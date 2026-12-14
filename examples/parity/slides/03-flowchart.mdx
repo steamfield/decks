@@ -1,0 +1,31 @@
+---
+title: Flowchart
+clicks: 3
+---
+
+# Release pipeline
+
+{/* The diagram font is first requested by the diagram itself, so it is still loading when
+    Mermaid starts to measure labels. e2e/diagrams.spec.ts serves the file; without it the
+    local fallback applies. */}
+<style>{`@font-face { font-family: "Parity Diagram"; src: url("/parity-diagram.woff2") format("woff2"), local("Courier New"), local("Liberation Mono"); size-adjust: 130%; }`}</style>
+
+<div style={{ "--deck-diagram-font": '"Parity Diagram", serif' }}>
+
+```mermaid
+flowchart LR
+  accTitle: Release pipeline
+  Source[Source] --> Build[Build]
+%% step
+  Build --> Test[Run integration tests]
+%% step
+  Test --> Ship[Ship to every region]
+  Source -. cache .-> Ship
+%% step
+  subgraph Watch[Watch]
+    Monitor[Monitor]
+  end
+  Ship --> Monitor
+```
+
+</div>
