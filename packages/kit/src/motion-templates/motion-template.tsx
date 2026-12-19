@@ -33,6 +33,21 @@ import { WordSwap } from "./word-swap";
  * folder, shipped in the package's docs/motion-templates/ as a reference for custom motion.
  */
 export function MotionTemplate(props: MotionTemplateProps): ReactNode {
+  const placement =
+    props.template === "lower-third"
+      ? "overlay"
+      : props.template === "photo-reveal"
+        ? "bleed"
+        : "standalone";
+  // Decks with their own stylesheet also need the figure to stay a direct flex item.
+  return (
+    <div className="od-motion-template" data-placement={placement} style={{ display: "contents" }}>
+      {renderTemplate(props)}
+    </div>
+  );
+}
+
+function renderTemplate(props: MotionTemplateProps): ReactNode {
   // Timelines and text splits are built once per mount; new content gets a fresh mount.
   const key = JSON.stringify(props);
   switch (props.template) {
