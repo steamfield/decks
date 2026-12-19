@@ -134,9 +134,7 @@ test("the print view shows the gap and the takeaway on the slide's last page", a
 test("under 6x CPU throttling, a press and Back still land on the emphasis and arrival poses", async ({
   page,
   context,
-  browserName,
 }) => {
-  test.skip(browserName !== "chromium", "CPU throttling is a Chromium DevTools feature");
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await deckDriver(page).goto(no);
