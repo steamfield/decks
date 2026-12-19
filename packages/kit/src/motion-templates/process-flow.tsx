@@ -1,10 +1,12 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
+import { useSlide } from "@react-decks/runtime";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./process-flow.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
+/** Reveals a connected sequence, keeping the newest step in focus. */
 export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"process-flow">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`process-flow: at must be a non-negative whole number, got ${at}`);
@@ -16,15 +18,18 @@ export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"p
         `process-flow: steps[${index}] must contain text, got ${JSON.stringify(label)}`,
       );
 
+  const { clicks } = useSlide();
+  const current = Math.min(clicks - at, steps.length - 1);
+  const quiet = Math.max(0.6, Number(theme().data["text-step-back"]));
   const list = useRef<HTMLOListElement>(null);
   const layout = (
     <ol ref={list} className={styles.flow} style={{ color: ink(accent, 3) }}>
       {Array.from(steps.entries(), ([i, label]) => (
-        <li key={`step-${i + 1}`}>
+        <li key={`step-${i + 1}`} aria-current={i === current ? "step" : undefined}>
           {i > 0 && <span className={styles.connector} aria-hidden="true" />}
           <div className={styles.box}>
             <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-            <strong>{label}</strong>
+            <strong style={{ opacity: i < current ? quiet : 1 }}>{label}</strong>
           </div>
         </li>
       ))}

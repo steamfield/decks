@@ -32,14 +32,14 @@ function opacity(element: Element) {
     value *= Number(getComputedStyle(part).opacity || 1);
   return value;
 }
-/** Each row as a viewer reads it: its name and how far forward it sits. */
+/** Each row's words and the opacity of its bar, label and value. */
 const board = () =>
-  screen.getAllByRole("listitem").map((row) => [
-    within(row)
-      .getAllByText(/./)
-      .map((text) => text.textContent),
-    opacity(row),
-  ]);
+  screen.getAllByRole("listitem").map((row) => {
+    const texts = within(row).getAllByText(/./);
+    const bar = texts[1]?.previousElementSibling;
+    if (!bar) throw new Error(`Missing bar in ${row.textContent}`);
+    return [texts.map((text) => text.textContent), opacity(bar), ...texts.map(opacity)];
+  });
 /** The labels of the rows marked current. */
 const current = () =>
   screen
@@ -60,9 +60,9 @@ it("highlight on a row tied for the lead accents only that row", async () => {
   await emphasize([west, north, south], "North");
   expect(current()).toEqual(["North"]);
   expect(board()).toEqual([
-    [["West", "42"], 0.4],
-    [["North", "42"], 1],
-    [["South", "17"], 0.4],
+    [["West", "42"], 0.4, 0.6, 0.6],
+    [["North", "42"], 1, 1, 1],
+    [["South", "17"], 0.4, 0.6, 0.6],
   ]);
 });
 
@@ -70,9 +70,9 @@ it("highlight on the last row keeps the order, the values and the axis from zero
   await emphasize([north, east, south], "South");
   expect(current()).toEqual(["South"]);
   expect(board()).toEqual([
-    [["North", "42"], 0.4],
-    [["East", "30"], 0.4],
-    [["South", "17"], 1],
+    [["North", "42"], 0.4, 0.6, 0.6],
+    [["East", "30"], 0.4, 0.6, 0.6],
+    [["South", "17"], 1, 1, 1],
   ]);
   expect(ticks()).toEqual(["0", "10", "20", "30", "40", "50"]);
 });
@@ -90,8 +90,8 @@ it("highlight marks its row current only from the emphasis click, and Back clear
   await tick(1.2);
   expect(current()).toEqual([]);
   expect(board()).toEqual([
-    [["North", "42"], 1],
-    [["East", "30"], 1],
+    [["North", "42"], 1, 1, 1],
+    [["East", "30"], 1, 1, 1],
   ]);
 });
 
