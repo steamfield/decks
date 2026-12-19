@@ -31,14 +31,29 @@ ol.flow > li {
   flex: 1;
   min-width: 0;
   padding: 0.65em;
-  border: 0.06em solid currentColor;
+  border: 0.06em solid var(--od-border-axis);
   border-radius: var(--od-radius);
   background: var(--od-surface);
 }
+.flow [aria-current] .box {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 var(--od-hairline) currentColor;
+}
 .box span {
+  color: var(--od-text-muted);
+  font-weight: var(--od-data-label-weight);
   font-family: var(--od-font-mono);
 }
+.flow [aria-current] .box span {
+  color: var(--od-text);
+  font-weight: var(--od-data-value-weight);
+}
 .box strong {
+  font-weight: var(--od-data-label-weight);
+  line-height: 1.2;
   color: var(--od-text);
   overflow-wrap: anywhere;
+}
+.flow [aria-current] .box strong {
+  font-weight: var(--od-data-value-weight);
 }

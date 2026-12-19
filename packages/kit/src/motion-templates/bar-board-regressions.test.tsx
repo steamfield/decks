@@ -35,28 +35,32 @@ function opacity(element: Element) {
   return value;
 }
 /**
- * Each row as a viewer reads it: its label, its value (blank until it appears), how far forward
- * the row sits, and whether it is marked current.
+ * Each row as a viewer reads it: its label, its value (blank until it appears), the opacity of its bar and
+ * both texts, and whether it is marked current.
  */
 function pose() {
   const current = screen.queryAllByRole("listitem", { hidden: true, current: true });
   return screen.getAllByRole("listitem", { hidden: true }).map((row) => {
     const [label, value] = within(row).getAllByText(/./);
+    const bar = value?.previousElementSibling;
+    if (!bar || !label) throw new Error(`Missing bar or label in ${row.textContent}`);
     return [
       label?.textContent,
       value && opacity(value) > 0 ? value.textContent : "",
-      opacity(row),
+      opacity(bar),
+      opacity(label),
+      opacity(value),
       current.includes(row),
     ];
   });
 }
 const arrived = [
-  ["North", "", 1, false],
-  ["East", "", 1, false],
+  ["North", "", 1, 1, 0, false],
+  ["East", "", 1, 1, 0, false],
 ];
 const emphasised = [
-  ["North", "42", 1, true],
-  ["East", "30", 0.4, false],
+  ["North", "42", 1, 1, 1, true],
+  ["East", "30", 0.4, 0.6, 0.6, false],
 ];
 
 it('build="together" with at 0 lands the emphasis on arrival and replays nothing on click 1', async () => {
@@ -89,8 +93,8 @@ it('build="focus" grows the bars on click at and emphasises on the next, like th
   await view.next();
   await tick(1.5);
   expect(pose()).toEqual([
-    ["North", "42", 1, false],
-    ["East", "30", 1, false],
+    ["North", "42", 1, 1, 1, false],
+    ["East", "30", 1, 1, 1, false],
   ]);
   await view.next();
   await tick(1.2);

@@ -132,12 +132,17 @@ export function BarBoard({
       { color: ink(accent, 3), ...timing },
       start,
     );
-    tl.fromTo(
-      rowParts(styles.row, false),
-      { opacity: 1 },
-      { opacity: 0.4, ...timing, stagger: stagger / 2 },
-      start,
-    );
+    const { data } = theme();
+    const textOpacity = Math.max(0.6, Number(data["text-step-back"]));
+    for (const [part, opacity] of [
+      [styles.bar, Number(data["step-back"])],
+      [styles.label, textOpacity],
+      [styles.value, textOpacity],
+    ] as const) {
+      const others = rowParts(part, false);
+      if (others.length)
+        tl.fromTo(others, { opacity: 1 }, { opacity, ...timing, stagger: stagger / 2 }, start);
+    }
   };
 
   useTemplateMotion(

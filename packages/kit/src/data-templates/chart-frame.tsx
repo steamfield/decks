@@ -5,6 +5,7 @@
  */
 import { duration, ease, type gsap, rise } from "@react-decks/motion";
 import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { theme } from "../theme/theme";
 import styles from "./chart-frame.module.css";
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
@@ -97,17 +98,19 @@ export function ChartFrame({
 }
 
 /**
- * Adds the frame's entrance at the start of a template's first beat: the panel wipes across
- * and the source line rises.
+ * The panel rises into place with its heading already set. The credit follows underneath.
  *
- * @returns The time, in seconds on `tl`, from which the wipe has uncovered the panel; marks
- *   start here so nothing grows behind its edge.
+ * @returns The time in seconds on `tl` when the panel is in place and marks can begin.
  */
 export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts): number {
+  // Only click timelines have beat zero. Their charts must disappear on Back before `at`,
+  // while an arrival needs a readable heading in the incoming slide snapshot.
+  const opacity =
+    tl.labels.beat0 === undefined ? Math.max(0.6, Number(theme().data["text-step-back"])) : 0;
   tl.fromTo(
     frame.panel.current,
-    { clipPath: "inset(0% 100% 0% 0%)" },
-    { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.slam },
+    { opacity, y: rise.lean },
+    { opacity: 1, y: 0, duration: duration.base, ease: ease.snap },
     0,
   );
   tl.fromTo(

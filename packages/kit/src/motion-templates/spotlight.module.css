@@ -42,14 +42,21 @@
     left: min(100%, calc(var(--x) + 1.2em));
     right: -0.7em;
     top: var(--y);
-    height: 0.075em;
-    background: currentColor;
     transform-origin: left;
+  }
+  /* Keep the stroke centered independently of the leader's animated transform. */
+  .leader::before {
+    content: "";
+    display: block;
+    height: 0.075em;
+    translate: 0 -50%;
+    background: currentColor;
   }
   .caption {
     margin: 0;
     position: relative;
-    width: min(12em, 32%);
+    /* The image can take 62% of the row. Leave one em for the gap. */
+    width: min(12em, 38% - 1em);
   }
   .caption strong {
     position: absolute;

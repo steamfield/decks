@@ -86,25 +86,40 @@ it("no counter runs past its value on the way in", async () => {
   expect(seen.toSorted((a, b) => a - b)).toEqual(seen);
 });
 
+function rowOpacity({ label, value }: Datum) {
+  const row = screen.getByRole("listitem", { name: `${label}: ${value}` });
+  const text = within(row).getByText(String(value));
+  const bar = text.previousElementSibling;
+  if (!bar) throw new Error(`Missing bar beside ${value}`);
+  return [opacity(bar), opacity(within(row).getByText(label)), opacity(text)];
+}
+
 it("click 2 keeps the leader forward and current, and dims the other rows", async () => {
   const view = await show(1);
   await view.next();
   await tick(1.5);
-  const board = () =>
-    rows.map(({ label, value }) =>
-      opacity(screen.getByRole("listitem", { name: `${label}: ${value}` })),
-    );
-  expect(board()).toEqual([1, 1, 1]);
+  const board = () => rows.map(rowOpacity);
+  expect(board()).toEqual([
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ]);
   expect(leaders()).toEqual([]);
   await view.next();
   await tick(1.2);
-  const [leader, ...rest] = board();
-  expect(leader).toBe(1);
-  for (const row of rest) expect(row).toBeLessThan(1);
+  expect(board()).toEqual([
+    [1, 1, 1],
+    [0.4, 0.6, 0.6],
+    [0.4, 0.6, 0.6],
+  ]);
   expect(leaders()).toEqual(["North"]);
   await view.previous();
   await tick(1.2);
-  expect(board()).toEqual([1, 1, 1]);
+  expect(board()).toEqual([
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ]);
   expect(leaders()).toEqual([]);
 });
 
@@ -114,11 +129,11 @@ it("click 2 keeps every row tied for the lead forward and current", async () => 
   await tick(1.5);
   await view.next();
   await tick(1.2);
-  const forward = tied.map(({ label, value }) =>
-    opacity(screen.getByRole("listitem", { name: `${label}: ${value}` })),
-  );
-  expect(forward.slice(0, 2)).toEqual([1, 1]);
-  expect(forward[2]).toBeLessThan(1);
+  expect(tied.map(rowOpacity)).toEqual([
+    [1, 1, 1],
+    [1, 1, 1],
+    [0.4, 0.6, 0.6],
+  ]);
   expect(leaders()).toEqual(["West", "North"]);
 });
 

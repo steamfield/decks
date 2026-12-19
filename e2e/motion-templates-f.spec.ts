@@ -64,20 +64,22 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
   { name: "word-swap", read: readWordSwap, poses: wordSwapPoses },
   {
     name: "bar-board",
-    // Each row's name, how visible its value is, how far forward
-    // it sits, its bar's colour and its value's colour.
+    // Row name, bar, label and value opacity, then bar and value colour.
     read: (page) =>
       active(page)
         .getByRole("listitem", { includeHidden: true })
         .evaluateAll((rows) => {
           return {
             rows: rows.map((row) => {
+              const seen = Reflect.get(window, "seen") as Seen;
+              const label = row.firstElementChild;
               const bar = row.lastElementChild?.firstElementChild;
               const value = row.lastElementChild?.lastElementChild;
               return [
                 row.getAttribute("aria-label"),
-                value ? (Reflect.get(window, "seen") as Seen)(value) : null,
-                getComputedStyle(row).opacity,
+                bar && seen(bar),
+                label && seen(label),
+                value && seen(value),
                 bar ? getComputedStyle(bar).backgroundColor : null,
                 value ? getComputedStyle(value).color : null,
               ];
@@ -87,23 +89,23 @@ const fixtures: { name: string; read: (page: Page) => Promise<unknown>; poses: u
     poses: [
       {
         rows: [
-          ["North pier: 42", 0, "1", neutral, text],
-          ["East ramp: 30", 0, "1", neutral, text],
-          ["South dock: 17", 0, "1", neutral, text],
+          ["North pier: 42", 1, 1, 0, neutral, text],
+          ["East ramp: 30", 1, 1, 0, neutral, text],
+          ["South dock: 17", 1, 1, 0, neutral, text],
         ],
       },
       {
         rows: [
-          ["North pier: 42", 1, "1", neutral, text],
-          ["East ramp: 30", 1, "1", neutral, text],
-          ["South dock: 17", 1, "1", neutral, text],
+          ["North pier: 42", 1, 1, 1, neutral, text],
+          ["East ramp: 30", 1, 1, 1, neutral, text],
+          ["South dock: 17", 1, 1, 1, neutral, text],
         ],
       },
       {
         rows: [
-          ["North pier: 42", 1, "1", accent, accent],
-          ["East ramp: 30", 0.4, "0.4", neutral, text],
-          ["South dock: 17", 0.4, "0.4", neutral, text],
+          ["North pier: 42", 1, 1, 1, accent, accent],
+          ["East ramp: 30", 0.4, 0.6, 0.6, neutral, text],
+          ["South dock: 17", 0.4, 0.6, 0.6, neutral, text],
         ],
       },
     ],

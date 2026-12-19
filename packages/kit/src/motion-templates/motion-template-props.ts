@@ -30,7 +30,7 @@ export type MotionTemplateProps = TemplateBase &
   (
     | { readonly template: "title-reveal"; readonly title: string; readonly subtitle?: string }
     | { readonly template: "lower-third"; readonly name: string; readonly role: string }
-    | ({ readonly template: "stat-burst" } & Metric)
+    | ({ readonly template: "stat-burst"; readonly prefix?: string } & Metric)
     | {
         readonly template: "stat-compare";
         readonly from: number;
