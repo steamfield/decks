@@ -695,6 +695,8 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 
 ## Follow-ups
 
+- `decks inspect examples/data-templates` reports stacked-bars values clipped by 4px at its last click (slide 13). Present before this run (phase 1 tag, no stacked-bars changes since main); found while exercising inspect.
+
 - `review_slide` builds the deck once per click through `decks shot`; a multi-click `shot` (one build, one browser) would cut it to one build. Measure the result size of a many-click slide in Claude Desktop and cap clicks per call if it is over the limit (4/b review finding 11).
 
 - `addFrameEntrance` picks its start opacity from whether the timeline has a `beat0` label (a `useTimeline` naming detail). Have `useTemplateMotion` or the caller pass arrival vs click instead (15 callers; review finding 5).
