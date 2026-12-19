@@ -5,10 +5,8 @@
  */
 import { duration, ease, type gsap, rise } from "@react-decks/motion";
 import { type ReactNode, type RefObject, useId, useRef } from "react";
-import { resolveTheme, theme } from "../theme/theme";
+import { theme } from "../theme/theme";
 import styles from "./chart-frame.module.css";
-
-const MIN_HEADING_OPACITY = Number(resolveTheme().data["text-step-back"]);
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
 export interface ChartFrameParts {
@@ -108,9 +106,7 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
   // Only click timelines have beat zero. Their charts must disappear on Back before `at`,
   // while an arrival needs a readable heading in the incoming slide snapshot.
   const opacity =
-    tl.labels.beat0 === undefined
-      ? Math.max(MIN_HEADING_OPACITY, Number(theme().data["text-step-back"]))
-      : 0;
+    tl.labels.beat0 === undefined ? Math.max(0.6, Number(theme().data["text-step-back"])) : 0;
   tl.fromTo(
     frame.panel.current,
     { opacity, y: rise.lean },

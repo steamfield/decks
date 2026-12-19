@@ -14,7 +14,7 @@ export function StatBurst({
   suffix = "",
   at = 0,
   accent = "cyan",
-}: TemplateProps<"stat-burst"> & { readonly prefix?: string }) {
+}: TemplateProps<"stat-burst">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`stat-burst at must be a nonnegative integer, got ${at}`);
   if (!label.trim())
