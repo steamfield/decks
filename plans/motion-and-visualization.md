@@ -573,11 +573,12 @@ before and after"; the visualization and deck-motion skills name `build`, `compa
 `highlight` and `takeaway` with a copyable example each; in Claude Desktop, the review tool
 returns arrival, each settled click and the check findings for one slide.
 Depends on: phase 2, phase 3
+Scaffold: 3f6ea06 (landing branch after phases 2 and 3 merged; no new contracts)
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | pending | | |
-| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts | | | opus | pending | | |
+| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/decks/mcpb/manifest.json, scripts/mcpb-e2e.mjs | | | opus | pending | | |
 
 4/b shells out to the CLI through `runDecks` like
 the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP tool schema:
@@ -717,3 +718,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: 3/a merged into p3. At merge: the shortfall problem prefix is `clicks:` instead of the brief's `notes:` (it read as a speaker-notes problem). `reachClicks` also returns `reachedBy` so the message can name the template. Slides the counter cannot read get no reach finding (four example decks set `clicks:` for that reason). Phase 3 lanes all merged; p3 gate waits for the p2 gate to free the runners.
 - 2026-12-19: p3 gate: 4566 passed, 1 failed: cli.test.ts "reports an invalid config edit and recovers after the next valid save" (config watcher, untouched by phase 3; ran beside the p2 gate). The file passed alone three times. e2e and tarball did not run; the landing-branch gate after merging p2 and p3 covers them.
 - 2026-12-19: p2 gate green (4561 unit, 674 e2e, tarball 24, mcpb 13).
+- 2026-12-19: p2 and p3 merged into the landing branch (3f6ea06); landing gate running. Phase 4 lanes dispatched from 3f6ea06 ahead of the phase tags (they touch docs and mcp only). 4/b also owns the mcpb manifest and the e2e tool-count line. Review of phases 2 and 3 dispatched (background).
