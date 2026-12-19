@@ -173,6 +173,7 @@ comparison change with the click count intact. `bun run decks dev examples/guide
 `bar-board`: the highlighted runner-up.
 Test cases: in each lane brief.
 Scaffold: e3a7a4740219a6d1b6c02fb33776b6ee373d30a0
+Tag: motion-and-visualization-phase-1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -365,13 +366,15 @@ Demo: `bun run decks dev examples/guide-demos` with the guide stylesheet's worka
 and a fresh `decks new` deck holding the same slides: they match. Then step through bar-board,
 donut-build, process-flow, a line reveal and a stat count.
 Depends on: phase 1
+Scaffold: 2700d306201171230ecc0f92cd67d455011b91cb
+Phase branch: deliver/motion-viz-p2 (no new contracts; the scaffold is phase 1's tag).
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | pending | | |
-| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | pending | | |
-| c | M | packages/kit/src/data-templates/plot-lines.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | pending | | |
-| d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | pending | | |
+| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | running | deliver/motion-viz-2a | |
+| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | running | deliver/motion-viz-2b | |
+| c | M | packages/kit/src/data-templates/plot-lines.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | running | deliver/motion-viz-2c | |
+| d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | running | deliver/motion-viz-2d | |
 
 Constraints already known for 2/a: the
 frame must not apply inside a runtime layout (`.rd-layout` / `[data-deck-layout]`) or a story
@@ -496,6 +499,8 @@ and the fix; `bun run decks film` on a boundary whose passes disagree writes sti
 what is unverified; `bun run decks inspect --every-click` reports a problem on an intermediate
 click.
 Depends on: phase 1
+Scaffold: 2700d306201171230ecc0f92cd67d455011b91cb
+Phase branch: deliver/motion-viz-p3 (no new contracts; the scaffold is phase 1's tag).
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
