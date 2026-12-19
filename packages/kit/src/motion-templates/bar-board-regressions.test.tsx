@@ -9,6 +9,7 @@ import { beforeEach, expect, it } from "vitest";
 import { setup, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
+import type { TemplateProps } from "./motion-template-props";
 
 const source = "Harbour log, 2025";
 const rows = [
@@ -20,19 +21,12 @@ const STEPS_BEATS = 2;
 beforeEach(() => installTheme(resolveTheme()));
 
 function show(build: unknown, at: number, options?: Parameters<typeof setup>[1]) {
-  return setup(
-    () => (
-      <MotionTemplate
-        template="bar-board"
-        rows={rows}
-        source={source}
-        at={at}
-        // @ts-expect-error MDX is not type-checked, so any value can reach the template.
-        build={build}
-      />
-    ),
-    { clicks: 5, ...options },
-  );
+  // MDX is not type-checked, so any value can reach `build`.
+  const props = { template: "bar-board", rows, source, at, build };
+  return setup(() => <MotionTemplate {...(props as unknown as TemplateProps<"bar-board">)} />, {
+    clicks: 5,
+    ...options,
+  });
 }
 function opacity(element: Element) {
   let value = 1;

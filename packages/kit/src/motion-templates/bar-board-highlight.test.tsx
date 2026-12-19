@@ -7,7 +7,7 @@ import { beforeEach, expect, it } from "vitest";
 import { setup, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
-import type { Datum } from "./motion-template-props";
+import type { Datum, TemplateProps } from "./motion-template-props";
 
 const source = "Harbour log, 2025";
 const west = { label: "West", value: 42 };
@@ -100,16 +100,10 @@ it.each([
   ["Ferry", 'bar-board highlight must be one of "North", "East", "South", got "Ferry"'],
   ["north", 'bar-board highlight must be one of "North", "East", "South", got "north"'],
 ])("bar-board throws naming the labels for highlight %j", async (highlight, message) => {
+  // MDX is not type-checked, so a number can reach the template.
+  const props = { template: "bar-board", rows: [north, east, south], source, highlight };
   const { errors } = await setup(
-    () => (
-      <MotionTemplate
-        template="bar-board"
-        rows={[north, east, south]}
-        source={source}
-        // @ts-expect-error MDX is not type-checked, so a number can reach the template.
-        highlight={highlight}
-      />
-    ),
+    () => <MotionTemplate {...(props as unknown as TemplateProps<"bar-board">)} />,
     { error: true },
   );
   expect(errors).toEqual([new Error(message)]);
