@@ -170,13 +170,13 @@ async function exercise(manifest) {
   );
   let previewUrl;
   try {
-    await step("lists the eleven tools the manifest declares", async () => {
+    await step("lists the twelve tools the manifest declares", async () => {
       const { tools } = await client.listTools();
       assert.deepEqual(
         tools.map((tool) => tool.name).sort(),
         manifest.tools.map((tool) => tool.name).sort(),
       );
-      assert.equal(tools.length, 11);
+      assert.equal(tools.length, 12);
     });
     await step("decks_guide returns the index and one reference", async () => {
       const index = await call("decks_guide");

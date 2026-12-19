@@ -3,23 +3,58 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
-import type { Page } from "playwright-core";
+import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { layoutFindings } from "../../dev/layout-findings";
 import { build } from "../../dev/server";
-import { scanSlides } from "../../mdx/slides";
+import { type ScannedSlide, scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
 
 const maxFindingsPerSlide = 10;
 
-/** Moves an open deck to `hash` and resolves once the deck has seen the change. */
+const hashTimeout = 30_000;
+
+/**
+ * Moves an open deck to `hash` and resolves once the page shows it. It waits on the hash itself,
+ * not on `hashchange`, which may never fire (the store can rewrite the hash with replaceState).
+ *
+ * @throws {DeckError} When the hash is not `hash` within `hashTimeout`.
+ */
 async function goToHash(page: Page, hash: string): Promise<void> {
-  await page.evaluate(`new Promise((resolve) => {
-    window.addEventListener("hashchange", () => resolve(), { once: true });
-    location.hash = ${JSON.stringify(hash)};
-  })`);
+  const target = JSON.stringify(hash);
+  await page.evaluate(`location.hash = ${target}`);
+  try {
+    await page.waitForFunction(`location.hash === ${target}`, undefined, {
+      timeout: hashTimeout,
+    });
+  } catch (cause) {
+    if (!(cause instanceof errors.TimeoutError)) throw cause;
+    const current = await page.evaluate<string>("location.hash");
+    throw new DeckError(
+      `Timed out after ${hashTimeout} ms waiting for the page to move to ${hash}; its hash is ${JSON.stringify(current)}.`,
+      undefined,
+      undefined,
+      { cause },
+    );
+  }
+}
+
+/**
+ * The slides to inspect: every visible slide, or only the one `--slide` names.
+ *
+ * @throws {DeckError} When `--slide` is not a slide number, in `decks shot`'s words.
+ */
+function inspectedSlides(
+  slides: readonly ScannedSlide[],
+  slide: string | undefined,
+): readonly ScannedSlide[] {
+  if (slide === undefined) return slides;
+  const number = wholeNumber(slide, "slide", 1);
+  const only = slides[number - 1];
+  if (!only) throw new DeckError(`Unknown slide ${number}. Use 1 through ${slides.length}.`);
+  return [only];
 }
 
 export const inspect = defineCommand({
@@ -36,12 +71,14 @@ export const inspect = defineCommand({
       default: false,
       description: "Check each slide on arrival and at every click, not only its last click",
     },
+    slide: { type: "string", description: "Inspect only this slide number" },
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
       width: { type: "string" },
       height: { type: "string" },
       "every-click": { type: "boolean" },
+      slide: { type: "string" },
     });
     if (positionals.length > 1)
       throw new DeckError(
@@ -52,7 +89,7 @@ export const inspect = defineCommand({
     const { deck } = await resolveDeck(args.deck);
     const width = wholeNumber(args.width, "width", 1);
     const height = wholeNumber(args.height, "height", 1);
-    const slides = await scanSlides(deck);
+    const slides = await inspectedSlides(await scanSlides(deck), args.slide);
     const outDir = await mkdtemp(join(tmpdir(), "decks-inspect-"));
     let findingsCount = 0;
     let slidesWithFindings = 0;

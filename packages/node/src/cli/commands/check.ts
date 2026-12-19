@@ -94,18 +94,19 @@ export const check = defineCommand({
             if (!(cause instanceof DeckError)) throw cause;
             problems.push(`${deck.alias}: media: ${cause.message}`);
           }
+          const cues = segments?.at(-1)?.click ?? 0;
           if (frontmatter.clicks !== undefined) {
             const reach = checkReach(
               source,
               path,
               clicks,
+              cues,
               motionNames,
               slideRemarkPlugins(loaded.config),
             );
             problems.push(...reach.problems.map((problem) => `${deck.alias}: ${problem}`));
             notes.push(...reach.notes.map((note) => `${deck.alias}: ${note}`));
           }
-          const cues = segments?.at(-1)?.click ?? 0;
           if (cues > 0 && cues !== clicks)
             problems.push(
               `${deck.alias}: notes: ${path} has [click] cues for ${cues} click(s), but the slide has ${clicks}`,

@@ -2,8 +2,26 @@
 
 ## Unreleased
 
+### Package (`@steamfield/decks`)
+
+- `line-trend`, `column-growth` and `bar-board` take `build`: `"steps"` (the default, unchanged), `"focus"` (all the evidence on the first beat, the emphasis on the next click) or `"together"` (both on the first beat). The click counter follows it, and a `"focus"` or `"together"` build is counted even when the data is imported. Existing decks keep their click counts.
+- `line-trend` takes `compare`: two observations by series and x label, either one series at two x labels (a signed change on the segment between them) or two series at one x label (a gap with a bracket). Both points get value labels; ties print `No change` or `Tied`; a small gap gets a callout instead of a bracket; a nonzero difference never prints as zero; point labels name x labels the axis skips. `compare` replaces `focus`.
+- `column-growth` takes `compare`: the two columns to compare by label and a `change` of `"relative"`, `"absolute"` or `"points"`. A zero first column is allowed when the change is defined from it. A change of exactly zero now prints `No change` (it printed `0%`).
+- `line-trend` and `column-growth` take `takeaway`, the heading the emphasis click swaps in for `title` in reserved space, so the plot does not move.
+- `bar-board` takes `highlight`, one row by label to accent in place of the leader rule, keeping order, ties and the zero baseline.
+- Every name-valued prop resolves by exact label. An absent name lists the valid labels; a label two entries share asks you to rename one.
+- A slide holding a standalone motion template gets the kit's slide frame, so a template in a fresh `decks new` deck looks as it does in the guide. `lower-third` overlays its slide, `photo-reveal` fills it, and an author's layout (`Center`, `TwoCol`, `od-slide`) keeps its own padding and flow, while a template inside it still gets display type.
+- `bar-board` quiets the other bars to `step-back` while their names and values stay readable; `donut-build` has a larger ring, a value column, and a label on the ring and a marked legend row for the newest segment; `process-flow` moves the emphasis to the newest step, easing the previous one back as the new box arrives; `stat-burst` takes `prefix`, shows its label while it counts, and holds its units and width still.
+- A chart panel fades and rises into place instead of wiping after the slide transition, and a line's name arrives as its tip lands.
+- `decks check` fails a slide whose frontmatter `clicks:` stops before its template's last beat (`clicks: <file>:<line> declares clicks: 1, but its line-trend shows its last beat on click 2. ...`) and prints a `note:` that does not fail for a template whose list it cannot count.
+- `decks film` writes `<out stem>-before.png` and `<out stem>-after.png`, prints `unverified: ...` and exits 1 when its two passes measure different durations; before, it failed with no stills.
+- `decks inspect --every-click` checks each slide at arrival and every click; its lines read `slide N click C (file)`.
+- The Claude Desktop extension gains `review_slide`: one image per click of a slide, from arrival, and that slide's `decks check` and `inspect --every-click` findings, naming any click it could not capture.
+- The data-templates guide has a lookup by intent across data and motion templates ("Find a template by intent"), and a section on `build`, `compare` and `takeaway`.
+
 ### Agent setup
 
+- The visualization, deck-motion, building-a-deck and working-with-decks skills teach changing a chart's comparison through `compare`, `build`, `takeaway` and `highlight`, verifying every click with `decks check`, `inspect --every-click` and `review_slide`, and reporting a revision by what each click shows.
 - The Decks plugin installs in Codex: `codex plugin marketplace add steamfield/decks`, then `codex plugin add decks@steamfield`. It carries the seven skills; the agent and hooks stay Claude Code's. `decks init` still copies the skills to `.agents/skills/`, so a project that ran it needs no plugin. `bun run release` bumps the new manifest, `plugins/decks/plugin.json`, and the release workflow checks it.
 
 ## 1.3.1

@@ -27,7 +27,7 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | --- | --- | --- |
 | `title-reveal` | The headline's words rise through their masks one after another, leaning and settling upright; with a subtitle, an accent rule draws under them and the subtitle rises | `title`, `subtitle?` |
 | `lower-third` | A name and role slide out from behind an accent block in the lower third, over whatever else is on the slide | `name`, `role` |
-| `stat-burst` | A number counts up while a ring draws around it; the label slides in under it | `value`, `label`, `suffix?` |
+| `stat-burst` | A number counts up while a ring draws around it, its label showing from the start | `value`, `label`, `prefix?`, `suffix?` |
 | `stat-compare` | The before value, an arrow, then the after value counting up with the signed change beside it | `from`, `to`, `label`, `suffix?` |
 | `metric-grid` | Two to four tiles rise in a stagger, each counting up to its value | `metrics` (`{ value, label, suffix? }[]`) |
 | `list-cascade` | One item per click, each with a marker that draws beside it; earlier items dim | `items` (up to 6) |
@@ -36,7 +36,7 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `agenda` | The talk's sections, earlier ones checked off, the current one highlighted | `items` (up to 7), `current` (1-based) |
 | `end-card` | The closing title rises, a rule draws, a link types on beneath it | `title`, `link?` |
 | `timeline-sweep` | A line draws; one dated event per click arrives as a tick while a playhead sweeps to it | `events` (`{ date, label }[]`, up to 6) |
-| `process-flow` | Steps left to right; each lights on its click as the connector into it draws | `steps` (up to 5) |
+| `process-flow` | Steps left to right; each lights on its click as the connector into it draws, and earlier steps step back | `steps` (up to 5) |
 | `comparison-split` | The left side lands, then a divider slides in and the right side lands | `left`, `right` (`{ title, points }`, up to 4 points) |
 | `myth-fact` | The myth appears; on the next click a strike draws through it and the fact rises below | `myth`, `fact` |
 | `spotlight` | An image dims, a ring draws around one point, the label slides in beside it | `src`, `alt`, `x`, `y` (0 to 1), `label` |
@@ -47,20 +47,51 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `team-grid` | Two to six cards rise in, each with a photo or initials, a name and a role | `people` (`{ name, role, src? }[]`) |
 | `venn-overlap` | Two or three circles slide together; the overlap label lands in the shared region | `sets` (2 or 3 labels), `overlap` |
 | `word-swap` | A fixed lead rises; the last phrase sits on a plate and swaps on each click, the old plate lifting away as the next grows in from the left; plates take the theme's hues and the last lands in the accent | `lead` (1 or 2 lines, up to 18 characters), `words` (2 to 5, up to 16 characters), `tone?` (`palette`, the default, or `neutral` for grey plates) |
-| `bar-board` | A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader to the accent and dims the rest | `rows` (`{ label, value }[]`, 2 to 6, largest first, labels up to 16 characters), `source` (up to 60), `prefix?`, `suffix?` (up to 8 each) |
+| `bar-board` | A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader, or the `highlight` row, to the accent and quiets the other bars | `rows` (`{ label, value }[]`, 2 to 6, largest first, labels up to 16 characters), `source` (up to 60), `highlight?` (a row's label), `build?`, `prefix?`, `suffix?` (up to 8 each) |
 | `command-line` | A command bar wipes across and the command types on into it | `command` (up to 48 characters) |
 | `scramble-text` | A word decodes from random glyphs into place, left to right | `text` (up to 16 characters), `label?` (up to 40) |
-| `donut-build` | A ring draws one segment per click while the centre counts the running total | `segments` (`{ label, value }[]`, 2 to 5, labels up to 16 characters), `prefix?`, `suffix?` (up to 8 each) |
+| `donut-build` | A ring draws one segment per click while the centre counts the running total; the newest segment is named on the ring and marked in the legend | `segments` (`{ label, value }[]`, 2 to 5, labels up to 16 characters), `prefix?`, `suffix?` (up to 8 each) |
 
 ### Clicks
 
 Most templates use one click, at `at`. `list-cascade`, `timeline-sweep`, `process-flow`,
 `word-swap` and `donut-build` take one click per item, from `at`; `comparison-split`, `myth-fact`
-and `bar-board` take two, `at` and `at + 1`.
+and `bar-board` take two, `at` and `at + 1`. `bar-board` with `build="together"` takes one.
 With a literal `template` and a literal list in the MDX the deck counts these clicks itself,
 whether the slide imports `MotionTemplate` or a file in `components/` re-exports it from
 `@steamfield/decks/kit`. When the list comes from a data module, or the template sits inside a
-deck component, set `clicks:` in the slide's frontmatter.
+deck component, set `clicks:` in the slide's frontmatter. `bar-board`'s count does not depend on
+its rows, so imported rows need no `clicks:`.
+
+### Placement
+
+The kit stylesheet places a template by what kind it is, so a template on a fresh `decks new`
+deck looks the same as in these examples, with no CSS of your own:
+
+| Placement | Templates | What the slide gets |
+| --- | --- | --- |
+| Standalone | every template but the two below | The slide becomes a padded column (88px by 112px) at display type size, scaled by the viewer's text size, so a title gets its margin and a stat, ring or board fills the frame. A Markdown `##` headline above the template gets headline size |
+| Overlay | `lower-third` | Nothing changes about the slide: the name and role sit at its bottom left, over whatever else is there |
+| Bleed | `photo-reveal` | The photo covers the whole slide, edge to edge |
+
+Your own layout wins. Inside a runtime layout (`Center`, `TwoCol` and the rest) the slide
+keeps that layout's padding and flow, and the template alone gets display type, so it is the
+same size as on a slide of its own. Inside an `od-slide` wrapper the story frame applies, and a
+deck's own `[data-deck-slide]` rule overrides the kit's frame.
+
+### Legibility at every click
+
+- `bar-board`: on the emphasis beat the other bars step back to the theme's `step-back` level
+  while their names and values stay at `text-step-back` (0.6 by default), so every row stays
+  readable.
+- `donut-build`: the ring is larger and the legend's values sit in a column. The newest
+  segment gets a label and leader on the ring, and its legend row takes the heading weight and a marker,
+  so two equal segments are told apart in a monochrome print. The emphasis moves with the
+  click: the previous row eases back as the new arc draws.
+- `process-flow`: the newest step holds the accent, and the previous step eases back as the new
+  box arrives; earlier steps keep their labels at 0.6 or above.
+- `stat-burst`: the label shows while the number counts, the prefix and suffix hold still, and
+  the number's box is as wide as the final value, so nothing shifts.
 
 ## Template by template
 
@@ -363,13 +394,14 @@ A fixed lead rises; the last phrase sits on a plate and swaps on each click, the
 
 ### `bar-board`
 
-A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader to the accent and dims the rest.
+A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader, or the `highlight` row, to the accent and quiets the other bars.
 
 ```mdx demo="guide-demos/bar-board"
 <MotionTemplate
   template="bar-board"
   at={1}
   accent="violet"
+  highlight="Eastgate N4"
   rows={[
     { label: "Harbor Line", value: 1840 },
     { label: "Eastgate N4", value: 1310 },
@@ -377,6 +409,32 @@ A ranked board wipes across, bars grow one after another with their values count
     { label: "Riverside N7", value: 520 },
   ]}
   source="Nightly boardings, October. Illustrative figures"
+/>
+```
+
+`highlight` names the one row the emphasis accents, by its exact label, even when it ties with
+other rows or sits last. Without it the leader takes the accent, or every row tied for the lead.
+Rows keep their order and values and the axis starts at zero either way. A label that matches no
+row throws `bar-board highlight must be one of "Harbor Line", "Eastgate N4", "Airport N1", "Riverside N7", got "Eastgate"`;
+a label two rows share throws `bar-board highlight must name one row, but "Eastgate N4" labels 2
+rows; rename one`.
+
+`build="together"` grows the bars and lands the emphasis on the same click. `"steps"` (the
+default) and `"focus"` are the same two beats. With rows from the deck's data and a headline
+above the board:
+
+```mdx
+import { MotionTemplate } from "@steamfield/decks/kit";
+import { NIGHT_ROUTES, NIGHT_ROUTES_SOURCE } from "../data/night-routes";
+
+## Eastgate N4 carries the second most riders at night.
+
+<MotionTemplate
+  template="bar-board"
+  build="together"
+  highlight="Eastgate N4"
+  rows={NIGHT_ROUTES}
+  source={NIGHT_ROUTES_SOURCE}
 />
 ```
 
@@ -417,13 +475,15 @@ A ring draws one segment per click while the centre counts the running total.
 
 ## Where a motion graphic fits
 
-A motion graphic earns its place at the moments a talk turns, not on every slide.
+A motion graphic earns its place at the moments a talk turns, not on every slide. To pick a
+template for a figure (a ranking, a before and after, one number), use the lookup by intent in
+[data-templates.md](data-templates.md#find-a-template-by-intent), which covers both families.
 
 | Moment | Template |
 | --- | --- |
 | The opening title, or a thesis stated on its own | `title-reveal` |
 | One sentence whose ending changes ("we ship monthly, weekly, daily") | `word-swap` |
-| A ranking whose leader is the point | `bar-board` |
+| A ranking whose leader, or one named row, is the point | `bar-board` |
 | The parts of one whole, added one at a time | `donut-build` |
 | A name, code or word that should land with a flourish | `scramble-text` |
 | The install line or the one command to run | `command-line` |
@@ -461,7 +521,9 @@ reel, not a talk. A deck of twenty slides usually has three to six.
 
 `decks film <deck> <slide> [click]` writes a contact sheet of a template's entrance (see
 [cli.md](cli.md)). Read it: every part should be readable in the last frame, and nothing should
-still be moving after about a second and a half.
+still be moving after about a second and a half. When film cannot verify the motion it writes
+the before and after stills instead and says so. `decks inspect <deck> --every-click` checks the
+layout at arrival and every click.
 
 ## Writing your own
 

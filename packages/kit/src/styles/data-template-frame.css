@@ -18,3 +18,9 @@
   /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
   line-height: 1.2 !important;
 }
+
+/* A runtime layout owns the margins and flow. Only the template needs display type. */
+:where(:is(.rd-layout, [data-deck-layout]) .od-data-template:not(.od-slide *)) {
+  font-size: calc(48px * var(--deck-text-scale, 1));
+  line-height: 1.2;
+}

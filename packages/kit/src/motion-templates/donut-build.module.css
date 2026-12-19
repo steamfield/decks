@@ -59,7 +59,7 @@
   display: grid;
   grid-template-columns: 0.6em 1fr auto;
   gap: 0.75em 0.5em;
-  color: var(--od-text-secondary);
+  color: var(--od-text);
   font-weight: var(--od-data-label-weight);
 }
 ol.legend > li {
@@ -76,7 +76,6 @@ ol.legend > li {
   overflow-wrap: anywhere;
 }
 .legend [aria-current] {
-  color: var(--od-text);
   font-weight: var(--od-data-title-weight);
 }
 .marker {

@@ -33,12 +33,12 @@ it.each([
   [
     "a line-trend",
     '<DataTemplate template="line-trend" series={[harbour, river]} />',
-    'line-trend shows its last beat on click 2. Raise clicks to 2 and add a [click] note cue, or set build="together" to show it on arrival.',
+    'line-trend shows its last beat on click 2. Raise clicks to 2, or set build="together" to show it on arrival.',
   ],
   [
     "a step",
     "<Step at={2}>Then the ferry.</Step>",
-    "<Step> shows its last beat on click 2. Raise clicks to 2 and add a [click] note cue.",
+    "<Step> shows its last beat on click 2. Raise clicks to 2.",
   ],
 ])(
   "fails a slide whose declared clicks stop before %s's last beat, naming the fix",
@@ -47,7 +47,7 @@ it.each([
     expect(result).toEqual({
       code: 1,
       stdout: "",
-      stderr: `q3: clicks: decks/quarterly/slides/04-ferry.mdx declares clicks: 1, but its ${finding}\n`,
+      stderr: `q3: clicks: decks/quarterly/slides/04-ferry.mdx:8 declares clicks: 1, but its ${finding}\n`,
     });
   },
 );
@@ -93,6 +93,27 @@ it("fails a focus build with an imported series whose emphasis beat is past the 
     code: 1,
     stdout: "",
     stderr:
-      'q3: clicks: decks/quarterly/slides/04-ferry.mdx declares clicks: 0, but its line-trend shows its last beat on click 1. Raise clicks to 1 and add a [click] note cue, or set build="together" to show it on arrival.\n',
+      'q3: clicks: decks/quarterly/slides/04-ferry.mdx:8 declares clicks: 0, but its line-trend shows its last beat on click 1. Raise clicks to 1, or set build="together" to show it on arrival.\n',
   });
+});
+
+it.each([
+  ["without note cues", "- Open", "Raise clicks to 2.", "- Open"],
+  [
+    "with note cues",
+    "- Open\n\n[click]\n- Harbour",
+    "Raise clicks to 2 and give the notes 2 [click] cues.",
+    "- Open\n\n[click]\n- Harbour\n\n[click]\n- Ferry",
+  ],
+])("a slide %s passes check once it follows the reach advice", async (_, notes, advice, fixed) => {
+  const body = (cues: string) =>
+    `<Step at={2}>Then the ferry.</Step>\n\n<Notes>\n${cues}\n</Notes>`;
+  const short = await check({ "04-ferry.mdx": slide(1, body(notes)) });
+  expect(short).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: `q3: clicks: decks/quarterly/slides/04-ferry.mdx:8 declares clicks: 1, but its <Step> shows its last beat on click 2. ${advice}\n`,
+  });
+  const followed = await check({ "04-ferry.mdx": slide(2, body(fixed)) });
+  expect(followed).toEqual({ code: 0, stdout: "All decks check out.\n", stderr: "" });
 });

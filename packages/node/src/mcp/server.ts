@@ -2,15 +2,18 @@
  * The Decks MCP server: registers each tool and turns module results and DeckErrors into tool
  * results. Wiring only; the work lives in the modules it calls.
  */
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { DeckError } from "../dev/errors";
 import { createCapture, revealInFileManager } from "./capture";
+import { checkDecks } from "./check";
 import { runDecks } from "./cli-runner";
 import { deleteDeckFile, listFiles, readDeckFile, writeDeckFile } from "./files";
 import { readGuide } from "./guide";
 import { createPreviews, openInBrowser } from "./preview";
+import { reviewSlide } from "./review";
 import { deckFile, listDecks, prepareWorkspace } from "./workspace";
 
 const deckName = /^[a-z0-9][a-z0-9-]*$/;
@@ -36,18 +39,6 @@ async function tool(body: () => Promise<string | CallToolResult>): Promise<CallT
 /** A CLI run's output as a tool result, and an error when it exited non-zero. */
 function cliResult(args: string[], { code, output }: { code: number; output: string }) {
   return text(output.trim() || (code === 0 ? "Done." : `decks ${args[0]} failed.`), code !== 0);
-}
-
-/**
- * Runs `decks check`; when it reports prose hits, also runs `decks lint` and appends its hits,
- * because the check only counts them and the model cannot run the lint itself. Both cover every
- * deck in the folder, so hits in another deck are named too.
- */
-async function checkDeck(root: string, signal: AbortSignal) {
-  const check = await runDecks(root, ["check"], "", signal);
-  if (check.code === 0 || !/prose hit/.test(check.output)) return cliResult(["check"], check);
-  const lint = await runDecks(root, ["lint"], "", signal);
-  return text(`${check.output.trim()}\n\n${lint.output.trim()}`, true);
 }
 
 /** How to give Claude access to a folder it was refused, on this platform. */
@@ -102,7 +93,7 @@ function instructions(root: string) {
     "Decks makes animated, data-driven slide decks as MDX slides and React components.",
     `Every deck is a folder in ${root}.`,
     "Call decks_guide before writing a deck, and again with a topic (writing-slides, deck-data, deck-design, deck-motion, visualization, building-a-deck) when you reach that part.",
-    "After changing slides, run check_deck and fix what it reports, then preview_deck so the user sees the result.",
+    "After changing slides, run check_deck and fix what it reports, then review_slide each slide you changed and report any click it names as unverified, then preview_deck so the user sees the result.",
   ].join("\n");
 }
 
@@ -129,6 +120,7 @@ export function createDecksServer(options: {
     { name: "decks", version: "1.0.0" },
     { instructions: instructions(root) },
   );
+
   const deck = z.string().describe("The deck's name, as list_decks shows it");
   const path = z.string().describe("A path inside the deck, like slides/02-results.mdx");
 
@@ -232,7 +224,7 @@ export function createDecksServer(options: {
       tool(async () => {
         await ready();
         deckFile(root, deck);
-        return checkDeck(root, cancelled(signal));
+        return cliResult(["check"], await checkDecks(root, cancelled(signal)));
       }),
   );
   server.registerTool(
@@ -273,6 +265,36 @@ export function createDecksServer(options: {
           ],
           isError: false,
         };
+      }),
+  );
+  server.registerTool(
+    "review_slide",
+    {
+      description:
+        "Review one slide after changing it: an image at arrival and at every click, then the check_deck findings on that slide and anything that overflows its box at any click. The text opens with a verdict, such as `2 problems, 1 click unverified.`; name every unverified click to the user rather than calling the slide done. Each click builds the deck, so a slide with many clicks takes minutes.",
+      inputSchema: {
+        deck,
+        slide: z.number().int().min(1).describe("The slide number, from 1"),
+      },
+    },
+    ({ deck, slide }, { signal, _meta, sendNotification }) =>
+      tool(async () => {
+        await ready();
+        const progressToken = _meta?.progressToken;
+        return reviewSlide(
+          root,
+          capture,
+          deck,
+          slide,
+          cancelled(signal),
+          (progress, total, message) =>
+            progressToken === undefined
+              ? Promise.resolve()
+              : sendNotification({
+                  method: "notifications/progress",
+                  params: { progressToken, progress, total, message },
+                }),
+        );
       }),
   );
   server.registerTool(

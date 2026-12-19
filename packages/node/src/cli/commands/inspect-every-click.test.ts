@@ -54,3 +54,30 @@ browserTest("without --every-click, checks only each slide's last click", async 
     stderr: "",
   });
 });
+
+browserTest("with --slide and --every-click, inspects only that slide at every click", async () => {
+  expect(await inspect(["--slide", "2", "--every-click"])).toEqual({
+    code: 1,
+    stdout: [
+      'slide 2 click 1 (02-reveal.mdx): outside by 30px right: h2 "Passing headline"',
+      "1 finding in 1 slide\n",
+    ].join("\n"),
+    stderr: "",
+  });
+});
+
+browserTest("with --slide alone, inspects only that slide at its last click", async () => {
+  expect(await inspect(["--slide", "1"])).toEqual({
+    code: 0,
+    stdout: "no layout findings in 1 slide\n",
+    stderr: "",
+  });
+});
+
+it("refuses a --slide past the last slide in decks shot's words", async () => {
+  expect(await inspect(["--slide", "3", "--every-click"])).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: "decks inspect: Unknown slide 3. Use 1 through 2.\n",
+  });
+});

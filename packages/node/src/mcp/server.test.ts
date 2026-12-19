@@ -24,6 +24,7 @@ describe("the Decks MCP server", () => {
       "list_files",
       "preview_deck",
       "read_file",
+      "review_slide",
       "screenshot_slide",
       "write_file",
     ]);
