@@ -19,7 +19,7 @@ Checks the whole project and exits 1 if anything is wrong, one problem per line:
 | `no slides: <alias>` | The deck has no visible slides (`dev` and `build` would refuse it). |
 | `<alias>: slide name: <file> (<reason>)` | A slide file is not `NN-slug.mdx`, or two share a number; the reason says which. |
 | `<alias>: notes: <file> has [click] cues for N click(s), but the slide has M` | A visible slide's notes use `[click]` markers, and they cover a different number of clicks than the slide has, so cues would highlight on the wrong step. Notes with no markers are not checked. |
-| `<alias>: clicks: <file> declares clicks: N, but its <template> shows its last beat on click M. ...` | A slide sets `clicks:` in its frontmatter below the click its template's last beat plays on, so the presenter runs out of clicks before the last reveal. The line ends with the fix: raise `clicks` to M and add a `[click]` note cue, or, on `line-trend`, `column-growth` and `bar-board`, set `build="together"` to show it on arrival. A count above the last beat passes, since the author may hold clicks for steps of their own. |
+| `<alias>: clicks: <file>:<line> declares clicks: N, but its <template> shows its last beat on click M. ...` | A slide sets `clicks:` in its frontmatter below the click its template's last beat plays on, so the presenter runs out of clicks before the last reveal. The line names the element that reaches furthest and ends with the fix: raise `clicks` to M (and, when the notes use `[click]` cues, give them M cues), or, on `line-trend`, `column-growth` and `bar-board`, set `build="together"` to show it on arrival. A count above the last beat passes, since the author may hold clicks for steps of their own. |
 | `<alias>: math: <file>:<line> <message>` | The deck sets `math: true` and KaTeX cannot parse an expression on a visible slide. |
 | `<alias>: media: <file>:<line>:<col>: <Video src="...">: no file at public/<path>` | A `<Video>` on a visible slide names a local file that is not in the deck's `public/` folder. |
 | `N error-level prose hit(s)` | `decks lint` finds error-level patterns. |
@@ -27,7 +27,7 @@ Checks the whole project and exits 1 if anything is wrong, one problem per line:
 For example, a slide that keeps `clicks: 1` after its line chart gained a June comparison on the default build:
 
 ```text
-ferry: clicks: decks/ferry/slides/04-ferry.mdx declares clicks: 1, but its line-trend shows its last beat on click 2. Raise clicks to 2 and add a [click] note cue, or set build="together" to show it on arrival.
+ferry: clicks: decks/ferry/slides/04-ferry.mdx:9 declares clicks: 1, but its line-trend shows its last beat on click 2. Raise clicks to 2, or set build="together" to show it on arrival.
 ```
 
 `decks check` reads slides without running them, so it cannot count a template whose list (`series`, `rows`, `segments` and the like) is imported from a data module. On a slide that sets `clicks:` it prints a note on standard output for each such template instead. A note never fails the check, and it is not a pass either:
