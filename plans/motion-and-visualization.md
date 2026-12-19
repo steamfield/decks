@@ -693,6 +693,9 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 
 ## Follow-ups
 
+- `addFrameEntrance` picks its start opacity from whether the timeline has a `beat0` label (a `useTimeline` naming detail). Have `useTemplateMotion` or the caller pass arrival vs click instead (15 callers; review finding 5).
+- `check` reach: an uncounted template still has a lower bound (`at`), so `clicks: 1` with `at={3}` is a certain shortfall that only gets a note (review finding 6; the spec says uncounted is a note).
+
 - `check` reach: the suggested `build="together"` fix can be wrong when the template already has it or its `at` is past the declared count; a slide with both an uncounted template and an unreadable construct gets no note (3/a note).
 
 - `film`: if rendering a fallback still fails, that error replaces the unverified message (3/b note).
@@ -719,3 +722,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: p3 gate: 4566 passed, 1 failed: cli.test.ts "reports an invalid config edit and recovers after the next valid save" (config watcher, untouched by phase 3; ran beside the p2 gate). The file passed alone three times. e2e and tarball did not run; the landing-branch gate after merging p2 and p3 covers them.
 - 2026-12-19: p2 gate green (4561 unit, 674 e2e, tarball 24, mcpb 13).
 - 2026-12-19: p2 and p3 merged into the landing branch (3f6ea06); landing gate running. Phase 4 lanes dispatched from 3f6ea06 ahead of the phase tags (they touch docs and mcp only). 4/b also owns the mcpb manifest and the e2e tool-count line. Review of phases 2 and 3 dispatched (background).
+- 2026-12-19: review of phases 2 and 3: 10 findings. Accepted: 1 (reach message's cue advice makes check fail again), 2 (charts inside runtime layouts lose display type: a regression this plan's 2/a brief caused; fix by giving the template wrapper the frame's type size inside a layout, no padding), 3 and 4 (chart-handoff and stat-count specs pass on the old code), 7 (reach problem names a line), 8 (inspect's hashchange wait can hang), 10 (process-flow and donut emphasis cuts instead of moving with the click). Rejected: 9 (the brief asked to keep the mismatch DeckError text in the output for existing matchers). Deferred to follow-ups: 5, 6.
