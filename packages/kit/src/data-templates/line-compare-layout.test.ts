@@ -71,6 +71,39 @@ describe("a change along one series", () => {
     ]);
   });
 
+  it("stacks the to label above the from label on a dense axis and leads it to its dot", () => {
+    // Rising by one each day on a 100 ceiling, so Day 13 sits at top 60 and Day 14 at 59.
+    const days = Array.from({ length: 24 }, (_, i) => `Day ${i + 1}`);
+    const climb: Series[] = [{ label: "Harbour", values: days.map((_, i) => 28 + i) }];
+    const comparison = {
+      kind: "change",
+      from: { series: 0, x: 12 },
+      to: { series: 0, x: 13 },
+    } as const;
+    const layout = compareLayout(comparison, input(climb, days, 100));
+    expect(layout.kind === "change" && layout.dots).toEqual([
+      { left: expect.closeTo(52.17, 2), top: 60 },
+      { left: expect.closeTo(56.52, 2), top: 59 },
+    ]);
+    expect(layout.kind === "change" && layout.labels.slice(0, 2)).toEqual([
+      {
+        text: "Day 13 40k",
+        left: expect.closeTo(52.17, 2),
+        top: 60,
+        side: "above",
+        align: "middle",
+      },
+      {
+        text: "Day 14 41k",
+        left: expect.closeTo(56.52, 2),
+        top: 48,
+        side: "above",
+        align: "middle",
+        anchor: 59,
+      },
+    ]);
+  });
+
   it("hangs a label in a dip below its dot and one at the left edge inward", () => {
     const dip: Series[] = [{ label: "Pier", values: [20, 10, 30] }];
     const comparison = {
