@@ -82,9 +82,19 @@ Done. A scoreboard of the minutes each change saved, with cached deps leading at
 <MotionTemplate template="bar-board" accent="amber" rows={SAVED_ROWS} suffix=" min" source={SAVED_SOURCE} />
 ```
 
+## Change what a chart compares
+
+Say what the audience should see on the click, in the talk's terms. The agent changes the chart's `compare` and `takeaway` (and `highlight` on a ranking), keeps the template, the data, the source and the scale, and updates the slide title and the note cue to match. [Data templates](data-templates.md#change-what-a-chart-compares) covers the props.
+
+```text
+> Actually, finish on the gap between the routes in June.
+```
+
+A good hand-off says what each click shows and what stayed put: "Both routes appear together. One click shows the June gap. I updated the note and kept the source and scale."
+
 ## Ask the agent to check its own work
 
-Ask for a check at presenter size before you rehearse. `decks inspect` reports content that overflows the canvas or its own box at 1920x1080, `decks shot` screenshots a slide so the agent can look at the fix, and `decks lint` reports AI-rhetoric patterns in the prose. For a build, `decks film` captures one click's motion as a contact sheet.
+Ask for a check at presenter size before you rehearse. `decks inspect` reports content that overflows the canvas or its own box at 1920x1080 (`--every-click` checks arrival and every click, not just the last), `decks shot` screenshots a slide so the agent can look at the fix, and `decks lint` reports AI-rhetoric patterns in the prose. For a build, `decks film` captures one click's motion as a contact sheet, or, when it cannot verify the motion, writes the stills before and after and says so.
 
 ```text transcript="agent-hero/check"
 > Check every slide at presenter size.
@@ -101,10 +111,10 @@ Done. The close was clipped at the bottom, so it keeps three bullets and the res
 
 | Check | What it catches |
 | --- | --- |
-| `decks check` | The deck registry, configs, slide names and error-level prose |
+| `decks check` | The deck registry, configs, slide names, error-level prose, note cues that miss a click, and a declared `clicks:` that stops before a chart's last beat |
 | `decks lint` | AI-rhetoric patterns in slide prose, components and story cards |
 | `decks shot`, `decks film` | What a slide looks like at presenter size, and the motion of one click |
-| `decks inspect` | Content that overflows the canvas or its own box |
+| `decks inspect` | Content that overflows the canvas or its own box, at the last click or, with `--every-click`, at every click |
 | The prose hooks | `decks init` wires a write hook that denies an edit adding an error-level pattern to deck prose, so the agent rewrites the sentence before it lands |
 | `data-sources.md` | Every figure on a slide, with its source, query and date, as `deck-data` requires |
 
