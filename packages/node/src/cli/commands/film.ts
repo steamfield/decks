@@ -2,10 +2,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { defineCommand } from "citty";
-import { launchBrowser, openBuiltPage } from "../../dev/browser";
+import type { Browser } from "playwright-core";
+import { launchBrowser, openBuiltDeck, openBuiltPage } from "../../dev/browser";
 import { contactSheet } from "../../dev/contact-sheet";
 import { DeckError } from "../../dev/errors";
-import { captureStep, installFilmClock } from "../../dev/film-capture";
+import { captureStep, FilmMismatchError, installFilmClock } from "../../dev/film-capture";
 import { build } from "../../dev/server";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
@@ -87,7 +88,20 @@ export const film = defineCommand({
       };
       const { span } = await pass(outDir);
       const times = frameTimes(span, count);
-      const { frames } = await pass(outDir, times);
+      const built = outDir;
+      const { frames } = await pass(built, times).catch(async (cause) => {
+        if (!(cause instanceof FilmMismatchError)) throw cause;
+        const stills = await writeStills(browser, built, out, { width, height }, [
+          ["before", path],
+          ["after", `#/${slide}?clicks=${click}`],
+        ]);
+        throw new DeckError(
+          `unverified: ${cause.position} motion (passes measured ${cause.first} ms and ${cause.second} ms); stills written: ${stills.join(", ")}\n${cause.message}`,
+          undefined,
+          undefined,
+          { cause },
+        );
+      });
       const sheetPage = await browser.newPage({
         viewport: { width, height },
         deviceScaleFactor: 1,
@@ -102,6 +116,33 @@ export const film = defineCommand({
     }
   },
 });
+
+/**
+ * Screenshots each `[name, hash]` step of the built deck with instant motion, beside `out` as
+ * `<out stem>-<name>.png`, and returns the paths written.
+ */
+async function writeStills(
+  browser: Browser,
+  built: string,
+  out: string,
+  viewport: { width: number; height: number },
+  steps: [name: string, hash: string][],
+): Promise<string[]> {
+  const stem = out.replace(/\.png$/i, "");
+  await mkdir(dirname(out), { recursive: true });
+  const paths: string[] = [];
+  for (const [name, hash] of steps) {
+    const still = `${stem}-${name}.png`;
+    const capture = await openBuiltDeck(browser, built, "./", `?motion=instant${hash}`, viewport);
+    try {
+      await capture.page.screenshot({ path: still, type: "png" });
+    } finally {
+      await capture.close();
+    }
+    paths.push(still);
+  }
+  return paths;
+}
 
 function invalidFrames(value: string) {
   return new DeckError(`Invalid --frames "${value}". Use a whole number from 2 to 24.`);
