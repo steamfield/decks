@@ -371,7 +371,7 @@ Phase branch: deliver/motion-viz-p2 (no new contracts; the scaffold is phase 1's
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/motion-templates/spotlight.module.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | running | deliver/motion-viz-2a | |
+| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/motion-templates/spotlight.module.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | merged | deliver/motion-viz-2a | |
 | b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/bar-board.test.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | merged | deliver/motion-viz-2b | |
 | c | M | packages/kit/src/data-templates/plot-lines.tsx, e2e/column-growth-compare.spec.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | merged | deliver/motion-viz-2c | |
 | d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | merged | deliver/motion-viz-2d | |
@@ -504,9 +504,9 @@ Phase branch: deliver/motion-viz-p3 (no new contracts; the scaffold is phase 1's
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | running | deliver/motion-viz-3a | |
-| b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | running | | |
-| c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | running | | |
+| a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | merged | deliver/motion-viz-3a | |
+| b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | merged | deliver/motion-viz-3b | |
+| c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | merged | deliver/motion-viz-3c | |
 
 Known for 3/a: `decks check` is static and never runs a
 slide's data imports, so a `steps` build whose list prop is imported cannot be counted. Check
@@ -691,6 +691,14 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   assertions that pin the old label timing and the clip-path entrance.
 
 ## Follow-ups
+
+- `check` reach: the suggested `build="together"` fix can be wrong when the template already has it or its `at` is past the declared count; a slide with both an uncounted template and an unreadable construct gets no note (3/a note).
+
+- `film`: if rendering a fallback still fails, that error replaces the unverified message (3/b note).
+- `inspect --every-click` prints a static finding once per click, so a slide with many clicks repeats it (3/c note).
+
+- A motion template inside a runtime layout (`Center`) keeps the layout's type scale, so a title-reveal there renders at body size (2/a screenshot). Pre-existing; decide whether layouts should give templates display type.
+- The Inlet Press SVG in guide-demos has low contrast on light backgrounds (2/a note).
 - `packages/kit/src/story/entrance.ts`: Next during an entrance completes it at once
   (`tl.progress(1)`), so the pose jumps from about 0.97 to 1 before the emphasis plays. The
   spec asks that a second advance "go directly toward the requested state"; continuing the
@@ -704,3 +712,6 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - The note anchor under `compare` has no test of its position (jsdom shows it only as an
   inline style); the e2e spec is the place for it.
 - 2026-12-19: 2/b, 2/c, 2/d merged into p2. At merge: stat-burst `prefix` moved into the stat-burst props type (the lane had widened the component's prop type inline); `addFrameEntrance`'s arrival opacity floor uses `max(0.6, text-step-back)` instead of a module-load theme read. 3/b and 3/c dispatched.
+- 2026-12-19: 2/a merged into p2. Phase 2 lanes all merged; p2 gate next.
+- 2026-12-19: 3/b and 3/c merged into p3 (checkout ../motion-viz-p3).
+- 2026-12-19: 3/a merged into p3. At merge: the shortfall problem prefix is `clicks:` instead of the brief's `notes:` (it read as a speaker-notes problem). `reachClicks` also returns `reachedBy` so the message can name the template. Slides the counter cannot read get no reach finding (four example decks set `clicks:` for that reason). Phase 3 lanes all merged; p3 gate waits for the p2 gate to free the runners.
