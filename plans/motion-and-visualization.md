@@ -176,7 +176,7 @@ Scaffold: e3a7a4740219a6d1b6c02fb33776b6ee373d30a0
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-compare.tsx, packages/kit/src/data-templates/line-compare.module.css, packages/kit/src/data-templates/line-compare-layout.ts, packages/kit/src/data-templates/line-compare-layout.test.ts, packages/kit/src/data-templates/line-trend-build.test.tsx, packages/kit/src/data-templates/line-trend-compare.test.tsx, packages/kit/src/data-templates/line-trend-regressions.test.tsx, examples/data-templates/slides/24-line-trend-compare.mdx, e2e/line-trend-compare.spec.ts | contracts, line-trend.tsx | line-trend.test.tsx, line-trend-layout.test.ts, beats.test.tsx | opus | running | deliver/motion-viz-1a | own tests, existing line-trend tests, e2e spec x5 |
+| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-compare.tsx, packages/kit/src/data-templates/line-compare.module.css, packages/kit/src/data-templates/line-compare-layout.ts, packages/kit/src/data-templates/line-compare-layout.test.ts, packages/kit/src/data-templates/line-note.tsx, packages/kit/src/data-templates/line-compare-text.ts, packages/kit/src/data-templates/line-compare-text.test.ts, packages/kit/src/data-templates/line-trend-build.test.tsx, packages/kit/src/data-templates/line-trend-compare.test.tsx, packages/kit/src/data-templates/line-trend-regressions.test.tsx, examples/data-templates/slides/24-line-trend-compare.mdx, e2e/line-trend-compare.spec.ts | contracts, line-trend.tsx | line-trend.test.tsx, line-trend-layout.test.ts, beats.test.tsx | opus | merged | deliver/motion-viz-1a | own tests, existing line-trend tests, e2e spec x5 |
 | b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-compare.ts, packages/kit/src/data-templates/column-compare.test.ts, packages/kit/src/data-templates/column-growth-build.test.tsx, packages/kit/src/data-templates/column-growth-compare.test.tsx, packages/kit/src/data-templates/column-growth-regressions.test.tsx, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/25-column-growth-compare.mdx, e2e/column-growth-compare.spec.ts | contracts, column-growth.tsx | beats.test.tsx (column-growth.test.tsx and column-growth-layout.test.ts are owned only to change their zero-change cases to `No change`) | opus | merged | deliver/motion-viz-1b | own tests, existing column-growth tests, e2e spec x5 |
 | c | S | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, examples/guide-demos/slides/32-bar-board.mdx | contracts, bar-board.tsx | bar-board.test.tsx, motion-templates/beats.test.tsx, e2e/motion-templates-f.spec.ts | opus | merged | deliver/motion-viz-1c | own tests, existing bar-board tests |
 
@@ -605,5 +605,13 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   zero first column keeps the old `columns[0].value` message. Fixed after merge: the layout's
   `change` field, kept only because read-only tests pinned it, is removed with those
   assertions; `column-compare.test.ts` covers the arithmetic.
+- Lane 1/a merged after one send-back (file split, permanent 6x-throttle test removed, last-x
+  point labels print values only). Accepted: gap labels in a column toward the plot's middle,
+  labels on a panel background, smallest step printed `<0.0001k`, `focus` with `compare` is an
+  error, in `together` the emphasis follows the wipe on the same beat.
 
 ## Follow-ups
+- `packages/kit/src/data-templates/line-trend.tsx` is 297 lines (288 before the run); moving
+  prop validation into its own module would bring it under 250.
+- The note anchor under `compare` has no test of its position (jsdom shows it only as an
+  inline style); the e2e spec is the place for it.

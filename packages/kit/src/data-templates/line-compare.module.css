@@ -1,0 +1,114 @@
+/* The comparison fills the plot box over the lines, like the focus dot and note. */
+.compare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.segment {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.segment path {
+  vector-effect: non-scaling-stroke;
+}
+.dot {
+  position: absolute;
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: currentColor;
+}
+/* Labels sit over the lines, so each carries the panel behind its text to stay readable. */
+.label {
+  position: absolute;
+  padding: 0.1em 0.2em;
+  border-radius: 0.2em;
+  background: var(--od-data-panel);
+  font-size: 0.8em;
+  font-weight: var(--od-data-value-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--od-data-value);
+  white-space: nowrap;
+}
+.start {
+  --hang: 0%;
+}
+.middle {
+  --hang: -50%;
+}
+.end {
+  --hang: -100%;
+}
+/* Clear of the dot, which is 0.3em across. */
+.above {
+  translate: var(--hang) calc(-100% - 0.3em);
+}
+.below {
+  translate: var(--hang) 0.3em;
+}
+/* The difference is the finding, so it takes the accent. */
+.difference {
+  color: inherit;
+}
+/* A zero-width column at the gap's x: heights are plot percent, offsets are em from the dots. */
+.column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+}
+.columnLabel {
+  translate: 0 -50%;
+}
+.bracket,
+.leader {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 solid currentColor;
+}
+.bracket {
+  width: 0.25em;
+  border-block-width: 0.06em;
+}
+.leader {
+  width: 0.6em;
+}
+.fromAbove {
+  border-top-width: 0.04em;
+}
+.fromBelow {
+  border-bottom-width: 0.04em;
+}
+.inwardRight .bracket {
+  left: 0.3em;
+  border-right-width: 0.06em;
+}
+.inwardRight .leader {
+  left: 0.25em;
+  border-right-width: 0.04em;
+}
+/* In the label's own em, which is 0.8 of the column's: just past the leader's end at 0.85em. */
+.inwardRight .columnLabel {
+  left: 1.15em;
+}
+.inwardLeft .bracket {
+  right: 0.3em;
+  border-left-width: 0.06em;
+}
+.inwardLeft .leader {
+  right: 0.25em;
+  border-left-width: 0.04em;
+}
+.inwardLeft .columnLabel {
+  right: 1.15em;
+}
