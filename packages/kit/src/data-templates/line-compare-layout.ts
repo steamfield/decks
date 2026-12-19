@@ -31,6 +31,8 @@ export interface HungLabel extends PlotPoint {
   readonly text: string;
   readonly side: "above" | "below";
   readonly align: "start" | "middle" | "end";
+  /** The height of the dot a leader joins, when the label was moved off it to clear another. */
+  readonly anchor?: number;
 }
 
 /** A label in the column beside a gap; `anchor` is the height it points at. */
@@ -175,7 +177,10 @@ function changeLayout({ from, to }: Comparison, input: CompareInput): CompareLay
     const text = changePointText(input.x[end.x] ?? "", valueAt(input, end), input.style);
     return { ...point, text, side: sideOf(line, end.x, point.top), align: alignAt(point.left) };
   };
-  const labels = [hang(from), hang(to)] as const;
+  const start = hang(from);
+  const end = clearOf(hang(to), [start]);
+  const toTop = pointAt(input, to).top;
+  const labels = [start, end.top === toTop ? end : { ...end, anchor: toTop }] as const;
   const values = [valueAt(input, from), valueAt(input, to)] as const;
   const difference = differenceText("change", ...values, input.style);
   const [low, high] = [Math.min(from.x, to.x), Math.max(from.x, to.x)];

@@ -103,9 +103,57 @@ test("a reload on click 1 shows the comparison without replaying it", async ({ p
   expect(new Set(await page.evaluate(() => window.calloutOpacities))).toEqual(new Set(["1"]));
 });
 
-test("Next pressed during the entrance lands on the comparison", async ({ page }) => {
-  await page.goto(`/#/${no}`);
-  await expect(active(page)).toHaveAttribute("data-deck-slide", String(no));
-  await pressTo(page, "ArrowRight", no, 1);
-  await expectComparison(active(page));
+const latest = (slide: Locator) => slide.getByRole("img", { name: "2025: 18k" });
+
+/** How much of the chart panel the entrance has uncovered, from 0 to 1, read from its clip. */
+function panelShown(slide: Locator) {
+  return slide.getByRole("figure").evaluate((figure) => {
+    const clip = getComputedStyle(figure.firstElementChild ?? figure).clipPath;
+    const sides = clip.match(/^inset\(([^)]*)\)$/)?.[1]?.split(" ");
+    // CSS shortens an inset with equal sides to one value, so the right side falls back to it.
+    const right = sides?.[1] ?? sides?.[0];
+    if (!right?.endsWith("%")) throw new Error(`The chart panel has no inset clip, got "${clip}"`);
+    return 1 - Number.parseFloat(right) / 100;
+  });
+}
+
+/** The callout's opacity, from 0 before the emphasis to 1 once it has risen in. */
+function calloutOpacity(slide: Locator) {
+  return slide
+    .getByText(change, { exact: true })
+    .evaluate((span) => Number(getComputedStyle(span.parentElement ?? span).opacity));
+}
+
+test("Next pressed during the entrance lands on the comparison", async ({ page, motionClock }) => {
+  // Arrive from the slide before, so the entrance starts at a press the paused clock controls.
+  await deckDriver(page).goto(no);
+  await page.keyboard.press("ArrowLeft");
+  await expect(active(page)).toHaveAttribute("data-deck-slide", String(no - 1));
+  await deckDriver(page).settled();
+  await motionClock.pauseAt();
+  await page.keyboard.press("ArrowRight");
+  const slide = active(page);
+  await expect(slide).toHaveAttribute("data-deck-slide", String(no));
+  // The entrance plays once the slide transition has finished.
+  await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
+  // The panel is uncovered over the entrance's first 0.3 s, so 0.15 s is partway through.
+  await motionClock.step(150);
+  const shown = await panelShown(slide);
+  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBeLessThan(1);
+  expect(await calloutOpacity(slide)).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(latest(slide)).toHaveAttribute("aria-current", "true");
+  // The press completes the entrance; the emphasis then plays from the arrival pose.
+  expect(await calloutOpacity(slide)).toBe(0);
+  await motionClock.step(150);
+  const rising = await calloutOpacity(slide);
+  expect(rising).toBeGreaterThan(0);
+  expect(rising).toBeLessThan(1);
+  await motionClock.settle();
+  await expect(page).toHaveURL((url) => url.hash === `#/${no}?clicks=1`);
+  expect(await calloutOpacity(slide)).toBe(1);
+  expect(await panelShown(slide)).toBe(1);
+  await expectShown(slide.getByText("18k", { exact: true }), true);
+  await expectComparison(slide);
 });
