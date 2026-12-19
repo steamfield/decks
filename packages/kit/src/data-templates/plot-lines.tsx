@@ -35,7 +35,7 @@ export function PlotLines({
  * Draws a layer of lines in from left to right.
  *
  * @param start - When the wipe starts, in seconds on `tl`.
- * @returns When the wipe ends, in seconds on `tl`; end labels arrive then.
+ * @returns When the full wipe ends, in seconds on `tl`.
  */
 export function addLineWipe(
   tl: gsap.core.Timeline,

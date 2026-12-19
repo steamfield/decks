@@ -124,10 +124,13 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
 
   const labelTiming = { duration: duration.quick, ease: ease.snap };
 
-  /** Draws one series on its own beat; earlier labels make room only when its label arrives. */
+  /** Earlier labels make room only as the new label arrives. */
   function draw(tl: gsap.core.Timeline, line: (typeof lines)[number], start: number) {
     const end = addLineWipe(tl, line.wipe, start);
-    tl.fromTo(line.end.current, { autoAlpha: 0 }, { autoAlpha: 1, ...labelTiming }, end);
+    // The snap ease has covered 97% of the plot at 30% of the wipe.
+    const landing = start + (end - start) * 0.3;
+    tl.fromTo(line.end.current, { autoAlpha: 0 }, { autoAlpha: 1, ...labelTiming }, landing);
+    if (build !== "steps") return;
     for (const previous of lines.slice(0, line.index)) {
       const beat = line.index - previous.index;
       const from = previous.endTops[beat - 1];
@@ -137,16 +140,8 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
           previous.end.current,
           { top: `${from}%` },
           { top: `${to}%`, ...labelTiming, immediateRender: false },
-          end,
+          landing,
         );
-    }
-  }
-
-  /** Draws every series together; each label arrives already at its final place. */
-  function drawAll(tl: gsap.core.Timeline, start: number) {
-    for (const line of lines) {
-      const end = addLineWipe(tl, line.wipe, start);
-      tl.fromTo(line.end.current, { autoAlpha: 0 }, { autoAlpha: 1, ...labelTiming }, end);
     }
   }
 
@@ -191,7 +186,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
         if (first) draw(tl, first, start);
         return;
       }
-      drawAll(tl, start);
+      for (const line of lines) draw(tl, line, start);
       if (build === "together") emphasize(tl);
     },
     build === "steps"

@@ -105,15 +105,12 @@ test("a reload on click 1 shows the comparison without replaying it", async ({ p
 
 const latest = (slide: Locator) => slide.getByRole("img", { name: "2025: 18k" });
 
-/** How much of the chart panel the entrance has uncovered, from 0 to 1, read from its clip. */
+/** The chart panel's opacity as it rises into place. */
 function panelShown(slide: Locator) {
   return slide.getByRole("figure").evaluate((figure) => {
-    const clip = getComputedStyle(figure.firstElementChild ?? figure).clipPath;
-    const sides = clip.match(/^inset\(([^)]*)\)$/)?.[1]?.split(" ");
-    // CSS shortens an inset with equal sides to one value, so the right side falls back to it.
-    const right = sides?.[1] ?? sides?.[0];
-    if (!right?.endsWith("%")) throw new Error(`The chart panel has no inset clip, got "${clip}"`);
-    return 1 - Number.parseFloat(right) / 100;
+    const panel = figure.firstElementChild;
+    if (!panel) throw new Error("Missing chart panel");
+    return Number(getComputedStyle(panel).opacity);
   });
 }
 
@@ -136,7 +133,7 @@ test("Next pressed during the entrance lands on the comparison", async ({ page, 
   await expect(slide).toHaveAttribute("data-deck-slide", String(no));
   // The entrance plays once the slide transition has finished.
   await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
-  // The panel is uncovered over the entrance's first 0.3 s, so 0.15 s is partway through.
+  // The panel fades over the first 0.3 s, so 0.15 s is partway through.
   await motionClock.step(150);
   const shown = await panelShown(slide);
   expect(shown).toBeGreaterThan(0);
