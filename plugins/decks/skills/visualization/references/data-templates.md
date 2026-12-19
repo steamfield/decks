@@ -25,6 +25,13 @@ package at `docs/data-templates/<name>.tsx`.
 | These two measures move together, with a few exceptions. | `scatter` |
 | This exact value is the one to read. | `data-table` |
 | The pattern across rows and columns peaks here. | `heat-grid` |
+| This one leads the ranking, or this runner-up matters. | `bar-board` (motion template, `highlight` names the row) |
+| One number changed from before to after. | `stat-compare` (motion template) |
+| These parts make one whole. | `donut-build` (motion template) |
+| The talk turns on one number. | `stat-burst` (motion template) |
+| The same chart changes between two snapshots. | `ChartSteps` |
+
+For "show before and after", match the input: one measure at two dates is `stat-compare` (confirm the same unit and denominator), several groups at two dates is `slope` (same groups, shared scale), two alternative workflows is `comparison-split` (matched points), two snapshots of one chart is `ChartSteps` (stable identities), and two points inside a longer trend is `line-trend` or `column-growth` with `compare`. The installed guide's "Find a template by intent" section in `docs/guide/data-templates.md` lists data, edits, limits and what each press shows for every template.
 
 The examples use illustrative figures. On a deck, take the figures from `data/*.ts` and
 record the query in `data-sources.md`. Use a theme hue for `accent` (`cyan`, `amber`, `rose`,
@@ -33,8 +40,11 @@ template prints numeric values, `prefix` and `suffix` can each be up to 8 charac
 
 Click totals below include the first beat, which can play on arrival. The last beat plays at
 `at + beats - 1`. The deck counts inline tags with a literal `template` and, for variable builds,
-a literal `series`, `segments` or `markets` list. Set `clicks:` in the slide frontmatter when
-one of those counted lists comes from a data module or the tag lives inside a deck component.
+a literal `series`, `segments` or `markets` list. A `build="focus"` or `"together"` has a fixed
+count and needs no literal list. Otherwise set `clicks:` in the slide frontmatter when one of
+those counted lists comes from a data module or the tag lives inside a deck component; `decks
+check` then fails a `clicks:` below a countable last beat and prints a note for a list it cannot
+count.
 Indexes start at zero. Keep numbers finite and labels nonblank. Values outside a template's
 limits throw an error naming the offending prop.
 
@@ -42,8 +52,8 @@ limits throw an error naming the offending prop.
 
 | Template | When to use it and what to supply | Example |
 | --- | --- | --- |
-| `line-trend` | Show change over time. Give `x` 2–24 ordered labels. At most eight are printed and they share the axis: 12 characters at 3 shown, 10 at 4, 6 at 6, 5 at 7 or 8. Give `series` 1–4 `{ label, values }` entries with labels up to 16 characters and one nonnegative value per `x` label. At least one value must be positive. Optional `focus` picks the series (default 0) and `note` gives an `x` index and up to 40 characters of `text`. One beat per series, then focus (2–5 beats). | `<DataTemplate template="line-trend" title="Harbour ferry ridership fell after its spring peak." x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]} series={[{ label: "Harbour", values: [10, 18, 50, 50, 46, 42] }, { label: "River", values: [0, 14, 21, 27, 31, 35] }]} suffix="k" note={{ x: 2, text: "Spring timetable" }} source="Monthly ferry boardings (000s). Illustrative figures" />` |
-| `column-growth` | Show the first-to-last change across a few periods. Give `columns` 2–8 `{ label, value }` entries in time order with nonnegative values and a positive first value. Labels fit up to 12 characters at 3 columns, 10 at 4 and 5 at 8. The exact limit is `min(12, floor(40 / column count))`. Two beats, columns then net change. | `<DataTemplate template="column-growth" accent="violet" title="Ferry trips more than doubled from 2021 to 2025." columns={[{ label: "2021", value: 20 }, { label: "2025", value: 50 }]} suffix="k" source="Annual harbor ferry trips. Illustrative figures" />` |
+| `line-trend` | Show change over time. Give `x` 2–24 ordered labels. At most eight are printed and they share the axis: 12 characters at 3 shown, 10 at 4, 6 at 6, 5 at 7 or 8. Give `series` 1–4 `{ label, values }` entries with labels up to 16 characters and one nonnegative value per `x` label. At least one value must be positive. Optional `focus` picks the series (default 0) and `note` gives an `x` index and up to 40 characters of `text`. Optional `compare`, `build` and `takeaway` are below. One beat per series, then focus (2–5 beats); `build="focus"` 2, `"together"` 1. | `<DataTemplate template="line-trend" title="Harbour ferry ridership fell after its spring peak." x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]} series={[{ label: "Harbour", values: [10, 18, 50, 50, 46, 42] }, { label: "River", values: [0, 14, 21, 27, 31, 35] }]} suffix="k" note={{ x: 2, text: "Spring timetable" }} source="Monthly ferry boardings (000s). Illustrative figures" />` |
+| `column-growth` | Show the first-to-last change across a few periods. Give `columns` 2–8 `{ label, value }` entries in time order with nonnegative values and a positive first value. Labels fit up to 12 characters at 3 columns, 10 at 4 and 5 at 8. The exact limit is `min(12, floor(40 / column count))`. Optional `compare` picks the two columns and the change kind; a zero first column is then allowed unless the change is relative from it. Two beats, columns then net change; `build="together"` 1. | `<DataTemplate template="column-growth" accent="violet" title="Ferry trips more than doubled from 2021 to 2025." columns={[{ label: "2021", value: 20 }, { label: "2025", value: 50 }]} suffix="k" source="Annual harbor ferry trips. Illustrative figures" />` |
 | `waterfall` | Show how a total changed. Give `start` a `{ label, value }` with a positive value, `changes` 1–6 signed nonzero entries of that shape and `end` the computed total's label. Keep every running total at least zero. Label length follows the `column-growth` limit, counting the opening and closing columns too (10 characters at 4 columns, 5 at 8). Three beats, opening total, changes, then closing total and largest driver. | `<DataTemplate template="waterfall" title="Stock used half the cash float." start={{ label: "Opening", value: 160 }} changes={[{ label: "Stock", value: -80 }, { label: "Refunds", value: 35 }]} end="Closing" prefix="$" source="School fair petty cash. Illustrative figures" />` |
 | `slope` | Compare the same groups at two points in time. Give `from` and `to` headings of up to 12 characters each and `rows` 2–7 `{ label, from, to }` entries with labels up to 14 characters and nonnegative values. Optional `focus` picks the row (default 0). Two beats, both ends and their lines, then the focus row and its change. | `<DataTemplate template="slope" title="The Harbour ferry gained 28 daily riders." from="2024" to="2025" rows={[{ label: "Harbour", from: 28, to: 56 }, { label: "Lake", from: 69, to: 65 }]} source="Average daily ferry ridership. Illustrative figures" />` |
 
@@ -76,6 +86,87 @@ limits throw an error naming the offending prop.
 | --- | --- | --- |
 | `data-table` | Show exact values and highlight a row or cell. Give `columns` 2–6 headings and `rows` 2–7 lists with one text cell per column. Headings and cells have a 14-character limit. Give `highlight` a `row` and optionally a `column` from 1 to the last column (column 0 holds the row label). Two beats, rows then highlight. | `<DataTemplate template="data-table" title="South shipped 99.1% of orders on time." columns={["Region", "Orders", "On time"]} rows={[["North", "8,420", "97.4%"], ["South", "10,850", "99.1%"]]} highlight={{ row: 1, column: 2 }} source="October shipping log. Illustrative figures" />` |
 | `heat-grid` | Show a pattern across two categories. Give `columns` 2–8 headings of up to 6 characters and `rows` 2–7 `{ label, values }` entries with labels up to 12 characters and one nonnegative value per column. Required `focus` takes a `{ row, column }`. Two beats, grid fill then focus cell. | `<DataTemplate template="heat-grid" title="Riverside draws the most riders on Saturdays." columns={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]} rows={[{ label: "Market", values: [102, 112, 126, 145, 174, 208] }, { label: "Riverside", values: [78, 88, 108, 133, 176, 248] }]} focus={{ row: 1, column: 5 }} source="Boardings by stop and day. Illustrative figures" />` |
+
+## Change the comparison
+
+Edit these props when the speaker asks for a different comparison or pacing; keep the template,
+data, source and scale. Names resolve by exact label. An absent name throws an error listing the
+valid labels (`line-trend compare.to.series must be one of "Harbour", "River", got "Ferry"`); a
+label two entries share throws `... must name one series, but "Harbour" labels 2 series; rename
+one`. Ask the speaker which entry they mean rather than renaming data on your own.
+
+| Prop | Templates | Behavior |
+| --- | --- | --- |
+| `build` | `line-trend`, `column-growth`, `bar-board` | `"steps"` (default) keeps the template's beats. `"focus"` shows all evidence on the first beat and the emphasis on the next (2 beats). `"together"` shows both on the first beat (1 beat). With `at` 0 that is one key press or none. Must be a literal string in MDX. |
+| `compare` | `line-trend` | `{ from: { series, x }, to: { series, x } }`. One series at two x labels draws a signed change (`−8k`, `No change` on a tie) on the segment between two labelled dots. Two series at one x label draws a bracket and an unsigned gap (`7k gap`, `Tied`). Different series and different x labels throw. Replaces `focus`; setting both throws. `note` anchors to the `from` series. |
+| `compare` | `column-growth` | `{ from, to, change? }` by column label, `from` first. `change` is `"relative"` (default, `+150%`), `"absolute"` (`+18k`, with prefix and suffix) or `"points"` (`+4.2 pts`, needs `suffix="%"`). A relative change from 0 throws; use absolute. Every other column stays in view, stepped back. |
+| `takeaway` | `line-trend`, `column-growth` | Up to 70 characters. Swapped in for `title` on the emphasis beat in reserved space, so the plot stays still; Back restores `title`. With `"together"` it is the heading from the start. |
+| `highlight` | `bar-board` | One row by label accents on the emphasis beat, even when tied or last; without it the leader rule applies. Order, ties and the zero baseline are unchanged. |
+
+A difference never prints as zero: one that rounds to zero gains up to two decimal places, then
+prints as `<` the smallest step. A gap too small for its bracket becomes a callout with a leader.
+Point labels name an x label the crowded axis skips.
+
+`data/ferry.ts` holds the figures with a provenance header, and the slide imports them:
+
+```mdx
+---
+title: Harbour peaked in spring as River kept growing.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+import { FERRY_MONTHS, FERRY_ROUTES, FERRY_SOURCE } from "../data/ferry";
+
+<DataTemplate
+  template="line-trend"
+  build="focus"
+  title="Harbour peaked in spring as River kept growing."
+  takeaway="Harbour led River by 7,000 boardings in June."
+  x={FERRY_MONTHS}
+  series={FERRY_ROUTES}
+  compare={{ from: { series: "Harbour", x: "Jun" }, to: { series: "River", x: "Jun" } }}
+  suffix="k"
+  source={FERRY_SOURCE}
+/>
+
+<Notes>
+Both routes are on screen: Harbour climbs to its spring peak, River grows every month.
+
+[click]
+In June Harbour still carried 7,000 more boardings than River.
+</Notes>
+```
+
+A column comparison from a zero baseline:
+
+```mdx
+<DataTemplate
+  template="column-growth"
+  build="focus"
+  title="The night ferry grew from nothing in four years."
+  takeaway="The night ferry carried 18,000 more trips in 2025 than in 2021."
+  columns={NIGHT_TRIPS}
+  compare={{ from: "2021", to: "2025", change: "absolute" }}
+  suffix="k"
+  source={NIGHT_SOURCE}
+/>
+```
+
+A ranking with a named runner-up, emphasis on arrival:
+
+```mdx
+<MotionTemplate
+  template="bar-board"
+  build="together"
+  highlight="Eastgate N4"
+  rows={NIGHT_ROUTES}
+  source={NIGHT_ROUTES_SOURCE}
+/>
+```
+
+Report a revision in the speaker's terms: what arrives, what each click shows, what you kept.
+"Both routes appear together. One click shows the June gap. I updated the note and kept the
+source and scale."
 
 ## Theming
 
