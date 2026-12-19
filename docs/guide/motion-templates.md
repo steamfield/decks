@@ -74,9 +74,10 @@ deck looks the same as in these examples, with no CSS of your own:
 | Overlay | `lower-third` | Nothing changes about the slide: the name and role sit at its bottom left, over whatever else is there |
 | Bleed | `photo-reveal` | The photo covers the whole slide, edge to edge |
 
-Your own layout wins. Inside a runtime layout (`Center`, `TwoCol` and the rest) or an
-`od-slide` wrapper the slide keeps that layout's frame and type scale, and a deck's own
-`[data-deck-slide]` rule overrides the kit's frame.
+Your own layout wins. Inside a runtime layout (`Center`, `TwoCol` and the rest) the slide
+keeps that layout's padding and flow, and the template alone gets display type, so it is the
+same size as on a slide of its own. Inside an `od-slide` wrapper the story frame applies, and a
+deck's own `[data-deck-slide]` rule overrides the kit's frame.
 
 ### Legibility at every click
 
@@ -85,9 +86,10 @@ Your own layout wins. Inside a runtime layout (`Center`, `TwoCol` and the rest) 
   readable.
 - `donut-build`: the ring is larger and the legend's values sit in a column. The newest
   segment gets a label and leader on the ring, and its legend row takes the heading weight and a marker,
-  so two equal segments are told apart in a monochrome print.
-- `process-flow`: the newest step holds the accent; earlier steps keep their labels at 0.6 or
-  above.
+  so two equal segments are told apart in a monochrome print. The emphasis moves with the
+  click: the previous row eases back as the new arc draws.
+- `process-flow`: the newest step holds the accent, and the previous step eases back as the new
+  box arrives; earlier steps keep their labels at 0.6 or above.
 - `stat-burst`: the label shows while the number counts, the prefix and suffix hold still, and
   the number's box is as wide as the final value, so nothing shifts.
 

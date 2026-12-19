@@ -69,7 +69,7 @@ Install the kit theme in the deck’s `setup.ts` so the graphics can read its hu
 
 ## Placement
 
-The kit stylesheet frames a slide that holds a standalone template (a padded column at display type size), so a template looks the same in a fresh deck as in the guide with no deck CSS. `lower-third` is an overlay and leaves its host slide's frame alone; `photo-reveal` bleeds to the slide's edges. Inside a runtime layout or an `od-slide` wrapper, the layout's frame wins. Do not add guide-style CSS to place a template.
+The kit stylesheet frames a slide that holds a standalone template (a padded column at display type size), so a template looks the same in a fresh deck as in the guide with no deck CSS. `lower-third` is an overlay and leaves its host slide's frame alone; `photo-reveal` bleeds to the slide's edges. Inside a runtime layout the layout keeps its padding and flow and the template alone gets display type; inside an `od-slide` wrapper the story frame wins. Do not add guide-style CSS to place a template.
 
 ## Clicks
 
