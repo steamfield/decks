@@ -53,6 +53,10 @@
       "description": "Take a picture of one slide to check how it looks."
     },
     {
+      "name": "review_slide",
+      "description": "Check one slide at every click: a picture of each step and any problems found."
+    },
+    {
       "name": "export_deck",
       "description": "Save the deck as a web page or PDF you can send, in the Exports folder."
     }

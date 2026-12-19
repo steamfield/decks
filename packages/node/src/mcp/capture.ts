@@ -1,6 +1,6 @@
 /**
- * Screenshots and exports for the MCP server, run through the CLI, with Playwright's Chromium
- * installed on demand the first time a capture needs it.
+ * Screenshots, exports and layout inspection for the MCP server, run through the CLI, with
+ * Playwright's Chromium installed on demand the first time a capture needs it.
  */
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -77,6 +77,11 @@ export function createCapture(
   screenshot(deck: string, slide: number, click: number, signal?: AbortSignal): Promise<Buffer>;
   /** Writes `<root>/Exports/<deck>.<format>` and returns its absolute path. */
   exportDeck(deck: string, format: "html" | "pdf", signal?: AbortSignal): Promise<string>;
+  /**
+   * Runs `decks inspect --every-click` on the deck. Findings exit 1, so the exit code and
+   * output are returned rather than thrown.
+   */
+  inspectEveryClick(deck: string, signal?: AbortSignal): Promise<{ code: number; output: string }>;
 } {
   let installing: Promise<void> | undefined;
 
@@ -96,17 +101,26 @@ export function createCapture(
     await untilAborted(installed, signal);
   }
 
-  /** Runs `decks <args>`, installing Chromium and running once more if the CLI lacked it. */
-  async function runCapture(args: string[], signal?: AbortSignal): Promise<void> {
+  /**
+   * Runs `decks <args>`; when the CLI lacked Chromium, installs it and runs once more.
+   *
+   * @throws {DeckError} When Chromium is still missing after the install, or the install fails.
+   */
+  async function runWithChromium(args: string[], signal?: AbortSignal) {
     const first = await runDecks(root, args, "", signal);
-    if (first.code === 0) return;
-    if (!first.output.includes(missingChromium)) throw captureError(args, first);
+    if (first.code === 0 || !first.output.includes(missingChromium)) return first;
     await ensureChromium(signal);
     const retry = await runDecks(root, args, "", signal);
-    if (retry.code === 0) return;
     // The CLI's own hint (npx playwright install) is no use to someone in Claude Desktop.
-    if (retry.output.includes(missingChromium)) throw new DeckError(stillMissing);
-    throw captureError(args, retry);
+    if (retry.code !== 0 && retry.output.includes(missingChromium))
+      throw new DeckError(stillMissing);
+    return retry;
+  }
+
+  /** Runs a capture command; a non-zero exit throws with the CLI's output. */
+  async function runCapture(args: string[], signal?: AbortSignal): Promise<void> {
+    const result = await runWithChromium(args, signal);
+    if (result.code !== 0) throw captureError(args, result);
   }
 
   return {
@@ -131,6 +145,10 @@ export function createCapture(
       const kind = format === "html" ? ["--html"] : ["--final"];
       await runCapture(["export", deck, ...kind, "--out", out], signal);
       return out;
+    },
+    async inspectEveryClick(deck, signal) {
+      const { code, output } = await runWithChromium(["inspect", deck, "--every-click"], signal);
+      return { code, output };
     },
   };
 }
