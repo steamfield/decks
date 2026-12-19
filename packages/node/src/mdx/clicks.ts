@@ -397,6 +397,8 @@ export interface SlideReach {
   readonly clicks: number;
   /** What reveals on that click: a template name, `<Step>`, `code block`; undefined at 0. */
   readonly reachedBy: string | undefined;
+  /** The line `reachedBy` starts on in `source`; undefined at 0. */
+  readonly reachedLine: number | undefined;
   /** Templates left out of `clicks` because their list prop is not an array literal. */
   readonly uncounted: readonly UncountedTemplate[];
 }
@@ -442,7 +444,7 @@ function walkClicks(
   motionNames: ReadonlyMap<string, string>,
   remarkPlugins: PluggableList,
   uncounted: UncountedTemplate[] | undefined,
-): { clicks: number; reachedBy: string | undefined } {
+): { clicks: number; reachedBy: string | undefined; reachedLine: number | undefined } {
   let tree: ReturnType<typeof parser.parse>;
   try {
     tree = parser().use(remarkPlugins).parse(source);
@@ -454,18 +456,20 @@ function walkClicks(
       "ruleId" in cause &&
       typeof cause.ruleId === "string"
     )
-      return { clicks: previous, reachedBy: undefined };
+      return { clicks: previous, reachedBy: undefined, reachedLine: undefined };
     throw cause;
   }
   const names = slideStepNames(tree, motionNames);
   let total = 0;
   let reachedBy: string | undefined;
-  const reach = (click: number, by: string) => {
-    if (click <= total) return;
-    total = click;
-    reachedBy = by;
-  };
+  let reachedLine: number | undefined;
   const walk = (node: ClickNode): void => {
+    const reach = (click: number, by: string) => {
+      if (click <= total) return;
+      total = click;
+      reachedBy = by;
+      reachedLine = node.position?.start.line ?? 1;
+    };
     if (
       (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
       node.name === "Notes"
@@ -603,5 +607,5 @@ function walkClicks(
     for (const child of node.children ?? []) walk(child);
   };
   walk(tree);
-  return { clicks: total, reachedBy };
+  return { clicks: total, reachedBy, reachedLine };
 }

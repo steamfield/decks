@@ -27,11 +27,15 @@ const takesBuild = (template: string) => BUILD_TEMPLATES.some((name) => name ===
  * @param source - The slide file as written, frontmatter included.
  * @param file - The slide's path as `decks check` prints it.
  * @param declared - The frontmatter's `clicks:`.
+ * @param cues - The last click the slide's `[click]` note cues reach, 0 without cues. `decks
+ *   check` fails cues that stop short of `clicks:`, so the advice asks for more cues only when
+ *   the slide has some.
  */
 export function checkReach(
   source: string,
   file: string,
   declared: number,
+  cues: number,
   motionNames: ReadonlyMap<string, string>,
   remarkPlugins: PluggableList,
 ): ReachFindings {
@@ -45,11 +49,15 @@ export function checkReach(
     if (cause instanceof DeckError) return { problems: [], notes: [] };
     throw cause;
   }
-  const { clicks, reachedBy, uncounted } = reach;
+  const { clicks, reachedBy, reachedLine, uncounted } = reach;
+  const raise =
+    cues > 0
+      ? `Raise clicks to ${clicks} and give the notes ${clicks} [click] cues`
+      : `Raise clicks to ${clicks}`;
   const problems =
     reachedBy !== undefined && clicks > declared
       ? [
-          `clicks: ${file} declares clicks: ${declared}, but its ${reachedBy} shows its last beat on click ${clicks}. Raise clicks to ${clicks} and add a [click] note cue${takesBuild(reachedBy) ? ', or set build="together" to show it on arrival' : ""}.`,
+          `clicks: ${file}:${reachedLine} declares clicks: ${declared}, but its ${reachedBy} shows its last beat on click ${clicks}. ${raise}${takesBuild(reachedBy) ? ', or set build="together" to show it on arrival' : ""}.`,
         ]
       : [];
   const notes = uncounted.map(
