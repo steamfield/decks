@@ -3,18 +3,17 @@
  * results. Wiring only; the work lives in the modules it calls.
  */
 
-import { join, relative } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { loadDeck } from "../dev/config";
 import { DeckError } from "../dev/errors";
-import { scanSlides } from "../mdx/slides";
 import { createCapture, revealInFileManager } from "./capture";
+import { checkDecks } from "./check";
 import { runDecks } from "./cli-runner";
 import { deleteDeckFile, listFiles, readDeckFile, writeDeckFile } from "./files";
 import { readGuide } from "./guide";
 import { createPreviews, openInBrowser } from "./preview";
+import { reviewSlide } from "./review";
 import { deckFile, listDecks, prepareWorkspace } from "./workspace";
 
 const deckName = /^[a-z0-9][a-z0-9-]*$/;
@@ -40,83 +39,6 @@ async function tool(body: () => Promise<string | CallToolResult>): Promise<CallT
 /** A CLI run's output as a tool result, and an error when it exited non-zero. */
 function cliResult(args: string[], { code, output }: { code: number; output: string }) {
   return text(output.trim() || (code === 0 ? "Done." : `decks ${args[0]} failed.`), code !== 0);
-}
-
-/**
- * Runs `decks check`; when it reports prose hits, also runs `decks lint` and appends its hits,
- * because the check only counts them and the model cannot run the lint itself. Both cover every
- * deck in the folder, so hits in another deck are named too.
- */
-async function checkDecks(root: string, signal: AbortSignal) {
-  const check = await runDecks(root, ["check"], "", signal);
-  if (check.code === 0 || !/prose hit/.test(check.output)) return check;
-  const lint = await runDecks(root, ["lint"], "", signal);
-  return { code: check.code, output: `${check.output.trim()}\n\n${lint.output.trim()}` };
-}
-
-/** What inspect prints when it finished every slide, findings or not. */
-const inspectFinished = /^(?:no layout findings in|\d+ findings? in) /m;
-
-/** The review's layout section, from `decks inspect --every-click`'s output for the deck. */
-function layoutSection(
-  slide: number,
-  inspect: string,
-): { text: string; verified: boolean; problems: boolean } {
-  if (!inspectFinished.test(inspect))
-    return {
-      text: `Unverified, layout at every click: decks inspect --every-click did not finish: ${inspect.trim()}`,
-      verified: false,
-      problems: false,
-    };
-  const ours = new RegExp(
-    `^(?:slide ${slide} click \\d+ \\(|\\.{3} and \\d+ more on slide ${slide} click \\d+$)`,
-  );
-  const lines = inspect.split("\n").filter((line) => ours.test(line));
-  if (lines.length === 0)
-    return {
-      text: "Layout at every click: no findings on this slide.",
-      verified: true,
-      problems: false,
-    };
-  return {
-    text: `Layout at every click (decks inspect --every-click):\n${lines.join("\n")}`,
-    verified: true,
-    problems: true,
-  };
-}
-
-/**
- * The review_slide report: what could not be captured, then the slide's own lines from `decks
- * check` and `decks inspect --every-click`. An error when anything is unverified or a finding
- * other than a check note names the slide.
- *
- * @param file - The slide's path from the decks folder, as check prints it.
- * @param unverified - One line per click whose image could not be captured.
- */
-function reviewReport(
-  slide: number,
-  file: string,
-  unverified: readonly string[],
-  check: string,
-  inspect: string,
-) {
-  // Check prints the path after its prefix (`talk: notes: talk/slides/...`), lint at the start.
-  const checkLines = check
-    .split("\n")
-    .filter((line) => line.startsWith(file) || line.includes(` ${file}`));
-  const layout = layoutSection(slide, inspect);
-  const sections = [
-    `Slide ${slide} (${file}).`,
-    unverified.length > 0
-      ? `Unverified, no image:\n${unverified.join("\n")}`
-      : "Every click was captured.",
-    checkLines.length > 0
-      ? `decks check:\n${checkLines.join("\n")}`
-      : "decks check: nothing on this slide.",
-    layout.text,
-  ];
-  const problems = layout.problems || checkLines.some((line) => !line.includes(": note: "));
-  return text(sections.join("\n\n"), unverified.length > 0 || !layout.verified || problems);
 }
 
 /** How to give Claude access to a folder it was refused, on this platform. */
@@ -171,7 +93,7 @@ function instructions(root: string) {
     "Decks makes animated, data-driven slide decks as MDX slides and React components.",
     `Every deck is a folder in ${root}.`,
     "Call decks_guide before writing a deck, and again with a topic (writing-slides, deck-data, deck-design, deck-motion, visualization, building-a-deck) when you reach that part.",
-    "After changing slides, run check_deck and fix what it reports, then preview_deck so the user sees the result.",
+    "After changing slides, run check_deck and fix what it reports, then review_slide each slide you changed and report any click it names as unverified, then preview_deck so the user sees the result.",
   ].join("\n");
 }
 
@@ -198,47 +120,6 @@ export function createDecksServer(options: {
     { name: "decks", version: "1.0.0" },
     { instructions: instructions(root) },
   );
-
-  /**
-   * An image of the slide at arrival and each click, then its check and layout report. A click
-   * that fails to capture is named as unverified while the others are still returned.
-   *
-   * @throws {DeckError} When the slide number is out of range, in screenshot_slide's words.
-   */
-  async function reviewSlide(deck: string, slide: number, signal: AbortSignal) {
-    const dir = deckFile(root, deck);
-    const slides = await scanSlides(await loadDeck(dir, deck));
-    const meta = slides[slide - 1]?.meta;
-    if (!meta) {
-      // `decks shot` refuses the slide in the CLI's own words, the error screenshot_slide gives.
-      await capture.screenshot(deck, slide, 0, signal);
-      throw new DeckError(`Slide ${slide} appeared while it was being reviewed. Review it again.`);
-    }
-    const content: CallToolResult["content"] = [];
-    const unverified: string[] = [];
-    for (let click = 0; click <= meta.clicks; click++) {
-      const label = click === 0 ? "click 0 (arrival)" : `click ${click}`;
-      try {
-        const png = await capture.screenshot(deck, slide, click, signal);
-        content.push(
-          { type: "text", text: `Slide ${slide}, ${label}:` },
-          { type: "image", data: png.toString("base64"), mimeType: "image/png" },
-        );
-      } catch (cause) {
-        // An abort is not a failed capture: it ends the review.
-        if (!(cause instanceof DeckError)) throw cause;
-        unverified.push(`${label}: ${cause.message}`);
-      }
-    }
-    const check = await checkDecks(root, signal);
-    const inspect = await capture.inspectEveryClick(deck, signal).catch((cause: unknown) => {
-      if (!(cause instanceof DeckError)) throw cause;
-      return { code: 1, output: cause.message };
-    });
-    const file = relative(root, join(dir, meta.file));
-    const report = reviewReport(slide, file, unverified, check.output, inspect.output);
-    return { content: [...content, ...report.content], isError: report.isError };
-  }
 
   const deck = z.string().describe("The deck's name, as list_decks shows it");
   const path = z.string().describe("A path inside the deck, like slides/02-results.mdx");
@@ -390,16 +271,30 @@ export function createDecksServer(options: {
     "review_slide",
     {
       description:
-        "Review one slide after changing it: an image at arrival and at every click, then the check_deck findings on that slide and anything that overflows its box at any click. A click that could not be captured is named as unverified. Each image builds the deck, so a slide with many clicks takes a while.",
+        "Review one slide after changing it: an image at arrival and at every click, then the check_deck findings on that slide and anything that overflows its box at any click. The text opens with a verdict, such as `2 problems, 1 click unverified.`; name every unverified click to the user rather than calling the slide done. Each click builds the deck, so a slide with many clicks takes minutes.",
       inputSchema: {
         deck,
         slide: z.number().int().min(1).describe("The slide number, from 1"),
       },
     },
-    ({ deck, slide }, { signal }) =>
+    ({ deck, slide }, { signal, _meta, sendNotification }) =>
       tool(async () => {
         await ready();
-        return reviewSlide(deck, slide, cancelled(signal));
+        const progressToken = _meta?.progressToken;
+        return reviewSlide(
+          root,
+          capture,
+          deck,
+          slide,
+          cancelled(signal),
+          (progress, total, message) =>
+            progressToken === undefined
+              ? Promise.resolve()
+              : sendNotification({
+                  method: "notifications/progress",
+                  params: { progressToken, progress, total, message },
+                }),
+        );
       }),
   );
   server.registerTool(
