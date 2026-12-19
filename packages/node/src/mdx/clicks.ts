@@ -97,16 +97,11 @@ function integerAttribute(node: ClickNode, name: string, file: string): number {
 }
 
 /**
- * The length of the array literal passed as `prop`, or a `DeckError` built by `problem` from the
- * prop's source text when it is anything else (an identifier, a spread). MDX applies JSX props in
- * source order, so a repeated prop counts its last occurrence.
+ * The length of the array literal passed as `prop`, or undefined when it is anything else (an
+ * identifier, a spread, absent). MDX applies JSX props in source order, so a repeated prop counts
+ * its last occurrence.
  */
-function arrayLiteralLength(
-  node: ClickNode,
-  prop: string,
-  file: string,
-  problem: (source: string) => string,
-): number {
+function literalArrayLength(node: ClickNode, prop: string): number | undefined {
   const attribute = node.attributes?.findLast(
     (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === prop,
   );
@@ -118,12 +113,31 @@ function arrayLiteralLength(
     array?.type !== "ArrayExpression" ||
     array.elements.some((item) => item?.type === "SpreadElement")
   )
-    throw new DeckError(
-      problem(typeof value === "object" && value !== null ? value.value : String(value)),
-      file,
-      node.position?.start,
-    );
+    return undefined;
   return array.elements.length;
+}
+
+/**
+ * The length of the array literal passed as `prop`, or a `DeckError` built by `problem` from the
+ * prop's source text when it is anything else (an identifier, a spread).
+ */
+function arrayLiteralLength(
+  node: ClickNode,
+  prop: string,
+  file: string,
+  problem: (source: string) => string,
+): number {
+  const length = literalArrayLength(node, prop);
+  if (length !== undefined) return length;
+  const attribute = node.attributes?.findLast(
+    (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === prop,
+  );
+  const value = attribute?.type === "mdxJsxAttribute" ? attribute.value : undefined;
+  throw new DeckError(
+    problem(typeof value === "object" && value !== null ? value.value : String(value)),
+    file,
+    node.position?.start,
+  );
 }
 
 function templateAttributes(node: ClickNode, file: string) {
@@ -200,13 +214,17 @@ function unknownTemplate(
   );
 }
 
-function templateListLength(node: ClickNode, file: string, prop: string): number {
-  return arrayLiteralLength(
-    node,
-    prop,
+/**
+ * A template's beats, or the list prop they depend on when that prop is not an array literal (an
+ * imported series), so the caller decides whether an uncountable template is an error.
+ */
+type TemplateBeats = number | { readonly listProp: string };
+
+function templateListError(node: ClickNode, file: string, prop: string): DeckError {
+  return new DeckError(
+    `<${node.name}> ${prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
     file,
-    () =>
-      `<${node.name}> ${prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
+    node.position?.start,
   );
 }
 
@@ -232,7 +250,7 @@ function motionTemplateBeats(
   file: string,
   name: string,
   build: BuildAttribute,
-): number {
+): TemplateBeats {
   const known = MOTION_TEMPLATE_NAMES.find((candidate) => candidate === name);
   if (!known) throw unknownTemplate(node, file, name, MOTION_TEMPLATE_NAMES);
   const fixed = fixedBuildBeats(node, file, known, build);
@@ -240,7 +258,7 @@ function motionTemplateBeats(
   const rule = MOTION_TEMPLATE_BEATS[known];
   if (rule.kind === "one") return 1;
   if (rule.kind === "two") return 2;
-  return templateListLength(node, file, rule.prop);
+  return literalArrayLength(node, rule.prop) ?? { listProp: rule.prop };
 }
 
 function dataTemplateBeats(
@@ -248,14 +266,15 @@ function dataTemplateBeats(
   file: string,
   name: string,
   build: BuildAttribute,
-): number {
+): TemplateBeats {
   const known = DATA_TEMPLATE_NAMES.find((candidate) => candidate === name);
   if (!known) throw unknownTemplate(node, file, name, DATA_TEMPLATE_NAMES);
   const fixed = fixedBuildBeats(node, file, known, build);
   if (fixed !== undefined) return fixed;
   const rule = DATA_TEMPLATE_BEATS[known];
   if (rule.kind === "fixed") return rule.beats;
-  return templateListLength(node, file, rule.prop) + rule.extra;
+  const length = literalArrayLength(node, rule.prop);
+  return length === undefined ? { listProp: rule.prop } : length + rule.extra;
 }
 
 function rejectExpressionSteps(
@@ -365,14 +384,65 @@ export function slideStepNames(
   return names;
 }
 
+/** A template whose beats depend on a list prop that is not an array literal. */
+export interface UncountedTemplate {
+  readonly template: string;
+  readonly prop: string;
+  readonly line: number;
+}
+
+/** How far a slide's step components reach, for checking a declared `clicks:` against it. */
+export interface SlideReach {
+  /** The last click any counted element reveals on. */
+  readonly clicks: number;
+  /** What reveals on that click: a template name, `<Step>`, `code block`; undefined at 0. */
+  readonly reachedBy: string | undefined;
+  /** Templates left out of `clicks` because their list prop is not an array literal. */
+  readonly uncounted: readonly UncountedTemplate[];
+}
+
+const defaultMotionNames = new Map(Array.from(stepNames, (name) => [name, name]));
+
 /** Syntax errors belong to the slide compiler; mid-edit they retain the last total. */
 export function countClicks(
   source: string,
   file: string,
   previous = 0,
-  motionNames: ReadonlyMap<string, string> = new Map(Array.from(stepNames, (name) => [name, name])),
+  motionNames: ReadonlyMap<string, string> = defaultMotionNames,
   remarkPlugins: PluggableList = [],
 ): number {
+  return walkClicks(source, file, previous, motionNames, remarkPlugins, undefined).clicks;
+}
+
+/**
+ * The same count as `countClicks`, except that a template whose list prop is not an array
+ * literal is listed in `uncounted` instead of throwing. A slide that declares `clicks:` may
+ * import its data, and `decks check` never runs those imports. A syntax error counts as 0.
+ *
+ * @throws {DeckError} For every other construct `countClicks` cannot count.
+ */
+export function reachClicks(
+  source: string,
+  file: string,
+  motionNames: ReadonlyMap<string, string> = defaultMotionNames,
+  remarkPlugins: PluggableList = [],
+): SlideReach {
+  const uncounted: UncountedTemplate[] = [];
+  return { ...walkClicks(source, file, 0, motionNames, remarkPlugins, uncounted), uncounted };
+}
+
+/**
+ * Walks a slide for its last click. With `uncounted`, an uncountable template list is recorded
+ * there; without it, it throws.
+ */
+function walkClicks(
+  source: string,
+  file: string,
+  previous: number,
+  motionNames: ReadonlyMap<string, string>,
+  remarkPlugins: PluggableList,
+  uncounted: UncountedTemplate[] | undefined,
+): { clicks: number; reachedBy: string | undefined } {
   let tree: ReturnType<typeof parser.parse>;
   try {
     tree = parser().use(remarkPlugins).parse(source);
@@ -384,11 +454,17 @@ export function countClicks(
       "ruleId" in cause &&
       typeof cause.ruleId === "string"
     )
-      return previous;
+      return { clicks: previous, reachedBy: undefined };
     throw cause;
   }
   const names = slideStepNames(tree, motionNames);
   let total = 0;
+  let reachedBy: string | undefined;
+  const reach = (click: number, by: string) => {
+    if (click <= total) return;
+    total = click;
+    reachedBy = by;
+  };
   const walk = (node: ClickNode): void => {
     if (
       (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
@@ -404,7 +480,7 @@ export function countClicks(
           file,
           node.position?.start,
         );
-        if (steps.length > 1) total = Math.max(total, at + steps.length - 2);
+        if (steps.length > 1) reach(at + steps.length - 2, "mermaid diagram");
         return;
       }
       if (isMagicMove(node.lang, node.meta)) {
@@ -414,14 +490,14 @@ export function countClicks(
           file,
           node.position?.start.line ?? 1,
         );
-        total = Math.max(
-          total,
+        reach(
           move.at + move.steps.reduce((sum, step) => sum + Math.max(1, step.ranges.length), 0) - 1,
+          "code block",
         );
         return;
       }
       const { steps, at } = parseCodeOptions(node.meta ?? "", node.value.split("\n").length, file);
-      if (steps) total = Math.max(total, at + steps.length - 1);
+      if (steps) reach(at + steps.length - 1, "code block");
     }
     rejectExpressionSteps(node.data, file, names);
     rejectExpressionSteps(node.attributes, file, names);
@@ -457,14 +533,21 @@ export function countClicks(
                 node.position?.start,
               );
           }
-        if (children) total = Math.max(total, from + children - 1);
+        if (children) reach(from + children - 1, `<${node.name}>`);
       } else if (motion === "MotionTemplate" || motion === "DataTemplate") {
         const { name, at, build } = templateAttributes(node, file);
         const beats =
           motion === "MotionTemplate"
             ? motionTemplateBeats(node, file, name, build)
             : dataTemplateBeats(node, file, name, build);
-        total = Math.max(total, at + beats - 1);
+        if (typeof beats === "number") reach(at + beats - 1, name);
+        else if (uncounted)
+          uncounted.push({
+            template: name,
+            prop: beats.listProp,
+            line: node.position?.start.line ?? 1,
+          });
+        else throw templateListError(node, file, beats.listProp);
       } else if (motion === "ChartSteps") {
         // MDX applies JSX props in source order, so the last occurrence wins.
         const at = integerAttribute(
@@ -479,7 +562,7 @@ export function countClicks(
           (source) =>
             `<${node.name} specs={${source}}>: specs must be a literal array. To compute it, set clicks: in the frontmatter.`,
         );
-        total = Math.max(total, at + specs - 2);
+        reach(at + specs - 2, `<${node.name}>`);
       } else if (motion === "Camera" || motion === "ShapeMorph") {
         // MDX applies JSX props in source order, so the last occurrence wins.
         const attributes = node.attributes?.toReversed();
@@ -492,13 +575,13 @@ export function countClicks(
           () =>
             `<${node.name}> ${prop} must be an array literal of known length. To compute it, set clicks: in the frontmatter.`,
         );
-        total = Math.max(total, at + length - 2);
+        reach(at + length - 2, `<${node.name}>`);
       } else if (motion === "Video") {
         // A video without `at` plays when the slide opens, so it adds no click.
         const hasAt = node.attributes?.some(
           (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === "at",
         );
-        if (hasAt) total = Math.max(total, integerAttribute(node, "at", file));
+        if (hasAt) reach(integerAttribute(node, "at", file), `<${node.name}>`);
       } else {
         const at = integerAttribute(node, "at", file);
         const hasUntil = node.attributes?.some(
@@ -514,11 +597,11 @@ export function countClicks(
             file,
             node.position?.start,
           );
-        total = Math.max(total, until ?? at);
+        reach(until ?? at, `<${node.name}>`);
       }
     }
     for (const child of node.children ?? []) walk(child);
   };
   walk(tree);
-  return total;
+  return { clicks: total, reachedBy };
 }

@@ -4,6 +4,20 @@ import { DeckError } from "./errors";
 
 const limit = 10_000;
 
+/** The two passes of one step measured different spans, so no sheet can be labelled. */
+export class FilmMismatchError extends DeckError {
+  constructor(
+    readonly position: string,
+    readonly first: number,
+    readonly second: number,
+  ) {
+    super(
+      `${position} measured ${first} ms in the first pass and ${second} ms in the second pass.`,
+    );
+    this.name = "FilmMismatchError";
+  }
+}
+
 export async function installFilmClock(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });
   // Pause at a fixed future point before navigation, as in the motion-clock fixture.
@@ -154,9 +168,7 @@ export async function captureStep(page: Page, slide: number, click: number, time
       if (state.settled) break;
     }
     if (lastSample !== undefined && span !== lastSample)
-      throw new DeckError(
-        `${position} measured ${lastSample} ms in the first pass and ${span} ms in the second pass.`,
-      );
+      throw new FilmMismatchError(position, lastSample, span);
     if (times) {
       const last = await page.screenshot();
       while (frames.length < times.length) frames.push(last);

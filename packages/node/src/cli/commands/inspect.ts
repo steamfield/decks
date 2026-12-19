@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
+import type { Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { layoutFindings } from "../../dev/layout-findings";
@@ -13,6 +14,14 @@ import { resolveDeck } from "../registry";
 
 const maxFindingsPerSlide = 10;
 
+/** Moves an open deck to `hash` and resolves once the deck has seen the change. */
+async function goToHash(page: Page, hash: string): Promise<void> {
+  await page.evaluate(`new Promise((resolve) => {
+    window.addEventListener("hashchange", () => resolve(), { once: true });
+    location.hash = ${JSON.stringify(hash)};
+  })`);
+}
+
 export const inspect = defineCommand({
   meta: {
     name: "decks inspect",
@@ -22,11 +31,17 @@ export const inspect = defineCommand({
     deck: { type: "positional", required: true, description: "Deck alias or directory" },
     width: { type: "string", default: "1920", description: "Viewport width" },
     height: { type: "string", default: "1080", description: "Viewport height" },
+    "every-click": {
+      type: "boolean",
+      default: false,
+      description: "Check each slide on arrival and at every click, not only its last click",
+    },
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
       width: { type: "string" },
       height: { type: "string" },
+      "every-click": { type: "boolean" },
     });
     if (positionals.length > 1)
       throw new DeckError(
@@ -49,40 +64,57 @@ export const inspect = defineCommand({
         const browser = await launchBrowser();
         try {
           for (const { meta } of slides) {
-            const label = `slide ${meta.no} (${basename(meta.file)})`;
-            const hash = formatHash({ view: "play", slide: meta.no, click: meta.clicks });
+            const clicks = args["every-click"]
+              ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
+              : [meta.clicks];
+            let slideHasFindings = false;
             let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
+            // One page per slide; later clicks move it by hash instead of reloading.
             try {
-              capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, {
-                width,
-                height,
-              });
-              await waitForCapture(capture.page);
-              const findings = await layoutFindings(capture.page, meta.no, hash);
-              if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
-              if (findings.length > 0) slidesWithFindings++;
-              findingsCount += findings.length;
-              for (const { kind, pixels, side, selector, excerpt } of findings.slice(
-                0,
-                maxFindingsPerSlide,
-              ))
-                console.log(
-                  `${label}: ${kind} by ${Math.round(pixels)}px ${side}: ${selector} ${JSON.stringify(excerpt)}`,
-                );
-              const omitted = findings.length - maxFindingsPerSlide;
-              if (omitted > 0) console.log(`... and ${omitted} more on slide ${meta.no}`);
-            } catch (cause) {
-              const message =
-                capture?.errors.join("; ") ||
-                (cause instanceof Error ? cause.message : String(cause));
-              const prefix = `Cannot capture ${outDir}: `;
-              const detail = message.startsWith(prefix) ? message.slice(prefix.length) : message;
-              throw new DeckError(`Cannot capture ${label}: ${detail}`, undefined, undefined, {
-                cause,
-              });
+              for (const click of clicks) {
+                const position = args["every-click"]
+                  ? `slide ${meta.no} click ${click}`
+                  : `slide ${meta.no}`;
+                const label = `${position} (${basename(meta.file)})`;
+                const hash = formatHash({ view: "play", slide: meta.no, click });
+                try {
+                  if (capture) await goToHash(capture.page, hash);
+                  else
+                    capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, {
+                      width,
+                      height,
+                    });
+                  await waitForCapture(capture.page);
+                  const findings = await layoutFindings(capture.page, meta.no, hash);
+                  if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
+                  if (findings.length > 0) slideHasFindings = true;
+                  findingsCount += findings.length;
+                  for (const { kind, pixels, side, selector, excerpt } of findings.slice(
+                    0,
+                    maxFindingsPerSlide,
+                  ))
+                    console.log(
+                      `${label}: ${kind} by ${Math.round(pixels)}px ${side}: ${selector} ${JSON.stringify(excerpt)}`,
+                    );
+                  const omitted = findings.length - maxFindingsPerSlide;
+                  if (omitted > 0) console.log(`... and ${omitted} more on ${position}`);
+                } catch (cause) {
+                  const message =
+                    capture?.errors.join("; ") ||
+                    (cause instanceof Error ? cause.message : String(cause));
+                  const prefix = `Cannot capture ${outDir}: `;
+                  const detail = message.startsWith(prefix)
+                    ? message.slice(prefix.length)
+                    : message;
+                  throw new DeckError(`Cannot capture ${label}: ${detail}`, undefined, undefined, {
+                    cause,
+                  });
+                }
+              }
             } finally {
               await capture?.close();
             }
+            if (slideHasFindings) slidesWithFindings++;
           }
         } finally {
           await browser.close();
