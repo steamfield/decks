@@ -50,8 +50,7 @@ it("shows the gap between two series at one x on the click after the arrival, an
   await view.next();
   await clear();
   expect(comparison(name)).toBeVisible();
-  for (const text of ["Harbour 42k", "7k gap", "River 35k"])
-    expect(screen.getByText(text)).toBeVisible();
+  for (const text of ["42k", "7k gap", "35k"]) expect(screen.getByText(text)).toBeVisible();
   expect(current()).toEqual([row("Harbour: 10k to 42k"), row("River: 0k to 35k")]);
   expect(row("River: 0k to 35k")).toHaveStyle({ opacity: "1" });
   await view.previous();

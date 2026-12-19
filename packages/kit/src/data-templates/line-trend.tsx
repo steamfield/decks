@@ -3,9 +3,9 @@
  * then either focuses one series or compares two named points.
  */
 import { buildBeats } from "@react-decks/core";
-import { duration, ease, type gsap, rise } from "@react-decks/motion";
+import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
-import { createRef, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { createRef, type ReactNode, useRef, useState } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
@@ -14,7 +14,9 @@ import { addFrameEntrance, addTakeawaySwap, ChartFrame, useChartFrame } from "./
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
 import { addCompareEmphasis, LineCompare } from "./line-compare";
-import { compareLayout, resolveComparison } from "./line-compare-layout";
+import { compareLayout } from "./line-compare-layout";
+import { resolveComparison } from "./line-compare-text";
+import { addNoteEntrance, NoteCaption, NoteMarker, useLineNote } from "./line-note";
 import styles from "./line-trend.module.css";
 import { lineTrendLayout } from "./line-trend-layout";
 import { addLineWipe, PlotLines } from "./plot-lines";
@@ -96,11 +98,6 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   const endpointRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
   const compareRef = useRef<HTMLDivElement>(null);
-  const annotationsRef = useRef<HTMLDivElement>(null);
-  const captionRef = useRef<HTMLDivElement>(null);
-  const leaderRef = useRef<HTMLDivElement>(null);
-  const noteRef = useRef<HTMLSpanElement>(null);
-  const [leaderHeight, setLeaderHeight] = useState(0);
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const format = (value: number) =>
@@ -114,7 +111,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   const anchorPoints = lines[comparison?.from.series ?? focus]?.points;
   const endpoint = comparison ? undefined : anchorPoints?.at(-1);
   const annotation = note ? anchorPoints?.[note.x] : undefined;
-  const noteOnLeft = annotation !== undefined && annotation.left >= 200 / 3;
+  const noteParts = useLineNote(annotation);
   const comparing =
     comparison &&
     compareLayout(comparison, {
@@ -122,28 +119,8 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
       x,
       shownX: shown,
       points: lines.map(({ points }) => points),
-      affixes: { prefix, suffix },
-      locale,
+      style: { affixes: { prefix, suffix }, locale },
     });
-
-  useLayoutEffect(() => {
-    const plot = annotationsRef.current;
-    const caption = captionRef.current;
-    if (!plot || !caption || !annotation) return;
-    const placeNote = () => {
-      const bounds = plot.getBoundingClientRect();
-      if (!bounds.height) return;
-      const headroom = bounds.top - caption.getBoundingClientRect().bottom;
-      // Both boxes are measured on the scaled slide. Convert the span back to plot pixels.
-      setLeaderHeight(plot.clientHeight * (headroom / bounds.height + annotation.top / 100));
-    };
-    placeNote();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(placeNote);
-    observer.observe(plot);
-    observer.observe(caption);
-    return () => observer.disconnect();
-  }, [annotation]);
 
   const labelTiming = { duration: duration.quick, ease: ease.snap };
 
@@ -200,12 +177,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
     );
     if (comparing) addCompareEmphasis(tl, compareRef, start);
     else accentFocus(tl, start);
-    if (annotation) {
-      const appear = { autoAlpha: 1, duration: duration.base, ease: ease.snap };
-      tl.fromTo(leaderRef.current, { autoAlpha: 0 }, appear, start);
-      const rising = { ...appear, yPercent: 0 };
-      tl.fromTo(noteRef.current, { autoAlpha: 0, yPercent: rise.clear }, rising, start);
-    }
+    if (annotation) addNoteEntrance(tl, noteParts, start);
     // With `together` the takeaway is the heading from the start, so there is nothing to swap.
     if (build !== "together") addTakeawaySwap(tl, frame, start);
   }
@@ -252,19 +224,9 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
         above={
           note &&
           annotation && (
-            <div
-              className={noteOnLeft ? styles.noteBefore : undefined}
-              style={{
-                paddingLeft: noteOnLeft ? undefined : `${annotation.left}%`,
-                paddingRight: noteOnLeft ? `${100 - annotation.left}%` : undefined,
-              }}
-            >
-              <div className={styles.caption} ref={captionRef}>
-                <span className={styles.note} ref={noteRef}>
-                  {note.text}
-                </span>
-              </div>
-            </div>
+            <NoteCaption parts={noteParts} anchor={annotation}>
+              {note.text}
+            </NoteCaption>
           )
         }
         aside={
@@ -314,7 +276,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
         )}
         <div
           className={styles.annotations}
-          ref={annotationsRef}
+          ref={noteParts.plot}
           style={{ color: accentInk }}
           aria-hidden="true"
         >
@@ -326,14 +288,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
             />
           )}
           {annotation && (
-            <div
-              className={styles.annotation}
-              ref={leaderRef}
-              style={{ left: `${annotation.left}%`, top: `${annotation.top}%` }}
-            >
-              <span className={styles.leader} style={{ height: leaderHeight }} />
-              {annotation !== endpoint && <span className={styles.dot} />}
-            </div>
+            <NoteMarker parts={noteParts} anchor={annotation} dot={annotation !== endpoint} />
           )}
         </div>
       </ValuePlot>

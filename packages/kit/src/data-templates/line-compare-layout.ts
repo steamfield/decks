@@ -1,35 +1,24 @@
 /**
- * The comparison a line trend's emphasis beat draws when `compare` names two observations:
- * which points they are, the difference and how it prints, and where the dots, marks and labels
- * sit, in percent of the plot. Pure, so each rule is checked without rendering.
+ * Where a line trend's comparison sits: the dots, the accented segment or the bracket, and the
+ * labels with their leaders, in percent of the plot. The words come from `line-compare-text`.
+ * Pure, so each rule is checked without rendering.
  */
-import { numberFormat } from "../motion-templates/format-number";
-import type { Affixes, Series } from "./data-template-props";
-import { formatValue } from "./format-value";
+import type { Series } from "./data-template-props";
+import {
+  type Comparison,
+  changePointText,
+  differenceText,
+  gapPointText,
+  type Observation,
+  type ValueStyle,
+  valueText,
+} from "./line-compare-text";
 import { LABEL_HEIGHT } from "./line-trend-layout";
-import { resolveLabel } from "./resolve-label";
-import { invalid } from "./validate";
 
-const TEMPLATE = "line-trend";
-/** Fraction digits a difference may add when it would otherwise print as zero. */
-const EXTRA_DIGITS = 2;
 /** How close to a plot edge, in percent, a label hangs inward instead of centring. */
 const EDGE = 15;
 /** How close two labels' anchors are, in percent of the plot width, before they can collide. */
 const NEAR = 20;
-
-/** One observation: an index into `series` and an index into `x`. */
-export interface Observation {
-  readonly series: number;
-  readonly x: number;
-}
-
-/** `compare` resolved: a change along one series, or a gap between two series at one x. */
-export interface Comparison {
-  readonly kind: "change" | "gap";
-  readonly from: Observation;
-  readonly to: Observation;
-}
 
 /** A point in the plot, in percent from its left and top edges. */
 export interface PlotPoint {
@@ -77,98 +66,6 @@ export type CompareLayout =
       readonly labels: readonly ColumnLabel[];
     };
 
-function resolvePoint(
-  prop: "compare.from" | "compare.to",
-  point: unknown,
-  series: readonly Series[],
-  x: readonly string[],
-): Observation {
-  if (typeof point !== "object" || point === null)
-    invalid(TEMPLATE, prop, "be a point with a series and an x label", point);
-  const labels = series.map(({ label }) => label);
-  return {
-    series: resolveLabel(
-      TEMPLATE,
-      `${prop}.series`,
-      Reflect.get(point, "series"),
-      labels,
-      "series",
-    ),
-    x: resolveLabel(TEMPLATE, `${prop}.x`, Reflect.get(point, "x"), x, "x label"),
-  };
-}
-
-/**
- * Resolves `compare` against validated series and x labels.
- *
- * @throws {Error} When `compare` is not an object, `focus` is also set, a point is missing or
- *   names an absent or repeated label, both points are the same, or the points differ in both
- *   series and x.
- */
-export function resolveComparison(
-  compare: unknown,
-  focus: unknown,
-  series: readonly Series[],
-  x: readonly string[],
-): Comparison {
-  if (typeof compare !== "object" || compare === null || Array.isArray(compare))
-    invalid(TEMPLATE, "compare", "be an object with from and to points", compare);
-  if (focus !== undefined) invalid(TEMPLATE, "focus", "be left out when compare is set", focus);
-  const from = resolvePoint("compare.from", Reflect.get(compare, "from"), series, x);
-  const to = resolvePoint("compare.to", Reflect.get(compare, "to"), series, x);
-  const sameSeries = from.series === to.series;
-  const sameX = from.x === to.x;
-  if (sameSeries && sameX) invalid(TEMPLATE, "compare", "name two different points", compare);
-  if (!sameSeries && !sameX)
-    invalid(
-      TEMPLATE,
-      "compare",
-      "be one series at two x labels, or two series at one x label",
-      compare,
-    );
-  return { kind: sameSeries ? "change" : "gap", from, to };
-}
-
-/** The fraction digits a value prints with, by the rule `numberFormat` uses. */
-function fractionDigits(value: number): number {
-  if (Number.isInteger(value)) return 0;
-  return Number.isInteger(value * 10) ? 1 : 2;
-}
-
-/** A positive amount at the fewest digits that keep it above zero, or `<` the smallest step. */
-function printedAmount(amount: number, digits: number, affixes: Affixes, locale?: string): string {
-  for (let places = digits; places <= digits + EXTRA_DIGITS; places++) {
-    if (Math.round(amount * 10 ** places) === 0) continue;
-    return formatValue(
-      amount,
-      new Intl.NumberFormat(locale, { maximumFractionDigits: places }),
-      affixes,
-    );
-  }
-  const places = digits + EXTRA_DIGITS;
-  const step = new Intl.NumberFormat(locale, { maximumFractionDigits: places });
-  return `<${formatValue(10 ** -places, step, affixes)}`;
-}
-
-/**
- * How the difference `to - from` prints: a signed change (`−8k`, `No change`) along one series,
- * an unsigned gap (`7k gap`, `Tied`) between two. A nonzero difference never prints as zero.
- */
-export function differenceText(
-  kind: Comparison["kind"],
-  from: number,
-  to: number,
-  affixes: Affixes,
-  locale?: string,
-): string {
-  const difference = to - from;
-  if (difference === 0) return kind === "change" ? "No change" : "Tied";
-  const digits = Math.max(fractionDigits(from), fractionDigits(to));
-  const amount = printedAmount(Math.abs(difference), digits, affixes, locale);
-  if (kind === "gap") return `${amount} gap`;
-  return `${difference < 0 ? "−" : "+"}${amount}`;
-}
-
 /** The input every layout rule reads: the validated data and the plot points of each series. */
 export interface CompareInput {
   readonly series: readonly Series[];
@@ -177,8 +74,7 @@ export interface CompareInput {
   readonly shownX: readonly number[];
   /** Each series' points, from `lineTrendLayout`. */
   readonly points: readonly (readonly PlotPoint[])[];
-  readonly affixes: Affixes;
-  readonly locale?: string;
+  readonly style: ValueStyle;
 }
 
 /** Lays out the comparison's dots, marks and labels in plot percent. */
@@ -201,10 +97,6 @@ function pointAt(input: CompareInput, { series, x }: Observation): PlotPoint {
   const point = input.points[series]?.[x];
   if (!point) throw new Error(`line-trend has no point for series ${series} at x ${x}`);
   return point;
-}
-
-function amount(input: CompareInput, value: number): string {
-  return formatValue(value, numberFormat(value, input.locale), input.affixes);
 }
 
 function alignAt(left: number): HungLabel["align"] {
@@ -280,12 +172,12 @@ function changeLayout({ from, to }: Comparison, input: CompareInput): CompareLay
   const line = input.points[from.series] ?? [];
   const hang = (end: Observation): HungLabel => {
     const point = pointAt(input, end);
-    const text = `${input.x[end.x]} ${amount(input, valueAt(input, end))}`;
+    const text = changePointText(input.x[end.x] ?? "", valueAt(input, end), input.style);
     return { ...point, text, side: sideOf(line, end.x, point.top), align: alignAt(point.left) };
   };
   const labels = [hang(from), hang(to)] as const;
   const values = [valueAt(input, from), valueAt(input, to)] as const;
-  const difference = differenceText("change", ...values, input.affixes, input.locale);
+  const difference = differenceText("change", ...values, input.style);
   const [low, high] = [Math.min(from.x, to.x), Math.max(from.x, to.x)];
   const segment = line
     .slice(low, high + 1)
@@ -303,19 +195,23 @@ function changeLayout({ from, to }: Comparison, input: CompareInput): CompareLay
 
 function gapLayout({ from, to }: Comparison, input: CompareInput): CompareLayout {
   const xLabel = input.x[from.x] ?? "";
-  const named = input.shownX.includes(from.x) ? "" : `, ${xLabel}`;
+  const place = {
+    xLabel,
+    shown: input.shownX.includes(from.x),
+    last: from.x === input.x.length - 1,
+  };
   const describe = (end: Observation) => {
-    const label = input.series[end.series]?.label;
-    const printed = amount(input, valueAt(input, end));
+    const label = input.series[end.series]?.label ?? "";
+    const value = valueAt(input, end);
     return {
       ...pointAt(input, end),
-      spoken: `${label} ${printed}`,
-      text: `${label}${named} ${printed}`,
+      spoken: `${label} ${valueText(value, input.style)}`,
+      text: gapPointText(label, value, place, input.style),
     };
   };
   const ends = [describe(from), describe(to)] as const;
   const values = [valueAt(input, from), valueAt(input, to)] as const;
-  const difference = differenceText("gap", ...values, input.affixes, input.locale);
+  const difference = differenceText("gap", ...values, input.style);
   const [upper, lower] = ends[0].top <= ends[1].top ? ends : ([ends[1], ends[0]] as const);
   const middle = (upper.top + lower.top) / 2;
   const bracketed = lower.top - upper.top >= LABEL_HEIGHT;

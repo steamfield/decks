@@ -11,6 +11,9 @@ import type { ColumnLabel, CompareLayout, HungLabel } from "./line-compare-layou
 /** The stroke width of the accented segment: the focus stroke the plain emphasis widens to. */
 const SEGMENT_WIDTH = "0.18em";
 
+/** The gap column lists the upper label, the gap, then the lower label. */
+const COLUMN_KEYS = ["upper", "gap", "lower"];
+
 const alignClass = { start: styles.start, middle: styles.middle, end: styles.end };
 
 function Hung({ label, difference }: { label: HungLabel; difference: boolean }): ReactNode {
@@ -53,12 +56,13 @@ function GapColumn({ layout }: { layout: Extract<CompareLayout, { kind: "gap" }>
           }}
         />
       )}
-      {layout.labels.map((label) =>
-        label.leader ? <Leader key={label.text} label={label} /> : null,
+      {layout.labels.map((label, index) =>
+        label.leader ? <Leader key={COLUMN_KEYS[index]} label={label} /> : null,
       )}
-      {layout.labels.map((label) => (
+      {layout.labels.map((label, index) => (
         <span
-          key={label.text}
+          // At the last x both point labels can read the same value, so keys follow the order.
+          key={COLUMN_KEYS[index]}
           className={`${styles.label} ${styles.columnLabel} ${label === gap ? styles.difference : ""}`}
           style={{ top: `${label.top}%` }}
         >

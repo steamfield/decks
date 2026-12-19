@@ -1,8 +1,8 @@
-/** How a line trend's comparison prints its difference and places its dots, marks and labels. */
+/** Where a line trend's comparison places its dots, marks and labels. */
 import { describe, expect, it } from "vitest";
 import { shownLabels } from "./axis-labels";
 import type { Series } from "./data-template-props";
-import { type CompareInput, compareLayout, differenceText } from "./line-compare-layout";
+import { type CompareInput, compareLayout } from "./line-compare-layout";
 import { lineTrendLayout } from "./line-trend-layout";
 
 const x = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -18,39 +18,9 @@ function input(series: readonly Series[], labels = x, ceiling = 50): CompareInpu
     x: labels,
     shownX: shownLabels(labels.length),
     points: lineTrendLayout(series, ceiling).map(({ points }) => points),
-    affixes: { suffix: "k" },
+    style: { affixes: { suffix: "k" } },
   };
 }
-
-describe("differenceText", () => {
-  it.each<[string, Parameters<typeof differenceText>, string]>([
-    ["a fall along one series, signed", ["change", 50, 42, { suffix: "k" }], "−8k"],
-    ["a rise along one series, signed", ["change", 42, 50, { suffix: "k" }], "+8k"],
-    ["the sign before the prefix", ["change", 50, 42, { prefix: "€", suffix: "k" }], "−€8k"],
-    ["a tie along one series", ["change", 42, 42, { suffix: "k" }], "No change"],
-    ["a gap between series, unsigned", ["gap", 42, 35, { suffix: "k" }], "7k gap"],
-    ["a gap measured the other way", ["gap", 35, 42, { suffix: "k" }], "7k gap"],
-    ["a tie between series", ["gap", 35, 35, { suffix: "k" }], "Tied"],
-    ["the values' own precision", ["gap", 1.2, 1.25, { suffix: "k" }], "0.05k gap"],
-    [
-      "more digits for a gap that would round to zero",
-      ["change", 3, 3.001, { suffix: "k" }],
-      "+0.001k",
-    ],
-    [
-      "the smallest step for one that still would",
-      ["change", 3, 3.00001, { suffix: "k" }],
-      "+<0.0001k",
-    ],
-    ["the smallest step on a gap", ["gap", 3.00001, 3, { suffix: "k" }], "<0.0001k gap"],
-  ])("prints %s", (_, args, text) => {
-    expect(differenceText(...args)).toBe(text);
-  });
-
-  it("prints in the deck language", () => {
-    expect(differenceText("gap", 1.5, 2.75, { suffix: "k" }, "de-DE")).toBe("1,25k gap");
-  });
-});
 
 describe("a change along one series", () => {
   it("marks both points, accents the path between them and prints the change beside it", () => {
@@ -117,7 +87,7 @@ describe("a change along one series", () => {
 });
 
 describe("a gap between two series", () => {
-  it("brackets the gap and lists the labels beside it, towards the middle of the plot", () => {
+  it("brackets the gap and lists the values beside it, leaving the series names to the end labels at the last x", () => {
     const comparison = {
       kind: "gap",
       from: { series: 0, x: 5 },
@@ -134,9 +104,9 @@ describe("a gap between two series", () => {
       inward: "left",
       bracket: { top: 16, bottom: 30 },
       labels: [
-        { text: "Harbour 42k", top: 10, anchor: 16, leader: false },
+        { text: "42k", top: 10, anchor: 16, leader: false },
         { text: "7k gap", top: 23, anchor: 23, leader: false },
-        { text: "River 35k", top: 36, anchor: 30, leader: false },
+        { text: "35k", top: 36, anchor: 30, leader: false },
       ],
     });
   });
@@ -176,7 +146,7 @@ describe("a gap between two series", () => {
         { left: 100, top: 50 },
       ],
       bracket: undefined,
-      labels: [{ text: "Harbour 20k" }, { text: "Tied" }, { text: "River 20k" }],
+      labels: [{ text: "20k" }, { text: "Tied" }, { text: "20k" }],
     });
   });
 
@@ -212,9 +182,9 @@ describe("a gap between two series", () => {
     expect(compareLayout(comparison, input(peak, ["Q1", "Q2"]))).toMatchObject({
       bracket: { top: 0, bottom: 40 },
       labels: [
-        { text: "Harbour 50k", top: 0, anchor: 0, leader: true },
+        { text: "50k", top: 0, anchor: 0, leader: true },
         { text: "20k gap", top: 26, anchor: 20, leader: false },
-        { text: "River 30k", top: 52, anchor: 40, leader: true },
+        { text: "30k", top: 52, anchor: 40, leader: true },
       ],
     });
   });

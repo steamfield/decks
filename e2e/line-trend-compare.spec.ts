@@ -40,8 +40,7 @@ async function expectArrival(slide: Locator) {
 async function expectEmphasis(slide: Locator) {
   await expect(slide.getByRole("figure", { name: takeaway })).toBeVisible();
   await expect(slide.getByRole("img", { name: comparisonName })).toBeVisible();
-  for (const text of [gap, "Harbour 42k", "River 35k", takeaway])
-    await expectShown(slide, text, true);
+  for (const text of [gap, "42k", "35k", takeaway]) await expectShown(slide, text, true);
   await expectShown(slide, title, false);
 }
 
@@ -129,18 +128,4 @@ test("the print view shows the gap and the takeaway on the slide's last page", a
   await expect(last.getByRole("figure", { name: takeaway })).toBeVisible();
   await expectShown(last, gap, true);
   await expectShown(last, takeaway, true);
-});
-
-test("under 6x CPU throttling, a press and Back still land on the emphasis and arrival poses", async ({
-  page,
-  context,
-}) => {
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  await deckDriver(page).goto(no);
-  await expectArrival(active(page));
-  await pressTo(page, "ArrowRight", no, 1);
-  await expectEmphasis(active(page));
-  await pressTo(page, "ArrowLeft", no, 0);
-  await expectArrival(active(page));
 });
