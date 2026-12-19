@@ -74,7 +74,9 @@ After Claude changes a slide, it can review it the way an audience will see it, 
 Review slide 4 and tell me what the audience sees on each click.
 ```
 
-If one of the pictures can't be taken, the review still returns the others and says which step it could not check, so Claude can tell you what is unverified instead of calling the slide done.
+The review opens with a one-line verdict, such as `2 problems, 1 click unverified.` or `No problems; every click captured and checked.` If one of the pictures can't be taken, the review still returns the others and names the step it could not check, so Claude can tell you what is unverified instead of calling the slide done.
+
+Each picture builds the deck, so a slide with many clicks takes a few minutes. The review reports its progress after each picture and each check.
 
 ## Share your deck
 

@@ -75,6 +75,8 @@ Builds the deck, opens every visible slide at its last click, or with `--every-c
 
 A problem can show on one click and be gone by the last: a label that crowds the plot until the next beat moves it, or a heading that wraps before the takeaway replaces it. `--every-click` finds those. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem that holds on every click is printed once per click.
 
+`--slide N` inspects only slide N, with or without `--every-click`, and a number past the last slide fails the way `decks shot` does (`Unknown slide 9. Use 1 through 8.`).
+
 ## `decks init [--force]`
 
 Sets a project up for coding agents. It enables the Decks Claude Code plugin in `.claude/settings.json`, pinned to the installed version, copies the plugin's skills to `.agents/skills/` for Codex, and adds a Decks section to `AGENTS.md`. It keeps your other settings and never overwrites a skill file or the `AGENTS.md` section you edited since the last run unless `--force` is given. Each collaborator then runs, once:

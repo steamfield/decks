@@ -8,7 +8,7 @@ import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "..
 import { DeckError } from "../../dev/errors";
 import { layoutFindings } from "../../dev/layout-findings";
 import { build } from "../../dev/server";
-import { scanSlides } from "../../mdx/slides";
+import { type ScannedSlide, scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
 
@@ -41,6 +41,22 @@ async function goToHash(page: Page, hash: string): Promise<void> {
   }
 }
 
+/**
+ * The slides to inspect: every visible slide, or only the one `--slide` names.
+ *
+ * @throws {DeckError} When `--slide` is not a slide number, in `decks shot`'s words.
+ */
+function inspectedSlides(
+  slides: readonly ScannedSlide[],
+  slide: string | undefined,
+): readonly ScannedSlide[] {
+  if (slide === undefined) return slides;
+  const number = wholeNumber(slide, "slide", 1);
+  const only = slides[number - 1];
+  if (!only) throw new DeckError(`Unknown slide ${number}. Use 1 through ${slides.length}.`);
+  return [only];
+}
+
 export const inspect = defineCommand({
   meta: {
     name: "decks inspect",
@@ -55,12 +71,14 @@ export const inspect = defineCommand({
       default: false,
       description: "Check each slide on arrival and at every click, not only its last click",
     },
+    slide: { type: "string", description: "Inspect only this slide number" },
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
       width: { type: "string" },
       height: { type: "string" },
       "every-click": { type: "boolean" },
+      slide: { type: "string" },
     });
     if (positionals.length > 1)
       throw new DeckError(
@@ -71,7 +89,7 @@ export const inspect = defineCommand({
     const { deck } = await resolveDeck(args.deck);
     const width = wholeNumber(args.width, "width", 1);
     const height = wholeNumber(args.height, "height", 1);
-    const slides = await scanSlides(deck);
+    const slides = await inspectedSlides(await scanSlides(deck), args.slide);
     const outDir = await mkdtemp(join(tmpdir(), "decks-inspect-"));
     let findingsCount = 0;
     let slidesWithFindings = 0;
