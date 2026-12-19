@@ -371,9 +371,9 @@ Phase branch: deliver/motion-viz-p2 (no new contracts; the scaffold is phase 1's
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | running | deliver/motion-viz-2a | |
-| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | running | deliver/motion-viz-2b | |
-| c | M | packages/kit/src/data-templates/plot-lines.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | running | deliver/motion-viz-2c | |
+| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/motion-templates/spotlight.module.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | running | deliver/motion-viz-2a | |
+| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/bar-board.test.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | merged | deliver/motion-viz-2b | |
+| c | M | packages/kit/src/data-templates/plot-lines.tsx, e2e/column-growth-compare.spec.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | running | deliver/motion-viz-2c | |
 | d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | running | deliver/motion-viz-2d | |
 
 Constraints already known for 2/a: the
@@ -504,7 +504,7 @@ Phase branch: deliver/motion-viz-p3 (no new contracts; the scaffold is phase 1's
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | pending | | |
+| a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | running | deliver/motion-viz-3a | |
 | b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | pending | | |
 | c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | pending | | |
 
@@ -579,9 +579,65 @@ Depends on: phase 2, phase 3
 | a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | pending | | |
 | b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts | | | opus | pending | | |
 
-(Briefs written while phases 2 and 3 run.) 4/b shells out to the CLI through `runDecks` like
+4/b shells out to the CLI through `runDecks` like
 the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP tool schema:
 `review: lane`.
+
+#### Lane 4/a brief: the guide, the skills and the changelog
+
+- Goal: an agent or author finds the right template by intent, and every new prop and tool from
+  phases 1 to 3 is documented with a copyable example, in the user guide (shipped in the
+  package) and in the plugin skills agents load.
+- Read first: the plan's Spec and Contracts; the merged code for the props (data-template-props.ts,
+  motion-template-props.ts) and the CLI/MCP changes; `docs/guide/data-templates.md`,
+  `docs/guide/motion-templates.md`, `docs/guide/cli.md`, `docs/guide/claude-desktop.md`,
+  `docs/guide/agents.md`; `plugins/decks/skills/visualization/SKILL.md` and its
+  `references/data-templates.md`, `plugins/decks/skills/deck-motion/SKILL.md` and its
+  `references/motion-templates.md`, `plugins/decks/skills/building-a-deck/SKILL.md`.
+- Behavior:
+  - `data-templates.md`: `build`, `compare` and `takeaway` on line-trend and column-growth,
+    each with an example that imports its figures from the deck's data (the pattern the
+    deck-data skill teaches), the click count each build takes, the comparison rules (same
+    series or same x, ties, small gaps, skipped axis labels, change kinds and the zero-baseline
+    rule) and the exact error an agent sees for an absent or duplicated name.
+  - `motion-templates.md`: `highlight` and `build` on bar-board; the placement frame (standalone,
+    overlay, bleed, and that an author's layout wins); the legibility changes in one line each.
+  - One lookup by intent across both families: extend "Which chart for which point" into a
+    section both guides link to (both directions), so "ranking" finds `bar-board` and "before
+    and after" lists stat-compare, slope, comparison-split and ChartSteps with what to confirm,
+    as the product spec's table shows. Each entry names the required data, supported edits,
+    limits, placement and what the audience sees on arrival and each press.
+  - `cli.md`: the new `decks check` reach finding and its unverified note, `decks film`'s
+    fallback to stills, `decks inspect --every-click`. `claude-desktop.md`: the review tool.
+  - Skills: the visualization and deck-motion skills and their references gain the new props
+    and when to reach for each (a speaker asking to change the comparison changes `compare`, not
+    the component); building-a-deck's verify step names `decks check`, `inspect --every-click`
+    and the review tool; the agent's hand-off line from the spec ("Both routes appear together.
+    One click shows the June gap. I updated the note and kept the source and scale.") as the
+    model for reporting a revision.
+  - `CHANGELOG.md` under `## Unreleased`: one entry per user-visible change, in the file's style.
+- Prose rules: `ce:writer` and `ai-slop-writing`; the repo's prose hooks deny error-level
+  patterns; plain, specific, no em dashes. Examples must run: paste each MDX example into a
+  scratch deck under `.tmp/` and run `bun run decks check <dir>` and `bun run decks build <dir>`.
+- Done when: `rr rd-test tests/ packages/node/src/mcp/guide.test.ts` passes (guide and package
+  tests read these docs), `bun run lint`, every example built, check-lane clean.
+
+#### Lane 4/b brief: the Desktop review tool
+
+- Goal: a chat agent in Claude Desktop gets the same review outcome as a CLI agent for one
+  slide: arrival, each settled click and the check findings, plus what could not be verified.
+- Interface: a new MCP tool `review_slide` in `server.ts` with `{ deck, slide }`, returning one
+  image per click (0..clicks) and a text block with that slide's `decks check` findings and
+  `inspect --every-click` findings. It shells out through `runDecks` like the other capture
+  tools (`capture.ts`), so it reuses `decks shot` and `decks inspect --every-click` from phase
+  3; no capture logic is duplicated in `mcp/`.
+- Behavior: a slide number out of range is the same error `screenshot_slide` gives; a capture
+  that fails for one click returns the clicks that worked and names the failed one as
+  unverified (never a silent pass); cancellation works like the other tools.
+- Tests: `server-review.test.ts` in the style of `server-capture.test.ts`: a fixture deck with a
+  two-click slide returns three images and the check text; an out-of-range slide errors; one
+  failing click is reported as unverified with the others returned.
+- Review: `lane` (a public MCP tool schema).
 
 ## Log
 
@@ -626,6 +682,13 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   at 10 s under suite load. The file passes alone three times and the run does not touch it.
 - Phase 1 fixer merged: dense-axis point labels stack apart with a leader (leader drawing wired
   inline in `line-compare.tsx`); interruption e2e tests now pause `motionClock` mid-motion.
+- Phase 1 tagged `motion-and-visualization-phase-1` after the gate passed (unit 4551, e2e 665,
+  tarball, mcpb; the earlier film-capture timeout did not recur). QA checkout:
+  `.claude/worktrees/qa-motion-viz-p1`.
+- Phase 2 spec concerns from lanes, accepted: 2/b owns the three bar-board test files to replace
+  whole-row opacity reads with bar and text opacity (compositing makes a row read below 1 while
+  its text is at 0.6); 2/c owns `line-trend.test.tsx` and `heat-grid.test.tsx` to change the two
+  assertions that pin the old label timing and the clip-path entrance.
 
 ## Follow-ups
 - `packages/kit/src/story/entrance.ts`: Next during an entrance completes it at once
