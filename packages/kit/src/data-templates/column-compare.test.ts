@@ -128,7 +128,7 @@ describe("resolveColumnCompare", () => {
       repeated,
       { from: "2022", to: "2023" },
       "",
-      'column-growth compare.to must name one column, but "2023" labels 2 entries; rename one',
+      'column-growth compare.to must name one column, but "2023" labels 2 columns; rename one',
     ],
     [
       "from after to",

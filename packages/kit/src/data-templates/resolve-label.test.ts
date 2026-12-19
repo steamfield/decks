@@ -21,7 +21,7 @@ it("lists each valid label once when a name is absent", () => {
 
 it("refuses a name that labels more than one entry", () => {
   expect(() => resolveLabel("bar-board", "highlight", "N4", ["N4", "S2", "N4"], "row")).toThrow(
-    'bar-board highlight must name one row, but "N4" labels 2 entries; rename one',
+    'bar-board highlight must name one row, but "N4" labels 2 rows; rename one',
   );
 });
 

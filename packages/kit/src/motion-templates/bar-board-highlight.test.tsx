@@ -119,6 +119,6 @@ it("bar-board throws when highlight names a label two rows share", async () => {
     { error: true },
   );
   expect(errors).toEqual([
-    new Error('bar-board highlight must name one row, but "Pier" labels 2 entries; rename one'),
+    new Error('bar-board highlight must name one row, but "Pier" labels 2 rows; rename one'),
   ]);
 });

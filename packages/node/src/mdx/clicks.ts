@@ -155,10 +155,9 @@ function templateAttributes(node: ClickNode, file: string) {
           "at",
           file,
         );
+  // Checked once the template's family is known, so a misspelt name reads as unknown.
   const build =
-    attributeValue("build") === undefined
-      ? undefined
-      : templateBuild(node, file, name, literalValue("build"));
+    attributeValue("build") === undefined ? undefined : { value: literalValue("build") };
   return { name, at, build };
 }
 
@@ -211,18 +210,49 @@ function templateListLength(node: ClickNode, file: string, prop: string): number
   );
 }
 
-function motionTemplateBeats(node: ClickNode, file: string, name: string): number {
+/** A `build` attribute as written, before it is checked against the template. */
+type BuildAttribute = { readonly value: unknown } | undefined;
+
+/**
+ * The beats a fixed-count build takes, checked against the template, or undefined when the
+ * template's own rule applies (no build, or `steps`). A fixed count never reads the list prop,
+ * so a `focus` or `together` build counts even when its data is imported.
+ */
+function fixedBuildBeats(
+  node: ClickNode,
+  file: string,
+  name: string,
+  build: BuildAttribute,
+): number | undefined {
+  return build && buildBeats(templateBuild(node, file, name, build.value));
+}
+
+function motionTemplateBeats(
+  node: ClickNode,
+  file: string,
+  name: string,
+  build: BuildAttribute,
+): number {
   const known = MOTION_TEMPLATE_NAMES.find((candidate) => candidate === name);
   if (!known) throw unknownTemplate(node, file, name, MOTION_TEMPLATE_NAMES);
+  const fixed = fixedBuildBeats(node, file, known, build);
+  if (fixed !== undefined) return fixed;
   const rule = MOTION_TEMPLATE_BEATS[known];
   if (rule.kind === "one") return 1;
   if (rule.kind === "two") return 2;
   return templateListLength(node, file, rule.prop);
 }
 
-function dataTemplateBeats(node: ClickNode, file: string, name: string): number {
+function dataTemplateBeats(
+  node: ClickNode,
+  file: string,
+  name: string,
+  build: BuildAttribute,
+): number {
   const known = DATA_TEMPLATE_NAMES.find((candidate) => candidate === name);
   if (!known) throw unknownTemplate(node, file, name, DATA_TEMPLATE_NAMES);
+  const fixed = fixedBuildBeats(node, file, known, build);
+  if (fixed !== undefined) return fixed;
   const rule = DATA_TEMPLATE_BEATS[known];
   if (rule.kind === "fixed") return rule.beats;
   return templateListLength(node, file, rule.prop) + rule.extra;
@@ -430,12 +460,10 @@ export function countClicks(
         if (children) total = Math.max(total, from + children - 1);
       } else if (motion === "MotionTemplate" || motion === "DataTemplate") {
         const { name, at, build } = templateAttributes(node, file);
-        // The template's own rule runs first: it rejects a name outside this family.
-        const own =
+        const beats =
           motion === "MotionTemplate"
-            ? motionTemplateBeats(node, file, name)
-            : dataTemplateBeats(node, file, name);
-        const beats = (build && buildBeats(build)) ?? own;
+            ? motionTemplateBeats(node, file, name, build)
+            : dataTemplateBeats(node, file, name, build);
         total = Math.max(total, at + beats - 1);
       } else if (motion === "ChartSteps") {
         // MDX applies JSX props in source order, so the last occurrence wins.

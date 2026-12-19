@@ -63,3 +63,24 @@ it("rejects a build template under the other family's component", () => {
     count('<MotionTemplate template="line-trend" build="focus" series={[a]} />'),
   ).toThrow('<MotionTemplate template="line-trend">: unknown template.');
 });
+
+it("counts a fixed-count build whose list is imported, since the count never reads it", () => {
+  expect(count('<DataTemplate template="line-trend" build="focus" series={ferry.series} />')).toBe(
+    1,
+  );
+  expect(
+    count('<DataTemplate template="line-trend" build="together" series={ferry.series} />'),
+  ).toBe(0);
+});
+
+it("still needs a literal list for a steps build", () => {
+  expect(() =>
+    count('<DataTemplate template="line-trend" build="steps" series={ferry.series} />'),
+  ).toThrow("series must be an array literal of known length");
+});
+
+it("reports a misspelt template as unknown before looking at its build", () => {
+  expect(() => count('<DataTemplate template="line-trnd" build="focus" />')).toThrow(
+    '<DataTemplate template="line-trnd">: unknown template.',
+  );
+});

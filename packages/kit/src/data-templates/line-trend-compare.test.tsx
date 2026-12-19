@@ -160,7 +160,7 @@ it.each<[string, Partial<DataProps<"line-trend">>, string]>([
   [
     "a series label two series share",
     { series: [harbour, { ...river, label: "Harbour" }], compare: harbourFall },
-    'compare.from.series must name one series, but "Harbour" labels 2 entries; rename one',
+    'compare.from.series must name one series, but "Harbour" labels 2 series; rename one',
   ],
   [
     "an x label two categories share",
@@ -168,7 +168,7 @@ it.each<[string, Partial<DataProps<"line-trend">>, string]>([
       x: ["Jan", "Jan", "Mar", "Apr", "May", "Jun"],
       compare: { ...harbourFall, from: { series: "Harbour", x: "Jan" } },
     },
-    'compare.from.x must name one x label, but "Jan" labels 2 entries; rename one',
+    'compare.from.x must name one x label, but "Jan" labels 2 x labels; rename one',
   ],
   [
     "the same point twice",

@@ -609,8 +609,17 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   point labels print values only). Accepted: gap labels in a column toward the plot's middle,
   labels on a panel background, smallest step printed `<0.0001k`, `focus` with `compare` is an
   error, in `together` the emphasis follows the wipe on the same beat.
+- Phase 1 review (opus): 6 findings, all hold. Fixed inline: (1, block) a focus/together build
+  with an imported list failed to compile because the list rule ran first; the fixed count now
+  wins after the family check. (3) a misspelt template with `build` read as "only ... take a
+  build"; the build is now checked after the family. (4) duplicate-label messages say
+  `2 series`/`2 rows`, per the error model. Sent to a fixer: (2, block) same-series point labels
+  overlap on a dense axis; (6, upgraded to block: tests that cannot fail) interruption e2e tests
+  did not pin the second key mid-motion. (5) follow-up below.
 
 ## Follow-ups
+- `line-compare-text.ts:88-108` and `column-compare.ts:125-155` each implement the precision rule
+  (and copy `numberFormat`'s digit rule); one shared pure module would keep them in step.
 - `packages/kit/src/data-templates/line-trend.tsx` is 297 lines (288 before the run); moving
   prop validation into its own module would bring it under 250.
 - The note anchor under `compare` has no test of its position (jsdom shows it only as an
