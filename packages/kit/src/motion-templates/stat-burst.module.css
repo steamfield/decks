@@ -1,8 +1,10 @@
 .figure {
-  margin: auto 0;
+  margin: auto;
   font-family: var(--od-font-sans);
   display: grid;
+  place-content: center;
   justify-items: center;
+  text-align: center;
   gap: 0.5em;
 }
 .figure h2 {
@@ -12,6 +14,8 @@
 }
 .figure figcaption {
   margin: 0;
+  font-size: max(1em, calc(1.45rem * var(--deck-text-scale, 1)));
+  text-wrap: balance;
   color: var(--od-text-secondary);
 }
 .dial {
@@ -32,15 +36,16 @@
 .dial h2 {
   position: relative;
   font-variant-numeric: tabular-nums;
+  white-space: pre;
 }
+/* The full reading sets the width, so only the middle column changes its text. */
 .dial h2::after {
-  content: attr(aria-label);
+  content: attr(data-value);
   visibility: hidden;
-  white-space: nowrap;
 }
-.dial h2 span {
+.reading {
   position: absolute;
   inset: 0;
-  text-align: center;
-  white-space: nowrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
