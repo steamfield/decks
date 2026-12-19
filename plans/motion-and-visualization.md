@@ -172,12 +172,13 @@ Demo: `bun run decks dev examples/data-templates`, slides `line-trend-compare` a
 comparison change with the click count intact. `bun run decks dev examples/guide-demos`, slide
 `bar-board`: the highlighted runner-up.
 Test cases: in each lane brief.
+Scaffold: e3a7a4740219a6d1b6c02fb33776b6ee373d30a0
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-compare.tsx, packages/kit/src/data-templates/line-compare.module.css, packages/kit/src/data-templates/line-compare-layout.ts, packages/kit/src/data-templates/line-compare-layout.test.ts, packages/kit/src/data-templates/line-trend-build.test.tsx, packages/kit/src/data-templates/line-trend-compare.test.tsx, packages/kit/src/data-templates/line-trend-regressions.test.tsx, examples/data-templates/slides/24-line-trend-compare.mdx, e2e/line-trend-compare.spec.ts | contracts, line-trend.tsx | line-trend.test.tsx, line-trend-layout.test.ts, beats.test.tsx | opus | pending | | own tests, existing line-trend tests, e2e spec x5 |
-| b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-compare.ts, packages/kit/src/data-templates/column-compare.test.ts, packages/kit/src/data-templates/column-growth-build.test.tsx, packages/kit/src/data-templates/column-growth-compare.test.tsx, packages/kit/src/data-templates/column-growth-regressions.test.tsx, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/25-column-growth-compare.mdx, e2e/column-growth-compare.spec.ts | contracts, column-growth.tsx | beats.test.tsx (column-growth.test.tsx and column-growth-layout.test.ts are owned only to change their zero-change cases to `No change`) | opus | pending | | own tests, existing column-growth tests, e2e spec x5 |
-| c | S | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, examples/guide-demos/slides/32-bar-board.mdx | contracts, bar-board.tsx | bar-board.test.tsx, motion-templates/beats.test.tsx, e2e/motion-templates-f.spec.ts | opus | pending | | own tests, existing bar-board tests |
+| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-compare.tsx, packages/kit/src/data-templates/line-compare.module.css, packages/kit/src/data-templates/line-compare-layout.ts, packages/kit/src/data-templates/line-compare-layout.test.ts, packages/kit/src/data-templates/line-trend-build.test.tsx, packages/kit/src/data-templates/line-trend-compare.test.tsx, packages/kit/src/data-templates/line-trend-regressions.test.tsx, examples/data-templates/slides/24-line-trend-compare.mdx, e2e/line-trend-compare.spec.ts | contracts, line-trend.tsx | line-trend.test.tsx, line-trend-layout.test.ts, beats.test.tsx | opus | running | deliver/motion-viz-1a | own tests, existing line-trend tests, e2e spec x5 |
+| b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-compare.ts, packages/kit/src/data-templates/column-compare.test.ts, packages/kit/src/data-templates/column-growth-build.test.tsx, packages/kit/src/data-templates/column-growth-compare.test.tsx, packages/kit/src/data-templates/column-growth-regressions.test.tsx, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/25-column-growth-compare.mdx, e2e/column-growth-compare.spec.ts | contracts, column-growth.tsx | beats.test.tsx (column-growth.test.tsx and column-growth-layout.test.ts are owned only to change their zero-change cases to `No change`) | opus | running | deliver/motion-viz-1b | own tests, existing column-growth tests, e2e spec x5 |
+| c | S | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, examples/guide-demos/slides/32-bar-board.mdx | contracts, bar-board.tsx | bar-board.test.tsx, motion-templates/beats.test.tsx, e2e/motion-templates-f.spec.ts | opus | merged | deliver/motion-viz-1c | own tests, existing bar-board tests |
 
 #### Lane a brief: line-trend build modes, comparison and takeaway
 
@@ -367,16 +368,126 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | pending | | |
-| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts | | | astra | pending | | |
+| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | pending | | |
+| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | pending | | |
 | c | M | packages/kit/src/data-templates/plot-lines.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | pending | | |
 | d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | pending | | |
 
-(Briefs and test cases written while phase 1 runs.) Constraints already known for 2/a: the
+Constraints already known for 2/a: the
 frame must not apply inside a runtime layout (`.rd-layout` / `[data-deck-layout]`) or a story
 frame (`.od-slide`), and `data-template-frame.css` gets the same layout exclusion; the guide
 stylesheet keeps the rules its non-template slides (live terminal, code, step demos) rely on,
 and loses only what the kit frame now provides.
+
+Rules for every phase 2 lane: this is design work, reviewed as design from screenshots before
+its code is read (AGENTS.md "UI work is reviewed as design"). Take every colour, weight and
+opacity from a theme token (`theme()`, `ink()`, the `--od-*` custom properties, `data["step-back"]`,
+`data["text-step-back"]`); no hex colours or raw durations (motion tokens from
+`@react-decks/motion`); text that steps back stays at or above 0.6 opacity; value-bearing marks
+never overshoot (`ease.snap`, never `ease.punch`/`settle` on a bar, arc or count). Check light
+and dark: the repo's light theme is `site/demo/light-theme.json`. Shoot every click of what you
+change at 1920x1080 with `bun run decks shot <deck> <slide> <click>` (see `docs/guide/cli.md`),
+look at each image, fix what a designer would not sign off, and list the screenshot paths in the
+report. Keep existing click counts. Each lane's tests follow AGENTS.md Testing and
+`.claude/rules/testing.md` (dom tests assert outcomes; layout and paint claims go in
+Playwright; motion is asserted by recording or by a controlled clock, never by timing).
+
+#### Lane 2/a brief: placement without guide-only CSS
+
+- Goal: a standalone motion template looks the same in a fresh `decks new` deck as in the
+  guide, with no styling in the demo deck; overlays stay anchored to their host and full-bleed
+  templates reach the edge; an author's own layout is left alone.
+- Interface: `MotionTemplate` (motion-template.tsx) wraps every template in one element with
+  the class `od-motion-template` and `data-placement="standalone" | "overlay" | "bleed"`
+  (overlay: lower-third; bleed: photo-reveal; everything else standalone), styled
+  `display: contents` so the template's own layout is unchanged. A new
+  `styles/motion-template-frame.css`, imported from `styles/index.css` next to
+  `data-template-frame.css`, frames a slide that holds a standalone template the way
+  `data-template-frame.css` frames a chart (flex column, 48px gap, 88px 112px padding,
+  `calc(48px * var(--deck-text-scale, 1))`, line height 1.2, `:where()` so a deck's own
+  `[data-deck-slide]` rule wins), and sizes a slide's `h2` the way the guide stylesheet does
+  today. Neither frame applies inside a runtime layout (`.rd-layout`, `[data-deck-layout]`) or
+  a story frame (`.od-slide`); add the same exclusion to `data-template-frame.css`. A bleed
+  template's slide gets no padding; an overlay changes nothing about its host's frame.
+- Behavior: title-reveal gets a generous left margin and balanced lines (`text-wrap: balance`);
+  stat-burst, donut-build and bar-board centre or fill correctly inside the frame with no change
+  to their own files beyond title-reveal (2/b and 2/d own the others; report anything they
+  need). In `examples/guide-demos/styles/index.css` remove only the part of the workaround the
+  kit now covers; its non-template slides (live terminal, code block, the step and transition
+  demos) must look exactly as before: shoot five of them before and after and compare.
+- Entry points: the dispatcher (every template), both frame stylesheets, the guide stylesheet.
+- Invalid inputs: none new.
+- Tests: `e2e/motion-template-placement.spec.ts` against `examples/guide-demos` (or a fixture
+  under `e2e/fixtures/` if a fresh-deck comparison needs one): a standalone template's slide has
+  the frame's padding and type size; a template inside `<Center>` keeps the layout's own frame;
+  lower-third sits at the bottom left of its slide; photo-reveal's image covers the full slide
+  box. Measure boxes with `boundingBox()`; no pixel baselines unless the claim is paint.
+  `--repeat-each=5`. Existing `e2e/motion-templates-*.spec.ts` must stay green.
+- Mutations: the frame applied inside `.rd-layout`; the wrapper not `display: contents` (breaks
+  bar-board's flex fill); photo-reveal's slide still padded.
+- Out of scope: legibility (2/b), timing (2/c, 2/d), docs (phase 4).
+
+#### Lane 2/b brief: legibility at every click (bar-board, donut-build, process-flow)
+
+- Goal: a viewer arriving at any click can connect the emphasised mark to its name and value
+  without having seen the click before, and can still read every other row.
+- Behavior:
+  - bar-board: on the emphasis beat quiet the other rows' bars and their text separately: bars
+    to `data["step-back"]`, label and value text to `data["text-step-back"]` (never below 0.6),
+    instead of today's whole-row `opacity: 0.4`. `highlight` and `build` from phase 1 keep
+    working. Update `e2e/motion-templates-f.spec.ts`'s bar-board pose assertions to the new
+    values and nothing else in that spec.
+  - donut-build: a larger ring; values in an aligned column in the legend; the active arc
+    identified by a direct label or leader and its legend row emphasised (weight and a marker
+    glyph, not colour alone), so in the guide example (Maintenance and Security both $1M) the
+    active slice is identifiable in a monochrome print. Earlier arcs and rows stay readable.
+  - process-flow: emphasis moves to the active step on each click (accent border and weight on
+    the newest step), earlier steps step back but keep their labels at or above 0.6.
+- Tests: `legibility.test.tsx` (dom): the emphasised row, legend row and step expose
+  `aria-current` at each click and the previous one loses it; Back restores it; no stepped-back
+  text gets an opacity below the token. Paint claims (ring size, label beside the arc) go in a
+  Playwright spec or in the existing motion-templates specs you own.
+- Mutations: whole-row dimming kept on bar-board; legend row emphasised by colour only; the
+  previous process step keeps `aria-current`.
+- Out of scope: placement (2/a), stat-burst (2/d), other templates.
+
+#### Lane 2/c brief: one action per advance on charts
+
+- Goal: entering a chart, drawing a line and shifting attention each read as one action.
+- Behavior:
+  - Entering evidence: the chart panel no longer plays a full clip wipe after the slide's own
+    transition has just played. The heading and frame establish the slide during the handoff:
+    the panel fades and rises a short distance (`rise.lean`) while the heading is already set,
+    then marks begin. Keep `addFrameEntrance`'s signature and return value so every data
+    template picks this up without edits.
+  - Drawing a line: a series' end label arrives as the line tip lands (at the point the snap
+    ease has visibly finished, about 30% of the wipe), not at the end of the wipe's duration.
+    Earlier labels still make room only when the new label arrives.
+  - Shifting attention: the baseline and surrounding labels stay still; the takeaway swap from
+    phase 1 is unchanged.
+- Tests: `handoff.test.tsx` (dom, controlled `tick`): at the moment the line's wipe reaches the
+  landing point the end label is visible and before it is not; the panel's entrance never sets
+  a `clip-path`. `e2e/chart-handoff.spec.ts`: from the slide before `line-trend` in
+  `examples/data-templates`, record the panel's and label's opacity per frame from the key press
+  to settle (motion-recorder fixture) and assert the shape (no frame where the panel is hidden
+  after the transition ends; the label is visible before settle). `--repeat-each=5` and once at
+  6x CPU throttling.
+- Mutations: the label still timed to the wipe's end; the panel still clip-wiped.
+- Out of scope: column and bar timing beyond what `addFrameEntrance` changes, stat-burst (2/d).
+
+#### Lane 2/d brief: a count the viewer can read while it changes
+
+- Goal: in stat-burst the caption identifies the number while it counts.
+- Behavior: the caption appears with the count's start, not at `slow - quick`; the unit (prefix
+  and suffix) stays still while the digits change; the value's box reserves the width of the
+  widest value so nothing shifts; the stat and caption centre as a group in the frame; the count
+  never overshoots.
+- Tests: `stat-burst.test.tsx` (dom, controlled `tick`): at the first tick after the entrance
+  starts the caption is visible; mid-count the rendered unit text equals the final unit; the
+  reserved width element carries the final value. A Playwright check that the value's box width
+  does not change across a recorded count.
+- Mutations: caption still delayed; the suffix rendered inside the counting text so it moves.
+- Out of scope: other templates.
 
 ### Phase 3: a short route to a verified edit
 
@@ -392,12 +503,63 @@ Depends on: phase 1
 | b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | pending | | |
 | c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | pending | | |
 
-(Briefs written while phase 1 runs.) Known for 3/a: `decks check` is static and never runs a
+Known for 3/a: `decks check` is static and never runs a
 slide's data imports, so a `steps` build whose list prop is imported cannot be counted. Check
 reports those as unverified (a note naming the slide, the template and the remedy: set
 `build="focus"` or `"together"` for a fixed count, or run `decks inspect --every-click`), never
 as a pass and never as an error. A declared `clicks:` below a countable last beat is an error.
 3/a owns `clicks.ts` to expose a counter that reports uncountable templates instead of throwing.
+
+#### Lane 3/a brief: a declared click count that misses the last reveal
+
+- Goal: `decks check` says when a slide's declared `clicks:` stops before a template's last
+  beat, in the speaker's terms, with the fix.
+- Interface: `clicks.ts` exports `reachClicks(source, file, motionNames, remarkPlugins)`
+  returning `{ clicks: number; uncounted: readonly { template: string; prop: string; line: number }[] }`:
+  the same walk as `countClicks`, but a template list prop that is not an array literal adds the
+  template to `uncounted` (and counts the beats it can: a `focus` or `together` build is always
+  countable) instead of throwing. `countClicks` keeps its behavior. `check-reach.ts` turns a
+  slide's declared count and `reachClicks` result into findings; `check.ts` calls it for slides
+  whose frontmatter sets `clicks:`.
+- Behavior: declared below the counted last beat: a problem (fails check), for example
+  `notes: slides/04-ferry.mdx declares clicks: 1, but its line-trend shows its last beat on
+  click 2. Raise clicks to 2 and add a [click] note cue, or set build="together" to show it on
+  arrival.` Declared above: no finding (an author may hold clicks for their own steps).
+  Uncounted templates: a note line on stdout that does not fail, naming the slide, template and
+  remedy (`set build="focus" or "together" for a fixed count, or run decks inspect --every-click`).
+  The existing note-cue check is unchanged.
+- Tests: `clicks-reach.test.ts` (unit) and `check-reach.test.ts` (real deck dirs under `.tmp/`,
+  running `check` as the existing check tests do): each case above, a `build="together"` with
+  an imported series counted as 1, and a slide without `clicks:` untouched.
+- Mutations: uncounted templates reported as problems; declared-above reported; `focus` with an
+  imported list reported as uncounted.
+
+#### Lane 3/b brief: film that degrades to stills
+
+- Goal: when film's two passes disagree on duration, the agent still gets the settled stills and
+  a plain statement of what is unverified.
+- Behavior: on the duration mismatch in `film-capture.ts`, film writes the before and after
+  stills it can render (instant motion) to the output directory, prints
+  `unverified: <position> motion (passes measured A ms and B ms); stills written: <paths>`, and
+  exits non-zero with that message (a capture limit, never a pass). Every other film error is
+  unchanged. Keep the `DeckError` message text for the mismatch inside the new output so
+  existing callers matching it still match.
+- Tests: `film-fallback.test.ts`: force the mismatch with a fixture slide whose motion length
+  depends on a pass (look at how `film.test.ts` builds fixtures and what makes passes differ;
+  if a deterministic trigger needs a production hook, stop and report instead of adding one)
+  and assert the stills exist and the message names both durations.
+- Mutations: stills not written; exit code zero.
+
+#### Lane 3/c brief: inspect every click
+
+- Goal: `decks inspect --every-click` checks layout at arrival and every click, not just the
+  last.
+- Behavior: the flag runs `layoutFindings` for clicks 0..`meta.clicks` of every slide, reusing
+  the page per slide by navigating the hash; findings are prefixed `slide N click C`. Without
+  the flag output is unchanged. Unknown flags keep failing as today.
+- Tests: `inspect-every-click.test.ts` with a fixture deck whose overflow appears only at click 1
+  of 2: found with the flag, not without.
+- Mutations: the flag ignored; click 0 skipped.
 
 ### Phase 4: documentation and the Desktop review tool
 
