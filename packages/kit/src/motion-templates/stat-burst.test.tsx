@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { duration } from "@react-decks/motion";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { setup, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
@@ -14,17 +15,19 @@ beforeEach(() => {
   });
 });
 it.each([
-  [1234.5, "1.234,5"],
-  [0.0004, "4E-4"],
+  [1234.5, "1.234,5", "1.234,5"],
+  [0.0004, "4E-4", "4,00E-4"],
 ] as const)(
   "formats the measurement %s in the document language without losing a nonzero value",
-  async (value, expected) => {
+  async (value, expected, widest) => {
     document.documentElement.lang = "de-DE";
     await setup(
       () => <MotionTemplate template="stat-burst" value={value} label="Concentration" />,
       { context: "print" },
     );
-    expect(screen.getByRole("heading", { name: expected })).toHaveTextContent(expected);
+    const heading = screen.getByRole("heading", { name: expected });
+    expect(heading.textContent).toBe(expected);
+    expect(heading).toHaveAttribute("data-value", widest);
   },
 );
 function show(at: number, options?: Parameters<typeof setup>[1]) {
@@ -32,8 +35,29 @@ function show(at: number, options?: Parameters<typeof setup>[1]) {
 }
 function finished() {
   expect(screen.getByText("Channel surveyed")).toBeVisible();
-  expect(screen.getByText("1,234.5 km", { exact: true })).toBeVisible();
+  const heading = screen.getByRole("heading", { name: "1,234.5 km" });
+  expect(heading).toBeVisible();
+  expect(heading.textContent).toBe("1,234.5 km");
 }
+it("identifies the count on the first tick of its entrance", async () => {
+  const view = await show(1);
+  await view.next();
+  await tick(1 / 60);
+  expect(screen.getByText("Channel surveyed")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "1,234.5 km" })).toBeVisible();
+});
+it("keeps the units and final measurement in place while only the digits count", async () => {
+  const cost = { prefix: "$", value: 1234, suffix: " km⁻¹", label: "Cost per kilometre" };
+  await setup(() => <MotionTemplate template="stat-burst" {...cost} />);
+  await tick(duration.slow / 2);
+  const heading = screen.getByRole("heading", { name: "$1,234 km⁻¹" });
+  expect(heading).toHaveAttribute("data-value", "$1,234 km⁻¹");
+  expect(within(heading).getByText("$")).toBeVisible();
+  expect(within(heading).getByText("km⁻¹")).toBeVisible();
+  expect(heading.textContent).not.toBe("$1,234 km⁻¹");
+  await tick(duration.slow / 2);
+  expect(heading.textContent).toBe("$1,234 km⁻¹");
+});
 it("stat-burst hides its parts before click at and shows the finished pose from click at", async () => {
   const view = await show(2);
   expect(screen.getByText("Channel surveyed")).not.toBeVisible();
