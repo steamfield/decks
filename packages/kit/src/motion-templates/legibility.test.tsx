@@ -1,3 +1,4 @@
+import { duration } from "@react-decks/motion";
 import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { setup, tick } from "../kit.test-support";
@@ -97,3 +98,35 @@ for (const template of ["donut-build", "process-flow"] as const) {
     }
   });
 }
+
+it("process-flow quiets the previous label as the next box appears", async () => {
+  const view = await setup(() => (
+    <MotionTemplate template="process-flow" steps={["Scan", "Review"]} />
+  ));
+  await tick(duration.slow);
+  const first = screen.getByText("Scan");
+  const second = screen.getByText("Review");
+  await view.next();
+  expect(opacity(first)).toBe(1);
+  await tick(duration.quick + duration.slow * 0.3);
+  expect(opacity(first)).toBe(0.6121);
+  expect(opacity(second)).toBe(0.9697);
+  await tick(duration.slow * 0.7);
+  expect([opacity(first), opacity(second)]).toEqual([0.6, 1]);
+});
+
+it("donut-build fades the previous marker with the new arc and softens the row colour", async () => {
+  const view = await setup(() => <MotionTemplate template="donut-build" segments={rows} />);
+  await tick(1.2);
+  const first = screen.getByText("Fuel").parentElement;
+  if (!first) throw new Error("Missing Fuel row");
+  const marker = () => within(first).getByText("●");
+  await view.next();
+  expect(opacity(marker())).toBe(1);
+  await tick(duration.slow * 0.3);
+  expect(opacity(marker())).toBe(0.030306);
+  expect(getComputedStyle(first).color).toBe("rgb(209, 215, 225)");
+  await tick(duration.slow * 0.7);
+  expect(within(first).queryByText("●")).toBeNull();
+  expect(getComputedStyle(first).color).toBe("rgb(208, 214, 224)");
+});

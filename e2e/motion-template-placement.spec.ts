@@ -32,6 +32,16 @@ import { DataTemplate } from "@steamfield/decks/kit";
 <Center>
   <DataTemplate template="progress-goal" label="Trips" value={84} goal={100} source="Trip log" />
 </Center>`,
+        "slides/07-two-col.mdx": `---
+title: Trips
+---
+
+import { DataTemplate, MotionTemplate } from "@steamfield/decks/kit";
+
+<TwoCol align="center">
+  <MotionTemplate template="title-reveal" title="The river changed course." />
+  <DataTemplate template="progress-goal" label="Trips" value={84} goal={100} source="Trip log" />
+</TwoCol>`,
       });
       try {
         await use(server.url);
@@ -100,7 +110,27 @@ for (const [name, no] of [
     await expect(layout.getByRole("figure")).toBeVisible();
     await expect(slide).toHaveCSS("padding", "0px");
     await expect(layout).toHaveCSS("padding", "96px 120px");
-    await expect(layout).toHaveCSS("font-size", "16.8px");
+    await expect(layout.getByRole("figure")).toHaveCSS("font-size", "48px");
+    await expect(layout.getByRole("figure")).toHaveCSS("line-height", "57.6px");
+    if (name === "motion")
+      await expect(layout.getByRole("heading")).toHaveCSS("font-size", "110.4px");
     expect(await layout.boundingBox()).toEqual(await slide.boundingBox());
   });
 }
+
+test("TwoCol keeps both templates at display size inside their columns", async ({ page, deck }) => {
+  await deck.goto(7);
+  const layout = active(page).locator('[data-deck-layout="two-col"]');
+  await expect(layout).toHaveCSS("padding", "96px 120px");
+  const figures = layout.getByRole("figure");
+  for (const [index, left] of [120, 1000].entries()) {
+    const figure = figures.nth(index);
+    await expect(figure).toHaveCSS("font-size", "48px");
+    const box = await figure.boundingBox();
+    if (!box) throw new Error("Missing column figure");
+    expect(box.x).toBeGreaterThanOrEqual(left);
+    expect(box.x + box.width).toBeLessThanOrEqual(left + 800);
+    expect(box.y).toBeGreaterThanOrEqual(96);
+    expect(box.y + box.height).toBeLessThanOrEqual(984);
+  }
+});

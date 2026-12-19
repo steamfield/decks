@@ -84,7 +84,7 @@ export function DonutBuild({
   // Size the counter for the widest total so a long currency figure stays inside the ring.
   const digits = Math.max(...sums.map((sum) => centre.format(sum).length));
   const counterSize = Math.min(1.85, 12 / (digits + prefix.length + suffix.length));
-  const neutral = theme().text.muted;
+  const { text } = theme();
   const lit = ink(accent, 3);
   const arcs = () => Array.from(ring.current?.querySelectorAll("circle") ?? []).slice(1);
 
@@ -121,13 +121,25 @@ export function DonutBuild({
         start + duration.quick,
       );
       // The newest segment holds the accent; the one before it steps back to the neutral.
-      if (index > 0)
+      if (index > 0) {
         tl.fromTo(
           arcs()[index - 1] ?? null,
           { stroke: lit },
-          { stroke: neutral, immediateRender: false, duration: duration.base, ease: ease.snap },
+          { stroke: text.muted, immediateRender: false, duration: duration.base, ease: ease.snap },
           start,
         );
+        tl.fromTo(
+          legend.current?.children.item(index - 1) ?? null,
+          { color: text.primary },
+          {
+            color: text.secondary,
+            immediateRender: false,
+            duration: duration.slow,
+            ease: ease.snap,
+          },
+          start,
+        );
+      }
     };
   }
 
@@ -198,20 +210,24 @@ export function DonutBuild({
         </p>
       </div>
       <ol className={styles.legend} ref={legend}>
-        {Array.from(segments.entries(), ([index, segment]) => (
-          <li
-            key={`${index}-${segment.label}`}
-            aria-current={index === current ? "true" : undefined}
-          >
-            <span>{segment.label}</span>
-            <span className={styles.value}>{amount(index, segment.value)}</span>
-            {index === current && (
-              <span className={styles.marker} aria-hidden="true">
-                ●
-              </span>
-            )}
-          </li>
-        ))}
+        {Array.from(segments.entries(), ([index, segment]) => {
+          // The marker arrives with its arc and fades as the next arc takes over.
+          const emphasis = (drawn[index] ?? 0) - (drawn[index + 1] ?? 0);
+          return (
+            <li
+              key={`${index}-${segment.label}`}
+              aria-current={index === current ? "true" : undefined}
+            >
+              <span>{segment.label}</span>
+              <span className={styles.value}>{amount(index, segment.value)}</span>
+              {emphasis > 0 && (
+                <span className={styles.marker} aria-hidden="true" style={{ opacity: emphasis }}>
+                  ●
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </figure>
   );
