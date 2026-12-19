@@ -367,6 +367,7 @@ and a fresh `decks new` deck holding the same slides: they match. Then step thro
 donut-build, process-flow, a line reveal and a stat count.
 Depends on: phase 1
 Scaffold: 2700d306201171230ecc0f92cd67d455011b91cb
+Tag: motion-and-visualization-phase-2
 Phase branch: deliver/motion-viz-p2 (no new contracts; the scaffold is phase 1's tag).
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -500,6 +501,7 @@ what is unverified; `bun run decks inspect --every-click` reports a problem on a
 click.
 Depends on: phase 1
 Scaffold: 2700d306201171230ecc0f92cd67d455011b91cb
+Tag: motion-and-visualization-phase-3
 Phase branch: deliver/motion-viz-p3 (no new contracts; the scaffold is phase 1's tag).
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -577,8 +579,8 @@ Scaffold: 3f6ea06 (landing branch after phases 2 and 3 merged; no new contracts)
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | pending | | |
-| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/decks/mcpb/manifest.json, scripts/mcpb-e2e.mjs | | | opus | pending | | |
+| a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | running | deliver/motion-viz-4a | |
+| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/decks/mcpb/manifest.json, scripts/mcpb-e2e.mjs | | | opus | running | deliver/motion-viz-4b | |
 
 4/b shells out to the CLI through `runDecks` like
 the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP tool schema:
@@ -726,3 +728,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: p2 and p3 merged into the landing branch (3f6ea06); landing gate running. Phase 4 lanes dispatched from 3f6ea06 ahead of the phase tags (they touch docs and mcp only). 4/b also owns the mcpb manifest and the e2e tool-count line. Review of phases 2 and 3 dispatched (background).
 - 2026-12-19: review of phases 2 and 3: 10 findings. Accepted: 1 (reach message's cue advice makes check fail again), 2 (charts inside runtime layouts lose display type: a regression this plan's 2/a brief caused; fix by giving the template wrapper the frame's type size inside a layout, no padding), 3 and 4 (chart-handoff and stat-count specs pass on the old code), 7 (reach problem names a line), 8 (inspect's hashchange wait can hang), 10 (process-flow and donut emphasis cuts instead of moving with the click). Rejected: 9 (the brief asked to keep the mismatch DeckError text in the output for existing matchers). Deferred to follow-ups: 5, 6.
 - 2026-12-19: staging branch deliver/motion-viz-stage (checkout ../motion-viz-p3) holds landing + node and kit review fixes + 4/a + 4/b. Lane review of 4/b: 11 findings. Accepted 1-10: report logic moves out of server.ts (review.ts, review-report.ts, check.ts); `decks inspect --slide N` added so one slide's review is not hostage to another slide's capture failure and costs one slide; progress notifications per step; anchored check filter and "did not finish" as unverified; lint warnings out; `isError` false on a completed review with a verdict line; out-of-range thrown in-process; unit tests on recorded output; instructions and description name the tool and its cost. Deferred 11 (payload size in Desktop) to follow-ups.
+- 2026-12-19: landing gate green at 3f6ea06 (4577 unit, 674 e2e, tarball 24, mcpb 13). Tagged phase 2 (8715b9d) and phase 3 (3f6ea06).
