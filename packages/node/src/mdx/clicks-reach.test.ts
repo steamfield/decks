@@ -11,14 +11,15 @@ it("counts a literal list as countClicks does and names the template that reache
   expect(reach('<DataTemplate template="line-trend" series={[a, b]} />')).toEqual({
     clicks: 2,
     reachedBy: "line-trend",
+    reachedLine: 4,
     uncounted: [],
   });
 });
 
-it("names the step component when it reaches past every template", () => {
+it("names the step component and its line when it reaches past every template", () => {
   expect(
     reach('<DataTemplate template="column-growth" />\n\n<Step at={3}>Then the ferry.</Step>'),
-  ).toEqual({ clicks: 3, reachedBy: "<Step>", uncounted: [] });
+  ).toEqual({ clicks: 3, reachedBy: "<Step>", reachedLine: 6, uncounted: [] });
 });
 
 it("lists a steps template with an imported list as uncounted and still counts the rest", () => {
@@ -29,6 +30,7 @@ it("lists a steps template with an imported list as uncounted and still counts t
   ).toEqual({
     clicks: 1,
     reachedBy: "<Step>",
+    reachedLine: 4,
     uncounted: [
       { template: "line-trend", prop: "series", line: 6 },
       { template: "donut-build", prop: "segments", line: 8 },
@@ -42,7 +44,12 @@ it.each([
 ])("counts a %s build whose series is imported, since its beats are fixed", (build, clicks) => {
   expect(
     reach(`<DataTemplate template="line-trend" build="${build}" series={ferry.series} />`),
-  ).toEqual({ clicks, reachedBy: clicks ? "line-trend" : undefined, uncounted: [] });
+  ).toEqual({
+    clicks,
+    reachedBy: clicks ? "line-trend" : undefined,
+    reachedLine: clicks ? 4 : undefined,
+    uncounted: [],
+  });
 });
 
 it("still throws for a construct that is not a template list, like a computed at", () => {
@@ -55,6 +62,7 @@ it("counts a slide with an MDX syntax error as 0, leaving the error to the compi
   expect(reach('<DataTemplate template="line-trend" series={[a]}')).toEqual({
     clicks: 0,
     reachedBy: undefined,
+    reachedLine: undefined,
     uncounted: [],
   });
 });
