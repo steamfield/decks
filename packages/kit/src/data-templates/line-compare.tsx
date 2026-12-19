@@ -27,6 +27,21 @@ function Hung({ label, difference }: { label: HungLabel; difference: boolean }):
   );
 }
 
+/** A vertical rule from a hung label that moved clear of its neighbour back to its dot. */
+function HungLeader({ label }: { label: HungLabel }): ReactNode {
+  if (label.anchor === undefined) return null;
+  return (
+    <span
+      className={styles.hungLeader}
+      style={{
+        left: `${label.left}%`,
+        top: `${Math.min(label.anchor, label.top)}%`,
+        height: `${Math.abs(label.top - label.anchor)}%`,
+      }}
+    />
+  );
+}
+
 function Leader({ label }: { label: ColumnLabel }): ReactNode {
   const above = label.anchor <= label.top;
   return (
@@ -118,6 +133,8 @@ export function LineCompare({
           style={{ left: `${left}%`, top: `${top}%` }}
         />
       ))}
+      {layout.kind === "change" &&
+        layout.labels.map((label) => <HungLeader key={`leader-${label.text}`} label={label} />)}
       {layout.kind === "change" ? (
         layout.labels.map((label, index) => (
           // The layout lists the from label, the to label, then the difference.

@@ -616,6 +616,9 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   `2 series`/`2 rows`, per the error model. Sent to a fixer: (2, block) same-series point labels
   overlap on a dense axis; (6, upgraded to block: tests that cannot fail) interruption e2e tests
   did not pin the second key mid-motion. (5) follow-up below.
+- Phase 1 gate (first run): 4546 passed, 1 failed: `packages/node/src/dev/film-capture.test.ts`
+  "counts motion started by an animation's finished promise", a `browser.close()` hook timing out
+  at 10 s under suite load. The file passes alone three times and the run does not touch it.
 
 ## Follow-ups
 - `line-compare-text.ts:88-108` and `column-compare.ts:125-155` each implement the precision rule

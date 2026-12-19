@@ -112,3 +112,10 @@
 .inwardLeft .columnLabel {
   right: 1.15em;
 }
+/* Drawn under the labels, so a label's panel covers the end that reaches into it. */
+.hungLeader {
+  position: absolute;
+  width: 0;
+  translate: -50% 0;
+  border-left: 0.04em solid currentColor;
+}
