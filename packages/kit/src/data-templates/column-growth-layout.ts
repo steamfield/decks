@@ -1,6 +1,6 @@
 /** The shared scale and proportional heights for columns in the order the author supplied. */
 import type { Datum } from "../motion-templates/motion-template-props";
-import { calloutSide, measureChange } from "./column-compare";
+import { calloutSide } from "./column-compare";
 import { valueAxis } from "./value-axis";
 
 /**
@@ -9,8 +9,7 @@ import { valueAxis } from "./value-axis";
  *
  * @param pair - The compared columns' indexes, already resolved by `resolveColumnCompare`.
  * @returns The axis, each column's height in percent of the plot, the callout's side, whether
- *   the plot must make room above for it, and `change`: the whole-percent relative change
- *   across the pair, undefined when it starts from 0.
+ *   the plot must make room above for it.
  * @throws {Error} When the largest value cannot define a positive, finite value axis.
  */
 export function columnGrowthLayout(
@@ -29,7 +28,6 @@ export function columnGrowthLayout(
   return {
     ...axis,
     heights: values.map((value) => (value / axis.ceiling) * 100),
-    change: from > 0 ? Math.round(measureChange(from, to, "relative")) : undefined,
     calloutSide: side,
     // Leave room if a covered column or its printed value reaches the upper third.
     calloutNeedsRoom: Math.max(...coveredValues) / axis.ceiling >= 2 / 3,

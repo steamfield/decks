@@ -600,5 +600,10 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   without covering a contract the lanes can change.
 - Lane 1/c merged. Accepted choices: with `build="together"` the emphasis starts once the bars
   land; a non-string `highlight` gets `resolveLabel`'s "must be one of" message.
+- Lane 1/b merged. Accepted: without `compare` the first column still steps back (pinned by
+  existing tests; a named `from` stays forward); `points` drops the `%` suffix; relative from a
+  zero first column keeps the old `columns[0].value` message. Fixed after merge: the layout's
+  `change` field, kept only because read-only tests pinned it, is removed with those
+  assertions; `column-compare.test.ts` covers the arithmetic.
 
 ## Follow-ups
