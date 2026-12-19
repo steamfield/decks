@@ -693,6 +693,8 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 
 ## Follow-ups
 
+- `review_slide` builds the deck once per click through `decks shot`; a multi-click `shot` (one build, one browser) would cut it to one build. Measure the result size of a many-click slide in Claude Desktop and cap clicks per call if it is over the limit (4/b review finding 11).
+
 - `addFrameEntrance` picks its start opacity from whether the timeline has a `beat0` label (a `useTimeline` naming detail). Have `useTemplateMotion` or the caller pass arrival vs click instead (15 callers; review finding 5).
 - `check` reach: an uncounted template still has a lower bound (`at`), so `clicks: 1` with `at={3}` is a certain shortfall that only gets a note (review finding 6; the spec says uncounted is a note).
 
@@ -723,3 +725,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: p2 gate green (4561 unit, 674 e2e, tarball 24, mcpb 13).
 - 2026-12-19: p2 and p3 merged into the landing branch (3f6ea06); landing gate running. Phase 4 lanes dispatched from 3f6ea06 ahead of the phase tags (they touch docs and mcp only). 4/b also owns the mcpb manifest and the e2e tool-count line. Review of phases 2 and 3 dispatched (background).
 - 2026-12-19: review of phases 2 and 3: 10 findings. Accepted: 1 (reach message's cue advice makes check fail again), 2 (charts inside runtime layouts lose display type: a regression this plan's 2/a brief caused; fix by giving the template wrapper the frame's type size inside a layout, no padding), 3 and 4 (chart-handoff and stat-count specs pass on the old code), 7 (reach problem names a line), 8 (inspect's hashchange wait can hang), 10 (process-flow and donut emphasis cuts instead of moving with the click). Rejected: 9 (the brief asked to keep the mismatch DeckError text in the output for existing matchers). Deferred to follow-ups: 5, 6.
+- 2026-12-19: staging branch deliver/motion-viz-stage (checkout ../motion-viz-p3) holds landing + node and kit review fixes + 4/a + 4/b. Lane review of 4/b: 11 findings. Accepted 1-10: report logic moves out of server.ts (review.ts, review-report.ts, check.ts); `decks inspect --slide N` added so one slide's review is not hostage to another slide's capture failure and costs one slide; progress notifications per step; anchored check filter and "did not finish" as unverified; lint warnings out; `isError` false on a completed review with a verdict line; out-of-range thrown in-process; unit tests on recorded output; instructions and description name the tool and its cost. Deferred 11 (payload size in Desktop) to follow-ups.
