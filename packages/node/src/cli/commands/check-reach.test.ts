@@ -47,7 +47,7 @@ it.each([
     expect(result).toEqual({
       code: 1,
       stdout: "",
-      stderr: `q3: notes: decks/quarterly/slides/04-ferry.mdx declares clicks: 1, but its ${finding}\n`,
+      stderr: `q3: clicks: decks/quarterly/slides/04-ferry.mdx declares clicks: 1, but its ${finding}\n`,
     });
   },
 );
@@ -93,6 +93,6 @@ it("fails a focus build with an imported series whose emphasis beat is past the 
     code: 1,
     stdout: "",
     stderr:
-      'q3: notes: decks/quarterly/slides/04-ferry.mdx declares clicks: 0, but its line-trend shows its last beat on click 1. Raise clicks to 1 and add a [click] note cue, or set build="together" to show it on arrival.\n',
+      'q3: clicks: decks/quarterly/slides/04-ferry.mdx declares clicks: 0, but its line-trend shows its last beat on click 1. Raise clicks to 1 and add a [click] note cue, or set build="together" to show it on arrival.\n',
   });
 });

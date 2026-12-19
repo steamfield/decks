@@ -49,7 +49,7 @@ export function checkReach(
   const problems =
     reachedBy !== undefined && clicks > declared
       ? [
-          `notes: ${file} declares clicks: ${declared}, but its ${reachedBy} shows its last beat on click ${clicks}. Raise clicks to ${clicks} and add a [click] note cue${takesBuild(reachedBy) ? ', or set build="together" to show it on arrival' : ""}.`,
+          `clicks: ${file} declares clicks: ${declared}, but its ${reachedBy} shows its last beat on click ${clicks}. Raise clicks to ${clicks} and add a [click] note cue${takesBuild(reachedBy) ? ', or set build="together" to show it on arrival' : ""}.`,
         ]
       : [];
   const notes = uncounted.map(
