@@ -1,0 +1,440 @@
+# Plan: directable charts and motion polish
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
+Started: 2026-12-19. Timebox: none. Landing branch: deliver/motion-viz.
+Worktree: /Users/riley/Projects/decks/.claude/worktrees/deliver-motion-viz
+Gate: `rr rd-check` (about 600s). Filtered tests: `rr rd-test <path>`; browser: `rr rd-e2e -- <spec>`. Typecheck: `bun run typecheck`. Lint: `bun run lint`.
+Runner: `rr` (every Vitest, Playwright and gate run; a Codex hook blocks the direct forms).
+Worktree setup: `bun install --frozen-lockfile`.
+Manifests: decks.json
+
+Agents (user decision, 2026-12-19): lanes are Claude `builder` agents on opus, except lanes
+whose work is UX or visual design, which go to Codex `gpt-6.3-astra` through `delegate_task`
+(marked `astra` in the Model column). The plan critique runs on Gemini 4 Neon (Antigravity)
+with the `ce:devils-advocate` agent definition.
+
+The repo convention from the last deliver run applies: lanes write their own tests from the
+test-case list in their brief, so a lane's Owns includes its test files. The scaffold holds
+cross-lane contracts, implemented, with their tests. Rules for every lane: AGENTS.md (Testing,
+React, Proportion), `.claude/rules/testing.md`, and for UI lanes the "UI work is reviewed as
+design" rule (shoot every click, look at each image, fix before hand-off).
+
+## Spec
+
+The product spec is `plans/specs/2026-12-15-motion-and-visualization.md`. It asks for one polish
+pass in four parts: agents can change the comparison on `line-trend`, `column-growth` and
+`bar-board` (spec section 3, phase 1); motion and data templates look ready to present in a
+fresh deck and stay legible at every click (section 1, phase 2); one advance reads as one
+action (section 2, phase 2); and agents get a short route to a verified edit (section 4,
+phases 3 and 4). The spec leaves public API to technical planning; the API below is this plan's.
+
+In scope:
+- `build` on the three templates: `"steps"` (default, today's build), `"focus"` (all evidence
+  on the entrance beat, emphasis on the next click: 2 beats) and `"together"` (evidence and
+  emphasis on the entrance beat: 1 beat). Click counting in `core` and `node` follows `build`.
+- `line-trend` `compare`: two named observations, either on one series (a change between two
+  x labels) or at one x label (a gap between two series), with value labels, a derived
+  difference, explicit ties, readable precision for small gaps, and labels for x values the
+  crowded axis skips.
+- `column-growth` `compare`: explicit start and end columns and a change kind (`relative`,
+  `absolute`, `points`); zero baselines allowed where the change kind is defined.
+- `bar-board` `highlight`: one named row, order, ties and zero baseline kept.
+- `takeaway` on `line-trend` and `column-growth`: the heading the emphasis beat swaps in,
+  in reserved space so the plot does not move.
+- Every name-valued prop resolves by label; an absent or duplicated label throws an error that
+  names the problem and lists the valid choices.
+- Phase 2: a kit frame for standalone motion templates (no guide-only CSS), placement for
+  overlays and full-bleed templates, legibility fixes for bar-board, donut-build and
+  process-flow, and the timing changes in spec section 2.
+- Phase 3: `decks check` flags a declared click count that stops before a template's last
+  beat; film falls back to stills and names what it could not verify; `decks inspect` can check
+  every click; the Desktop (MCP) tools get the same per-click review.
+- Phase 4: the user guide and plugin skills document all of it, including one lookup by intent
+  across data and motion templates.
+
+Out of scope: the guided spotlight and signed variance bars (spec "Deferred additions");
+intervals, a transition gallery, cross-chart morphs; the agent and viewer studies in "How to
+judge the result" (human evaluations, not code); `compare` or `build` on any other template;
+comparing two series at two different x labels; changing existing decks' click counts, framing
+or custom motion.
+
+Assumptions (defaults the user can override):
+- `build` defaults to `"steps"`, so every existing deck keeps its click count. On `bar-board`
+  and `column-growth`, `"focus"` equals today's default (they already show all evidence first).
+- `compare` on `line-trend` cannot be combined with an explicit `focus` (checked as
+  `props.focus !== undefined`, so `focus={0}` is caught too); `note` may stay, anchored to the
+  `compare.from` series and shown on the emphasis beat.
+- A difference of zero prints `No change` on both templates, including `column-growth` without
+  `compare` (today it prints `0%`; the two existing tests that pin `0%` change with it).
+- A same-series comparison prints a signed change (`−8k`, or `No change` on a tie); a
+  cross-series comparison prints an unsigned gap (`7k gap`, or `Tied`). Differences are
+  `to − from`.
+- A difference that rounds to zero at the values' precision gets up to two more fraction
+  digits; if it still prints as zero it is shown as `<0.01k`-style (`< ` plus the smallest
+  printable step). A nonzero gap is never printed as zero or as a tie.
+- `points` requires `suffix="%"`; it prints `+4.2 pts`.
+- `takeaway` without `title` fades into the empty heading slot; with `build="together"` the
+  takeaway is the heading from the entrance and `title` never shows.
+- The placement frame applies only when a slide holds a motion template and no layout or
+  story frame of its own, mirroring `data-template-frame.css`; an author's layout wins.
+
+Error model:
+- Kit: a bad prop throws `Error("<template> <prop> must <rule>, got <value>")` through
+  `validate.ts`'s `invalid`; the slide's error boundary shows it. Name lookups use the same
+  shape and list the valid labels, for example
+  `line-trend compare.to.series must be one of "Harbour", "River", got "Ferry"`; a duplicated
+  label reads `... must name one series, but "Harbour" labels 2 series; rename one`.
+- Relative change from zero: `column-growth compare.change must be "absolute" when the from
+  column is 0 (relative growth from zero is undefined), got "relative"`.
+- Node: `build` that is not a literal string, not one of the three values, or set on a template
+  that has no build modes throws `DeckError` with the slide file and position, surfaced by
+  `decks build`, `decks dev`'s overlay and `decks check`. The template's own family check runs
+  first, so a build template under the other component (`<DataTemplate template="bar-board">`)
+  is an unknown template.
+- A slide that sets `clicks:` skips the click counter, so the kit validates every directable
+  prop again at render: `DataTemplate` checks `build` and `takeaway` (and rejects them on
+  templates that do not take them); `BarBoard` checks its own `build` and `highlight`, since the
+  motion template dispatcher does no shared validation.
+- Phase 3: check findings are `DeckError`-style messages naming the slide; a failed motion
+  capture is a reported limitation with the stills that did render, never a silent pass.
+
+## Contracts (scaffold commit)
+
+    packages/core/src/
+      template-build.ts          the build modes, which templates take them, beats per mode; pure
+      index.ts                   re-exports template-build (orchestrator file)
+    packages/node/src/mdx/
+      clicks.ts                  reads a literal `build` attribute and applies buildBeats
+      clicks-template-build.test.ts   compiler cases for build
+    packages/kit/src/data-templates/
+      resolve-label.ts           resolves a label to its one index or throws absent/ambiguous
+      resolve-label.test.ts
+      validate.ts                + requireBuild
+      chart-frame.tsx            + takeaway slot, takeaway ref, addTakeawaySwap
+      chart-frame.module.css     reserves the heading cell for title and takeaway
+      chart-frame-takeaway.test.tsx
+      data-template-props.ts     + build, compare, takeaway on line-trend and column-growth
+      data-template.tsx          validates takeaway (<= 70 chars) and build on line-trend and
+                                 column-growth, and rejects both on other data templates
+    packages/kit/src/motion-templates/
+      motion-template-props.ts   + build, highlight on bar-board
+
+`template-build.ts`:
+
+```ts
+/** How a directable template paces its evidence and emphasis. */
+export const TEMPLATE_BUILDS = ["steps", "focus", "together"] as const;
+export type TemplateBuild = (typeof TEMPLATE_BUILDS)[number];
+/** Templates that take a `build` prop. */
+export const BUILD_TEMPLATES = ["bar-board", "column-growth", "line-trend"] as const;
+/** Beats a non-default build takes; undefined for "steps" (use the template's own rule). */
+export function buildBeats(build: TemplateBuild): number | undefined; // focus 2, together 1
+```
+
+Props (added to the existing unions):
+
+```ts
+// line-trend
+readonly build?: TemplateBuild;
+readonly compare?: {
+  readonly from: { readonly series: string; readonly x: string };
+  readonly to: { readonly series: string; readonly x: string };
+};
+readonly takeaway?: string; // up to 70 characters
+// column-growth
+readonly build?: TemplateBuild;
+readonly compare?: { readonly from: string; readonly to: string; readonly change?: "relative" | "absolute" | "points" };
+readonly takeaway?: string;
+// bar-board (motion template)
+readonly build?: TemplateBuild;
+readonly highlight?: string;
+```
+
+`resolve-label.ts`: `resolveLabel(template, prop, name: unknown, labels: readonly string[], noun: string): number`
+returns the one index whose label equals `name` (exact match), throws via `invalid` when it is
+not a string, absent (listing every distinct label) or shared by several entries.
+
+`chart-frame.tsx`: `ChartFrameParts` gains `heading` and `takeaway` refs; `ChartFrame` takes
+`takeaway?: string` and `takeawayShown: boolean` (the figure's accessible name is the takeaway
+when shown, else the title, else `label`); title and takeaway share one grid cell so the panel
+height is the taller of the two at every click. `addTakeawaySwap(tl, frame, at)` crossfades the
+title out and the takeaway in from `at` with `fromTo` and `immediateRender: false`, so Back and
+seeking restore the title. With `build="together"` the template renders the takeaway in place of
+the title instead of calling the swap.
+
+## Phases
+
+### Phase 1: agents can change the comparison (MVP)
+
+Demo: `bun run decks dev examples/data-templates`, slides `line-trend-compare` and
+`column-growth-compare`: arrival, one press, Back. Then edit `compare` in the MDX and watch the
+comparison change with the click count intact. `bun run decks dev examples/guide-demos`, slide
+`bar-board`: the highlighted runner-up.
+Test cases: in each lane brief.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/line-trend.module.css, packages/kit/src/data-templates/line-trend-layout.ts, packages/kit/src/data-templates/line-compare.tsx, packages/kit/src/data-templates/line-compare.module.css, packages/kit/src/data-templates/line-compare-layout.ts, packages/kit/src/data-templates/line-compare-layout.test.ts, packages/kit/src/data-templates/line-trend-build.test.tsx, packages/kit/src/data-templates/line-trend-compare.test.tsx, packages/kit/src/data-templates/line-trend-regressions.test.tsx, examples/data-templates/slides/24-line-trend-compare.mdx, e2e/line-trend-compare.spec.ts | contracts, line-trend.tsx | line-trend.test.tsx, line-trend-layout.test.ts, beats.test.tsx | opus | pending | | own tests, existing line-trend tests, e2e spec x5 |
+| b | M | packages/kit/src/data-templates/column-growth.tsx, packages/kit/src/data-templates/column-growth.module.css, packages/kit/src/data-templates/column-growth-layout.ts, packages/kit/src/data-templates/column-compare.ts, packages/kit/src/data-templates/column-compare.test.ts, packages/kit/src/data-templates/column-growth-build.test.tsx, packages/kit/src/data-templates/column-growth-compare.test.tsx, packages/kit/src/data-templates/column-growth-regressions.test.tsx, packages/kit/src/data-templates/column-growth.test.tsx, packages/kit/src/data-templates/column-growth-layout.test.ts, examples/data-templates/slides/25-column-growth-compare.mdx, e2e/column-growth-compare.spec.ts | contracts, column-growth.tsx | beats.test.tsx (column-growth.test.tsx and column-growth-layout.test.ts are owned only to change their zero-change cases to `No change`) | opus | pending | | own tests, existing column-growth tests, e2e spec x5 |
+| c | S | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, examples/guide-demos/slides/32-bar-board.mdx | contracts, bar-board.tsx | bar-board.test.tsx, motion-templates/beats.test.tsx, e2e/motion-templates-f.spec.ts | opus | pending | | own tests, existing bar-board tests |
+
+#### Lane a brief: line-trend build modes, comparison and takeaway
+
+- Goal: an agent can write `build`, `compare` and `takeaway` on `line-trend` and get the ferry
+  story from the spec: arrival shows both named lines; one press shows the comparison and swaps
+  the heading; Back restores the arrival.
+- Interface: props from the contracts (`build`, `compare`, `takeaway` on `DataProps<"line-trend">`);
+  `buildBeats` and `TemplateBuild` from `@react-decks/core`; `resolveLabel`, `requireBuild`,
+  `invalid` from the kit; `ChartFrame` `takeaway`/`takeawayShown` and `addTakeawaySwap`.
+  New modules: `line-compare-layout.ts` (pure: resolves the two observations to indexes,
+  computes the difference, its printed text, the kind of mark (segment or bracket), the point
+  label texts and their positions with collision handling, in plot percent) and
+  `line-compare.tsx` (renders the comparison marks and labels from that layout, owns no
+  timeline; exposes refs the template's emphasis step animates). `line-trend.tsx` stays the
+  orchestrator and must stay under about 250 lines: move code out to the new modules.
+- Behavior:
+  - `build` absent or `"steps"`: today's beats exactly (one series per click, then the
+    emphasis beat). `"focus"`: every series and its end label drawn on the entrance beat
+    (lines wipe together), the emphasis on click `at + 1`. `"together"`: everything, emphasis
+    included, on the entrance beat. End labels use their final stacked positions from the
+    first beat they show in `focus` and `together` (no mid-beat shuffling).
+  - The emphasis beat without `compare` is today's focus beat (focus series, value, note).
+  - With `compare` on one series (`from.series === to.series`, different `x`): dots at both
+    points, each labelled with its x label and value (`Apr 50k`), only the path segment between
+    the two x indexes takes the accent (stroke as today's focus stroke), and the difference
+    label (`−8k`) sits beside the segment's midpoint. Other series step back through
+    `addStepBack` (marks to the `step-back` token, text to `text-step-back`, never below it).
+  - With `compare` at one x (`from.x === to.x`, different series): dots at both points with
+    value labels, a short bracket joining them at that x, and the gap label (`7k gap`) beside
+    the bracket. Both compared series stay forward; any others step back.
+  - Ties: same series equal values print `No change`; cross-series equal values print `Tied`,
+    and both dots still show.
+  - Precision: per the plan's assumption; never print a nonzero difference as zero.
+  - Small gap: when the bracket would be shorter than the label height (use the same
+    LABEL_HEIGHT unit `line-trend-layout.ts` stacks with), drop the bracket and place the gap
+    label as a callout with a leader to the midpoint. The scale never changes.
+  - Point labels that would overlap (cross-series, close values; or an end label) stack
+    apart with leaders to their dots; the plot scale and the dots never move.
+  - An x label the axis skips (`shownLabels`) is still named in the point label, so both
+    selected dates are always readable.
+  - `takeaway`: swapped in on the emphasis beat via `addTakeawaySwap`; with `"together"` it is
+    the heading from the entrance. `takeawayShown` is true from the emphasis click.
+  - `note` with `compare` anchors to the `compare.from` series (today it anchors to
+    `lines[focus]`).
+  - Accessibility: the comparison group is one `role="img"` whose name states both points, the
+    difference and units once (`Harbour, Apr 50k to Jun 42k: −8k`), hidden before the emphasis
+    beat. `aria-hidden` on series rows follows the build mode (in `focus` and `together` no
+    series is hidden after the entrance). `aria-current` marks the series the emphasis keeps
+    forward: the focus series, the compared series, or both compared series in a cross-series
+    comparison, from the emphasis click (`at + series.length` in steps, `at + 1` in focus, `at`
+    in together).
+  - Example slide `24-line-trend-compare.mdx`: the ferry data from `10-line-trend.mdx`,
+    `build="focus"`, `compare` Harbour Jun vs River Jun, title "Harbour peaked in spring as
+    River kept growing.", takeaway "Harbour led River by 7,000 boardings in June.", notes with
+    one `[click]` cue. Check `e2e/fixtures/data-templates.fixture.ts` and the specs that use it
+    still pass with an extra slide (they look slides up by name).
+  - `e2e/line-trend-compare.spec.ts`: on that slide, arrival shows both line names and the
+    title and no gap label; one press shows `7k gap` and the takeaway; Back shows the title and
+    no gap label; jump straight to click 1 by URL shows the end state with no replay. Run with
+    `--repeat-each=5` and once under 6x CPU throttling (testing.md). It also covers: a reload on
+    click 1 shows the end state with no replay; Next pressed during the entrance lands on the
+    emphasis pose; Back pressed mid-emphasis returns to the arrival pose; the print view
+    (`#/print` or the repo's print route, see `e2e/` for an existing print spec) shows the
+    takeaway and the gap label.
+  - Build-beat drift: in `line-trend-build.test.tsx`, for each build and for `at` 0 and 2, the
+    last visible change lands on click `at + buildBeats(build) - 1` (or the steps rule) and
+    nothing changes on the click after, mirroring `beats.test.tsx`.
+- Entry points: `validate` (all new props), the render (series rows, end labels, annotations),
+  the entrance build, every step build, the emphasis step, `ChartFrame` props,
+  `lineTrendLayout`'s `endTops` (built per beat for steps; final positions for focus and
+  together), `aria-current`/`aria-hidden` expressions, the `note` anchor, and `DataTemplate`'s remount key (it
+  already covers new props; do not change `data-template.tsx`). Contexts other than `slide`
+  and instant motion seek the timeline to the click, so build every tween with `fromTo`.
+- Invalid inputs, each with a test: `build` not one of the three; `compare` not an object;
+  `from`/`to` missing; a series or x name absent (lists choices) or duplicated (labels repeat);
+  both points identical; different series and different x (error: compare one series at two x
+  labels, or two series at one x label); `compare` with `focus` set, including `focus={0}`; `takeaway` over 70
+  characters (validated by the dispatcher; assert through `DataTemplate`).
+- Mutations: `build="focus"` still reveals one series per click; the difference computed
+  `from − to` (sign flips); a tie printed as `+0k`; the comparison shown on the entrance beat in
+  `"steps"` mode; skipped-axis x labels left out of point labels; the takeaway left visible
+  after Back (swap built with immediate render).
+- Decisions already made: the plan's assumptions and error model; names resolve by exact label.
+- Out of scope: other templates, new tokens, changes to `chart-frame.tsx` or `validate.ts`
+  (scaffold), timing changes to the line wipe or label arrival (phase 2 lane 2/c owns them),
+  docs (phase 4).
+- Done when: `rr rd-test packages/kit/src/data-templates` passes, `rr rd-e2e -- e2e/line-trend-compare.spec.ts --repeat-each=5`
+  and `rr rd-e2e -- e2e/data-templates-a.spec.ts` pass, typecheck and lint pass, check-lane clean.
+  Screenshot arrival and click 1 of the example (`bun run decks shot`) and look at both.
+
+#### Lane b brief: column-growth build modes, chosen comparison and takeaway
+
+- Goal: an agent can choose which two periods `column-growth` compares and how the change is
+  stated, without losing the other periods.
+- Interface: props from the contracts; `buildBeats`, `TemplateBuild`; `resolveLabel`,
+  `requireBuild`, `invalid`; `ChartFrame` takeaway contract. New module `column-compare.ts`
+  (pure: resolves `from`/`to`, validates the change kind against the data, computes the change
+  value and its printed text, and which side the callout sits on). `column-growth-layout.ts`
+  keeps the scale and heights and takes the resolved pair instead of assuming first and last.
+- Behavior:
+  - No `compare`: today's output exactly (first to last, relative, rounded whole percent, the
+    callout side rule, `calloutNeedsRoom`).
+  - `compare.from`/`to` resolve by column label; `from` must come before `to`.
+  - On the emphasis beat: the `to` column takes the accent (bar and value), the `from` column
+    keeps its mark colour and full-strength value, every other column steps back with marks
+    and text separately through `addStepBack`, and the callout reads `<change> <from> to <to>`.
+  - `relative` (default): `(to − from) / from × 100` rounded to a whole percent with `%` and a
+    sign. From 0: the error model's message. `absolute`: signed `to − from` with the chart's
+    prefix and suffix (`+12k`). `points`: signed `to − from` with up to one fraction digit and
+    ` pts`; requires `suffix="%"`. All three follow the plan's precision assumption: a nonzero
+    change that rounds to zero gets up to two more fraction digits, then `<` plus the smallest
+    printable step (`+<0.01%`). `1000` to `1001` prints `+0.1%`, not `0%`.
+  - A difference of exactly zero prints `No change`, with or without `compare`. Update the
+    zero-change cases in `column-growth.test.tsx` (around line 170) and
+    `column-growth-layout.test.ts` (around line 30) to match; change no other case in them.
+  - The existing "first column above 0" rule applies only when the change is relative and
+    `from` is the first column (the default case); otherwise a zero first column is allowed.
+    Every column 0 is still invalid: `invalid("column-growth", "columns", "include a value
+    above 0", ...)`, checked before `valueAxis` so its internal error never reaches an author.
+  - A decline keeps today's fall colour and right-side callout.
+  - `build`: `"focus"` equals today's two beats; `"together"` grows the columns and lands the
+    emphasis on the entrance beat (1 beat). `takeaway` as in the contracts.
+  - Accessibility: `aria-current` on the `to` column from the emphasis beat; the callout's
+    text is readable to assistive tech once (today it is `aria-hidden`; give the figure the
+    comparison in the accessible name of the `to` column or a visually hidden sentence,
+    whichever keeps one announcement).
+  - Example slide `25-column-growth-compare.mdx` with a zero first period and
+    `compare={{ from: "2021", to: "2025", change: "absolute" }}`, a title and takeaway and one
+    `[click]` cue; `e2e/column-growth-compare.spec.ts` covering arrival, one press, Back and a
+    URL jump, `--repeat-each=5`.
+- Entry points: validation, `columnGrowthLayout`, the entrance, the emphasis step, the callout
+  render, `aria-current`, the takeaway, `DataTemplate` remount (unchanged).
+- Invalid inputs, each with a test: `change` not one of three; `from` or `to` absent or
+  duplicated; `from` after or equal to `to`; relative from zero; `points` without `suffix="%"`;
+  every column zero; `build` invalid.
+- Click cases, each with a test: `build="together"` and `"focus"` with `at` 0 and 2;
+  `aria-current` on the `to` column from the emphasis click (`at` in together, `at + 1`
+  otherwise); a build-beat drift test like lane a's. The e2e spec also covers a reload on
+  click 1 and Next during the entrance.
+- Mutations: `points` computed as relative; relative from zero returning `Infinity` instead of
+  throwing; the callout still naming the first and last periods when `compare` is set;
+  `"together"` leaving the callout hidden at the entrance click.
+- Decisions already made: plan assumptions; change kinds and their texts above.
+- Out of scope: column timing and frame changes (phase 2), other templates, docs.
+- Done when: `rr rd-test packages/kit/src/data-templates` passes, the new e2e spec x5 and
+  `rr rd-e2e -- e2e/data-templates-c.spec.ts` pass, typecheck, lint, check-lane. Screenshot
+  arrival and click 1 of the example and look at both.
+
+#### Lane c brief: bar-board highlight and build modes
+
+- Goal: "Keep the ranking, highlight Eastgate N4" works by name, and a ranking can land with
+  its emphasis on arrival.
+- Interface: `build`, `highlight` on `TemplateProps<"bar-board">`; `buildBeats`;
+  `resolveLabel` and `requireBuild` from `../data-templates/` (bar-board already imports from
+  there). The motion template dispatcher needs no change (its key covers new props).
+- Behavior:
+  - No `highlight`: today's leaders rule (every row tied for the lead).
+  - `highlight`: exactly the named row takes the accent on the emphasis beat, even when it is
+    tied with others or is the last row; rows keep their order and values; the axis stays at
+    zero.
+  - `build`: `"steps"` and `"focus"` are today's two beats; `"together"` grows the bars and
+    lands the emphasis on the entrance beat (1 beat).
+  - Dimming of the other rows stays as it is (phase 2 lane 2/b changes it), so
+    `e2e/motion-templates-f.spec.ts` stays green untouched.
+  - `aria-current` follows the highlighted row.
+  - Update the guide demo `32-bar-board.mdx` only if it helps show `highlight` on a runner-up;
+    keep its click count.
+- Entry points: validation, the emphasis step, `aria-current`, the entrance (for together).
+- Invalid inputs, each with a test: `highlight` not a string, absent (lists labels),
+  duplicated label; `build` invalid. BarBoard validates these itself (the motion template
+  dispatcher does not), and a slide with `clicks:` reaches it without the compiler's check.
+- Click cases, each with a test: `build="together"` with `at` 0 and 2 (emphasis and
+  `aria-current` on click `at`); `highlight` on a row tied for the lead accents only that row;
+  a build-beat drift test like lane a's.
+- Mutations: highlight resolved to the first of two duplicate labels without throwing; the
+  leaders rule still applied alongside `highlight`; `"together"` keeping a second beat.
+- Out of scope: dimming and text legibility (2/b), docs.
+- Done when: `rr rd-test packages/kit/src/motion-templates` passes, `rr rd-e2e -- e2e/motion-templates-f.spec.ts`
+  passes, typecheck, lint, check-lane.
+
+### Phase 2: ready to present, legible at every click, one action per advance
+
+Demo: `bun run decks dev examples/guide-demos` with the guide stylesheet's workaround removed,
+and a fresh `decks new` deck holding the same slides: they match. Then step through bar-board,
+donut-build, process-flow, a line reveal and a stat count.
+Depends on: phase 1
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | pending | | |
+| b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts | | | astra | pending | | |
+| c | M | packages/kit/src/data-templates/plot-lines.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | pending | | |
+| d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | pending | | |
+
+(Briefs and test cases written while phase 1 runs.) Constraints already known for 2/a: the
+frame must not apply inside a runtime layout (`.rd-layout` / `[data-deck-layout]`) or a story
+frame (`.od-slide`), and `data-template-frame.css` gets the same layout exclusion; the guide
+stylesheet keeps the rules its non-template slides (live terminal, code, step demos) rely on,
+and loses only what the kit frame now provides.
+
+### Phase 3: a short route to a verified edit
+
+Demo: `bun run decks check` on a deck whose `clicks:` stops before a comparison names the slide
+and the fix; `bun run decks film` on a boundary whose passes disagree writes stills and says
+what is unverified; `bun run decks inspect --every-click` reports a problem on an intermediate
+click.
+Depends on: phase 1
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | pending | | |
+| b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | pending | | |
+| c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | pending | | |
+
+(Briefs written while phase 1 runs.) Known for 3/a: `decks check` is static and never runs a
+slide's data imports, so a `steps` build whose list prop is imported cannot be counted. Check
+reports those as unverified (a note naming the slide, the template and the remedy: set
+`build="focus"` or `"together"` for a fixed count, or run `decks inspect --every-click`), never
+as a pass and never as an error. A declared `clicks:` below a countable last beat is an error.
+3/a owns `clicks.ts` to expose a counter that reports uncountable templates instead of throwing.
+
+### Phase 4: documentation and the Desktop review tool
+
+Demo: a search of the guide for "ranking" finds `bar-board`; the intent lookup answers "show
+before and after"; the visualization and deck-motion skills name `build`, `compare`,
+`highlight` and `takeaway` with a copyable example each; in Claude Desktop, the review tool
+returns arrival, each settled click and the check findings for one slide.
+Depends on: phase 2, phase 3
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | pending | | |
+| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts | | | opus | pending | | |
+
+(Briefs written while phases 2 and 3 run.) 4/b shells out to the CLI through `runDecks` like
+the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP tool schema:
+`review: lane`.
+
+## Log
+
+- Plan critique (Gemini 4 Neon, devils-advocate definition), 2026-12-19. Applied: (1) build
+  checked before template family let `<DataTemplate template="bar-board" build>` compile; the
+  scaffold now runs the family check first, and the error model names render-time validation
+  for slides with `clicks:`. (2) MCP capture shells out to the CLI, so the MCP review tool moved
+  to phase 4 after film and inspect. (3) static check cannot count imported lists; 3/a reports
+  them as unverified and owns `clicks.ts`. (4, second half) `note` and explicit `focus={0}`
+  under `compare` defined. (5) `No change` versus the existing `0%` tests, precision for
+  relative and points, all-zero columns: lane b brief updated and owns the two tests.
+  (6) frame must exclude runtime layouts; guide stylesheet keeps rules for its non-template
+  slides. (7) at > 0, aria-current per build, reload, interruption, print and build-beat drift
+  added to the briefs. (8) phase 2 stat-burst and phase 3 film/inspect split into their own
+  lanes; bar-board added to the phase 1 demo; 4/b marked `review: lane`.
+- Rejected (4, first half): the takeaway does not show on click 0. It renders with inline
+  `opacity: 0` and the timeline owns opacity only from the swap; `chart-frame-takeaway.test.tsx`
+  asserts `"0"` at arrival and after Back.
+- Rejected (8, review marks on phase 1): the public prop shapes are fixed in the scaffold,
+  which no lane edits, and phase 1's review blocks its tag, so a per-lane review adds a round
+  without covering a contract the lanes can change.
+
+## Follow-ups

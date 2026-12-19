@@ -1,8 +1,12 @@
 import {
+  BUILD_TEMPLATES,
+  buildBeats,
   DATA_TEMPLATE_BEATS,
   DATA_TEMPLATE_NAMES,
   MOTION_TEMPLATE_BEATS,
   MOTION_TEMPLATE_NAMES,
+  TEMPLATE_BUILDS,
+  type TemplateBuild,
 } from "@react-decks/core";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
@@ -129,10 +133,14 @@ function templateAttributes(node: ClickNode, file: string) {
     const attr = attributes?.find((a) => a.type === "mdxJsxAttribute" && a.name === name);
     return attr?.type === "mdxJsxAttribute" ? attr.value : undefined;
   };
-  const value = attributeValue("template");
-  const statement = value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
-  const expression = statement?.type === "ExpressionStatement" ? statement.expression : undefined;
-  const name = expression?.type === "Literal" ? expression.value : value;
+  // A string attribute, or the literal inside `{...}`; anything else comes back as written.
+  const literalValue = (name: string) => {
+    const value = attributeValue(name);
+    const statement = value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
+    const expression = statement?.type === "ExpressionStatement" ? statement.expression : undefined;
+    return expression?.type === "Literal" ? expression.value : value;
+  };
+  const name = literalValue("template");
   if (typeof name !== "string")
     throw new DeckError(
       `<${node.name}> template must be a literal string. To compute it, set clicks: in the frontmatter.`,
@@ -147,7 +155,37 @@ function templateAttributes(node: ClickNode, file: string) {
           "at",
           file,
         );
-  return { name, at };
+  const build =
+    attributeValue("build") === undefined
+      ? undefined
+      : templateBuild(node, file, name, literalValue("build"));
+  return { name, at, build };
+}
+
+/**
+ * Checks a template's `build` attribute names a build mode, on a template that has them.
+ *
+ * @param value - The attribute's literal value, or its expression when it is not a literal.
+ * @throws {DeckError} When `build` is not a literal string, not a build mode, or set on a
+ *   template without build modes.
+ */
+function templateBuild(node: ClickNode, file: string, name: string, value: unknown): TemplateBuild {
+  const label = `<${node.name} template=${JSON.stringify(name)}>`;
+  if (!BUILD_TEMPLATES.some((template) => template === name))
+    throw new DeckError(
+      `${label} build: only ${BUILD_TEMPLATES.join(", ")} take a build.`,
+      file,
+      node.position?.start,
+    );
+  const build = TEMPLATE_BUILDS.find((mode) => mode === value);
+  if (build) return build;
+  throw new DeckError(
+    typeof value === "string"
+      ? `${label} build must be one of ${TEMPLATE_BUILDS.join(", ")}, got ${JSON.stringify(value)}.`
+      : `${label} build must be a literal string. To compute it, set clicks: in the frontmatter.`,
+    file,
+    node.position?.start,
+  );
 }
 
 function unknownTemplate(
@@ -391,11 +429,13 @@ export function countClicks(
           }
         if (children) total = Math.max(total, from + children - 1);
       } else if (motion === "MotionTemplate" || motion === "DataTemplate") {
-        const { name, at } = templateAttributes(node, file);
-        const beats =
+        const { name, at, build } = templateAttributes(node, file);
+        // The template's own rule runs first: it rejects a name outside this family.
+        const own =
           motion === "MotionTemplate"
             ? motionTemplateBeats(node, file, name)
             : dataTemplateBeats(node, file, name);
+        const beats = (build && buildBeats(build)) ?? own;
         total = Math.max(total, at + beats - 1);
       } else if (motion === "ChartSteps") {
         // MDX applies JSX props in source order, so the last occurrence wins.
