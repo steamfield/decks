@@ -373,8 +373,8 @@ Phase branch: deliver/motion-viz-p2 (no new contracts; the scaffold is phase 1's
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/styles/motion-template-frame.css, packages/kit/src/motion-templates/spotlight.module.css, packages/kit/src/styles/data-template-frame.css, packages/kit/src/styles/index.css, packages/kit/src/motion-templates/motion-template.tsx, packages/kit/src/motion-templates/title-reveal.tsx, packages/kit/src/motion-templates/title-reveal.module.css, packages/kit/src/motion-templates/lower-third.module.css, packages/kit/src/motion-templates/photo-reveal.module.css, examples/guide-demos/styles/index.css, e2e/motion-template-placement.spec.ts | | | astra | running | deliver/motion-viz-2a | |
 | b | M | packages/kit/src/motion-templates/bar-board.tsx, packages/kit/src/motion-templates/bar-board.module.css, packages/kit/src/motion-templates/bar-board.test.tsx, packages/kit/src/motion-templates/bar-board-highlight.test.tsx, packages/kit/src/motion-templates/bar-board-regressions.test.tsx, packages/kit/src/motion-templates/donut-build.tsx, packages/kit/src/motion-templates/donut-build.module.css, packages/kit/src/motion-templates/donut-build.test.tsx, packages/kit/src/motion-templates/process-flow.tsx, packages/kit/src/motion-templates/process-flow.module.css, packages/kit/src/motion-templates/process-flow.test.tsx, packages/kit/src/motion-templates/legibility.test.tsx, e2e/motion-templates-f.spec.ts, e2e/motion-template-legibility.spec.ts | | | astra | merged | deliver/motion-viz-2b | |
-| c | M | packages/kit/src/data-templates/plot-lines.tsx, e2e/column-growth-compare.spec.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | running | deliver/motion-viz-2c | |
-| d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | running | deliver/motion-viz-2d | |
+| c | M | packages/kit/src/data-templates/plot-lines.tsx, e2e/column-growth-compare.spec.ts, packages/kit/src/data-templates/line-trend.test.tsx, packages/kit/src/data-templates/heat-grid.test.tsx, packages/kit/src/data-templates/line-trend.tsx, packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/handoff.test.tsx, e2e/chart-handoff.spec.ts | | | astra | merged | deliver/motion-viz-2c | |
+| d | S | packages/kit/src/motion-templates/stat-burst.tsx, packages/kit/src/motion-templates/stat-burst.module.css, packages/kit/src/motion-templates/stat-burst.test.tsx, e2e/stat-count.spec.ts | | | astra | merged | deliver/motion-viz-2d | |
 
 Constraints already known for 2/a: the
 frame must not apply inside a runtime layout (`.rd-layout` / `[data-deck-layout]`) or a story
@@ -505,8 +505,8 @@ Phase branch: deliver/motion-viz-p3 (no new contracts; the scaffold is phase 1's
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/cli/commands/check.ts, packages/node/src/cli/commands/check-reach.ts, packages/node/src/cli/commands/check-reach.test.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/clicks-reach.test.ts | | | opus | running | deliver/motion-viz-3a | |
-| b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | pending | | |
-| c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | pending | | |
+| b | S | packages/node/src/dev/film-capture.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-fallback.test.ts | | | opus | running | | |
+| c | S | packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | | | opus | running | | |
 
 Known for 3/a: `decks check` is static and never runs a
 slide's data imports, so a `steps` build whose list prop is imported cannot be counted. Check
@@ -703,3 +703,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
   prop validation into its own module would bring it under 250.
 - The note anchor under `compare` has no test of its position (jsdom shows it only as an
   inline style); the e2e spec is the place for it.
+- 2026-12-19: 2/b, 2/c, 2/d merged into p2. At merge: stat-burst `prefix` moved into the stat-burst props type (the lane had widened the component's prop type inline); `addFrameEntrance`'s arrival opacity floor uses `max(0.6, text-step-back)` instead of a module-load theme read. 3/b and 3/c dispatched.
