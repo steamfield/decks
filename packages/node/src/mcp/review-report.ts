@@ -15,6 +15,8 @@ interface Section {
   readonly text: string;
   readonly problems: number;
   readonly verified: boolean;
+  /** Check notes on the slide: a template whose beats check could not count. */
+  readonly notes?: number;
 }
 
 /** What inspect prints when it finished, findings or not. */
@@ -60,6 +62,7 @@ function checkSection(files: readonly string[], check: CliRun): Section {
     text: `decks check:\n${found.join("\n")}`,
     problems: found.filter((line) => !checkNote.test(line)).length,
     verified: true,
+    notes: found.filter((line) => checkNote.test(line)).length,
   };
 }
 
@@ -95,6 +98,8 @@ function verdict(problems: number, unverifiedClicks: number, check: Section, lay
   const unverified = [
     ...(unverifiedClicks > 0 ? [`${plural(unverifiedClicks, "click")} unverified`] : []),
     ...(check.verified ? [] : ["decks check unverified"]),
+    // A note means check could not count the slide's beats, so the declared clicks may stop short.
+    ...(check.notes ? ["click count unverified"] : []),
     ...(layout.verified ? [] : ["layout unverified"]),
   ];
   if (problems === 0 && unverified.length === 0)

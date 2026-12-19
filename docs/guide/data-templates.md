@@ -5,8 +5,9 @@ the figures and the finding, and it builds the chart on clicks and finishes on t
 slide is about. It takes its colours, type and timing from the deck's theme and motion tokens.
 It needs no chart spec, no CSS, no scales and no timeline code. Put the tag on a slide by
 itself, as in the examples below: the kit stylesheet frames a slide around it. Inside a runtime
-layout (`Center`, `TwoCol` and the rest) or an `od-slide` wrapper it keeps that layout's frame
-instead and renders small.
+layout (`Center`, `TwoCol` and the rest) it keeps the layout's padding and flow and still gets
+display type; inside an `od-slide` wrapper the story frame applies and it renders at that
+frame's size.
 
 ```mdx
 import { DataTemplate } from "@steamfield/decks/kit";
@@ -93,8 +94,9 @@ whether the slide imports `DataTemplate` or a file in `components/` re-exports i
 `@steamfield/decks/kit`. A `build` of `"focus"` or `"together"` has a fixed count, so the deck
 counts it even when `series` or `columns` comes from a data module. Otherwise, when the data
 comes from a data module or the template sits inside a deck component, set `clicks:` in the
-slide's frontmatter, and `decks check` tells you if that count stops before the last beat (see
-[cli.md](cli.md#decks-check)).
+slide's frontmatter. `decks check` fails that count when it stops before a beat check can
+count; when the list is imported on the default `steps` build it prints a note instead, which
+means unverified (see [cli.md](cli.md#decks-check)).
 
 ### Limits
 
@@ -303,9 +305,10 @@ The other errors name the rule they break:
 | A build that does not exist | `line-trend build must be one of steps, focus, together, got "fast"` |
 | `build` or `takeaway` on another template | `slope takeaway must be left out: only line-trend and column-growth take it, got ...` |
 
-These show in the slide's error state. A `build` that is not a literal string, not one of the
-three, or on a template without builds also fails `decks build`, `decks check` and the dev
-overlay with the slide's file and line.
+These show in the slide's error state. On a slide without `clicks:` in its frontmatter, a
+`build` that is not a literal string, not one of the three, or on a template without builds
+also fails `decks build`, `decks check` and the dev overlay with the slide's file and line. A
+slide that sets `clicks:` is not counted, so there only the slide's error state reports it.
 
 ## Template by template
 
@@ -628,9 +631,9 @@ every beat later by that many clicks.
 
 | The headline says | Use | Data it needs | What you can change | Limits | On arrival, then each press |
 | --- | --- | --- | --- | --- | --- |
-| It went up, down or flat over time; compare two months, or two series in one month | `line-trend` | `x` labels, `series` | `compare`, `build`, `takeaway`, `focus`, `note` | 1 to 4 series, 2 to 24 x labels, 8 printed | The axis and first line, then one line per press, then the emphasis. `focus`: every line, then the emphasis |
+| It went up, down or flat over time; compare two months, or two series in one month | `line-trend` | `x` labels, `series` | `compare`, `build`, `takeaway`, `focus`, `note` | 1 to 4 series, 2 to 24 x labels, 8 printed | The axis and first line, then one line per press, then the emphasis. `build="focus"`: every line, then the emphasis |
 | It grew this much across a few periods; what changed after 2023 | `column-growth` | `columns` in time order | `compare` (any two columns, relative, absolute or points), `build`, `takeaway` | 2 to 8 columns; a relative change needs a `from` above 0 | The columns grow, then the change prints |
-| This one leads the ranking; a runner-up, a leaderboard, a scoreboard of rows | `bar-board` | `rows` largest first, `source` | `highlight` (any row by name), `build` | 2 to 6 rows, values at least 0 | The bars grow, then the leader or the `highlight` row takes the accent. `together`: both on arrival |
+| This one leads the ranking; a runner-up, a leaderboard, a scoreboard of rows | `bar-board` | `rows` largest first, `source` | `highlight` (any row by name), `build` | 2 to 6 rows, values at least 0 | The bars grow, then the leader or the `highlight` row takes the accent. `build="together"`: both on arrival |
 | One number changed from before to after | `stat-compare` | `from`, `to`, `label` | `suffix` | One pair, same unit | The before value, an arrow, the after value counting up with the signed change |
 | These groups changed between two moments | `slope` | `from`, `to` headings, `rows` | `focus` | 2 to 7 rows | Both columns and their lines, then the focus row and its change |
 | Two ways of working, side by side | `comparison-split` | `left`, `right` | the points | Up to 4 points a side | The left side, then the divider and the right side |

@@ -76,8 +76,10 @@ deck looks the same as in these examples, with no CSS of your own:
 
 Your own layout wins. Inside a runtime layout (`Center`, `TwoCol` and the rest) the slide
 keeps that layout's padding and flow, and the template alone gets display type, so it is the
-same size as on a slide of its own. Inside an `od-slide` wrapper the story frame applies, and a
-deck's own `[data-deck-slide]` rule overrides the kit's frame.
+same size as on a slide of its own. Inside an `od-slide` wrapper the story frame applies. The kit's
+frame sets padding, font size and line height with `!important`, so a deck's own
+`[data-deck-slide]` rule needs `!important` on those three to override it; inside a layout, a
+deck sizes a template by targeting `.od-motion-template` or `.od-data-template` itself.
 
 ### Legibility at every click
 

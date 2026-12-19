@@ -67,7 +67,7 @@ it("notes a steps line-trend with an imported series as unverified without faili
   expect(result).toEqual({
     code: 0,
     stdout:
-      'q3: note: decks/quarterly/slides/04-ferry.mdx:8 declares clicks: 1, but its line-trend series is not an array literal, so check cannot count its beats. Set build="focus" or "together" for a fixed count, or run decks inspect --every-click.\nAll decks check out.\n',
+      'q3: note: decks/quarterly/slides/04-ferry.mdx:8 declares clicks: 1, but its line-trend series is not an array literal, so check cannot count its beats. Set build="focus" or "together" for a fixed count, or check with decks shot at click 1 that its last beat shows.\nAll decks check out.\n',
     stderr: "",
   });
 });

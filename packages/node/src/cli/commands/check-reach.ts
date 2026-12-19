@@ -62,7 +62,7 @@ export function checkReach(
       : [];
   const notes = uncounted.map(
     ({ template, prop, line }) =>
-      `note: ${file}:${line} declares clicks: ${declared}, but its ${template} ${prop} is not an array literal, so check cannot count its beats. ${takesBuild(template) ? 'Set build="focus" or "together" for a fixed count, or run' : "Run"} decks inspect --every-click.`,
+      `note: ${file}:${line} declares clicks: ${declared}, but its ${template} ${prop} is not an array literal, so check cannot count its beats. ${takesBuild(template) ? 'Set build="focus" or "together" for a fixed count, or check' : "Check"} with decks shot at click ${declared} that its last beat shows.`,
   );
   return { problems, notes };
 }

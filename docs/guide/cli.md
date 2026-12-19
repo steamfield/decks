@@ -30,10 +30,10 @@ For example, a slide that keeps `clicks: 1` after its line chart gained a June c
 ferry: clicks: decks/ferry/slides/04-ferry.mdx:9 declares clicks: 1, but its line-trend shows its last beat on click 2. Raise clicks to 2, or set build="together" to show it on arrival.
 ```
 
-`decks check` reads slides without running them, so it cannot count a template whose list (`series`, `rows`, `segments` and the like) is imported from a data module. On a slide that sets `clicks:` it prints a note on standard output for each such template instead. A note never fails the check, and it is not a pass either:
+`decks check` reads slides without running them, so it cannot count a template whose list (`series`, `rows`, `segments` and the like) is imported from a data module. On a slide that sets `clicks:` it prints a note on standard output for each such template instead. A note never fails the check, and it is not a pass either. `decks inspect --every-click` cannot settle it, because it visits only the declared clicks; take `decks shot` at the declared last click and raise `clicks:` until that shot shows the last beat:
 
 ```text
-ferry: note: decks/ferry/slides/05-routes.mdx:9 declares clicks: 2, but its line-trend series is not an array literal, so check cannot count its beats. Set build="focus" or "together" for a fixed count, or run decks inspect --every-click.
+ferry: note: decks/ferry/slides/05-routes.mdx:9 declares clicks: 2, but its line-trend series is not an array literal, so check cannot count its beats. Set build="focus" or "together" for a fixed count, or check with decks shot at click 2 that its last beat shows.
 ```
 
 A slide whose steps check cannot read at all (a computed `at`, a step inside an expression) gets neither line.
@@ -71,7 +71,7 @@ The stills show the poses; the motion between them is still unchecked, so watch 
 
 ## `decks inspect <deck> [--width 1920] [--height 1080]`
 
-Builds the deck, opens every visible slide at its last click, or with `--every-click` at arrival and at every click, and prints each element whose box leaves the canvas and each box that clips its own text, one line per finding with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines per slide are printed; the summary counts all of them. It exits 1 when there are findings. Screen-reader-only text, the inside of an SVG, textless `aria-hidden` decoration and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask) are not findings. Use `overflow: clip` for a deliberate crop; `hidden`, `auto` and `scroll` are reported, so read each line before fixing it. Same browser requirement as `export`.
+Builds the deck, opens every visible slide at its last click, or with `--every-click` at arrival and at every click, and prints each element whose box leaves the canvas and each box that clips its own text, one line per finding with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines per slide are printed (per click with `--every-click`); the summary counts all of them. It exits 1 when there are findings. Screen-reader-only text, the inside of an SVG, textless `aria-hidden` decoration and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask) are not findings. Use `overflow: clip` for a deliberate crop; `hidden`, `auto` and `scroll` are reported, so read each line before fixing it. Same browser requirement as `export`.
 
 A problem can show on one click and be gone by the last: a label that crowds the plot until the next beat moves it, or a heading that wraps before the takeaway replaces it. `--every-click` finds those. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem that holds on every click is printed once per click.
 

@@ -126,11 +126,11 @@ describe("check lines", () => {
     ]);
   });
 
-  test("list a note on the slide without counting it as a problem", () => {
-    const note = `talk: note: ${file}:9 declares clicks: 2, but its line-trend series is not an array literal, so check cannot count its beats. Run decks inspect --every-click.`;
+  test("list a note on the slide as an unverified click count, not a problem", () => {
+    const note = `talk: note: ${file}:9 declares clicks: 2, but its line-trend series is not an array literal, so check cannot count its beats. Check with decks shot at click 2 that its last beat shows.`;
     const { sections } = report({ check: { code: 0, output: `${note}\nAll decks check out.\n` } });
     expect([sections[0], sections[3]]).toEqual([
-      "No problems; every click captured and checked.",
+      "0 problems, click count unverified.",
       `decks check:\n${note}`,
     ]);
   });
