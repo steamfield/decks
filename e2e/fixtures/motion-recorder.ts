@@ -1,14 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "./deck-driver";
 
-export async function record(
+export async function record<T>(
   locator: Locator,
-  read: (element: Element) => number,
+  read: (element: Element) => T,
   settle = () => settled(locator.page()),
 ) {
   const reader = await locator
     .page()
-    .evaluateHandle<(element: Element) => number>(`(${read.toString()})`);
+    .evaluateHandle<(element: Element) => T>(`(${read.toString()})`);
   const recording = await locator.evaluateHandle((element, read) => {
     const values = [read(element)];
     let frame = 0;

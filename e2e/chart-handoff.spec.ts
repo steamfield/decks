@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { beats, slideNo, test } from "./fixtures/data-templates.fixture";
 import { expectMonotone, record } from "./fixtures/motion-recorder";
 
-test("the chart stays visible after the slide fade and its end label appears before settle", async ({
+test("the chart stays uncovered after the fade and its end label arrives during the line wipe", async ({
   page,
   deck,
   motionClock,
@@ -20,27 +20,49 @@ test("the chart stays visible after the slide fade and its end label appears bef
         !figure.closest("[data-deck-active]") ||
         document.documentElement.hasAttribute("data-deck-transition")
       )
-        return -1;
+        return null;
       const panel = figure.firstElementChild;
-      if (!panel?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return 0;
-      return Number(getComputedStyle(panel).opacity);
+      if (!panel) throw new Error("Missing chart panel");
+      const style = getComputedStyle(panel);
+      return {
+        clip: style.clipPath,
+        opacity: panel.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+          ? Number(style.opacity)
+          : 0,
+      };
     },
     motionClock.settle,
   );
   const label = await record(
     figure.getByText("Harbour", { exact: true }),
-    (name) =>
-      name.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
-        ? Number(getComputedStyle(name.parentElement ?? name).opacity)
-        : 0,
+    (name) => {
+      const wipe = name
+        .closest("figure")
+        ?.querySelector('[aria-label="Harbour: 10k to 42k"]')?.firstElementChild;
+      if (!wipe) throw new Error("Missing Harbour line");
+      return {
+        wipe: Number(getComputedStyle(wipe).getPropertyValue("--line-wipe")),
+        opacity: name.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+          ? Number(getComputedStyle(name.parentElement ?? name).opacity)
+          : 0,
+      };
+    },
     motionClock.settle,
   );
 
   await deck.press("ArrowRight");
   await expect(slide).toHaveAttribute("data-deck-active");
   await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
-  const frames = (await panel.log()).filter((opacity) => opacity !== -1);
-  expect(frames.every((opacity) => opacity > 0)).toBe(true);
-  expectMonotone(frames, frames[0] ?? 0, 1);
-  expectMonotone(await label.log(), 0, 1);
+  const frames = (await panel.log()).filter((frame) => frame !== null);
+  const labels = await label.log();
+  expect.soft(new Set(frames.map(({ clip }) => clip))).toEqual(new Set(["none"]));
+  expect.soft(labels.some(({ wipe, opacity }) => wipe > 0 && wipe < 1 && opacity > 0)).toBe(true);
+  const opacities = frames.map(({ opacity }) => opacity);
+  expect(Math.min(...opacities)).toBeGreaterThan(0);
+  expectMonotone(opacities, opacities[0] ?? 0, 1);
+  expectMonotone(
+    labels.map(({ opacity }) => opacity),
+    0,
+    1,
+  );
 });
