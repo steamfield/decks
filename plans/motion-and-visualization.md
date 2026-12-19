@@ -715,3 +715,5 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: 2/a merged into p2. Phase 2 lanes all merged; p2 gate next.
 - 2026-12-19: 3/b and 3/c merged into p3 (checkout ../motion-viz-p3).
 - 2026-12-19: 3/a merged into p3. At merge: the shortfall problem prefix is `clicks:` instead of the brief's `notes:` (it read as a speaker-notes problem). `reachClicks` also returns `reachedBy` so the message can name the template. Slides the counter cannot read get no reach finding (four example decks set `clicks:` for that reason). Phase 3 lanes all merged; p3 gate waits for the p2 gate to free the runners.
+- 2026-12-19: p3 gate: 4566 passed, 1 failed: cli.test.ts "reports an invalid config edit and recovers after the next valid save" (config watcher, untouched by phase 3; ran beside the p2 gate). The file passed alone three times. e2e and tarball did not run; the landing-branch gate after merging p2 and p3 covers them.
+- 2026-12-19: p2 gate green (4561 unit, 674 e2e, tarball 24, mcpb 13).
