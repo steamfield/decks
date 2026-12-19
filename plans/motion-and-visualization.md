@@ -619,8 +619,16 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - Phase 1 gate (first run): 4546 passed, 1 failed: `packages/node/src/dev/film-capture.test.ts`
   "counts motion started by an animation's finished promise", a `browser.close()` hook timing out
   at 10 s under suite load. The file passes alone three times and the run does not touch it.
+- Phase 1 fixer merged: dense-axis point labels stack apart with a leader (leader drawing wired
+  inline in `line-compare.tsx`); interruption e2e tests now pause `motionClock` mid-motion.
 
 ## Follow-ups
+- `packages/kit/src/story/entrance.ts`: Next during an entrance completes it at once
+  (`tl.progress(1)`), so the pose jumps from about 0.97 to 1 before the emphasis plays. The
+  spec asks that a second advance "go directly toward the requested state"; continuing the
+  entrance instead of snapping is a runtime change outside this run's lanes.
+- A stacked same-series point label near the top of the plot can rise above it; nothing clamps
+  stacked labels into the plot yet (`line-compare-layout.ts`).
 - `line-compare-text.ts:88-108` and `column-compare.ts:125-155` each implement the precision rule
   (and copy `numberFormat`'s digit rule); one shared pure module would keep them in step.
 - `packages/kit/src/data-templates/line-trend.tsx` is 297 lines (288 before the run); moving
