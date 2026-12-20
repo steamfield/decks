@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { relative } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { bugNotice } from "../../dev/errors";
 import { fixture, repoPath } from "../../dev/server.test-support";
@@ -25,17 +26,27 @@ it("returns hits and counts across MDX, TSX and COPY modules while excluding dat
     "node_modules/x/components/X.tsx": "const COPY = [{lead: 'seamless'}];",
   });
   const decks = [{ alias: "test", dir }];
-  const result = await lintDecks([...decks, ...decks], { errorsOnly: false });
-  expect(result).toMatchObject({ errors: 4, warnings: 2 });
-  expect(result.hits).toHaveLength(6);
-  expect(
-    result.hits.every((hit) => !hit.file.includes("data/") && !hit.file.includes("node_modules")),
-  ).toBe(true);
-  expect(await lintDecks(decks, { errorsOnly: true })).toMatchObject({
-    errors: 4,
-    warnings: 0,
-    hits: expect.any(Array),
-  });
+  const findings = [
+    ["components/copy.ts", 1, 23, "banned-phrase", "error"],
+    ["components/nested/Stage.tsx", 1, 25, "ai-vocab", "error"],
+    ["components/nested/Stage.tsx", 1, 74, "colon-reveal", "warn"],
+    ["layers/footer.tsx", 1, 32, "banned-phrase", "error"],
+    ["slides/02-x.mdx", 1, 5, "em-dash", "error"],
+    ["slides/02-x.mdx", 3, 8, "banned-phrase", "warn"],
+  ];
+  for (const errorsOnly of [false, true]) {
+    const { hits, errors, warnings } = await lintDecks([...decks, ...decks], { errorsOnly });
+    expect({ errors, warnings }).toEqual({ errors: 4, warnings: errorsOnly ? 0 : 2 });
+    expect(
+      hits.map(({ file, line, col, id, severity }) => [
+        relative(dir, file),
+        line,
+        col,
+        id,
+        severity,
+      ]),
+    ).toEqual(errorsOnly ? findings.filter((hit) => hit[4] === "error") : findings);
+  }
 });
 
 // Three tsx processes (about 11s each on a loaded 2-vCPU runner); this only bounds a hang.
