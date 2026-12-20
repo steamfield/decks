@@ -88,6 +88,9 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - During a loaded CLI run, chokidar suppressed the second save 106 ms after the first. The timer clearing its 50 ms throttle had not run. Four of 50 recoveries failed, then none of 50 with an unthrottled directory watch confined to deck.config.ts. The user approved keeping it. It closes with that server's HTTP listener. Three real CLI rows now cover wrong type, missing export and empty config. They wait for the exact diagnostic and restart signal before asserting recovered HTML. Deleting either signal failed the kept tests. Remove the duplicate wrong-type CLI case and its 40 s budget.
 - The first combined gate, before config recovery and the gallery changes, passed in 24 min 41 s on m1-mini. Playwright used two workers and ran 678 cases in 15.5 min. Vitest ran 317 files. Tarball and MCP bundle checks passed.
 
+- The MDX workflow edits a slide to import a broken heading and fixes the heading with one save. It checks the retained content under the overlay, replacement and same document. It removes the action retry and 3/20 s allowances, passed 25 repeated cases and five at 6×, and failed with a forced reload. This covers MDX recovery without depending on same-file throttling. Rapid consecutive saves to the same MDX path still go through Vite.
+- The 6× MDX baseline passed. On prod the eight-worker stress run exhausted the host during simultaneous Vite startup. Stopped that run after the first failures and pulled the trace. It showed initial page.goto cut off at teardown and a cache write during directory removal, before the MDX edit. The ordinary gate uses two workers.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
