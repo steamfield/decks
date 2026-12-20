@@ -9,7 +9,7 @@ import { cliProcess } from "../cli/cli-process.test-support";
 import { exportDeck } from "../cli/commands/export";
 import { shot } from "../cli/commands/shot";
 import { build, dev, loadDeck, scanSlides } from "../index";
-import { launchBrowser, openBuiltDeck } from "./browser";
+import { launchBrowser, openBuiltDeck, waitForCapture } from "./browser";
 import { bugNotice } from "./errors";
 import { cli, fixture, repoPath, skipBrowserTests } from "./server.test-support";
 
@@ -172,6 +172,7 @@ describe.skipIf(skipBrowserTests)("browser captures", () => {
           await capture.page.getByRole("heading", { name: "Cover heading", exact: true }).count(),
         ).toBe(1),
       );
+      await waitForCapture(capture.page);
       // The 1200 x 630 preview letterboxes the 16:9 slide; its middle 1120 columns are the
       // slide as this Chromium renders it at 1120 x 630.
       const preview = PNG.sync.read(png);
