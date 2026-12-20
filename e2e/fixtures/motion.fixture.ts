@@ -2,6 +2,8 @@ import { expect, type Page } from "@playwright/test";
 import { loadDeck } from "@steamfield/decks/node";
 import { test as base } from "./deck.fixture";
 
+import { kitFixture } from "./kit.fixture";
+
 export const test = base.extend<object, { motionURL: string }>({
   motionURL: [
     async ({ browserName, deckServer }, use) => {
@@ -33,3 +35,24 @@ export const test = base.extend<object, { motionURL: string }>({
     expect(errors).toEqual([]);
   },
 });
+
+/** Finish writing a read-only kit deck before Vite caches the entry and its setup import. */
+export function templateTest(slides: string[], files: Record<string, string> = {}) {
+  return test.extend<object, { motionURL: string }>({
+    motionURL: [
+      async ({ deckServer }, use) => {
+        const sources = slides.map((body, index) => [
+          `slides/${String(index + 1).padStart(2, "0")}-example.mdx`,
+          body,
+        ]);
+        const server = await kitFixture(deckServer, { ...Object.fromEntries(sources), ...files });
+        try {
+          await use(server.url);
+        } finally {
+          await server.close();
+        }
+      },
+      { scope: "worker" },
+    ],
+  });
+}
