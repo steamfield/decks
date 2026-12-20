@@ -4,6 +4,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { settled as settleDeck } from "./fixtures/deck-driver";
 import { templateTest, test } from "./fixtures/motion.fixture";
 import { gallery, position, settled, slideNo } from "./fixtures/motion-gallery";
+import { expectStableReload } from "./fixtures/motion-recorder";
 
 import { paints } from "./fixtures/paint";
 
@@ -37,29 +38,6 @@ for (const [name, witness] of examples) {
     deck,
   }) => {
     const no = slideNo(`mt-${name}`);
-    await page.addInitScript((witness) => {
-      const poses = new Set<string>();
-      Reflect.set(window, "templatePoses", poses);
-      function read() {
-        const slide = document.querySelector("[data-deck-active]");
-        if (slide?.textContent?.includes(witness)) {
-          // The pose is every element of the slide outside its layers, so no single part is named.
-          const parts = Array.from(slide.querySelectorAll("*"))
-            .filter((part) => !part.closest("[data-deck-layer]"))
-            .map((part) => {
-              const { opacity, visibility, transform, strokeDasharray, strokeDashoffset } =
-                getComputedStyle(part);
-              return [opacity, visibility, transform, strokeDasharray, strokeDashoffset];
-            });
-          // The text carries the counters, so a replayed count-up changes the pose too.
-          const pose = JSON.stringify([slide.textContent, parts]);
-          poses.add(pose);
-          Reflect.set(window, "latestPose", pose);
-        }
-        requestAnimationFrame(read);
-      }
-      requestAnimationFrame(read);
-    }, witness);
     await deck.goto(no);
     const text = figureOf(page).getByText(witness, { exact: true });
     await expect(figureOf(page)).toBeHidden();
@@ -77,14 +55,8 @@ for (const [name, witness] of examples) {
     await settled(page, no, 1);
     await expect(text).toBeVisible();
 
-    const finalPose = await page.evaluate(() => Reflect.get(window, "latestPose"));
-    await page.reload();
-    await position(page, no, 1);
-    await settled(page, no, 1);
+    await expectStableReload(page, [witness]);
     await expect(text).toBeVisible();
-    expect(await page.evaluate(() => Array.from(Reflect.get(window, "templatePoses")))).toEqual([
-      finalPose,
-    ]);
   });
 }
 

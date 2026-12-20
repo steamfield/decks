@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { expectMonotone, record } from "./fixtures/deck.fixture";
 import { test } from "./fixtures/motion.fixture";
-import { position, slideNo } from "./fixtures/motion-gallery";
+import { position, settled, slideNo } from "./fixtures/motion-gallery";
 
 const timeline = slideNo("timeline");
 
@@ -30,16 +30,16 @@ test("A rapid second timeline click continues from the visible pose and ends at 
   await position(page, timeline, 2);
 });
 
-test("Reloading timeline click two paints the click-two pose in its first frame.", async ({
+test("Reloading timeline click two paints the click-two pose throughout the reload.", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const frames: string[] = [];
+    const frames = new Set<string>();
     Reflect.set(window, "motionPaints", frames);
     const frame = () => {
       const group = document.querySelector("[data-deck-active] svg g");
-      if (group) frames.push(group.getAttribute("transform") ?? "missing");
-      if (!frames.length) requestAnimationFrame(frame);
+      if (group) frames.add(group.getAttribute("transform") ?? "missing");
+      requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
@@ -47,9 +47,10 @@ test("Reloading timeline click two paints the click-two pose in its first frame.
   await position(page, timeline, 2);
   await page.reload();
   await position(page, timeline, 2);
-  await expect
-    .poll(() => page.evaluate(() => Reflect.get(window, "motionPaints")))
-    .toEqual(["translate(780 260)"]);
+  await settled(page, timeline, 2);
+  expect(await page.evaluate(() => Array.from(Reflect.get(window, "motionPaints")))).toEqual([
+    "translate(780 260)",
+  ]);
 });
 
 test("useTween paints intermediate SVG radii and settles at the endpoint.", async ({

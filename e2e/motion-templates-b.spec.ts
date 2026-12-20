@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
+import { expectStableReload } from "./fixtures/motion-recorder";
 import { paintAt, paints } from "./fixtures/paint";
 
 const examples = [
@@ -17,30 +18,6 @@ for (const [name, lastText, last] of examples) {
     page,
   }) => {
     const no = slideNo(`mt-${name}`);
-    await page.addInitScript(() => {
-      const pose = () => {
-        const slide = document.querySelector("[data-deck-active]");
-        return Array.from(slide?.querySelectorAll("*") ?? [])
-          .filter((node) => !node.closest("[data-deck-layer]"))
-          .map((node) => {
-            const style = getComputedStyle(node);
-            return [
-              node.textContent,
-              style.opacity,
-              style.visibility,
-              style.clipPath,
-              style.strokeDashoffset,
-            ];
-          });
-      };
-      Reflect.set(window, "readTemplatePose", pose);
-      const frame = () => {
-        if (document.querySelector("[data-deck-active] h1"))
-          Reflect.set(window, "templateFirstPaint", pose());
-        else requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    });
     await page.goto(`/#/${no}`);
     await position(page, no);
     const active = page.locator("[data-deck-active]");
@@ -68,12 +45,8 @@ for (const [name, lastText, last] of examples) {
     await settled(page, no, last);
     await expect(text).toBeVisible();
     await expect(text).toBeInViewport({ ratio: 1 });
-    const live = await page.evaluate(() => Reflect.get(window, "readTemplatePose")());
-    await page.reload();
-    await position(page, no, last);
-    await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "templateFirstPaint")))
-      .toEqual(live);
+    await expectStableReload(page, [lastText]);
+    await expect(text).toBeVisible();
   });
 }
 
