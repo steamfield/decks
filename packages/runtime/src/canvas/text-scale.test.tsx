@@ -24,29 +24,28 @@ it("Ctrl and plus makes slide text larger, minus smaller, and zero restores the 
   expect(Number(textScale())).toBeLessThan(1);
 });
 
-it("Text stops growing and shrinking at its limits.", async () => {
-  setup();
-  const user = userEvent.setup();
-  const press = (key: string, times: number) =>
-    user.keyboard(`{Control>}${`[${key}]`.repeat(times)}{/Control}`);
-  await press("Equal", 100);
-  const largest = Number(textScale());
-  expect(largest).toBeGreaterThan(1);
-  await press("Equal", 1);
-  expect(Number(textScale())).toBe(largest);
-  await press("Minus", 200);
-  const smallest = Number(textScale());
-  expect(smallest).toBeLessThan(1);
-  await press("Minus", 1);
-  expect(Number(textScale())).toBe(smallest);
-});
+it.each([
+  ["Equal", 10, "2.5"],
+  ["Minus", 8, "0.5"],
+] as const)(
+  "Ctrl and %s reaches its limit after %i steps and stays at %s.",
+  async (key, steps, limit) => {
+    setup();
+    const user = userEvent.setup();
+    await user.keyboard(`{Control>}${`[${key}]`.repeat(steps)}{/Control}`);
+    expect(textScale()).toBe(limit);
+    await user.keyboard(`{Control>}[${key}]{/Control}`);
+    expect(textScale()).toBe(limit);
+  },
+);
 
 it("A deck opened after the size was changed starts at that size.", async () => {
-  setup();
+  const first = setup();
   await userEvent.setup().keyboard("{Control>}[Equal]{/Control}");
   const chosen = textScale();
-  expect(chosen).not.toBe("1");
-  document.body.replaceChildren();
+  expect(chosen).toBe("1.1");
+  first.unmount();
+  first.store.destroy();
   setup();
   expect(textScale()).toBe(chosen);
 });
@@ -66,6 +65,9 @@ it("A size chosen in another window of the deck is applied here.", async () => {
 
 it("Plus and minus without Ctrl leave the size alone.", async () => {
   setup();
-  await userEvent.setup().keyboard("[Equal][Minus]");
+  const user = userEvent.setup();
+  await user.keyboard("[Equal]");
+  expect(textScale()).toBe("1");
+  await user.keyboard("[Minus]");
   expect(textScale()).toBe("1");
 });
