@@ -5,8 +5,6 @@ import { advance } from "../kit.test-support";
 import { useChartEntrance } from "./chart-entrance";
 
 const ANIMATION = { enter: { duration: 900 }, annotationDelay: 350 };
-// Declared in milliseconds, advanced in seconds.
-const TOTAL = (ANIMATION.enter.duration + ANIMATION.annotationDelay) / 1000;
 
 function Animated() {
   useChartEntrance(ANIMATION, true, 1);
@@ -50,9 +48,14 @@ it.each([true, false])(
     const completion = window.__deck?.settled().then(() => {
       complete = true;
     });
-    await advance(TOTAL / 2);
+    await advance(0.625);
     expect(complete).toBe(!enabled);
-    await advance(TOTAL);
+    await advance(0.624); // 1,249 ms, just before the annotation delay ends.
+    expect(window.__deck?.busy()).toEqual(enabled ? ["chart update"] : []);
+    expect(complete).toBe(!enabled);
+    await advance(0.001);
+    expect(window.__deck?.busy()).toEqual([]);
+    await advance(0.05); // Give settled() its two quiet frames.
     await completion;
     expect(complete).toBe(true);
   },
