@@ -47,7 +47,11 @@ test("A slide body edit hot-updates without reloading or losing its click.", asy
   await expect(page.getByRole("heading", { name: "Edited steps", exact: true })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
   await expect(page).toHaveURL(url);
-  await expect.poll(() => page.evaluate(() => window.e2eDocument)).toBe("before edit");
+  // A second successful hot update gives a pending full reload a chance to replace the page.
+  await writeFile(file, body);
+  await expect(page.getByRole("heading", { name: "Three steps", exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
+  expect(await page.evaluate(() => window.e2eDocument)).toBe("before edit");
 });
 
 test("A slide compile failure leaves its neighbour working and recovers after a fix.", async ({
@@ -87,9 +91,10 @@ test("Config title edits restart the server and recover the same slide and click
   await waitForSlideModules(page);
   const file = join(editableDeck.dir, "deck.config.ts");
   const original = await readFile(file, "utf8");
+  const restarted = page.waitForEvent("load");
   await writeFile(file, original.replace('"Basic fixture deck"', '"Edited title"'));
-  // A config edit restarts the dev server, which takes a while on a loaded machine.
-  await expect(page).toHaveTitle("Edited title", { timeout: 30_000 });
+  await restarted;
+  await expect(page).toHaveTitle("Edited title");
   await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
   await expect(page).toHaveURL(`${editableDeck.url}#/2?clicks=2`);
 });

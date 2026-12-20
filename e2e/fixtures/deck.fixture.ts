@@ -49,6 +49,8 @@ export const test = base.extend<
 >({
   cpuThrottle: [
     async ({ page, context }, use) => {
+      // The default buffer can fill up before the idle slide imports run.
+      await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
       const rate = Number(process.env.DECK_E2E_CPU_RATE ?? 1);
       const throttle = async (page: Page) => {
         const session = await context.newCDPSession(page);
