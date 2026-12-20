@@ -41,7 +41,7 @@ Test cases:
 | a | M | e2e/motion-gallery.spec.ts, e2e/fixtures/motion-gallery.ts | contracts, e2e/fixtures/motion.fixture.ts, e2e/layouts.spec.ts | e2e/motion-primitives.spec.ts | opus | running | deliver/stabilize-tests-1a | Gallery walks have real witnesses and cost less |
 | b | M | packages/node/src/mcp/review.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/node/src/cli/commands/shot.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/mcp/cli-runner.ts | packages/node/src/mcp/capture.test.ts, packages/node/src/mcp/capture-install.test.ts | opus | merged | deliver/stabilize-tests-1b | One build for click images per review |
 | c | M | packages/node/src/dev/film-capture.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-capture.ts | | opus | merged | deliver/stabilize-tests-1c | Share read-only film resources |
-| d | M | packages/node/src/cli/cli.test.ts, packages/node/src/dev/plugins-error-state.test.ts, packages/node/src/dev/plugins.ts, e2e/dev-error-state.spec.ts | contracts, packages/node/src/dev/server.test-support.ts, packages/node/src/dev/error-reporting.ts | packages/node/src/dev/plugins-config-restart.test.ts | opus | running | deliver/stabilize-tests-1d | One save recovers after a bad edit |
+| d | M | packages/node/src/cli/cli.test.ts, packages/node/src/dev/plugins-error-state.test.ts, packages/node/src/dev/plugins.ts, e2e/dev-error-state.spec.ts | contracts, packages/node/src/dev/server.test-support.ts, packages/node/src/dev/error-reporting.ts | packages/node/src/dev/plugins-config-restart.test.ts | opus | merged | deliver/stabilize-tests-1d | One save recovers after a bad edit |
 
 #### Lane a brief
 
@@ -84,6 +84,9 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - The ten browser specs also passed all 80 cases at 6× CPU. The diagram and math checks now measure actual labels and rendered equations (100 repeated, 20 throttled). The live terminal cases check visible output and glyph bounds (95 repeated, 19 throttled). Only grid geometry needs xterm classes. Blank rows and hidden replay rows have no text or role.
 - On prod, 317 of 318 Vitest files passed. The examples project revealed a browser workflow that launched Vite and Chromium three times. Two of the three cases hit the default 5 s budget. It passed three isolated runs. Move the three workflows into Playwright, reuse Chromium, keep one server per independent shell, and sample all 16 glyph colours from one image. A wrong caption and red mapped to blue both failed. The new spec passed all 15 cases on Linux and all three at 6×. The other two examples are unit and jsdom checks.
 - The two existing expected failures in core cover equal-start tabs and repeated early navigation. They encode desired behaviour and go red if the documented limitation is fixed. No expectation was inverted.
+
+- During a loaded CLI run, chokidar suppressed the second save 106 ms after the first. The timer clearing its 50 ms throttle had not run. Four of 50 recoveries failed, then none of 50 with an unthrottled directory watch confined to deck.config.ts. The user approved keeping it. It closes with that server's HTTP listener. Three real CLI rows now cover wrong type, missing export and empty config. They wait for the exact diagnostic and restart signal before asserting recovered HTML. Deleting either signal failed the kept tests. Remove the duplicate wrong-type CLI case and its 40 s budget.
+- The first combined gate, before config recovery and the gallery changes, passed in 24 min 41 s on m1-mini. Playwright used two workers and ran 678 cases in 15.5 min. Vitest ran 317 files. Tarball and MCP bundle checks passed.
 
 ### Timeout audit
 
