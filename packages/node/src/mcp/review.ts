@@ -153,6 +153,7 @@ async function serveBuild(
   await capture.buildForCapture(deck, outDir, signal);
   const browser = await capture.launchChromium(signal);
   held.browser = browser;
+  signal.throwIfAborted();
   const preview = await startPreview(outDir, "./");
   held.preview = preview;
   signal.throwIfAborted();
@@ -190,7 +191,7 @@ async function shootClick(
  * @throws {Error} `cause` itself when `signal` has aborted: an abort ends the review.
  */
 function captureFailure(cause: unknown, signal: AbortSignal, context: string): DeckError {
-  if (signal.aborted) throw cause;
+  signal.throwIfAborted();
   if (cause instanceof DeckError) return cause;
   const message = cause instanceof Error ? cause.message : String(cause);
   return new DeckError(`${context}: ${message}`, undefined, undefined, { cause });

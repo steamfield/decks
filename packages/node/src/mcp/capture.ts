@@ -143,14 +143,25 @@ export function createCapture(
    * @throws {DeckError} When Chromium is still missing after the install, or the install fails.
    */
   async function launchWithChromium(signal?: AbortSignal): Promise<Browser> {
+    // Playwright cannot cancel launch. If cancellation wins, release the browser before
+    // returning control so no caller has to adopt a cancelled request's resources.
+    const launch = async () => {
+      signal?.throwIfAborted();
+      const browser = await launchBrowser();
+      if (signal?.aborted) {
+        await browser.close();
+        signal.throwIfAborted();
+      }
+      return browser;
+    };
     try {
-      return await launchBrowser();
+      return await launch();
     } catch (cause) {
       if (!(cause instanceof MissingChromiumError)) throw cause;
     }
     await ensureChromium(signal);
     try {
-      return await launchBrowser();
+      return await launch();
     } catch (cause) {
       if (cause instanceof MissingChromiumError)
         throw new DeckError(stillMissing, undefined, undefined, { cause });
@@ -208,7 +219,8 @@ export function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise
   if (!signal) return work;
   return new Promise((resolve, reject) => {
     const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
   });
 }

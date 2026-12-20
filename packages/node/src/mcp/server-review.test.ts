@@ -1,7 +1,12 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import type { Browser } from "playwright-core";
 import { PNG } from "pngjs";
 import { describe, expect, test } from "vitest";
 import { skipBrowserTests } from "../dev/server.test-support";
-import { connect, folderWithDeck } from "./mcp.test-support";
+import { createCapture, untilAborted } from "./capture";
+import { connect, folderWithDeck, scratch } from "./mcp.test-support";
+import { reviewSlide } from "./review";
 
 // One deck build for the images, one for inspect, and a check, each in a CLI child.
 const timeout = 60_000;
@@ -86,6 +91,46 @@ async function review(files: Record<string, string>, slide: number) {
   return { isError: result.isError === true, content, progress };
 }
 
+test("a cancelled review rejects before starting its browser or waiting on a shared install", async () => {
+  const reason = new Error("Review cancelled");
+  const signal = AbortSignal.abort(reason);
+  const capture = createCapture(await scratch());
+  await expect(capture.launchChromium(signal).then((browser) => browser.close())).rejects.toThrow(
+    "Review cancelled",
+  );
+  await expect(untilAborted(Promise.resolve(), signal)).rejects.toThrow("Review cancelled");
+});
+
+test("a review reports Chromium still missing when installation leaves the browser cache empty", async () => {
+  // Playwright reads its cache path at import time. Isolate that environment in a fresh process.
+  const empty = await scratch();
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--conditions=@steamfield/decks/source",
+      "--input-type=module",
+      "--eval",
+      `
+      import { createCapture } from "./packages/node/src/mcp/capture.ts";
+      const capture = createCapture(process.cwd(), async () => console.log("installing"));
+      try {
+        const browser = await capture.launchChromium();
+        await browser.close();
+      } catch (error) {
+        console.log(error.message);
+      }
+    `,
+    ],
+    { env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty } },
+  );
+  expect(stdout.trim().split("\n")).toEqual([
+    "installing",
+    "The browser engine for screenshots and PDFs (Chromium) is still missing after installing it. Restart Claude and try again; if it persists, reinstall the Decks extension.",
+  ]);
+});
+
 describe.skipIf(skipBrowserTests)("review_slide", () => {
   test(
     "returns an image at arrival and each click, then the slide's findings, reporting each step",
@@ -139,6 +184,61 @@ describe.skipIf(skipBrowserTests)("review_slide", () => {
           /^Unverified, layout at every click: decks inspect --every-click did not finish: .*Cannot capture slide 2 click 1 \(02-fails\.mdx\): cannot draw click 1/,
         ),
       ]);
+    },
+    timeout,
+  );
+
+  test.each(["cancel", "disconnect"])(
+    "handles a %s after the arrival image",
+    async (action) => {
+      const root = await folderWithDeck(twoClicks);
+      await connect(root);
+      const capture = createCapture(root);
+      const controller = new AbortController();
+      const steps: string[] = [];
+      let browser: Browser | undefined;
+      const result = reviewSlide(
+        root,
+        {
+          ...capture,
+          async launchChromium(signal) {
+            browser = await capture.launchChromium(signal);
+            return browser;
+          },
+        },
+        "talk",
+        2,
+        controller.signal,
+        async (done, _, message) => {
+          steps.push(message);
+          if (done !== 1) return;
+          if (action === "cancel") controller.abort(new Error("Stopped after arrival"));
+          else await browser?.close();
+        },
+      );
+      if (action === "cancel") {
+        await expect(result).rejects.toThrow("Stopped after arrival");
+        expect(steps).toEqual(["Slide 2, click 0 (arrival)"]);
+      } else {
+        const { content, isError } = await result;
+        expect(isError).toBe(false);
+        expect(
+          content.map((part) =>
+            part.type === "image"
+              ? describePng(part.data)
+              : part.type === "text"
+                ? part.text
+                : part.type,
+          ),
+        ).toEqual([
+          "Slide 2, click 0 (arrival):",
+          "PNG 1280x720 rgb(255, 0, 0)",
+          expect.stringMatching(
+            /2 clicks unverified[\s\S]*click 1: .*closed[\s\S]*click 2: .*closed/i,
+          ),
+        ]);
+      }
+      expect(browser?.isConnected()).toBe(false);
     },
     timeout,
   );
