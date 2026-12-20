@@ -7,7 +7,7 @@ import { fixture, repoPath } from "./server.test-support";
 it("a built terminal deck ships no xterm code for its recorded panes", async () => {
   const { dir } = await fixture(onTestFinished);
   const outDir = join(dir, "site");
-  await build(await loadDeck(repoPath("examples/terminal")), { outDir });
+  await build(await loadDeck(repoPath("examples/terminal")), { outDir, ogImage: false });
   const files = (await readdir(outDir, { recursive: true })).filter(
     (file) => file.endsWith(".js") || file.endsWith(".css"),
   );
@@ -16,4 +16,4 @@ it("a built terminal deck ships no xterm code for its recorded panes", async () 
     "\n",
   );
   expect(code).not.toMatch(/@xterm|xterm-screen|xterm-viewport|XtermHost/);
-}, 120_000);
+});
