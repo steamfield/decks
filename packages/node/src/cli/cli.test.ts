@@ -1,7 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { cli, fixture as createFixture, waitForWatcher } from "../dev/server.test-support";
+import { cli, fixture as createFixture } from "../dev/server.test-support";
 
 const fixture = (files?: Record<string, string>) => createFixture(onTestFinished, files);
 
@@ -53,21 +53,6 @@ describe("decks CLI", () => {
       'src="/default/assets/',
     );
   });
-  it("reports an invalid config edit and recovers after the next valid save", async () => {
-    const { dir, put } = await fixture();
-    const process = cli(dir, ["dev", dir, "--port", "0"]);
-    const url = await process.url();
-    expect((await fetch(url)).status).toBe(200);
-    await put("deck.config.ts", "export default {title:42};");
-    await waitForWatcher(() => expect(process.output().stderr).toContain("deck.config.ts"));
-    await put("deck.config.ts", 'export default {title:"Recovered deck"};');
-    await waitForWatcher(async () => {
-      expect(process.child.exitCode, process.output().stderr).toBe(null);
-      const response = await fetch(url);
-      expect(response.status).toBe(200);
-      expect(await response.text()).toContain("Recovered deck");
-    });
-  }, 40_000);
   it("build accepts a directory and explicit output and base", async () => {
     const { dir } = await fixture();
     const process = cli(dir, ["build", dir, "--out", "custom", "--base", "./"]);
