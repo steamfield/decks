@@ -576,11 +576,12 @@ before and after"; the visualization and deck-motion skills name `build`, `compa
 returns arrival, each settled click and the check findings for one slide.
 Depends on: phase 2, phase 3
 Scaffold: 3f6ea06 (landing branch after phases 2 and 3 merged; no new contracts)
+Tag: motion-and-visualization-phase-4
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | running | deliver/motion-viz-4a | |
-| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/decks/mcpb/manifest.json, scripts/mcpb-e2e.mjs | | | opus | running | deliver/motion-viz-4b | |
+| a | M | docs/guide/, plugins/decks/skills/, CHANGELOG.md | | | opus | merged | deliver/motion-viz-4a | |
+| b | S | packages/node/src/mcp/server.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/decks/mcpb/manifest.json, scripts/mcpb-e2e.mjs | | | opus | merged | deliver/motion-viz-4b | |
 
 4/b shells out to the CLI through `runDecks` like
 the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP tool schema:
@@ -732,3 +733,4 @@ the other capture tools, so it builds on 3/b and 3/c. 4/b changes a public MCP t
 - 2026-12-19: staging branch deliver/motion-viz-stage (checkout ../motion-viz-p3) holds landing + node and kit review fixes + 4/a + 4/b. Lane review of 4/b: 11 findings. Accepted 1-10: report logic moves out of server.ts (review.ts, review-report.ts, check.ts); `decks inspect --slide N` added so one slide's review is not hostage to another slide's capture failure and costs one slide; progress notifications per step; anchored check filter and "did not finish" as unverified; lint warnings out; `isError` false on a completed review with a verdict line; out-of-range thrown in-process; unit tests on recorded output; instructions and description name the tool and its cost. Deferred 11 (payload size in Desktop) to follow-ups.
 - 2026-12-19: landing gate green at 3f6ea06 (4577 unit, 674 e2e, tarball 24, mcpb 13). Tagged phase 2 (8715b9d) and phase 3 (3f6ea06).
 - 2026-12-19: final review (phase 4 and post-review fixes): 9 findings, all accepted and fixed on the landing branch. review_slide's verdict counts a check note on the slide as `click count unverified`; the uncounted note's remedy is `decks shot` at the declared click (inspect never visits beats past the declared count); guide corrections on layout type size, build validation with `clicks:`, check's reach with imported data, deck CSS needing `!important` against the kit frame, `build="focus"` in the intent table, the per-click line cap, and `--slide` in the skill and changelog. Site tests (517) pass against the changed docs.
+- 2026-12-19: final gate green at 872b454 (4599 unit, 675 e2e, tarball 24, mcpb 13). Phase 4 tagged. Merged to main.
