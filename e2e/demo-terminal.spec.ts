@@ -1,72 +1,72 @@
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
-import { chromium, expect } from "@playwright/test";
-import { resolveTheme } from "@steamfield/decks/kit";
+import { expect, type Page } from "@playwright/test";
 import { dev, loadDeck } from "@steamfield/decks/node";
 import { PNG } from "pngjs";
-import { onTestFinished, test } from "vitest";
-import { settled } from "../../../e2e/fixtures/deck-driver";
-import deckTheme from "../theme.json";
+import theme from "../examples/building-for-agents/theme.json" with { type: "json" };
+import { settled } from "./fixtures/deck.fixture";
+import { test as base } from "./fixtures/motion.fixture";
 
-const browserTest = test.skipIf(spawnSync("zsh", ["--version"]).status !== 0);
-
-async function openDemo(position: string) {
-  const browser = await chromium.launch();
-  let server: Awaited<ReturnType<typeof dev>> | undefined;
-  const errors: string[] = [];
-  onTestFinished(async () => {
-    await browser.close();
-    await server?.close();
-    expect(errors).toEqual([]);
-  });
-  server = await dev(await loadDeck(resolve(import.meta.dirname, "..")), {
-    port: 0,
-    liveTerm: true,
-  });
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  await page.goto(`${server.url}${position}`);
-  await page.getByRole("heading", { name: "Stacks gives a failed check an exit code." }).waitFor();
-  await settled(page);
-  return page;
-}
-
-browserTest(
-  "the opening caption stays visible with the screen off, including after stepping back",
-  async () => {
-    const page = await openDemo("?motion=instant#/7");
-    await expect(
-      page.getByRole("heading", { name: "Stacks gives a failed check an exit code." }),
-    ).toBeVisible();
-    const leads = await page.evaluate<string[]>(
-      `import("/data/07-stacks-live.ts").then(({ COPY }) => COPY.map(entry => entry.lead))`,
-    );
-    for (const click of [0, 1, 0]) {
-      if (click === 1) await page.keyboard.press("ArrowRight");
-      else if (page.url().includes("clicks=1")) await page.keyboard.press("ArrowLeft");
-      await settled(page);
-      const lead = leads[click];
-      if (!lead) throw new Error(`Missing caption at click ${click}`);
-      await expect
-        .poll(() =>
-          page
-            .getByText(lead, { exact: true })
-            .evaluateAll((elements) =>
-              elements.some((element) =>
-                element.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-              ),
-            ),
-        )
-        .toBe(true);
+// Playwright shares Chromium. Each shell needs a fresh server because it survives page reloads.
+const test = base.extend({
+  baseURL: async ({ browserName: _browserName }, use) => {
+    const server = await dev(await loadDeck("examples/building-for-agents"), {
+      port: 0,
+      liveTerm: true,
+    });
+    try {
+      await use(server.url);
+    } finally {
+      await server.close();
     }
   },
-);
+});
 
-browserTest("all sixteen ANSI colors remain visually distinct in the live pane", async () => {
-  const page = await openDemo("#/7?clicks=1");
+test.beforeEach(() => {
+  test.skip(spawnSync("zsh", ["--version"]).status !== 0, "Live terminal tests require zsh");
+});
+
+async function openDemo(page: Page, position: string) {
+  await page.goto(`/${position}`);
+  await page.getByRole("heading", { name: "Stacks gives a failed check an exit code." }).waitFor();
+  await settled(page);
+}
+
+test("the opening caption stays visible with the screen off, including after stepping back", async ({
+  page,
+}) => {
+  await openDemo(page, "?motion=instant#/7");
+  const leads = await page.evaluate<string[]>(
+    `import("/data/07-stacks-live.ts").then(({ COPY }) => COPY.map(entry => entry.lead))`,
+  );
+  for (const [key, click] of [
+    ["", 0],
+    ["ArrowRight", 1],
+    ["ArrowLeft", 0],
+  ] as const) {
+    if (key) await page.keyboard.press(key);
+    await expect(page.locator("[data-deck-active]")).toHaveAttribute(
+      "data-deck-click",
+      String(click),
+    );
+    await settled(page);
+    const lead = leads[click];
+    if (!lead) throw new Error(`Missing caption at click ${click}`);
+    await expect
+      .poll(() =>
+        page
+          .getByText(lead, { exact: true })
+          .evaluateAll((elements) =>
+            elements.some((element) =>
+              element.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+            ),
+          ),
+      )
+      .toBe(true);
+  }
+});
+
+test("all sixteen ANSI colors remain visually distinct in the live pane", async ({ page }) => {
+  await openDemo(page, "#/7?clicks=1");
   const terminal = page.getByRole("application", { name: "Live terminal" });
   await terminal.getByText("$", { exact: true }).waitFor();
   await terminal.click();
@@ -76,15 +76,14 @@ browserTest("all sixteen ANSI colors remain visually distinct in the live pane",
   await page.keyboard.press("Enter");
   await expect(terminal.getByText("ANSI15", { exact: true })).toBeVisible();
   await settled(page);
-  const theme = resolveTheme(deckTheme);
   const palette = [
     theme.text.faint,
     theme.ramps.rose[0],
     theme.ramps.emerald[1],
-    theme.accents.amber,
+    theme.ramps.amber[1],
     theme.ramps.violet[1],
-    theme.accents.pink,
-    theme.accents.cyan,
+    theme.ramps.rose[1],
+    theme.ramps.cyan[1],
     theme.text.secondary,
     theme.text.muted,
     theme.ramps.rose[2],
@@ -95,11 +94,21 @@ browserTest("all sixteen ANSI colors remain visually distinct in the live pane",
     theme.ramps.cyan[2],
     theme.text.highlight,
   ];
+  const labels = terminal.getByText(/^ANSI\d{2}$/);
+  await expect(labels).toHaveText(palette.map((_, n) => `ANSI${String(n).padStart(2, "0")}`));
+  const boxes = await labels.evaluateAll((spans) =>
+    spans.map((span) => {
+      const { x, y, width, height } = span.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  const frame = PNG.sync.read(await page.screenshot({ scale: "css" }));
   for (const [n, color] of palette.entries()) {
     if (!color) throw new Error(`Missing ANSI color ${n}`);
-    const image = PNG.sync.read(
-      await terminal.getByText(`ANSI${String(n).padStart(2, "0")}`, { exact: true }).screenshot(),
-    );
+    const box = boxes[n];
+    if (!box) throw new Error(`Missing ANSI sample ${n}`);
+    const image = new PNG({ width: Math.floor(box.width), height: Math.floor(box.height) });
+    PNG.bitblt(frame, image, Math.ceil(box.x), Math.ceil(box.y), image.width, image.height, 0, 0);
     // Solid glyph interiors are brighter than the CRT background and antialiased edges.
     let brightest = [0, 0, 0];
     let brightness = 0;
@@ -112,6 +121,7 @@ browserTest("all sixteen ANSI colors remain visually distinct in the live pane",
       }
     }
     const expected = [...color.matchAll(/[a-f\d]{2}/gi)].map(([hex]) => Number.parseInt(hex, 16));
+    expect(expected).toHaveLength(3);
     for (const [channel, value] of expected.entries())
       expect(
         Math.abs((brightest[channel] ?? 0) - value),
@@ -120,8 +130,8 @@ browserTest("all sixteen ANSI colors remain visually distinct in the live pane",
   }
 });
 
-browserTest("selected plain output retains light glyphs against a dark background", async () => {
-  const page = await openDemo("#/7?clicks=1");
+test("selected plain output retains light glyphs against a dark background", async ({ page }) => {
+  await openDemo(page, "#/7?clicks=1");
   const terminal = page.getByRole("application", { name: "Live terminal" });
   await terminal.getByText("$", { exact: true }).waitFor();
   await terminal.click();

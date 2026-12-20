@@ -81,6 +81,10 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - Review PNGs now share a CLI build, one browser and one preview. Check and inspect remain separate children. An optional share image can launch Chromium inside the build. A failed build marks every click unverified. A disconnect keeps the earlier images. The MCP description now reflects this. Click-colour, early exit, shared failure and disconnect mutations all failed.
 - Gemini identified cancellation, cleanup and installer coverage gaps. The cancellation case now interrupts click 1 on its first request. Removing cancellation during capture reported a spurious click 1. The fixed case verifies the browser disconnects, the preview stops accepting requests and the build directory disappears. The installer subprocess starts at the repo root with an empty cache. Omitting installation or losing the still-missing diagnostic fails. All eight review tests passed three times. The original lane had missed the skill read, so the orchestrator reapplied the test guidance before landing.
 
+- The ten browser specs also passed all 80 cases at 6× CPU. The diagram and math checks now measure actual labels and rendered equations (100 repeated, 20 throttled). The live terminal cases check visible output and glyph bounds (95 repeated, 19 throttled). Only grid geometry needs xterm classes. Blank rows and hidden replay rows have no text or role.
+- On prod, 317 of 318 Vitest files passed. The examples project revealed a browser workflow that launched Vite and Chromium three times. Two of the three cases hit the default 5 s budget. It passed three isolated runs. Move the three workflows into Playwright, reuse Chromium, keep one server per independent shell, and sample all 16 glyph colours from one image. A wrong caption and red mapped to blue both failed. The new spec passed all 15 cases on Linux and all three at 6×. The other two examples are unit and jsdom checks.
+- The two existing expected failures in core cover equal-start tabs and repeated early navigation. They encode desired behaviour and go red if the documented limitation is fixed. No expectation was inverted.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
@@ -110,4 +114,3 @@ The separate Astro site does not run in rd-check. Its Vitest build project allow
 ## Follow-ups
 
 - A successful browser download and two simultaneous reviews joining the same download are not exercised against a real installer. The deterministic missing-browser case covers the retry and final failure without using the network.
-
