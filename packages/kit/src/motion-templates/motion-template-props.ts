@@ -1,3 +1,4 @@
+import type { TemplateBuild } from "@react-decks/core";
 import type { Hue } from "../theme/theme-resolve";
 
 /** Props every template takes: the click its entrance plays on, and the theme hue it accents with. */
@@ -29,7 +30,7 @@ export type MotionTemplateProps = TemplateBase &
   (
     | { readonly template: "title-reveal"; readonly title: string; readonly subtitle?: string }
     | { readonly template: "lower-third"; readonly name: string; readonly role: string }
-    | ({ readonly template: "stat-burst" } & Metric)
+    | ({ readonly template: "stat-burst"; readonly prefix?: string } & Metric)
     | {
         readonly template: "stat-compare";
         readonly from: number;
@@ -124,6 +125,16 @@ export type MotionTemplateProps = TemplateBase &
         readonly template: "bar-board";
         /** 2 to 6 rows, largest first; labels up to 16 characters. */
         readonly rows: readonly Datum[];
+        /**
+         * The label of the one row the second beat accents; every row tied for the lead when
+         * left out.
+         */
+        readonly highlight?: string;
+        /**
+         * `"steps"` and `"focus"` (the default build) grow the bars, then accent; `"together"`
+         * does both on the entrance click.
+         */
+        readonly build?: TemplateBuild;
         /** Up to 60 characters. */
         readonly source: string;
         /** Up to 8 characters. */

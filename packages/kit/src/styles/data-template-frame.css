@@ -1,9 +1,11 @@
 /* The slide frame a data template sizes itself against: templates are laid out in em and
    stretch to fill a flex column, so the slide holding one needs a type size, a margin and a
    column. base.css pins the slide's padding and type with !important, so this has to as well.
-   A slide that wraps its content in `.od-slide` keeps that layout's own frame. `:where()` keeps
-   this at the specificity of a deck's own `[data-deck-slide]` rule, so a deck's frame wins. */
-[data-deck-slide]:where(:has(.od-data-template):not(:has(.od-slide))) {
+   Runtime and story layouts already have a frame. `:where()` keeps the specificity low
+   so a deck's own `[data-deck-slide]` rule wins. */
+[data-deck-slide]:where(
+  :has(.od-data-template):not(:has(.rd-layout, [data-deck-layout], .od-slide))
+) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -15,4 +17,10 @@
   font-size: calc(48px * var(--deck-text-scale, 1)) !important;
   /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
   line-height: 1.2 !important;
+}
+
+/* A runtime layout owns the margins and flow. Only the template needs display type. */
+:where(:is(.rd-layout, [data-deck-layout]) .od-data-template:not(.od-slide *)) {
+  font-size: calc(48px * var(--deck-text-scale, 1));
+  line-height: 1.2;
 }

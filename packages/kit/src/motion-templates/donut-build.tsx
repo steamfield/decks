@@ -1,4 +1,5 @@
 import { duration, ease, type gsap, useTween } from "@react-decks/motion";
+import { useSlide } from "@react-decks/runtime";
 import { useMemo, useRef } from "react";
 import { ink, theme } from "../theme/theme";
 import styles from "./donut-build.module.css";
@@ -57,6 +58,8 @@ export function DonutBuild({
     [segments],
   );
   const whole = sums[sums.length - 1] ?? 0;
+  const { clicks } = useSlide();
+  const current = Math.min(clicks - at, segments.length - 1);
   const dial = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGSVGElement>(null);
   const legend = useRef<HTMLOListElement>(null);
@@ -78,17 +81,26 @@ export function DonutBuild({
           : best,
       );
   }, [sums, locale]);
-  const neutral = theme().text.muted;
+  // Size the counter for the widest total so a long currency figure stays inside the ring.
+  const digits = Math.max(...sums.map((sum) => centre.format(sum).length));
+  const counterSize = Math.min(1.85, 12 / (digits + prefix.length + suffix.length));
+  const { text } = theme();
   const lit = ink(accent, 3);
   const arcs = () => Array.from(ring.current?.querySelectorAll("circle") ?? []).slice(1);
+
+  const amount = (index: number, value: number) =>
+    `${prefix}${formats[index]?.format(value) ?? ""}${suffix}`;
+  const sweep = (index: number) => {
+    const from = ((sums[index - 1] ?? 0) / whole) * 100;
+    const end = ((sums[index] ?? 0) / whole) * 100;
+    // A segment narrower than two gaps gives up half its share instead, so it still shows.
+    return { from, to: end - Math.min(GAP, (end - from) / 2) };
+  };
 
   function reveal(index: number) {
     return (tl: gsap.core.Timeline) => {
       const start = tl.duration();
-      const from = ((sums[index - 1] ?? 0) / whole) * 100;
-      const end = ((sums[index] ?? 0) / whole) * 100;
-      // A segment narrower than two gaps gives up half its share instead, so it still shows.
-      const to = end - Math.min(GAP, (end - from) / 2);
+      const { from, to } = sweep(index);
       // An arc's sweep and the centre's number encode values, so both settle on snap.
       tl.fromTo(
         arcs()[index] ?? null,
@@ -109,13 +121,25 @@ export function DonutBuild({
         start + duration.quick,
       );
       // The newest segment holds the accent; the one before it steps back to the neutral.
-      if (index > 0)
+      if (index > 0) {
         tl.fromTo(
           arcs()[index - 1] ?? null,
           { stroke: lit },
-          { stroke: neutral, immediateRender: false, duration: duration.base, ease: ease.snap },
+          { stroke: text.muted, immediateRender: false, duration: duration.base, ease: ease.snap },
           start,
         );
+        tl.fromTo(
+          legend.current?.children.item(index - 1) ?? null,
+          { color: text.primary },
+          {
+            color: text.secondary,
+            immediateRender: false,
+            duration: duration.slow,
+            ease: ease.snap,
+          },
+          start,
+        );
+      }
     };
   }
 
@@ -133,6 +157,14 @@ export function DonutBuild({
     segments.slice(1).map((_, index) => reveal(index + 1)),
   );
 
+  // Anchor the leader halfway along the painted arc, clear of both neighbouring gaps.
+  const active = segments[current];
+  const { from, to } = sweep(Math.max(0, current));
+  const angle = ((from + to) * Math.PI) / 100;
+  const x = Math.sin(angle);
+  const y = -Math.cos(angle);
+  const edge = 50 + x * 49;
+
   return (
     <figure className={styles.figure}>
       <div className={styles.dial} ref={dial}>
@@ -149,22 +181,53 @@ export function DonutBuild({
               transform="rotate(-90 50 50)"
             />
           ))}
+          {active && (
+            <path
+              className={styles.leader}
+              style={{ opacity: drawn[current] }}
+              d={`M${50 + x * 40} ${50 + y * 40} L${edge} ${50 + y * 49} V${y < 0 ? -3 : 103}`}
+            />
+          )}
         </svg>
-        <p>
+        {active && (
+          <span
+            className={styles.callout}
+            aria-hidden="true"
+            style={{
+              opacity: drawn[current],
+              left: `${edge}%`,
+              top: y < 0 ? "-9%" : "109%",
+              translate: `-${edge}% -50%`,
+            }}
+          >
+            {`${active.label} ${amount(current, active.value)}`}
+          </span>
+        )}
+        <p style={{ fontSize: `${counterSize}em` }}>
           {`${prefix}${centre.format(
             segments.reduce((sum, segment, index) => sum + segment.value * (drawn[index] ?? 0), 0),
           )}${suffix}`}
         </p>
       </div>
-      <ol className={`od-body ${styles.legend}`} ref={legend}>
-        {Array.from(segments.entries(), ([index, segment]) => (
-          <li key={`${index}-${segment.label}`}>
-            <span>{segment.label}</span>
-            <span className={styles.value}>
-              {`${prefix}${formats[index]?.format(segment.value) ?? ""}${suffix}`}
-            </span>
-          </li>
-        ))}
+      <ol className={styles.legend} ref={legend}>
+        {Array.from(segments.entries(), ([index, segment]) => {
+          // The marker arrives with its arc and fades as the next arc takes over.
+          const emphasis = (drawn[index] ?? 0) - (drawn[index + 1] ?? 0);
+          return (
+            <li
+              key={`${index}-${segment.label}`}
+              aria-current={index === current ? "true" : undefined}
+            >
+              <span>{segment.label}</span>
+              <span className={styles.value}>{amount(index, segment.value)}</span>
+              {emphasis > 0 && (
+                <span className={styles.marker} aria-hidden="true" style={{ opacity: emphasis }}>
+                  ●
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </figure>
   );

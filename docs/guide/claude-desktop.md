@@ -66,6 +66,18 @@ In the preview, the right and left arrow keys move through the slides and each s
 
 To see the deck again in a later chat, ask Claude to open the preview for it by name. "List my decks" shows the names.
 
+## Have Claude review a slide
+
+After Claude changes a slide, it can review it the way an audience will see it, with the extension's `review_slide` tool. The review takes a picture of the slide as it first appears and one after each click, and lists any problems the deck's checks find on that slide: a click count that stops before the last reveal, speaker-note cues that don't match the clicks, or text that runs off the slide at any step. Ask for it by slide number:
+
+```text
+Review slide 4 and tell me what the audience sees on each click.
+```
+
+The review opens with a one-line verdict, such as `2 problems, 1 click unverified.` or `No problems; every click captured and checked.` When the deck's check can't count the slide's clicks (its chart data comes from a data file), the verdict says `click count unverified`. If one of the pictures can't be taken, the review still returns the others and names the step it could not check, so Claude can tell you what is unverified instead of calling the slide done.
+
+Each picture builds the deck, so a slide with many clicks takes a few minutes. The review reports its progress after each picture and each check.
+
 ## Share your deck
 
 Ask Claude to export the deck. There are two kinds of file:

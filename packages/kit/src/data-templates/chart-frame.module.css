@@ -19,9 +19,15 @@
   font-size: 1.1em;
   color: var(--od-data-value);
 }
-/* The finding leads the panel: the chart under it is the evidence. */
-.title {
+/* The finding leads the panel: the chart under it is the evidence. The title and the takeaway
+   stack in one cell, which keeps the height of the taller. */
+.heading {
+  display: grid;
   margin: 0 0 0.5em;
+}
+.title {
+  grid-area: 1 / 1;
+  margin: 0;
   max-width: 24em;
   font-size: 1.05em;
   font-weight: var(--od-data-title-weight);

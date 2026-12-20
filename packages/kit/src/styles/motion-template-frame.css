@@ -1,0 +1,46 @@
+/* Runtime and story layouts supply their own frame. Keep the selector no stronger than a
+   deck's [data-deck-slide] rule so the deck can set its own margins and type scale. */
+[data-deck-slide]:where(:not(:has(.rd-layout, [data-deck-layout], .od-slide))) {
+  &:where(:has(.od-motion-template[data-placement="standalone"])) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+    overflow: clip;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+    padding: 88px 112px !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+    font-size: calc(48px * var(--deck-text-scale, 1)) !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides base.css's !important frame */
+    line-height: 1.2 !important;
+  }
+
+  /* Absolute figures need display type without changing the host's padding or typography. */
+  & :where(.od-motion-template:is([data-placement="overlay"], [data-placement="bleed"])) {
+    font-size: calc(48px * var(--deck-text-scale, 1));
+    line-height: 1.2;
+  }
+
+  &:where(:has(.od-motion-template[data-placement="standalone"])) h2,
+  & :where(.od-motion-template) h2 {
+    font-size: 2.3em;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+  }
+}
+
+/* A runtime layout owns the margins and flow. Only the template needs display type. */
+:where(
+  :is(.rd-layout, [data-deck-layout])
+    .od-motion-template[data-placement="standalone"]:not(.od-slide *)
+) {
+  font-size: calc(48px * var(--deck-text-scale, 1));
+  line-height: 1.2;
+
+  /* compat.css sets h2 in rem, so the wrapper's size alone cannot scale the title. */
+  [data-deck-slide] & h2 {
+    font-size: 2.3em;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+  }
+}

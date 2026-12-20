@@ -2,6 +2,7 @@
  * The props of every data template: what an author writes on `<DataTemplate>`. Limits are in
  * the comments because a slide has room for only so much. The dispatcher checks shared props.
  */
+import type { TemplateBuild } from "@react-decks/core";
 import type { Datum, TemplateBase } from "../motion-templates/motion-template-props";
 
 /** Props every data template takes on top of `at` and `accent`. */
@@ -30,6 +31,27 @@ export interface Series {
   readonly values: readonly number[];
 }
 
+/** Props the directable templates (line-trend, column-growth) share. */
+export interface Directable {
+  /**
+   * How the chart paces its evidence and emphasis. `"steps"` (the default) is the template's
+   * own build; `"focus"` shows every piece of evidence on the entrance click and the emphasis on
+   * the next; `"together"` shows both on the entrance click.
+   */
+  readonly build?: TemplateBuild;
+  /**
+   * The heading the emphasis beat swaps in for `title`, up to 70 characters: the finding once
+   * the comparison is on screen. With `build="together"` it is the heading from the start.
+   */
+  readonly takeaway?: string;
+}
+
+/** One observation on a line chart: a series and an x label, both by name. */
+export interface LinePoint {
+  readonly series: string;
+  readonly x: string;
+}
+
 export type DataTemplateProps = DataBase &
   (
     | ({
@@ -45,7 +67,13 @@ export type DataTemplateProps = DataBase &
         readonly focus?: number;
         /** A note on the focus series: `x` is an index into `x`, `text` up to 40 characters. */
         readonly note?: { readonly x: number; readonly text: string };
-      } & Affixes)
+        /**
+         * Two observations the emphasis beat compares, by name: one series at two x labels
+         * (the change between them) or two series at one x label (the gap). Replaces `focus`.
+         */
+        readonly compare?: { readonly from: LinePoint; readonly to: LinePoint };
+      } & Affixes &
+        Directable)
     | ({
         readonly template: "column-growth";
         /**
@@ -53,7 +81,18 @@ export type DataTemplateProps = DataBase &
          * more columns the shorter each: 12 characters at 3 columns, 5 at 8.
          */
         readonly columns: readonly Datum[];
-      } & Affixes)
+        /**
+         * The two columns the emphasis beat compares, by label, `from` before `to`; first and
+         * last by default. `change` is `"relative"` (percent, the default), `"absolute"` (in the
+         * chart's units) or `"points"` (percentage points; needs `suffix="%"`).
+         */
+        readonly compare?: {
+          readonly from: string;
+          readonly to: string;
+          readonly change?: "relative" | "absolute" | "points";
+        };
+      } & Affixes &
+        Directable)
     | ({
         readonly template: "waterfall";
         /**

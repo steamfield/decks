@@ -122,7 +122,7 @@ it("reveals the headings after the frame and fills the cells left to right and r
   const panel = screen.getByRole("table").parentElement;
   if (!panel) throw new Error("Heat grid has no frame panel");
   const read = () => ({
-    clip: getComputedStyle(panel).clipPath,
+    panel: opacity(panel),
     headings: labels.map(opacity),
     fills: fills.map(opacity),
     values: values.map(opacity),
@@ -134,9 +134,9 @@ it("reveals the headings after the frame and fills the cells left to right and r
     frames.push(read());
   }
   expect(frames.map((frame) => frame.values)).toEqual(frames.map((frame) => frame.fills));
-  expect(frames[0]?.clip).not.toBe(frames.at(-1)?.clip);
-  expect(frames.find((frame) => frame.headings.some((alpha) => alpha > 0))?.clip).toBe(
-    frames.at(-1)?.clip,
+  expect(frames[0]?.panel).not.toBe(frames.at(-1)?.panel);
+  expect(frames.find((frame) => frame.headings.some((alpha) => alpha > 0))?.panel).toBe(
+    frames.at(-1)?.panel,
   );
   expect(frames.find((frame) => frame.fills.some((alpha) => alpha > 0))?.headings).toEqual([
     1, 1, 1, 1,

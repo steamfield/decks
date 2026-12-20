@@ -1,28 +1,40 @@
 /**
- * The frame every data template sits in: a surface panel with the
- * finding as its heading and the source line under it, and the entrance that brings both in.
+ * The frame every data template sits in: a surface panel with the finding as its heading and
+ * the source line under it, the entrance that brings both in, and the swap that replaces the
+ * heading with a takeaway when the chart's emphasis lands.
  */
 import { duration, ease, type gsap, rise } from "@react-decks/motion";
 import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { theme } from "../theme/theme";
 import styles from "./chart-frame.module.css";
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
 export interface ChartFrameParts {
   readonly panel: RefObject<HTMLDivElement | null>;
   readonly credit: RefObject<HTMLParagraphElement | null>;
+  readonly heading: RefObject<HTMLParagraphElement | null>;
+  readonly takeaway: RefObject<HTMLParagraphElement | null>;
 }
 
 /** The refs a template passes to both `ChartFrame` and `addFrameEntrance`. */
 export function useChartFrame(): ChartFrameParts {
   const panel = useRef<HTMLDivElement>(null);
   const credit = useRef<HTMLParagraphElement>(null);
-  return { panel, credit };
+  const heading = useRef<HTMLParagraphElement>(null);
+  const takeaway = useRef<HTMLParagraphElement>(null);
+  return { panel, credit, heading, takeaway };
 }
 
-/** The panel and source line around a template's chart. */
+/**
+ * The panel and source line around a template's chart. The title and the takeaway share one
+ * cell, so the panel is as tall as the taller of the two at every click and the plot under them
+ * never moves when the heading swaps.
+ */
 export function ChartFrame({
   frame,
   title,
+  takeaway,
+  takeawayShown = false,
   label,
   source,
   hidden,
@@ -31,6 +43,10 @@ export function ChartFrame({
   frame: ChartFrameParts;
   /** The finding, as the panel's heading; `DataTemplate` validates it. */
   title?: string;
+  /** The heading `addTakeawaySwap` brings in on the emphasis beat; `DataTemplate` validates it. */
+  takeaway?: string;
+  /** Whether the click has reached the takeaway, which then names the figure. */
+  takeawayShown?: boolean;
   /** The accessible name when the chart has no visible title. */
   label?: string;
   /** The credit under the chart; `DataTemplate` validates it. */
@@ -40,19 +56,37 @@ export function ChartFrame({
   children: ReactNode;
 }): ReactNode {
   const titleId = useId();
+  const takeawayId = useId();
+  const named = takeaway !== undefined && takeawayShown ? takeawayId : title && titleId;
   return (
     <figure
       // The kit stylesheet frames a slide around this class (styles/data-template-frame.css).
       className={`od-data-template ${styles.figure}`}
-      aria-labelledby={title === undefined ? undefined : titleId}
-      aria-label={title === undefined ? label : undefined}
+      aria-labelledby={named || undefined}
+      aria-label={named ? undefined : label}
       aria-hidden={hidden}
     >
       <div className={styles.panel} ref={frame.panel}>
-        {title === undefined ? null : (
-          <p className={styles.title} id={titleId} aria-hidden="true">
-            {title}
-          </p>
+        {title === undefined && takeaway === undefined ? null : (
+          <div className={styles.heading}>
+            {title === undefined ? null : (
+              <p className={styles.title} id={titleId} ref={frame.heading} aria-hidden="true">
+                {title}
+              </p>
+            )}
+            {takeaway === undefined ? null : (
+              <p
+                className={styles.title}
+                id={takeawayId}
+                ref={frame.takeaway}
+                aria-hidden="true"
+                // Hidden until the swap; the timeline owns opacity from the emphasis beat on.
+                style={{ opacity: 0 }}
+              >
+                {takeaway}
+              </p>
+            )}
+          </div>
         )}
         {children}
       </div>
@@ -64,17 +98,19 @@ export function ChartFrame({
 }
 
 /**
- * Adds the frame's entrance at the start of a template's first beat: the panel wipes across
- * and the source line rises.
+ * The panel rises into place with its heading already set. The credit follows underneath.
  *
- * @returns The time, in seconds on `tl`, from which the wipe has uncovered the panel; marks
- *   start here so nothing grows behind its edge.
+ * @returns The time in seconds on `tl` when the panel is in place and marks can begin.
  */
 export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts): number {
+  // Only click timelines have beat zero. Their charts must disappear on Back before `at`,
+  // while an arrival needs a readable heading in the incoming slide snapshot.
+  const opacity =
+    tl.labels.beat0 === undefined ? Math.max(0.6, Number(theme().data["text-step-back"])) : 0;
   tl.fromTo(
     frame.panel.current,
-    { clipPath: "inset(0% 100% 0% 0%)" },
-    { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.slam },
+    { opacity, y: rise.lean },
+    { opacity: 1, y: 0, duration: duration.base, ease: ease.snap },
     0,
   );
   tl.fromTo(
@@ -84,4 +120,17 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
     duration.quick,
   );
   return duration.base;
+}
+
+/**
+ * Adds the heading swap at `at` on a template's emphasis beat: the title fades out and the
+ * takeaway fades in, in the same cell. Both tweens wait for the playhead, so seeking back before
+ * `at` (Back, a jump, a reload) shows the title again. Does nothing without a takeaway.
+ */
+export function addTakeawaySwap(tl: gsap.core.Timeline, frame: ChartFrameParts, at: number): void {
+  if (!frame.takeaway.current) return;
+  const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
+  if (frame.heading.current)
+    tl.fromTo(frame.heading.current, { opacity: 1 }, { opacity: 0, ...timing }, at);
+  tl.fromTo(frame.takeaway.current, { opacity: 0 }, { opacity: 1, ...timing }, at);
 }

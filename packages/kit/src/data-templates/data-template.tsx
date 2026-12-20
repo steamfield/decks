@@ -1,4 +1,4 @@
-import { DATA_TEMPLATE_NAMES } from "@react-decks/core";
+import { BUILD_TEMPLATES, DATA_TEMPLATE_NAMES } from "@react-decks/core";
 import type { ReactNode } from "react";
 import { ColumnGrowth } from "./column-growth";
 import { DataTable } from "./data-table";
@@ -14,7 +14,14 @@ import { Quadrant } from "./quadrant";
 import { Scatter } from "./scatter";
 import { Slope } from "./slope";
 import { StackedBars } from "./stacked-bars";
-import { requireAccent, requireAffix, requireClick, requireText } from "./validate";
+import {
+  invalid,
+  requireAccent,
+  requireAffix,
+  requireBuild,
+  requireClick,
+  requireText,
+} from "./validate";
 import { Waterfall } from "./waterfall";
 
 /**
@@ -33,6 +40,16 @@ export function DataTemplate(props: DataTemplateProps): ReactNode {
   requireText(name, "source", props.source, 60);
   if ("prefix" in props && props.prefix !== undefined) requireAffix(name, "prefix", props.prefix);
   if ("suffix" in props && props.suffix !== undefined) requireAffix(name, "suffix", props.suffix);
+  const directable = BUILD_TEMPLATES.some((template) => template === name);
+  for (const prop of ["build", "takeaway"] as const) {
+    const value: unknown = prop in props ? Reflect.get(props, prop) : undefined;
+    if (value === undefined) continue;
+    // MDX is not type checked, so a directable prop can reach a template that would ignore it.
+    if (!directable)
+      invalid(name, prop, "be left out: only line-trend and column-growth take it", value);
+    if (prop === "build") requireBuild(name, value);
+    else requireText(name, prop, value, 70);
+  }
   // Timelines are built once per mount; new data gets a fresh mount.
   const key = JSON.stringify(props);
   switch (props.template) {

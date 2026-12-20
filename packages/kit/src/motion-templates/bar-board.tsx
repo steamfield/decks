@@ -1,18 +1,40 @@
-import { duration, ease, rise, stagger, useTween } from "@react-decks/motion";
+import { buildBeats } from "@react-decks/core";
+import { duration, ease, type gsap, rise, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useMemo, useRef } from "react";
+import { resolveLabel } from "../data-templates/resolve-label";
+import { requireBuild } from "../data-templates/validate";
 import { valueAxis } from "../data-templates/value-axis";
 import { ink, theme } from "../theme/theme";
 import styles from "./bar-board.module.css";
 import { numberFormat, useNumberLocale } from "./format-number";
-import type { TemplateProps } from "./motion-template-props";
+import type { Datum, TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
 
+/** The beats the default build takes: the bars grow, then the emphasis lands. */
+const STEPS_BEATS = 2;
+
 /**
- * A ranked board. Click 1 wipes it across and grows the bars one after another, each starting
- * before the last has landed, with its value counting beside it. Click 2 turns the leading bar
- * (every bar tied for the lead) to the accent and dims the rest. Bars are lengths on an axis from
- * zero to the tick above the longest, so the picture and the numbers cannot disagree.
+ * The indexes of the rows the emphasis accents: the one row `highlight` names, or, without it,
+ * every row tied for the lead (rows are sorted, so they come first).
+ *
+ * @throws {Error} When `highlight` is not a string, names no row, or names more than one.
+ */
+function accentedRows(rows: readonly Datum[], top: number, highlight: unknown): Set<number> {
+  if (highlight !== undefined) {
+    const labels = rows.map((row) => row.label);
+    return new Set([resolveLabel("bar-board", "highlight", highlight, labels, "row")]);
+  }
+  return new Set(rows.flatMap((row, index) => (row.value === top ? [index] : [])));
+}
+
+/**
+ * A ranked board. Its entrance wipes it across and grows the bars one after another, each
+ * starting before the last has landed, with its value counting beside it. The emphasis turns the
+ * highlighted bar (by default every bar tied for the lead) to the accent and dims the rest; it
+ * plays on the next click, or within the entrance when `build` is `"together"`. Bars are lengths
+ * on an axis from zero to the tick above the longest, so the picture and the numbers cannot
+ * disagree.
  */
 export function BarBoard({
   rows,
@@ -21,6 +43,8 @@ export function BarBoard({
   suffix = "",
   at = 0,
   accent = "cyan",
+  highlight,
+  build = "steps",
 }: TemplateProps<"bar-board">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`bar-board at must be a nonnegative integer, got ${at}`);
@@ -59,13 +83,15 @@ export function BarBoard({
       throw new Error(
         `bar-board ${prop} must be at most 8 characters, got ${JSON.stringify(affix)}`,
       );
+  requireBuild("bar-board", build);
   const top = rows[0]?.value ?? 0;
   if (top === 0)
     throw new Error(
       `bar-board rows need a largest value above 0, got rows[0] ${JSON.stringify(rows[0])}`,
     );
-  // Every row tied for the lead shares the accent; rows are sorted, so they come first.
-  const leaders = rows.filter((row) => row.value === top).length;
+  const accented = accentedRows(rows, top, highlight);
+  const beats = buildBeats(build) ?? STEPS_BEATS;
+  const emphasisClick = at + beats - 1;
   const { ceiling, ticks, digits } = valueAxis(top);
   const board = useRef<HTMLDivElement>(null);
   const credit = useRef<HTMLParagraphElement>(null);
@@ -87,6 +113,37 @@ export function BarBoard({
   const plain = theme().text.muted;
   const parts = (name: string | undefined) =>
     Array.from(board.current?.querySelectorAll(`.${name}`) ?? []);
+  const rowParts = (name: string | undefined, lit: boolean) =>
+    parts(name).filter((_, index) => accented.has(index) === lit);
+
+  const emphasize = (tl: gsap.core.Timeline) => {
+    const start = tl.duration();
+    // The accented bars and values take the accent, and every other row steps back.
+    const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
+    tl.fromTo(
+      rowParts(styles.bar, true),
+      { backgroundColor: plain },
+      { backgroundColor: ink(accent, 3), ...timing },
+      start,
+    );
+    tl.fromTo(
+      rowParts(styles.value, true),
+      { color: theme().text.primary },
+      { color: ink(accent, 3), ...timing },
+      start,
+    );
+    const { data } = theme();
+    const textOpacity = Math.max(0.6, Number(data["text-step-back"]));
+    for (const [part, opacity] of [
+      [styles.bar, Number(data["step-back"])],
+      [styles.label, textOpacity],
+      [styles.value, textOpacity],
+    ] as const) {
+      const others = rowParts(part, false);
+      if (others.length)
+        tl.fromTo(others, { opacity: 1 }, { opacity, ...timing, stagger: stagger / 2 }, start);
+    }
+  };
 
   useTemplateMotion(
     at,
@@ -130,32 +187,9 @@ export function BarBoard({
           start,
         );
       });
+      if (beats === 1) emphasize(tl);
     },
-    [
-      (tl) => {
-        const start = tl.duration();
-        // Beat 2: the leaders' bars and values take the accent, and every other row steps back.
-        const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
-        tl.fromTo(
-          parts(styles.bar).slice(0, leaders),
-          { backgroundColor: plain },
-          { backgroundColor: ink(accent, 3), ...timing },
-          start,
-        );
-        tl.fromTo(
-          parts(styles.value).slice(0, leaders),
-          { color: theme().text.primary },
-          { color: ink(accent, 3), ...timing },
-          start,
-        );
-        tl.fromTo(
-          parts(styles.row).slice(leaders),
-          { opacity: 1 },
-          { opacity: 0.4, ...timing, stagger: stagger / 2 },
-          start,
-        );
-      },
-    ],
+    beats === 1 ? [] : [emphasize],
   );
 
   return (
@@ -168,7 +202,7 @@ export function BarBoard({
               key={`${index}-${row.label}`}
               className={styles.row}
               aria-label={`${row.label}: ${format(index, row.value)}`}
-              aria-current={index < leaders && clicks > at ? "true" : undefined}
+              aria-current={accented.has(index) && clicks >= emphasisClick ? "true" : undefined}
             >
               <span className={styles.label} aria-hidden="true">
                 {row.label}

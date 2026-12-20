@@ -1,0 +1,28 @@
+---
+title: Harbour peaked in spring as River kept growing.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="line-trend"
+  at={0}
+  build="focus"
+  title="Harbour peaked in spring as River kept growing."
+  takeaway="Harbour led River by 7,000 boardings in June."
+  x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+  series={[
+    { label: "Harbour", values: [10, 18, 50, 50, 46, 42] },
+    { label: "River", values: [0, 14, 21, 27, 31, 35] },
+  ]}
+  compare={{ from: { series: "Harbour", x: "Jun" }, to: { series: "River", x: "Jun" } }}
+  suffix="k"
+  source="Monthly ferry boardings (000s). Illustrative figures"
+/>
+
+<Notes>
+Both lines open the slide: Harbour climbs to its spring peak, River grows every month.
+
+[click]
+In June the gap is still 7,000 boardings, with River closing.
+</Notes>

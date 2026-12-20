@@ -1,4 +1,4 @@
-/** The axis, column heights and first-to-last change for a column-growth chart. */
+/** The axis, column heights and callout placement for a column-growth chart. */
 import { expect, it } from "vitest";
 import { columnGrowthLayout } from "./column-growth-layout";
 
@@ -9,17 +9,15 @@ it("scales the columns to a zero-based axis whose ceiling can equal the largest 
   expect(columnGrowthLayout(columns(20, 35, 50))).toMatchObject({
     ceiling: 50,
     heights: [40, 70, 100],
-    change: 150,
     calloutSide: "left",
     calloutNeedsRoom: false,
   });
 });
 
-it("keeps the given order and rounds a fall from first to last to a negative percent", () => {
+it("keeps the given order and puts the callout for a fall on the right", () => {
   expect(columnGrowthLayout(columns(90, 60, 40))).toMatchObject({
     ceiling: 100,
     heights: [90, 60, 40],
-    change: -56,
     calloutSide: "right",
     calloutNeedsRoom: false,
   });
@@ -29,7 +27,7 @@ it.each([
   [
     "keeps an equal-endpoint callout on the left and clears a full-height first column",
     [50, 45, 50],
-    { heights: [100, 90, 100], change: 0, calloutSide: "left", calloutNeedsRoom: true },
+    { heights: [100, 90, 100], calloutSide: "left", calloutNeedsRoom: true },
   ],
   [
     "reserves room for a tall column next to the first of eight",
@@ -60,16 +58,13 @@ it.each([
   expect(columnGrowthLayout(columns(...values))).toMatchObject(expected);
 });
 
-it("uses the highest period for the axis and equal endpoints for zero change", () => {
+it("uses the highest period for the axis", () => {
   expect(columnGrowthLayout(columns(0.1, 0.11, 0.1))).toMatchObject({
     ceiling: 0.125,
     heights: [80, 88, 80],
-    change: 0,
   });
 });
 
-it("gives a zero-valued last period zero height and a complete loss", () => {
-  const { heights, change } = columnGrowthLayout(columns(25, 0));
-  expect(heights).toEqual([100, 0]);
-  expect(change).toBe(-100);
+it("gives a zero-valued last period zero height", () => {
+  expect(columnGrowthLayout(columns(25, 0)).heights).toEqual([100, 0]);
 });

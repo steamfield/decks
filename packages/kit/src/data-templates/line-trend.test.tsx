@@ -61,7 +61,7 @@ it("waits for at, reveals one series and end label per click, and steps back to 
   expect(screen.getByText("Harbour ferry")).not.toBeVisible();
 });
 
-it("wipes the first line in and out and holds its end label until the wipe finishes", async () => {
+it("wipes the first line in and out and shows its end label as the tip lands", async () => {
   const view = await show({ at: 1 });
   const [first] = screen.getAllByTitle("Chart lines");
   const layer = first?.closest("svg")?.parentElement;
@@ -69,11 +69,13 @@ it("wipes the first line in and out and holds its end label until the wipe finis
   const wipe = () => Number.parseFloat(getComputedStyle(layer).getPropertyValue("--line-wipe"));
   expect(wipe()).toBe(0);
   await view.next();
-  await tick(duration.base + duration.slow / 2);
+  await tick(duration.base + duration.slow / 4);
+  expect(screen.getByText("Harbour ferry")).not.toBeVisible();
+  await tick(duration.slow / 4);
   expect(wipe()).toBeGreaterThan(0);
   expect(wipe()).toBeLessThan(1);
   expect(screen.getByText("Jan")).toBeVisible();
-  expect(screen.getByText("Harbour ferry")).not.toBeVisible();
+  expect(screen.getByText("Harbour ferry")).toBeVisible();
   await tick(duration.slow / 2 + duration.quick);
   expect(wipe()).toBe(1);
   expect(screen.getByText("Harbour ferry")).toBeVisible();

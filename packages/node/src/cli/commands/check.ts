@@ -13,6 +13,7 @@ import { renderNotes } from "../../mdx/notes";
 import { readSource } from "../../mdx/read-source";
 import { scanSlidesWithCounts } from "../../mdx/slides";
 import { readRegistry } from "../registry";
+import { checkReach } from "./check-reach";
 import { lintDecks } from "./lint";
 
 export const check = defineCommand({
@@ -36,6 +37,7 @@ export const check = defineCommand({
     }
     const { defaults, decks } = await readRegistry();
     const problems: string[] = [];
+    const notes: string[] = [];
     const registered = new Set(decks.map(({ dir }) => resolve(dir)));
     if (existsSync(defaults.decksDir)) {
       for (const entry of await readdir(defaults.decksDir, { withFileTypes: true })) {
@@ -70,7 +72,7 @@ export const check = defineCommand({
         // Cues marked with [click] belong to one click each; once the slide gains or loses a
         // click they drift onto the wrong step, which the presenter only finds on stage. A hidden
         // slide is not presented, so it is checked once it is restored.
-        for (const { meta } of slides) {
+        for (const { meta, frontmatter } of slides) {
           const { file, clicks } = meta;
           const path = join(deck.dir, file);
           const source = await readSource(path);
@@ -93,6 +95,18 @@ export const check = defineCommand({
             problems.push(`${deck.alias}: media: ${cause.message}`);
           }
           const cues = segments?.at(-1)?.click ?? 0;
+          if (frontmatter.clicks !== undefined) {
+            const reach = checkReach(
+              source,
+              path,
+              clicks,
+              cues,
+              motionNames,
+              slideRemarkPlugins(loaded.config),
+            );
+            problems.push(...reach.problems.map((problem) => `${deck.alias}: ${problem}`));
+            notes.push(...reach.notes.map((note) => `${deck.alias}: ${note}`));
+          }
           if (cues > 0 && cues !== clicks)
             problems.push(
               `${deck.alias}: notes: ${path} has [click] cues for ${cues} click(s), but the slide has ${clicks}`,
@@ -121,6 +135,7 @@ export const check = defineCommand({
     const { errors } = await lintDecks(present, { errorsOnly: true });
     if (errors)
       problems.push(`${errors} error-level prose hit(s); run \`decks lint\` for all hits.`);
+    for (const note of notes) console.log(note);
     for (const problem of problems) console.error(problem);
     if (problems.length) process.exitCode = 1;
     else console.log("All decks check out.");

@@ -3,7 +3,11 @@ import { stackEndLabels } from "../geometry/scales";
 import type { Series } from "./data-template-props";
 import { categoryLeft } from "./value-plot";
 
-const LABEL_HEIGHT = 12;
+/**
+ * The height one label takes, in percent of the plot: end labels stack this far apart, and the
+ * comparison's labels use the same unit.
+ */
+export const LABEL_HEIGHT = 12;
 
 /** Places validated series in a 0 to 100 plot and positions each label from its reveal onwards. */
 export function lineTrendLayout(series: readonly Series[], ceiling: number) {

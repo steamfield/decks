@@ -49,6 +49,12 @@ export {
   type Transport,
 } from "./sync";
 export {
+  BUILD_TEMPLATES,
+  buildBeats,
+  TEMPLATE_BUILDS,
+  type TemplateBuild,
+} from "./template-build";
+export {
   TERM_ATTACH,
   TERM_DATA,
   TERM_GONE,

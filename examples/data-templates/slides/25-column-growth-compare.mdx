@@ -1,0 +1,31 @@
+---
+title: The night ferry grew from nothing in four years.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate
+  template="column-growth"
+  at={0}
+  accent="violet"
+  build="focus"
+  title="The night ferry grew from nothing in four years."
+  takeaway="The night ferry carried 18,000 more trips in 2025 than in 2021."
+  columns={[
+    { label: "2021", value: 0 },
+    { label: "2022", value: 6 },
+    { label: "2023", value: 11 },
+    { label: "2024", value: 15 },
+    { label: "2025", value: 18 },
+  ]}
+  compare={{ from: "2021", to: "2025", change: "absolute" }}
+  suffix="k"
+  source="Annual night ferry trips. Illustrative figures"
+/>
+
+<Notes>
+The night service started in 2022, so 2021 carried no trips.
+
+[click]
+Four years on it carries 18,000 trips a year.
+</Notes>

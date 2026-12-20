@@ -4,6 +4,7 @@
  * author can fix the value it names. Slides are MDX, which no type checker reads, so each check
  * takes `unknown` and names a value of the wrong type the same way as one out of range.
  */
+import { TEMPLATE_BUILDS, type TemplateBuild } from "@react-decks/core";
 import { theme } from "../theme/theme";
 import type { Hue } from "../theme/theme-resolve";
 
@@ -111,4 +112,14 @@ export function requireAccent(template: string, accent: unknown): asserts accent
   const hues = Object.keys(theme().ramps);
   if (typeof accent !== "string" || !hues.includes(accent))
     invalid(template, "accent", `be one of ${hues.join(", ")}`, accent);
+}
+
+/**
+ * Checks `build` names one of the build modes.
+ *
+ * @throws {Error} When it is not "steps", "focus" or "together".
+ */
+export function requireBuild(template: string, build: unknown): asserts build is TemplateBuild {
+  if (!TEMPLATE_BUILDS.some((mode) => mode === build))
+    invalid(template, "build", `be one of ${TEMPLATE_BUILDS.join(", ")}`, build);
 }

@@ -4,8 +4,10 @@ A data template is one of fourteen finished presentation charts you fill in: pic
 the figures and the finding, and it builds the chart on clicks and finishes on the one mark the
 slide is about. It takes its colours, type and timing from the deck's theme and motion tokens.
 It needs no chart spec, no CSS, no scales and no timeline code. Put the tag on a slide by
-itself, as in the examples below: the kit stylesheet frames a slide around it. Inside an
-`od-slide` wrapper it keeps that layout's frame instead and renders small.
+itself, as in the examples below: the kit stylesheet frames a slide around it. Inside a runtime
+layout (`Center`, `TwoCol` and the rest) it keeps the layout's padding and flow and still gets
+display type; inside an `od-slide` wrapper the story frame applies and it renders at that
+frame's size.
 
 ```mdx
 import { DataTemplate } from "@steamfield/decks/kit";
@@ -50,8 +52,8 @@ mark is announced as current.
 
 | Template | Use it for | What the audience sees | Props |
 | --- | --- | --- | --- |
-| `line-trend` | Change over time, one to four series | An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it. | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `prefix?`, `suffix?` |
-| `column-growth` | Growth across a few periods | Columns grow from the baseline in time order with their values counting above them. The next click turns the last column to the accent and prints the change from the first to the last. | `columns` (`{ label, value }[]`, 2 to 8, in time order), `prefix?`, `suffix?` |
+| `line-trend` | Change over time, one to four series | An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it, or draws the comparison `compare` names. | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
+| `column-growth` | Growth across a few periods | Columns grow from the baseline in time order with their values counting above them. The next click turns the last column to the accent and prints the change from the first to the last, or between the two columns `compare` names. | `columns` (`{ label, value }[]`, 2 to 8, in time order), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
 | `waterfall` | How a start becomes an end | The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the accent and falls in the theme's fall colour. The last click lands the closing total and steps every change but the largest back. | `start` (`{ label, value }`), `changes` (`{ label, value }[]`, 1 to 6, signed), `end` (the closing label), `prefix?`, `suffix?` |
 | `stacked-bars` | A total and its mix across groups | One segment per click stacks onto every column from the bottom, named once at the right. The last click turns one segment to the accent and prints its value in each column. | `groups` (2 to 6 labels), `segments` (`{ label, values }[]`, 2 to 5), `normalize?`, `focus?`, `prefix?`, `suffix?` |
 | `data-table` | Exact values with one that matters | A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back. | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`; `column` from 1, since column 0 is the row label; leave it out to highlight the row) |
@@ -72,8 +74,8 @@ as every other figure on a slide.
 
 | Template | Clicks, from `at` |
 | --- | --- |
-| `line-trend` | one per series, then the focus |
-| `column-growth` | 2 |
+| `line-trend` | one per series, then the focus; `build="focus"` 2, `build="together"` 1 |
+| `column-growth` | 2; `build="together"` 1 |
 | `waterfall` | 3 |
 | `stacked-bars` | one per segment, then the focus |
 | `data-table` | 2 |
@@ -89,8 +91,12 @@ as every other figure on a slide.
 
 With a literal `template` and literal lists in the MDX the deck counts these clicks itself,
 whether the slide imports `DataTemplate` or a file in `components/` re-exports it from
-`@steamfield/decks/kit`. When the data comes from a data module, or the template sits inside a
-deck component, set `clicks:` in the slide's frontmatter.
+`@steamfield/decks/kit`. A `build` of `"focus"` or `"together"` has a fixed count, so the deck
+counts it even when `series` or `columns` comes from a data module. Otherwise, when the data
+comes from a data module or the template sits inside a deck component, set `clicks:` in the
+slide's frontmatter. `decks check` fails that count when it stops before a beat check can
+count; when the list is imported on the default `steps` build it prints a note instead, which
+means unverified (see [cli.md](cli.md#decks-check)).
 
 ### Limits
 
@@ -105,6 +111,204 @@ types (`DataTemplateProps`). Three are worth knowing before you pick:
   points that sit close together need shorter names or one name fewer.
 - The frame is fixed. A viewer's text-size setting above the default and values that format very
   wide (`"$1,250,000.00"`) can crowd a chart; round the figures and put the unit in the suffix.
+
+## Change what a chart compares
+
+`line-trend` and `column-growth` take three props that change what the audience sees and when,
+without touching the data: `build` sets the pace, `compare` names the two observations the last
+beat compares, and `takeaway` is the heading that beat swaps in. `bar-board` takes `build` and
+`highlight` ([motion-templates.md](motion-templates.md#bar-board)). When a speaker asks for a
+different comparison ("finish on the June gap", "compare against 2021"), change `compare` and
+`takeaway` and keep the template, the data and the source.
+
+### `build`
+
+| `build` | What the audience sees | Clicks, from `at` |
+| --- | --- | --- |
+| `"steps"` (the default) | The template's own build: one line per click on `line-trend`, the columns then the emphasis on `column-growth` | `line-trend`: one per series, then 1; `column-growth`: 2 |
+| `"focus"` | All the evidence on the first beat (every line wipes in together, each name at its final place), the emphasis on the next click | 2 |
+| `"together"` | The evidence and the emphasis on the first beat | 1 |
+
+With the default `at={0}`, `"together"` takes no key press and `"focus"` takes one. On
+`column-growth`, `"focus"` is the same as the default. A `"focus"` or `"together"` build is
+counted even when the data is imported, so the slide needs no `clicks:`.
+
+### `compare` on `line-trend`
+
+`compare` takes two points, each a series label and an x label, by name:
+
+- One series at two x labels draws the change between them: a dot and a label at each point
+  (`Apr 50k`, `Jun 42k`), only the segment between them in the accent, and the signed change
+  beside it (`−8k`). The other series step back.
+- Two series at one x label draws the gap: a dot and a value label on each, a short bracket
+  joining them and the unsigned gap beside it (`7k gap`). Both compared series stay forward.
+
+The difference is `to` minus `from`. Equal values print `No change` on one series and `Tied`
+across two, with both dots still shown. A gap too small for its bracket loses the bracket and
+gets a callout with a leader to the middle of the gap; the scale never stretches to make room.
+A difference that rounds to zero at the values' precision takes up to two more decimal places,
+then prints as `<` the smallest step (`<0.01k`), so a real difference never reads as zero.
+Point labels that would overlap stack apart with leaders to their dots. When the axis skips the
+x label a point sits on (a twelve-month axis prints only some months), the point label names it.
+
+`compare` replaces `focus`: setting both is an error, even `focus={0}`. A `note` stays, on the
+`compare.from` series, and lands with the comparison.
+
+The ferry deck's figures live in `data/ferry.ts`, with their source recorded in
+`data-sources.md`:
+
+```ts
+// Monthly boardings by route, January to June, in thousands.
+// Illustrative figures; query and date in data-sources.md, "Ferry routes".
+export const FERRY_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+export const FERRY_ROUTES = [
+  { label: "Harbour", values: [10, 18, 50, 50, 46, 42] },
+  { label: "River", values: [0, 14, 21, 27, 31, 35] },
+];
+export const FERRY_SOURCE = "Monthly ferry boardings (000s). Illustrative figures";
+```
+
+The slide shows both routes on arrival and the June gap on one click:
+
+```mdx
+---
+title: Harbour peaked in spring as River kept growing.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+import { FERRY_MONTHS, FERRY_ROUTES, FERRY_SOURCE } from "../data/ferry";
+
+<DataTemplate
+  template="line-trend"
+  build="focus"
+  title="Harbour peaked in spring as River kept growing."
+  takeaway="Harbour led River by 7,000 boardings in June."
+  x={FERRY_MONTHS}
+  series={FERRY_ROUTES}
+  compare={{ from: { series: "Harbour", x: "Jun" }, to: { series: "River", x: "Jun" } }}
+  suffix="k"
+  source={FERRY_SOURCE}
+/>
+
+<Notes>
+Both routes are on screen: Harbour climbs to its spring peak, River grows every month.
+
+[click]
+In June Harbour still carried 7,000 more boardings than River.
+</Notes>
+```
+
+To show how far Harbour fell after April instead, change the two props and the cue:
+
+```mdx
+  takeaway="Harbour lost 8,000 boardings from April to June."
+  compare={{ from: { series: "Harbour", x: "Apr" }, to: { series: "Harbour", x: "Jun" } }}
+```
+
+### `compare` on `column-growth`
+
+`compare` takes the labels of two columns, `from` before `to`, and a `change`. Without it the
+chart compares the first and last columns as a relative change. On the emphasis beat the `to`
+column takes the accent, the `from` column stays forward, every other column steps back, and the
+callout reads `<change> <from> to <to>`, so every period stays in view.
+
+| `change` | Prints | Rule |
+| --- | --- | --- |
+| `"relative"` (the default) | `+150%`, a whole percent | `from` must be above 0: growth from zero is undefined |
+| `"absolute"` | `+18k`, with the chart's `prefix` and `suffix` | Any values |
+| `"points"` | `+4.2 pts` | Needs `suffix="%"` |
+
+Equal values print `No change`, with or without `compare`. A change that rounds to zero gets up
+to two more decimal places (`1000` to `1001` prints `+0.1%`), then `<` the smallest step
+(`+<0.01%`). A first column of 0 is allowed when the change is absolute or points, or when
+`from` names a later column; every column at 0 is an error. A decline keeps the fall colour.
+
+A service that started from nothing needs an absolute change:
+
+```mdx
+---
+title: The night ferry grew from nothing in four years.
+---
+
+import { DataTemplate } from "@steamfield/decks/kit";
+import { NIGHT_SOURCE, NIGHT_TRIPS } from "../data/night-ferry";
+
+<DataTemplate
+  template="column-growth"
+  build="focus"
+  title="The night ferry grew from nothing in four years."
+  takeaway="The night ferry carried 18,000 more trips in 2025 than in 2021."
+  columns={NIGHT_TRIPS}
+  compare={{ from: "2021", to: "2025", change: "absolute" }}
+  suffix="k"
+  source={NIGHT_SOURCE}
+/>
+
+<Notes>
+The night service started in 2022, so 2021 carried no trips.
+
+[click]
+Four years on it carries 18,000 trips a year.
+</Notes>
+```
+
+A share measured in percent changes by points, and `build="together"` lands the finding on
+arrival:
+
+```mdx
+import { DataTemplate } from "@steamfield/decks/kit";
+import { ON_TIME, ON_TIME_SOURCE } from "../data/on-time";
+
+<DataTemplate
+  template="column-growth"
+  build="together"
+  title="On-time departures rose 4.2 points after 2022."
+  columns={ON_TIME}
+  compare={{ from: "2022", to: "2025", change: "points" }}
+  suffix="%"
+  source={ON_TIME_SOURCE}
+/>
+```
+
+### `takeaway`
+
+`takeaway` is the heading once the comparison is on screen, up to 70 characters. It crossfades
+in for `title` on the emphasis beat, in the same reserved space, so the plot does not move; Back
+restores the title. Without a `title` it fades into the empty heading space. With
+`build="together"` it is the heading from the first beat and `title` never shows. The presenter
+window, print and PDF show whichever heading the click has. Keep `title` as the claim the
+evidence sets up and `takeaway` as the finding the speaker lands, and match the slide's
+frontmatter `title` and its `[click]` note cue to them.
+
+### When a name is wrong
+
+Every name resolves by exact label. A name that matches nothing lists the valid labels, and a
+label that two entries share asks you to rename one:
+
+```text
+line-trend compare.to.series must be one of "Harbour", "River", got "Ferry"
+line-trend compare.from.x must be one of "Jan", "Feb", "Mar", "Apr", "May", "Jun", got "Dec"
+column-growth compare.to must name one column, but "2023" labels 2 columns; rename one
+```
+
+The other errors name the rule they break:
+
+| Mistake | Error |
+| --- | --- |
+| Both points differ in series and in x | `line-trend compare must be one series at two x labels, or two series at one x label, got ...` |
+| Both points are the same | `line-trend compare must name two different points, got ...` |
+| `focus` set with `compare` | `line-trend focus must be left out when compare is set, got 0` |
+| `to` before or equal to `from` | `column-growth compare.to must name a column after compare.from "2023", got "2021"` |
+| A relative change from a 0 column | `column-growth compare.change must be "absolute" when the from column is 0 (relative growth from zero is undefined), got "relative"`; for the first column, `column-growth columns[0].value must be a finite number above 0, got 0` |
+| `points` without a percent suffix | `column-growth suffix must be "%" when compare.change is "points", got "k"` |
+| An unknown change kind | `column-growth compare.change must be one of relative, absolute, points, got "percent"` |
+| A build that does not exist | `line-trend build must be one of steps, focus, together, got "fast"` |
+| `build` or `takeaway` on another template | `slope takeaway must be left out: only line-trend and column-growth take it, got ...` |
+
+These show in the slide's error state. On a slide without `clicks:` in its frontmatter, a
+`build` that is not a literal string, not one of the three, or on a template without builds
+also fails `decks build`, `decks check` and the dev overlay with the slide's file and line. A
+slide that sets `clicks:` is not counted, so there only the slide's error state reports it.
 
 ## Template by template
 
@@ -413,36 +617,59 @@ Columns as wide as their share of the whole, each split into cells by its own mi
 />
 ```
 
-## Which chart for which point
+## Find a template by intent
 
 A presentation chart makes one point. Pick the template by the sentence the slide's headline
-makes, not by the shape of the data.
+makes, not by the shape of the data. This lookup covers the data templates here and the
+[motion templates](motion-templates.md) that carry a figure, so a search for "ranking" finds
+`bar-board` even though it is a motion template.
 
-| The headline says | Use |
-| --- | --- |
-| It went up, down or flat over time | `line-trend` |
-| It grew this much across a few periods | `column-growth` |
-| This is how last year's number became this year's | `waterfall` |
-| The total moved, and this part of it is why | `stacked-bars` |
-| These are the exact figures, and this one matters | `data-table` |
-| This one changed most between two moments | `slope` |
-| This is where people drop out | `funnel` |
-| Only this option sits in the good corner | `quadrant` |
-| These two measures move together, except here | `scatter` |
-| This task is next, or late | `gantt` |
-| The pattern peaks here | `heat-grid` |
-| We are this far toward the target | `progress-goal` |
-| The slice we can reach is this big | `market-size` |
-| This segment of this group is where the size is | `mekko` |
-| This one leads the ranking | `bar-board` (a [motion template](motion-templates.md)) |
-| These parts make one whole | `donut-build` |
-| One number, or one before and after | `stat-burst`, `stat-compare`, `metric-grid` |
-| One in four people | `icon-array` |
-| A map, a flow between stages, small multiples, a dense cloud | `OpenChart` ([kit.md](kit.md)) |
+Placement: a data template and most motion templates take a slide on their own, and the kit
+frames that slide ([placement](motion-templates.md#placement)). `lower-third` sits over its
+slide and `photo-reveal` fills it. Arrival and each press assume `at={0}`; a higher `at` moves
+every beat later by that many clicks.
+
+| The headline says | Use | Data it needs | What you can change | Limits | On arrival, then each press |
+| --- | --- | --- | --- | --- | --- |
+| It went up, down or flat over time; compare two months, or two series in one month | `line-trend` | `x` labels, `series` | `compare`, `build`, `takeaway`, `focus`, `note` | 1 to 4 series, 2 to 24 x labels, 8 printed | The axis and first line, then one line per press, then the emphasis. `build="focus"`: every line, then the emphasis |
+| It grew this much across a few periods; what changed after 2023 | `column-growth` | `columns` in time order | `compare` (any two columns, relative, absolute or points), `build`, `takeaway` | 2 to 8 columns; a relative change needs a `from` above 0 | The columns grow, then the change prints |
+| This one leads the ranking; a runner-up, a leaderboard, a scoreboard of rows | `bar-board` | `rows` largest first, `source` | `highlight` (any row by name), `build` | 2 to 6 rows, values at least 0 | The bars grow, then the leader or the `highlight` row takes the accent. `build="together"`: both on arrival |
+| One number changed from before to after | `stat-compare` | `from`, `to`, `label` | `suffix` | One pair, same unit | The before value, an arrow, the after value counting up with the signed change |
+| These groups changed between two moments | `slope` | `from`, `to` headings, `rows` | `focus` | 2 to 7 rows | Both columns and their lines, then the focus row and its change |
+| Two ways of working, side by side | `comparison-split` | `left`, `right` | the points | Up to 4 points a side | The left side, then the divider and the right side |
+| The same chart, before and after the data changed | `ChartSteps` ([kit.md](kit.md)) | an OpenChart spec per step | anything the spec encodes | Stable identities, compatible encodings | The first spec, then the next data per press |
+| This is how last year's number became this year's | `waterfall` | `start`, `changes`, `end` | the changes | 1 to 6 changes, totals at least 0 | The opening total, then the changes, then the closing total and largest driver |
+| The total moved, and this part of it is why | `stacked-bars` | `groups`, `segments` | `focus`, `normalize` | 2 to 6 groups, 2 to 5 segments | The first segment, then one per press, then the focus |
+| This segment of this group is where the size is | `mekko` | `segments`, `columns` | `focus` | 2 to 5 columns, 2 to 4 segments | The columns and their mix, then the focus cell |
+| These parts make one whole | `donut-build` | `segments` | `prefix`, `suffix` | 2 to 5 segments | The first arc, then one arc per press, each named on the ring |
+| The talk turns on this one number | `stat-burst` | `value`, `label` | `prefix`, `suffix` | One number | The number counts up inside a ring, its label already showing |
+| A short scoreboard of results | `metric-grid` | `metrics` | each metric's `suffix` | 2 to 4 tiles | Every tile counts up |
+| One in four people | `icon-array` | `filled`, `total`, `label` | | Up to 100 icons | The icons, with the first `filled` in the accent |
+| We are this far toward the target | `progress-goal` | `label`, `value`, `goal` | | One measure | The goal marker, then the bar fills |
+| This is where people drop out | `funnel` | `stages` | | 2 to 6 stages, never increasing | The stages, then the smallest share kept |
+| These are the exact figures, and this one matters | `data-table` | `columns`, `rows`, `highlight` | `highlight` | 2 to 7 rows, 14 characters a cell | The rows, then the highlighted cell or row |
+| The pattern peaks here | `heat-grid` | `columns`, `rows`, `focus` | `focus` | 2 to 8 columns, 2 to 7 rows | The grid fills, then one cell is ringed |
+| These two measures move together, except here | `scatter` | `x`, `y`, `points` | `trend`, point labels | 3 to 40 points, 5 labelled | The points, then the trend line and named points |
+| Only this option sits in the good corner | `quadrant` | `x`, `y`, `items` | `focus`, `quadrants` | 2 to 8 items | Every item but the focus, then the focus |
+| This task is next, or late | `gantt` | `ticks`, `tasks` | `today`, `focus` | 2 to 7 tasks | The tasks, then today and the focus task |
+| The slice we can reach is this big | `market-size` | `markets` | | 2 or 3 markets | One circle per press, the smallest in the accent |
+| A process or a history the speaker walks through | `process-flow`, `timeline-sweep` | `steps` or `events` | | Up to 5 steps, 6 events | One step or event per press; `process-flow` keeps the newest step in focus |
+| A map, a flow between stages, small multiples, a dense cloud | `OpenChart` ([kit.md](kit.md)) | an OpenChart spec | anything the spec encodes | | The chart, settled |
+
+"Show before and after" depends on what changed:
+
+| What you have | First suggestion | What to confirm |
+| --- | --- | --- |
+| A single measure at two dates | `stat-compare` | The same unit and denominator; the signed difference |
+| Several groups at two dates | `slope` | The same groups, a shared scale, the group to emphasise |
+| Two alternative workflows | `comparison-split` | Matched points; the left first and the right on the next press |
+| Two snapshots of the same chart | `ChartSteps` | Stable identities and compatible encodings |
+| One series at two dates inside a longer trend | `line-trend` with `compare` | Both dates are in `x`; the other months stay as context |
+| Two periods out of several | `column-growth` with `compare` | Absolute, relative or points; a relative change from 0 is undefined |
 
 A data template carries one finding with a build. `OpenChart` and `ChartSteps` carry a chart you
 show whole or step through by filter: anything with a legend, more series than four, a map, a
-sankey or data too dense to label directly.
+sankey or data too dense to label directly. Reach for a custom stage only for a bespoke scene.
 
 Give a chart its own slide, state the finding in `title` or in the slide's headline (not both),
 and let the last click be the one the speaker lands their sentence on. Two data templates in a
@@ -491,9 +718,11 @@ a light or dark surface set once in `theme.json` restyle the charts with everyth
 ## Check it
 
 `decks shot <deck> <slide> <click>` writes a still of one click and `decks film <deck> <slide>
-[click]` a contact sheet of a beat (see [cli.md](cli.md)). Look at the last click from across
-the room: the finding, the accent mark and its value should be readable, and nothing else
-should compete with them.
+[click]` a contact sheet of a beat (see [cli.md](cli.md)). `decks inspect <deck> --every-click`
+reports text that overflows at arrival and at every click, not only the last. Look at every
+click from across the room: on arrival the evidence and its names should read on their own, and
+on the last click the finding, the accent mark and its value should be readable with nothing
+else competing with them.
 
 ## Writing your own
 

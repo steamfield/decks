@@ -167,7 +167,7 @@ it("uses the deck's accent, step-back and fall colors on the focus beat", async 
   expect(screen.getByText("−56%")).toHaveStyle({ color: fall });
 });
 
-it("prints zero change without a sign when the first and last value match", async () => {
+it("prints No change when the first and last value match", async () => {
   await show(
     {
       columns: [
@@ -177,7 +177,7 @@ it("prints zero change without a sign when the first and last value match", asyn
     },
     { click: 1, instant: true },
   );
-  expect(screen.getByText("0%")).toBeVisible();
+  expect(screen.getByText("No change")).toBeVisible();
   expect(screen.getByRole("img", { name: "2025: 90", current: true })).toBeVisible();
 });
 
