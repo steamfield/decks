@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { relative } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
+import { loadDeck } from "../../dev/config";
 import { bugNotice } from "../../dev/errors";
 import { fixture, repoPath } from "../../dev/server.test-support";
 import { lintDecks } from "./lint";
@@ -25,7 +26,7 @@ it("returns hits and counts across MDX, TSX and COPY modules while excluding dat
     "data/02.ts": "export const COPY = [{lead: 'seamless'}];",
     "node_modules/x/components/X.tsx": "const COPY = [{lead: 'seamless'}];",
   });
-  const decks = [{ alias: "test", dir }];
+  const deck = await loadDeck(dir);
   const findings = [
     ["components/copy.ts", 1, 23, "banned-phrase", "error"],
     ["components/nested/Stage.tsx", 1, 25, "ai-vocab", "error"],
@@ -35,7 +36,7 @@ it("returns hits and counts across MDX, TSX and COPY modules while excluding dat
     ["slides/02-x.mdx", 3, 8, "banned-phrase", "warn"],
   ];
   for (const errorsOnly of [false, true]) {
-    const { hits, errors, warnings } = await lintDecks([...decks, ...decks], { errorsOnly });
+    const { hits, errors, warnings } = await lintDecks([deck, deck], { errorsOnly });
     expect({ errors, warnings }).toEqual({ errors: 4, warnings: errorsOnly ? 0 : 2 });
     expect(
       hits.map(({ file, line, col, id, severity }) => [
@@ -55,7 +56,7 @@ it("uses the registry for a bare run and accepts several aliases or a deck direc
 }, async () => {
   const { dir } = await fixture(onTestFinished, {
     "decks.json": JSON.stringify({ a: { dir: "a" }, b: { dir: "b" } }),
-    "a/deck.config.ts": 'export default {title: "A"};',
+    "a/deck.config.ts": 'console.warn("Using draft figures"); export default {title: "A"};',
     "a/slides/01-x.mdx": "An em — dash.",
     "b/deck.config.ts": 'export default {title: "B"};',
     "b/slides/01-x.mdx": "At its core, tides.",
@@ -65,6 +66,7 @@ it("uses the registry for a bare run and accepts several aliases or a deck direc
   for (const args of [[], ["a", "b"]]) {
     const result = command(dir, args);
     expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toBe("Using draft figures\n");
     expect(result.stdout).toContain("a/slides/01-x.mdx:1:5  error  em-dash");
     expect(result.stdout).toContain("b/slides/01-x.mdx:1:1  error  banned-phrase");
     expect(result.stdout).not.toContain("unregistered");

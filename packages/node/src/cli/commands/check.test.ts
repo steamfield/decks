@@ -144,7 +144,7 @@ it("passes a clean deck and fails on an error-level prose hit", async () => {
   expect(result.stderr).toContain("1 error-level prose hit(s); run `decks lint` for all hits.");
 });
 
-it("checks a valid registry while normalizing directory paths and ignoring non-slide files", async () => {
+it("checks a normalized registry path without repeating the deck's config diagnostic during lint", async () => {
   const dir = await project({
     ...valid,
     "decks.json": JSON.stringify({
@@ -152,12 +152,17 @@ it("checks a valid registry while normalizing directory paths and ignoring non-s
       _metadata: "Ignored by the registry",
       q3: { dir: "./decks/quarterly/" },
     }),
+    "decks/quarterly/deck.config.ts":
+      'console.warn("Using draft figures"); export default { title: "Quarterly" };',
     "decks/quarterly/slides/notes.md": "Not a slide",
     "decks/quarterly/slides/archive/2-intro.mdx": "Not a slide",
   });
   const result = await run(dir);
-  expect(result.code, result.stderr).toBe(0);
-  expect(result.stdout).toContain("All decks check out.");
+  expect(result).toEqual({
+    code: 0,
+    stdout: "All decks check out.\n",
+    stderr: "Using draft figures\n",
+  });
 });
 
 it("checks an empty project without a registry using the registry defaults", async () => {

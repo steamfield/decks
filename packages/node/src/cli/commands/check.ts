@@ -67,7 +67,7 @@ export const check = defineCommand({
       try {
         const loaded = await loadDeck(deck.dir, deck.alias);
         // Only a deck whose config loads can be linted; a broken one is already reported.
-        present.push(deck);
+        present.push(loaded);
         const { slides, motionNames } = await scanSlidesWithCounts(loaded, new Map());
         // Cues marked with [click] belong to one click each; once the slide gains or loses a
         // click they drift onto the wrong step, which the presenter only finds on stage. A hidden
