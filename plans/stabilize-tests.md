@@ -40,7 +40,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | e2e/motion-gallery.spec.ts, e2e/fixtures/motion-gallery.ts | contracts, e2e/fixtures/motion.fixture.ts, e2e/layouts.spec.ts | e2e/motion-primitives.spec.ts | opus | running | deliver/stabilize-tests-1a | Gallery walks have real witnesses and cost less |
 | b | M | packages/node/src/mcp/review.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/node/src/cli/commands/shot.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/mcp/cli-runner.ts | packages/node/src/mcp/capture.test.ts, packages/node/src/mcp/capture-install.test.ts | opus | running | deliver/stabilize-tests-1b | One build for click images per review |
-| c | M | packages/node/src/dev/film-capture.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-capture.ts | | opus | running | deliver/stabilize-tests-1c | Share read-only film resources |
+| c | M | packages/node/src/dev/film-capture.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-capture.ts | | opus | merged | deliver/stabilize-tests-1c | Share read-only film resources |
 | d | M | packages/node/src/cli/cli.test.ts, packages/node/src/dev/plugins-error-state.test.ts, packages/node/src/dev/plugins.ts, e2e/dev-error-state.spec.ts | contracts, packages/node/src/dev/server.test-support.ts, packages/node/src/dev/error-reporting.ts | packages/node/src/dev/plugins-config-restart.test.ts | opus | running | deliver/stabilize-tests-1d | One save recovers after a bad edit |
 
 #### Lane a brief
@@ -67,5 +67,8 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 
 - Plan critique clarified build isolation, shared failure handling, review ownership, demo coverage and watcher evidence. Retain one phase because all four changes are independently verifiable and share no prerequisites. The final gate runs every consumer of the gallery helpers.
 - Ten isolated runs each of film and CLI passed, as did the six-file loaded run. A first Linux run passed on prod. Before implementation six DOM cases failed on the absent click attribute.
+
+- Film shares a production build and browser. Blank neighbours isolate the scenes and a fresh page isolates each pass. Sampling only the endpoint failed seven cases and disabling mismatch detection failed the rejection. Remove the extra setup limit when sharing this fixture with layout.
+- The repaired layout passed 90/90 with eight workers. Together with the accent cases it passed at 6× CPU. Removing space for the value, suppressing the arc, hiding the SVG, drawing an unwanted rule and ignoring the custom ramp each failed the corresponding test.
 
 ## Follow-ups
