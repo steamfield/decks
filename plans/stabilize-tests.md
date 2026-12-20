@@ -114,6 +114,8 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - The shard 3 trace showed the same North label at y=105.29650000000004 live and y=105.29650000000002 on direct load. Compare the SVG text element's animated x and y lengths in user units. Deliberately moving the label by 0.001 still failed.
 - Eight workers building the gallery concurrently on prod exhausted the fixture budget. Share a single production preview from global setup. This adds a build to filtered runs that do not use the gallery. The gallery row passed 30/30 at eight workers on prod, and the pair passed 60/60 at eight workers on mbp. Both full specs passed 390/390 across five repetitions and 78/78 at 6× CPU.
 
+- Both affected browser shards passed on Linux. A full Mac gate then caught the presenter recorder ending at scrollTop 64, where it started. The initial scrollend arrived during the next click. Three Linux smooth-scroll traces confirmed the same race. The preference table now checks both notes at the top, records scroll position at the aria-current change and verifies the path to the destination. Reversing smooth and instant behaviour failed both cases, as did changing block to nearest. The code and original tests require top alignment, while the architecture text still says nearest. No runtime or documentation change here. Both rows passed 60/60 each on m4-mini and prod, ten cases on m1-mini and both at 6× CPU.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
