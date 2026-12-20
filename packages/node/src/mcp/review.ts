@@ -1,14 +1,19 @@
 /**
- * review_slide's work: an image of one slide at arrival and each click, then `decks check` and
- * `decks inspect --slide N --every-click`, reported through review-report.ts.
+ * review_slide's work: an image of one slide at arrival and each click, all from one build and
+ * one Chromium, then `decks check` and `decks inspect --slide N --every-click`, reported through
+ * review-report.ts.
  */
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { Browser } from "playwright-core";
 import { readRegistry } from "../cli/registry";
+import { openPreviewPage, startPreview, waitForCapture } from "../dev/browser";
 import { loadDeck } from "../dev/config";
 import { DeckError } from "../dev/errors";
 import { scanSlides } from "../mdx/slides";
-import type { createCapture } from "./capture";
+import { type createCapture, imageSize, untilAborted } from "./capture";
 import { checkDecks } from "./check";
 import { reviewReport } from "./review-report";
 import { deckFile } from "./workspace";
@@ -38,20 +43,15 @@ export async function reviewSlide(
   const total = steps + 2;
   const content: CallToolResult["content"] = [];
   const unverified: string[] = [];
-  for (let click = 0; click < steps; click++) {
-    const label = click === 0 ? "click 0 (arrival)" : `click ${click}`;
-    try {
-      const png = await capture.screenshot(deck, slide, click, signal);
+  for await (const shot of slideClicks(capture, deck, slide, meta.clicks, signal)) {
+    const label = shot.click === 0 ? "click 0 (arrival)" : `click ${shot.click}`;
+    if ("failure" in shot) unverified.push(`${label}: ${shot.failure.message}`);
+    else
       content.push(
         { type: "text", text: `Slide ${slide}, ${label}:` },
-        { type: "image", data: png.toString("base64"), mimeType: "image/png" },
+        { type: "image", data: shot.png.toString("base64"), mimeType: "image/png" },
       );
-    } catch (cause) {
-      // An abort is not a failed capture: it ends the review.
-      if (!(cause instanceof DeckError)) throw cause;
-      unverified.push(`${label}: ${cause.message}`);
-    }
-    await onStep(click + 1, total, `Slide ${slide}, ${label}`);
+    await onStep(shot.click + 1, total, `Slide ${slide}, ${label}`);
   }
   const check = await checkDecks(root, signal);
   await onStep(steps + 1, total, "decks check");
@@ -86,4 +86,112 @@ async function slidePaths(
   const fromRoot = relative(root, join(dir, file));
   const checked = entry ? join(entry.dir, file) : fromRoot;
   return checked === fromRoot ? [checked] : [checked, fromRoot];
+}
+
+type Preview = Awaited<ReturnType<typeof startPreview>>;
+
+/**
+ * The slide at clicks 0 through `lastClick` as PNGs, in order, from one build and one Chromium,
+ * each click on a fresh page. A click that cannot be captured yields its failure and the next
+ * click still runs; a failure every click shares (the build, Chromium) is yielded for each.
+ * The build, preview and browser are released however the loop ends.
+ *
+ * @throws {Error} The abort reason, or the CLI's AbortError, when `signal` aborts.
+ */
+async function* slideClicks(
+  capture: ReturnType<typeof createCapture>,
+  deck: string,
+  slide: number,
+  lastClick: number,
+  signal: AbortSignal,
+): AsyncGenerator<{ click: number; png: Buffer } | { click: number; failure: DeckError }> {
+  const outDir = await mkdtemp(join(tmpdir(), "decks-review-"));
+  const held: { browser?: Browser; preview?: Preview } = {};
+  try {
+    const served = await serveBuild(capture, deck, outDir, held, signal).catch((cause: unknown) =>
+      captureFailure(cause, signal, `Cannot prepare ${deck} for capture`),
+    );
+    for (let click = 0; click <= lastClick; click++) {
+      signal.throwIfAborted();
+      if (served instanceof DeckError) {
+        yield { click, failure: served };
+        continue;
+      }
+      const shot = untilAborted(shootClick(served.browser, served.preview, slide, click), signal);
+      yield await shot.then(
+        (png) => ({ click, png }),
+        (cause: unknown) => ({
+          click,
+          failure: captureFailure(cause, signal, `Cannot capture slide ${slide} click ${click}`),
+        }),
+      );
+    }
+  } finally {
+    try {
+      await held.preview?.close();
+    } finally {
+      try {
+        await held.browser?.close();
+      } finally {
+        await rm(outDir, { recursive: true, force: true });
+      }
+    }
+  }
+}
+
+/**
+ * Builds `deck` into `outDir`, launches Chromium and previews the build, recording each in
+ * `held` as soon as it exists so the caller releases it.
+ */
+async function serveBuild(
+  capture: ReturnType<typeof createCapture>,
+  deck: string,
+  outDir: string,
+  held: { browser?: Browser; preview?: Preview },
+  signal: AbortSignal,
+): Promise<{ browser: Browser; preview: Preview }> {
+  await capture.buildForCapture(deck, outDir, signal);
+  const browser = await capture.launchChromium(signal);
+  held.browser = browser;
+  const preview = await startPreview(outDir, "./");
+  held.preview = preview;
+  signal.throwIfAborted();
+  return { browser, preview };
+}
+
+/**
+ * Opens click `click` of `slide` on a fresh page of a running preview, waits for it to settle
+ * and returns it as a PNG. The page closes either way.
+ *
+ * @throws {DeckError} When the page logs an error before it settles, or does not settle.
+ */
+async function shootClick(
+  browser: Browser,
+  preview: Preview,
+  slide: number,
+  click: number,
+): Promise<Buffer> {
+  const path = `?motion=instant#/${slide}?clicks=${click}`;
+  const { page, errors, close } = await openPreviewPage(browser, preview, path, imageSize);
+  try {
+    await waitForCapture(page);
+    if (errors.length)
+      throw new DeckError(`Cannot capture slide ${slide} click ${click}: ${errors.join("; ")}`);
+    return await page.screenshot({ type: "png" });
+  } finally {
+    await close();
+  }
+}
+
+/**
+ * A failed capture as a DeckError naming `context`, kept as it is when it already is one. A
+ * browser that crashed mid-review fails here like any other click, so earlier images survive.
+ *
+ * @throws {Error} `cause` itself when `signal` has aborted: an abort ends the review.
+ */
+function captureFailure(cause: unknown, signal: AbortSignal, context: string): DeckError {
+  if (signal.aborted) throw cause;
+  if (cause instanceof DeckError) return cause;
+  const message = cause instanceof Error ? cause.message : String(cause);
+  return new DeckError(`${context}: ${message}`, undefined, undefined, { cause });
 }
