@@ -1,9 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 ### Package (`@steamfield/decks`)
 
+- Data templates: `<DataTemplate template="..." />` from `@steamfield/decks/kit` is one of fourteen finished, animated charts (`line-trend`, `column-growth`, `waterfall`, `stacked-bars`, `data-table`, `slope`, `funnel`, `quadrant`, `scatter`, `gantt`, `heat-grid`, `progress-goal`, `market-size`, `mekko`). Each builds on clicks, ends on the mark the slide is about, takes its look from the theme's new `data` tokens, and is counted by the click counter. See `data-templates.md`.
+- Math: set `math: true` in `deck.config.ts` and `$$...$$` renders with KaTeX, inline or as display math. `decks check` lists an expression KaTeX cannot parse with its slide and line.
+- Diagrams: a `mermaid` fence draws a Mermaid diagram in the deck's colours, and `%% step` lines reveal a flowchart or sequence diagram one click at a time. Mermaid loads only on slides with a diagram.
+- `<Video>` plays a clip from `public/` or a URL on the audience screen, with `start`, `end`, `at`, `loop`, `muted` and `poster`. Other views show the frame at `start`. `decks check`, `dev` and `build` fail a literal `src` with no file under `public/`.
+- The presenter window counts down from a talk length (`duration` in `deck.config.ts`, or "Set talk length") and shows your pace per slide; a slide's `time:` sets its share. The timer and pace survive a reload of the presenter window, and the remote counts down too.
+- `b` or `.` blanks the audience screen to black, `w` or `,` to white, from the play view, the presenter window or the remote, while navigation keeps working.
+- `l` turns on a laser pointer that shows in every window of the talk; `k` plays or pauses the slide's video, and the presenter window shows its progress.
+- `decks export --html` writes the deck as one self-contained HTML file, with scripts, styles, fonts and the `public/` files it references inlined.
+- `decks mcp` serves the Decks tools (create, edit, check, preview, screenshot, export) over MCP, and `decks.mcpb`, attached to each GitHub release, installs them in Claude Desktop. See `claude-desktop.md`, which also covers Cowork, ChatGPT and Codex.
+- `decks check` says why a slide file name fails.
+- Motion templates lose their accent left borders.
 - `line-trend`, `column-growth` and `bar-board` take `build`: `"steps"` (the default, unchanged), `"focus"` (all the evidence on the first beat, the emphasis on the next click) or `"together"` (both on the first beat). The click counter follows it, and a `"focus"` or `"together"` build is counted even when the data is imported. Existing decks keep their click counts.
 - `line-trend` takes `compare`: two observations by series and x label, either one series at two x labels (a signed change on the segment between them) or two series at one x label (a gap with a bracket). Both points get value labels; ties print `No change` or `Tied`; a small gap gets a callout instead of a bracket; a nonzero difference never prints as zero; point labels name x labels the axis skips. `compare` replaces `focus`.
 - `column-growth` takes `compare`: the two columns to compare by label and a `change` of `"relative"`, `"absolute"` or `"points"`. A zero first column is allowed when the change is defined from it. A change of exactly zero now prints `No change` (it printed `0%`).
@@ -21,6 +32,7 @@
 
 ### Agent setup
 
+- The visualization skill covers choosing and reviewing data templates.
 - The visualization, deck-motion, building-a-deck and working-with-decks skills teach changing a chart's comparison through `compare`, `build`, `takeaway` and `highlight`, verifying every click with `decks check`, `inspect --every-click` and `review_slide`, and reporting a revision by what each click shows.
 - The Decks plugin installs in Codex: `codex plugin marketplace add steamfield/decks`, then `codex plugin add decks@steamfield`. It carries the seven skills; the agent and hooks stay Claude Code's. `decks init` still copies the skills to `.agents/skills/`, so a project that ran it needs no plugin. `bun run release` bumps the new manifest, `plugins/decks/plugin.json`, and the release workflow checks it.
 
