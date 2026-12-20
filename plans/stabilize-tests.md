@@ -38,7 +38,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | e2e/motion-gallery.spec.ts, e2e/fixtures/motion-gallery.ts | contracts, e2e/fixtures/motion.fixture.ts, e2e/layouts.spec.ts | e2e/motion-primitives.spec.ts | opus | running | deliver/stabilize-tests-1a | Gallery walks have real witnesses and cost less |
+| a | M | e2e/motion-gallery.spec.ts, e2e/fixtures/motion-gallery.ts | contracts, e2e/fixtures/motion.fixture.ts, e2e/layouts.spec.ts | e2e/motion-primitives.spec.ts | opus | merged | deliver/stabilize-tests-1a | Gallery walks have real witnesses and cost less |
 | b | M | packages/node/src/mcp/review.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/node/src/cli/commands/shot.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/mcp/cli-runner.ts | packages/node/src/mcp/capture.test.ts, packages/node/src/mcp/capture-install.test.ts | opus | merged | deliver/stabilize-tests-1b | One build for click images per review |
 | c | M | packages/node/src/dev/film-capture.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-capture.ts | | opus | merged | deliver/stabilize-tests-1c | Share read-only film resources |
 | d | M | packages/node/src/cli/cli.test.ts, packages/node/src/dev/plugins-error-state.test.ts, packages/node/src/dev/plugins.ts, e2e/dev-error-state.spec.ts | contracts, packages/node/src/dev/server.test-support.ts, packages/node/src/dev/error-reporting.ts | packages/node/src/dev/plugins-config-restart.test.ts | opus | merged | deliver/stabilize-tests-1d | One save recovers after a bad edit |
@@ -90,6 +90,10 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 
 - The MDX workflow edits a slide to import a broken heading and fixes the heading with one save. It checks the retained content under the overlay, replacement and same document. It removes the action retry and 3/20 s allowances, passed 25 repeated cases and five at 6×, and failed with a forced reload. This covers MDX recovery without depending on same-file throttling. Rapid consecutive saves to the same MDX path still go through Vite.
 - The 6× MDX baseline passed. On prod the eight-worker stress run exhausted the host during simultaneous Vite startup. Stopped that run after the first failures and pulled the trace. It showed initial page.goto cut off at teardown and a cache write during directory removal, before the MDX edit. The ordinary gate uses two workers.
+
+- The one-save MDX case and the two-edit HMR sentinel each passed 30 runs at eight workers on m4-mini. The combined editing and recovery run passed 45 repeated and nine throttled cases. Linux passed 35 browser checks including the donut and all 317 Vitest files (4,602 passed, two existing expected failures).
+- The gallery used to compare empty arrays for 60 of 75 slides. Walk forward and back once per slide, check both sides of every slide boundary, and compare with an isolated instant load. Only the gallery walk uses a shared production preview. It fell from 8.2 to 4.7 min on the same host. Five repeats passed 380 cases, plus 76 at 6× CPU. Ignoring backward timeline moves failed 30 rows and ignoring instant mode failed every slide. Empty pose and 4:3 results now fail explicitly. Require the rendered click, throttle the separate instant context too, and read each settled pose once.
+- Exclude continuously animated elements from resting poses. For instant comparison, the live WebGL canvas renders as a poster and the loop ring stops by design. The scene-specific browser spec covers the canvas and poster.
 
 ### Timeout audit
 

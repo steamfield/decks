@@ -38,6 +38,14 @@ export async function waitForSlideModules(page: Page) {
   });
 }
 
+/** Apply the run's CPU setting to a page, including pages in isolated sync contexts. */
+export async function throttleCPU(page: Page) {
+  const rate = Number(process.env.DECK_E2E_CPU_RATE ?? 1);
+  if (rate === 1) return;
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setCPUThrottlingRate", { rate });
+}
+
 export const test = base.extend<
   {
     editableDeck: { dir: string; url: string };
@@ -51,17 +59,12 @@ export const test = base.extend<
     async ({ page, context }, use) => {
       // The default buffer can fill up before the idle slide imports run.
       await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
-      const rate = Number(process.env.DECK_E2E_CPU_RATE ?? 1);
-      const throttle = async (page: Page) => {
-        const session = await context.newCDPSession(page);
-        await session.send("Emulation.setCPUThrottlingRate", { rate });
-      };
-      if (rate !== 1) await throttle(page);
-      if (rate !== 1) context.on("page", throttle);
+      await throttleCPU(page);
+      context.on("page", throttleCPU);
       try {
         await use(undefined);
       } finally {
-        context.off("page", throttle);
+        context.off("page", throttleCPU);
       }
     },
     { auto: true },
