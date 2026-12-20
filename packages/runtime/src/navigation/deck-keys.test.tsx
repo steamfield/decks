@@ -37,16 +37,18 @@ it("idle is set after three seconds, cleared by pointer movement and when leavin
     vi.useRealTimers();
   });
   const { store, unmount } = setup();
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const user = userEvent.setup({ delay: null });
   await act(async () => vi.advanceTimersByTimeAsync(2999));
   expect(document.documentElement).not.toHaveAttribute("data-deck-idle");
   await act(async () => vi.advanceTimersByTimeAsync(1));
   expect(document.documentElement).toHaveAttribute("data-deck-idle");
-  vi.setTimerTickMode("interval", 1);
-  await user.pointer({ target: document.body, coords: { x: 2, y: 2 } });
-  vi.setTimerTickMode("manual");
+  const movement = user.pointer({ target: document.body, coords: { x: 2, y: 2 } });
+  // Flush Testing Library's zero-delay timer without advancing the idle clock.
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  await movement;
   expect(document.documentElement).not.toHaveAttribute("data-deck-idle");
   await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(document.documentElement).toHaveAttribute("data-deck-idle");
   act(() => store.setView("overview"));
   expect(document.documentElement).not.toHaveAttribute("data-deck-idle");
   await act(async () => vi.advanceTimersByTimeAsync(3000));

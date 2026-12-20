@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { install } from "../deck.test-support";
 import { deck, remotePage } from "./remote.test-support";
@@ -139,9 +139,18 @@ const deckFrame = (slide: unknown) =>
 it.each([
   ["an unparsable frame", "{"],
   ["a deck with a non-string title", '{"type":"deck","deck":{"title":3,"slides":[]}}'],
+  [
+    "a deck with a non-numeric duration",
+    JSON.stringify({ type: "deck", deck: { ...deck, duration: "soon" } }),
+  ],
+  ["a slide with zero time", deckFrame({ ...validSlide, title: "Renamed", time: 0 })],
   ["a deck with a non-string slide title", deckFrame({ ...validSlide, title: 3 })],
   ["a deck with a null click count", deckFrame({ ...validSlide, clicks: null })],
   ["a deck with a non-string note", deckFrame({ ...validSlide, notes: [{ click: 1, html: 4 }] })],
+  [
+    "a position with an unknown screen",
+    '{"type":"position","slide":2,"click":0,"elapsed":null,"screen":"grey"}',
+  ],
   ["a position with a non-finite slide", '{"type":"position","click":1,"slide":1e400,"elapsed":0}'],
   ["a position with a non-numeric click", '{"type":"position","click":"1","slide":1,"elapsed":0}'],
   [
@@ -155,7 +164,13 @@ it.each([
   act(() => page.sockets[0]?.frame(frame));
   expect(document.body.textContent).toBe(before);
   expect(screen.getByRole("heading", { name: "Arrival" })).toBeVisible();
-  expect(screen.getByText("Introduce the site.")).toBeVisible();
+  const currentNote = () => within(screen.getByRole("generic", { current: true }));
+  expect(currentNote().getByText("Introduce the site.")).toBeVisible();
+  page.position(1, 1);
+  expect(screen.getByRole("heading", { name: "Arrival" })).toBeVisible();
+  expect(screen.getByText("Next: Departure")).toBeVisible();
+  expect(screen.queryByText(/grey|NaN|left/)).toBeNull();
+  expect(currentNote().getByText("Describe the river.")).toBeVisible();
   page.position(2);
   expect(screen.getByRole("heading", { name: "Departure" })).toBeVisible();
 });
@@ -183,25 +198,4 @@ it("a second disconnect before resynchronization still shows the last received n
   expect(screen.getByRole("status")).toHaveTextContent("Disconnected since");
   expect(screen.getByText("click 2 of 3")).toBeVisible();
   expect(screen.getByRole("region", { name: "Notes" })).toHaveTextContent("Describe the river.");
-});
-
-it("ignores a position with an unknown screen and a deck with an invalid duration or time", () => {
-  const page = remotePage();
-  page.present();
-  const frame = (message: unknown) =>
-    act(() => page.sockets.at(-1)?.frame(JSON.stringify(message)));
-  frame({ type: "position", slide: 2, click: 0, elapsed: null, screen: "grey" });
-  frame({ type: "deck", deck: { ...deck, duration: "soon" } });
-  const [first, second] = deck.slides;
-  frame({
-    type: "deck",
-    deck: { ...deck, slides: [{ ...first, title: "Renamed", time: 0 }, second] },
-  });
-  // A valid position afterwards shows the ones before it were read and dropped.
-  page.position(1, 1);
-  expect(screen.getByRole("heading", { name: "Arrival" })).toBeVisible();
-  expect(screen.getByText("Next: Departure")).toBeVisible();
-  expect(screen.queryByText(/grey/)).toBeNull();
-  expect(screen.queryByText(/NaN|left/)).toBeNull();
-  expect(screen.getByText("Describe the river.")).toBeVisible();
 });
