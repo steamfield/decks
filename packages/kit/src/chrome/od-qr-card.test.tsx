@@ -7,11 +7,12 @@ it("renders a QR code encoding the supplied URL with its accessible label", () =
   const view = render(<OdQrCard url={url} label="the talk" sublabel="Read more" />);
   const code = screen.getByRole("img", { name: "QR code to the talk" });
   // The encoded modules are the observable output; the rerender below shows they follow the URL.
-  expect(code.querySelector("path")?.getAttribute("d")).toBeTruthy();
+  const previous = code.querySelector("path")?.getAttribute("d");
+  expect(previous).toMatch(/\S/);
   expect(screen.getByText("Read more")).toBeVisible();
-  const previous = code.querySelector("svg")?.outerHTML;
   view.rerender(<OdQrCard url="https://example.com/other" ariaLabel="Other talk" />);
-  expect(screen.getByRole("img", { name: "Other talk" }).querySelector("svg")?.outerHTML).not.toBe(
-    previous,
-  );
+  const other = screen.getByRole("img", { name: "Other talk" });
+  const current = other.querySelector("path")?.getAttribute("d");
+  expect(current).toMatch(/\S/);
+  expect(current).not.toBe(previous);
 });

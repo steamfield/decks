@@ -190,9 +190,13 @@ it("uses a recolored theme ramp", async () => {
 it("uses seed for marker geometry", async () => {
   STORY_STYLE.ink = "marker";
   const app = await setup(() => <BarsFixture seedOnClick />, { instant: true });
-  const before = image().getElementsByTagName("path").item(0)?.getAttribute("d");
+  const path = () => image().getElementsByTagName("path").item(0)?.getAttribute("d");
+  const before = path();
+  expect(before).toMatch(/\S/);
   await app.next();
-  expect(image().getElementsByTagName("path").item(0)?.getAttribute("d")).not.toBe(before);
+  const after = path();
+  expect(after).toMatch(/\S/);
+  expect(after).not.toBe(before);
 });
 it("stacks close end labels with a gap instead of overlapping", async () => {
   await setup(
