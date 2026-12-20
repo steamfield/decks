@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
+import { access } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { Browser } from "playwright-core";
 import { PNG } from "pngjs";
 import { describe, expect, test } from "vitest";
-import { skipBrowserTests } from "../dev/server.test-support";
+import { repoPath, skipBrowserTests } from "../dev/server.test-support";
 import { createCapture, untilAborted } from "./capture";
 import { connect, folderWithDeck, scratch } from "./mcp.test-support";
 import { reviewSlide } from "./review";
@@ -11,10 +12,6 @@ import { reviewSlide } from "./review";
 // One deck build for the images, one for inspect, and a check, each in a CLI child.
 const timeout = 60_000;
 
-/**
- * MDX for a square in the slide's bottom-left corner coloured by the rendered click, so each
- * image shows which click it captured.
- */
 const clickMark = [
   'import { useSlide } from "@steamfield/decks";',
   [
@@ -37,7 +34,7 @@ const twoClicks = {
   ].join("\n\n"),
 };
 
-// Every capture of click 1 logs a console error, which fails `decks shot` and `decks inspect`.
+// A click-specific error should leave both neighbouring images intact.
 const failsAtClickOne = {
   "slides/02-fails.mdx": [
     "---\nclicks: 2\n---",
@@ -72,10 +69,6 @@ function describePng(data: string) {
   return `PNG ${png.width}x${png.height} rgb(${red}, ${green}, ${blue})`;
 }
 
-/**
- * review_slide's content, each image described by describePng, and the progress notifications
- * the client received.
- */
 async function review(files: Record<string, string>, slide: number) {
   const root = await folderWithDeck(files);
   const { client } = await connect(root);
@@ -123,7 +116,7 @@ test("a review reports Chromium still missing when installation leaves the brows
       }
     `,
     ],
-    { env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty } },
+    { cwd: repoPath(), env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty } },
   );
   expect(stdout.trim().split("\n")).toEqual([
     "installing",
@@ -197,10 +190,16 @@ describe.skipIf(skipBrowserTests)("review_slide", () => {
       const controller = new AbortController();
       const steps: string[] = [];
       let browser: Browser | undefined;
+      let previewURL = "";
+      let output = "";
       const result = reviewSlide(
         root,
         {
           ...capture,
+          async buildForCapture(deck, dir, signal) {
+            output = dir;
+            await capture.buildForCapture(deck, dir, signal);
+          },
           async launchChromium(signal) {
             browser = await capture.launchChromium(signal);
             return browser;
@@ -212,13 +211,21 @@ describe.skipIf(skipBrowserTests)("review_slide", () => {
         async (done, _, message) => {
           steps.push(message);
           if (done !== 1) return;
-          if (action === "cancel") controller.abort(new Error("Stopped after arrival"));
-          else await browser?.close();
+          if (action === "disconnect") return browser?.close();
+          browser?.once("context", (context) => {
+            context.once("request", (request) => {
+              previewURL = request.url();
+              controller.abort(new Error("Stopped during click 1"));
+            });
+          });
         },
       );
       if (action === "cancel") {
-        await expect(result).rejects.toThrow("Stopped after arrival");
+        await expect(result).rejects.toThrow("Stopped during click 1");
         expect(steps).toEqual(["Slide 2, click 0 (arrival)"]);
+        expect(new URL(previewURL).hostname).toBe("127.0.0.1");
+        await expect(fetch(previewURL)).rejects.toThrow();
+        await expect(access(output)).rejects.toMatchObject({ code: "ENOENT" });
       } else {
         const { content, isError } = await result;
         expect(isError).toBe(false);

@@ -188,7 +188,7 @@ async function shootClick(
  * A failed capture as a DeckError naming `context`, kept as it is when it already is one. A
  * browser that crashed mid-review fails here like any other click, so earlier images survive.
  *
- * @throws {Error} `cause` itself when `signal` has aborted: an abort ends the review.
+ * @throws {Error} The cancellation reason when `signal` has aborted: an abort ends the review.
  */
 function captureFailure(cause: unknown, signal: AbortSignal, context: string): DeckError {
   signal.throwIfAborted();
