@@ -107,13 +107,16 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 
 - The fix review confirmed the redirect, watch lifecycle, secondary page settings and timeout changes. Corrected the cancellation comments to describe the AbortError from a CLI child. In-process capture can reject with the signal’s own reason.
 
+- After two green gates on e26255c, Linux unit shard 3 hit the 30 s cross-deck limit. Four workers on two cores reproduced the failure in 30.1 s. Both check and lint executed each config twice and repeated a config warning. Both CLI tests caught the duplicate and passed three isolated runs after lint started reusing the resolved decks. On prod the profiled check went from 16.1 to 9.3 s, but still took 25.0 s under contention.
+- Schedule the registry file after the production builds using Vitest's project order. With the same two-core constraint all 14 cases passed and the cross-deck check took 9.3 s. The registry file also passed three runs alone. It runs the source CLI and needs no published package build.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
 
 | Files | Work covered |
 | --- | --- |
-| vitest.config.ts | Up to four workers run together. The 30 s unit budget covers real compiler, CLI and Chromium integration. Examples use the default. |
+| vitest.config.ts | Up to four workers run together, then the registry runs alone. The shared 30 s unit and registry budget covers real compiler, CLI and Chromium integration. Examples use the default. |
 | film-capture, layout-findings | A separate capture project builds both production fixtures in sequence before workers run. Browser launch and teardown use default hooks. |
 | server-build-terminal, recipes-reference, dist | Drop the 120 s, 60 s and 30 s overrides. The terminal bundle needs no share image. The published package already comes from global setup. |
 | cli-process.test-support, cli/commands/mcp, mcp/server, mcp/server-errors | 30 s bounds child process output and a successful HTTP response or the MCP handshake and a complete request. |

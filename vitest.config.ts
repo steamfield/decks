@@ -5,6 +5,12 @@ const captures = [
   "packages/node/src/dev/film-capture.test.ts",
   "packages/node/src/dev/layout-findings.test.ts",
 ];
+const registry = "tests/recipes-reference.test.ts";
+const cli = {
+  execArgv: ["--conditions=@steamfield/decks/source"],
+  // Real CLI commands scan entire decks, build production bundles and render captures.
+  testTimeout: 30_000,
+};
 
 export default defineConfig({
   test: {
@@ -17,16 +23,24 @@ export default defineConfig({
         },
         test: {
           name: "unit",
-          exclude: captures,
+          ...cli,
+          exclude: [...captures, registry],
           globalSetup: ["./tests/package.global-setup.ts"],
           environment: "node",
-          execArgv: ["--conditions=@steamfield/decks/source"],
-          // Real CLI commands scan entire decks, build production bundles and render captures.
-          testTimeout: 30_000,
           include: [
             "packages/{core,node,decks}/src/**/*.test.{ts,tsx}",
             "tests/**/*.test.{ts,tsx}",
           ],
+        },
+      },
+      {
+        resolve: { conditions: ["@steamfield/decks/source"] },
+        test: {
+          ...cli,
+          name: "registry",
+          include: [registry],
+          // Compiling every registered deck's config competes with the production builds.
+          sequence: { groupOrder: 1 },
         },
       },
       {
