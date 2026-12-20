@@ -27,7 +27,7 @@ export function SlideHost({
 }): ReactElement {
   const { source, modules } = useDeckContext();
   const [componentStack, setComponentStack] = useState<string | null | undefined>();
-  const resetClick = useDeckSelector(
+  const renderedClick = useDeckSelector(
     (state) => clicks ?? clicksForSlide(no, state.nav, source.manifest),
   );
   const meta = source.manifest.slides[no - 1];
@@ -72,6 +72,7 @@ export function SlideHost({
   return (
     <div
       data-deck-slide={no}
+      data-deck-click={renderedClick}
       data-deck-context={context}
       data-deck-active={active ? "" : undefined}
       data-deck-credit={Credit ? "" : undefined}
@@ -79,7 +80,7 @@ export function SlideHost({
     >
       <SlideContext value={value}>
         <ErrorBoundary
-          resetKeys={[module, Component, resetClick]}
+          resetKeys={[module, Component, renderedClick]}
           onReset={() => setComponentStack(undefined)}
           onError={(_error, info) => setComponentStack(info.componentStack)}
           fallbackRender={({ error }) => (

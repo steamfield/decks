@@ -457,6 +457,7 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | Hook | Where | Values |
 | --- | --- | --- |
 | `data-deck-slide="<no>"` | each slide's root element | the slide number |
+| `data-deck-click="<click>"` | each slide's root element | the zero-based click rendered for this instance, including an explicit click in a preview or print view |
 | `data-deck-context` | the same element | `slide`, `presenter`, `preview`, `overview`, `print` |
 | `data-deck-active` | the same element, present only on the active slide in the play view | |
 | `data-deck-view` | `<html>` | `play`, `presenter`, `overview`, `print` |
