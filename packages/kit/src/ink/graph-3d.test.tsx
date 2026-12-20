@@ -99,6 +99,7 @@ it("projects a closer framing when zoom increases", async () => {
   const app = await change({ zoom: 2 });
   const radius = () => screen.getByLabelText("Alpha").querySelector("circle")?.getAttribute("r");
   const initial = Number(radius());
+  expect(initial).toBeGreaterThan(0);
   await app.change();
   expect(Number(radius())).toBe(initial * 2);
 });
