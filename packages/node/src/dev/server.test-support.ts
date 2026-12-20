@@ -1,14 +1,17 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Page } from "playwright-core";
 import { createServer, defaultClientConditions, type ViteDevServer } from "vite";
-import { expect, onTestFinished, vi } from "vitest";
+import { afterAll, beforeAll, expect, inject, onTestFinished, vi } from "vitest";
 import { cliProcess } from "../cli/cli-process.test-support";
 import { loadDeck, type ResolvedDeck, reactDecks, scanSlides } from "../index";
+import { launchBrowser, openPreviewPage, startPreview } from "./browser";
 
 declare module "vitest" {
   export interface ProvidedContext {
     builtPackage: string;
+    captureDecks: { film: string; layout: string };
   }
 }
 
@@ -208,4 +211,29 @@ export async function renderSlide(
     props: found.flatMap((element) => Object.keys(element.props)),
     styles: JSON.stringify(found.map((element) => element.props.style ?? null)),
   };
+}
+
+/** Serve the prebuilt deck once per suite. Each measurement opens a fresh context on the read-only preview. */
+export function captureFixture(deck: "film" | "layout") {
+  let browser: Awaited<ReturnType<typeof launchBrowser>>;
+  let preview: Awaited<ReturnType<typeof startPreview>>;
+  const cleanups: (() => Promise<void>)[] = [];
+  beforeAll(async () => {
+    const outDir = inject("captureDecks")[deck];
+    preview = await startPreview(outDir, "./");
+    cleanups.push(preview.close);
+    browser = await launchBrowser();
+    cleanups.push(() => browser.close());
+  });
+  afterAll(async () => {
+    const failures: unknown[] = [];
+    for (const cleanup of cleanups.reverse())
+      await cleanup().catch((cause) => failures.push(cause));
+    if (failures.length) throw new AggregateError(failures, "Capture fixture cleanup failed");
+  });
+  return (
+    path: string,
+    viewport?: { width: number; height: number },
+    beforeLoad?: (page: Page) => Promise<void>,
+  ) => openPreviewPage(browser, preview, path, viewport, beforeLoad);
 }
