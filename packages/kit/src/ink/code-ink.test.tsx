@@ -168,13 +168,16 @@ it("opens href in a new tab and lights the frame on keyboard focus", async () =>
 it("uses seed to make repeatable marker frames beneath the code", async () => {
   STORY_STYLE.ink = "marker";
   const app = await change({ seed: "first" }, { seed: "second" });
-  const first = frame()?.querySelector("path")?.getAttribute("d");
-  expect(first).toBeTruthy();
+  const path = () => frame()?.querySelector("path")?.getAttribute("d");
+  const first = path();
+  expect(first).toMatch(/\S/);
   await app.change();
-  expect(frame()?.querySelector("path")?.getAttribute("d")).not.toBe(first);
+  const second = path();
+  expect(second).toMatch(/\S/);
+  expect(second).not.toBe(first);
   app.unmount();
   await change({ seed: "first" }, { seed: "second" });
-  expect(frame()?.querySelector("path")?.getAttribute("d")).toBe(first);
+  expect(path()).toBe(first);
 });
 
 it("settles the current click when a reveal is interrupted by leaving the slide", async () => {

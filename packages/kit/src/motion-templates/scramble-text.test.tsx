@@ -4,7 +4,8 @@ import { setup, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
-const content = { text: "Decoded", label: "Signal status" } as const;
+// A scrambled suffix is alphanumeric, so it can never randomly match the final "!".
+const content = { text: "Decoded!", label: "Signal status" } as const;
 beforeEach(() => installTheme(resolveTheme()));
 
 function show(at: number, options?: Parameters<typeof setup>[1]) {
@@ -42,16 +43,29 @@ it("shows scrambled glyphs mid-entrance and the real word once it settles", asyn
 
 it("going back mid-scramble and forward again ends on the real word each time", async () => {
   const view = await show(1);
+  function expectScrambled() {
+    expect(word()).toBeVisible();
+    expect(word().textContent).toHaveLength(content.text.length);
+    expect(word().textContent).toMatch(/^[a-z0-9]+$/i);
+  }
   await view.next();
   await tick(0.35);
+  expectScrambled();
   await view.previous();
-  await tick(1.2);
+  await tick(0.15);
+  expectScrambled();
+  await tick(1.05);
+  expect(word()).not.toBeVisible();
   expect(word().textContent).toBe(content.text);
   await view.next();
-  await tick(1.2);
+  await tick(0.35);
+  expectScrambled();
+  await tick(0.85);
+  expect(word()).toBeVisible();
   expect(word().textContent).toBe(content.text);
   await view.previous();
   await tick(1.2);
+  expect(word()).not.toBeVisible();
   expect(word().textContent).toBe(content.text);
 });
 

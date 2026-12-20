@@ -99,14 +99,7 @@ it.each([
 ] satisfies [string, Partial<ComponentProps<typeof InkBars>>, string, string][])(
   "uses %s in the bar geometry",
   async (_, props, attribute, value) => {
-    await setup(
-      () => (
-        <svg role="img" aria-label="Bars">
-          <InkBars {...base} {...props} />
-        </svg>
-      ),
-      { instant: true },
-    );
+    await setup(() => <Bars props={props} />, { instant: true });
     expect(rects().item(0)).toHaveAttribute(attribute, value);
   },
 );
@@ -190,19 +183,16 @@ it("uses a recolored theme ramp", async () => {
 it("uses seed for marker geometry", async () => {
   STORY_STYLE.ink = "marker";
   const app = await setup(() => <BarsFixture seedOnClick />, { instant: true });
-  const before = image().getElementsByTagName("path").item(0)?.getAttribute("d");
+  const path = () => image().getElementsByTagName("path").item(0)?.getAttribute("d");
+  const before = path();
+  expect(before).toMatch(/\S/);
   await app.next();
-  expect(image().getElementsByTagName("path").item(0)?.getAttribute("d")).not.toBe(before);
+  const after = path();
+  expect(after).toMatch(/\S/);
+  expect(after).not.toBe(before);
 });
 it("stacks close end labels with a gap instead of overlapping", async () => {
-  await setup(
-    () => (
-      <svg role="img" aria-label="Bars">
-        <InkBars {...base} yBand={[200, 220]} />
-      </svg>
-    ),
-    { context: "overview" },
-  );
+  await setup(() => <Bars props={{ yBand: [200, 220] }} />, { context: "overview" });
   const a = Number(screen.getByText("2").getAttribute("y"));
   const b = Number(screen.getByText("8").getAttribute("y"));
   expect(b - a).toBeGreaterThan(20 / rows.length);
@@ -262,13 +252,23 @@ it("reorders, rescales, recolors and exits reversibly", async () => {
   expect(screen.getByText("Beta")).toBeVisible();
   expect(rects().item(0)).toHaveAttribute("width", "200");
 });
+const width = () => Number(rects().item(0)?.getAttribute("width"));
+function partialWidth() {
+  const drawn = width();
+  expect(drawn).toBeGreaterThan(0);
+  expect(drawn).toBeLessThan(200);
+  return drawn;
+}
 it("returns from beat two to the undrawn beat one without a full-bar flash", async () => {
   const app = await setup(StageBars, { click: 1 });
   expect(rects()).toHaveLength(0);
   await app.next();
   await tick(DUR.grow / 2);
-  expect(Number(rects().item(0)?.getAttribute("width"))).toBeLessThan(200);
+  const drawn = partialWidth();
   await app.previous();
+  expect(width()).toBe(drawn);
+  await tick(DUR.grow / 4);
+  expect(partialWidth()).toBeLessThan(drawn);
   await tick(DUR.grow);
   expect(rects()).toHaveLength(0);
 });
@@ -286,10 +286,14 @@ it("stops changing an inactive slide", async () => {
   await app.next();
   await app.next();
   await tick(DUR.grow / 2);
-  const drawn = rects().item(0);
+  partialWidth();
   await act(async () => app.store.dispatch({ type: "go", slide: 2 }));
   await screen.findByRole("heading", { name: "Second slide" });
-  const before = drawn?.getAttribute("width");
+  const widths = () =>
+    Array.from(screen.getByLabelText("Bars").getElementsByTagName("rect"), (bar) =>
+      Number(bar.getAttribute("width")),
+    );
+  expect(widths()).toEqual([200, 800]);
   await tick(DUR.scale);
-  expect(drawn?.getAttribute("width")).toBe(before);
+  expect(widths()).toEqual([200, 800]);
 });
