@@ -1,3 +1,4 @@
+import { existsSync, watch } from "node:fs";
 import { isIP } from "node:net";
 import { dirname, join } from "node:path";
 import mdx from "@mdx-js/rollup";
@@ -19,7 +20,7 @@ import { remotePayload } from "../remote/remote-payload";
 import { loadDeck, type ResolvedDeck } from "./config";
 import { deckHtml, entryModule } from "./entry";
 import { errorReporting } from "./error-reporting";
-import { compileError, DeckError } from "./errors";
+import { compileError, DeckError, displayPath } from "./errors";
 import { layersModule } from "./layers";
 import { manifestModule, notesModule } from "./virtual-modules";
 
@@ -341,7 +342,21 @@ export function createDeckPlugins(
             });
           });
       };
-      server.watcher.on("change", configChanged);
+      // Vite's watcher drops a second change to one path within 50 ms of the last one it passed,
+      // and under load that window outlasts 50 ms, so a fix saved as soon as an invalid config is
+      // reported can go unseen. The config file gets its own unthrottled watch instead.
+      const httpServer = server.httpServer;
+      if (httpServer) {
+        const configWatch = watch(deck.dir, { persistent: false }, (_event, name) => {
+          if (name !== null && name !== "deck.config.ts") return;
+          // An editor that saves by delete and rename reports the delete first.
+          if (existsSync(configFile)) configChanged(configFile);
+        });
+        configWatch.on("error", (error) =>
+          servedConfig.logger.error(`cannot watch ${displayPath(configFile)}: ${error.message}`),
+        );
+        httpServer.once("close", () => configWatch.close());
+      }
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?")[0];
         const base = server.config.base;
