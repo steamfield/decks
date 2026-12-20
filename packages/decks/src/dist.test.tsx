@@ -18,7 +18,7 @@ beforeAll(async () => {
   testing = await vi.importActual(
     createRequire(join(packageDir, "package.json")).resolve("@testing-library/react"),
   );
-}, 30_000);
+});
 
 function Slide() {
   const { Step, useStepState } = motion;
@@ -135,15 +135,20 @@ it("builds public motion imports and the kit stylesheet with working font URLs u
   );
   expect(await readFile(join(dir, "site/index.html"), "utf8")).toContain('src="/talks/x/assets/');
   const assets = await readdir(join(dir, "site/assets"));
-  const stylesheet = assets.find((file) => file.endsWith(".css"));
-  if (!stylesheet) throw new Error("Public deck has no built stylesheet");
-  const css = await readFile(join(dir, "site/assets", stylesheet), "utf8");
+  const stylesheets = assets.filter((file) => file.endsWith(".css"));
+  const css = (
+    await Promise.all(stylesheets.map((file) => readFile(join(dir, "site/assets", file), "utf8")))
+  ).join("\n");
   expect(css).toContain("Inter");
   expect(css).toContain("data-step-state");
-  const fonts = Array.from(css.matchAll(/url\(\/talks\/x\/assets\/([^)]*\.woff2)\)/g));
+  const fonts = Array.from(
+    css.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/gi),
+    ([, font]) => font,
+  );
   expect(fonts.length).toBeGreaterThan(0);
   for (const font of fonts) {
-    expect(assets).toContain(font[1]);
+    expect(font).toMatch(/^\/talks\/x\/assets\/[^/]+\.woff2$/);
+    expect(assets).toContain(font?.split("/").at(-1));
   }
   expect(
     assets.some((file) => file.startsWith("inter-latin-wght-normal") && file.endsWith(".woff2")),
