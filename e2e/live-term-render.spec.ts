@@ -1,17 +1,26 @@
 import { expect, type Page } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
-import { test } from "./fixtures/live-term";
+import { liveTerminal, terminalGrid, test } from "./fixtures/live-term";
+
+const shellPrompt = (page: Page) =>
+  liveTerminal(page).getByText("$", { exact: true }).filter({ visible: true });
 
 test("a plain pane draws readable default text and preserves authored colours", async ({
   page,
   liveServer,
 }) => {
   await page.goto(`${liveServer.url}#/2`);
-  const terminal = page.getByRole("application", { name: "Live terminal" });
-  const prompt = terminal.locator(".xterm-rows span").filter({ hasText: "$" }).first();
-  const background = terminal.locator("..");
+  const prompt = shellPrompt(page);
+  const background = () =>
+    liveTerminal(page).evaluate((terminal) => {
+      for (let layer: Element | null = terminal; layer; layer = layer.parentElement) {
+        const color = getComputedStyle(layer).backgroundColor;
+        if (color !== "rgba(0, 0, 0, 0)") return color;
+      }
+      return "transparent";
+    });
   await expect(prompt).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(background).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect.poll(background).toBe("rgb(0, 0, 0)");
 
   await page.goto(`${liveServer.url}#/1`);
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
@@ -21,18 +30,51 @@ test("a plain pane draws readable default text and preserves authored colours", 
   });
   await page.goto(`${liveServer.url}#/2`);
   await expect(prompt).toHaveCSS("color", "rgb(210, 220, 230)");
-  await expect(background).toHaveCSS("background-color", "rgb(20, 30, 40)");
+  await expect.poll(background).toBe("rgb(20, 30, 40)");
 });
+
+async function renderedGrid(page: Page) {
+  const terminal = liveTerminal(page);
+  const prompt = shellPrompt(page);
+  await expect(prompt).toBeVisible();
+  const { screen, rows } = terminalGrid(terminal);
+  await expect(rows).toHaveCount(12);
+  const grid = await screen.boundingBox();
+  const boxes = await rows.evaluateAll((rows) =>
+    rows.map((row) => {
+      const { x, y, width, height } = row.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  const last = boxes[11];
+  if (!grid || !last) throw new Error("Missing rendered terminal grid");
+  for (const [index, box] of boxes.entries()) {
+    expect(box.x).toBeCloseTo(grid.x, 1);
+    expect(box.y).toBeCloseTo(grid.y + (index * grid.height) / 12, 1);
+    expect(box.width).toBeCloseTo(grid.width, 1);
+    expect(box.height).toBeCloseTo(grid.height / 12, 1);
+  }
+  const glyph = await prompt.evaluate((prompt) => {
+    const range = document.createRange();
+    range.selectNodeContents(prompt);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+  expect(glyph.right).toBeGreaterThan(glyph.left);
+  expect(glyph.bottom).toBeGreaterThan(glyph.top);
+  expect(glyph.left).toBeGreaterThanOrEqual(grid.x);
+  expect(glyph.right).toBeLessThanOrEqual(grid.x + grid.width);
+  expect(glyph.top).toBeGreaterThanOrEqual(grid.y);
+  expect(glyph.bottom).toBeLessThanOrEqual(grid.y + grid.height);
+  return { grid, last };
+}
 
 async function expectGrid(page: Page, dpr: number) {
   await settled(page);
-  const terminal = page.getByRole("application", { name: "Live terminal" });
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
-  // These are xterm's rendered DOM rows, not its private renderer services.
-  const grid = await terminal.locator(".xterm-screen").boundingBox();
+  const { grid, last } = await renderedGrid(page);
   const pane = await page.getByLabel("Terminal screen").boundingBox();
-  const last = await terminal.locator(".xterm-rows > div").nth(11).boundingBox();
-  if (!grid || !pane || !last) throw new Error("Missing rendered terminal grid");
+  if (!pane) throw new Error("Missing terminal pane");
   const advance = (grid.width / 60) * dpr;
   expect(advance).toBeCloseTo(Math.round(advance), 4);
   expect(grid.x).toBeGreaterThanOrEqual(pane.x);
@@ -82,7 +124,7 @@ test.describe("pane bounds and DPR changes without a slide-scale change", () => 
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(liveServer.url);
     await expectGrid(page, 2);
-    const screen = page.getByRole("application").locator(".xterm-screen");
+    const { screen } = terminalGrid(liveTerminal(page));
     const before = (await screen.boundingBox())?.width ?? 0;
     await page.getByRole("button", { name: "Resize terminal" }).click();
     // The refit width depends on the platform's font metrics, so wait for the narrower grid.
@@ -139,12 +181,12 @@ test("an empty replay keeps the recording until real prompt data is rendered", a
     await page.goto(`${liveServer.url}#/2`);
     await held.promise;
     const terminal = page.getByRole("application", { name: "Live terminal", includeHidden: true });
-    await expect(terminal.locator(".xterm-rows > div")).toHaveCount(12);
+    await expect(terminalGrid(terminal).rows).toHaveCount(12);
     await settled(page);
     await expect(page.getByLabel("Plain terminal recording")).toBeVisible();
-    await expect(page.getByRole("application", { name: "Live terminal" })).toHaveCount(0);
+    await expect(liveTerminal(page)).toHaveCount(0);
     release.resolve();
-    await expect(page.getByRole("application")).toContainText("$");
+    await expect(shellPrompt(page)).toBeVisible();
     await expect(page.getByLabel("Plain terminal recording")).toHaveCount(0);
   } finally {
     release.resolve();
@@ -158,14 +200,11 @@ test.describe("tall cell bounds and an odd column count at DPR 2", () => {
     liveServer,
   }) => {
     await page.goto(`${liveServer.url}#/2`);
-    const terminal = page.getByRole("application", { name: "Live terminal" });
-    await expect(terminal).toBeVisible();
+    const { grid, last } = await renderedGrid(page);
     const pane = await page
       .getByRole("region", { name: "Plain terminal", exact: true })
       .boundingBox();
-    const grid = await terminal.locator(".xterm-screen").boundingBox();
-    const last = await terminal.locator(".xterm-rows > div").nth(11).boundingBox();
-    if (!pane || !grid || !last) throw new Error("Missing tall-font terminal grid");
+    if (!pane) throw new Error("Missing tall-font terminal pane");
     const advance = (grid.width / 61) * 2;
     expect(advance).toBeCloseTo(Math.round(advance), 4);
     expect(last.y + last.height).toBeLessThanOrEqual(pane.y + pane.height + 0.01);
@@ -200,7 +239,8 @@ test("the recording stays visible through font loading and the first xterm rende
         const showingShell =
           shell instanceof HTMLElement &&
           shell.checkVisibility({ visibilityProperty: true }) &&
-          Boolean(shell.querySelector(".xterm-rows")?.textContent?.trim());
+          // biome-ignore lint/performance/useDomNodeTextContent: Only rendered text counts, not xterm’s hidden font probes.
+          shell.innerText.trim() === "$";
         frames.push(showingFallback || showingShell);
         if (!state.done) requestAnimationFrame(sample);
       };
@@ -210,7 +250,7 @@ test("the recording stays visible through font loading and the first xterm rende
     release.resolve();
     await expect(page.getByLabel("Terminal status")).toHaveText("Live");
     await expect(page.getByLabel("Terminal recording", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("application")).toContainText("$");
+    await expect(shellPrompt(page)).toBeVisible();
     const frames = await recording.evaluate((state) => {
       state.done = true;
       return state.frames;

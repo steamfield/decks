@@ -1,28 +1,22 @@
 import { expect } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
-import { openLive, shellRows, test } from "./fixtures/live-term";
+import { liveTerminal, openLive, shellRows, test } from "./fixtures/live-term";
 
 test("next types the prepared command before its output appears", async ({ page, liveServer }) => {
-  await page.goto(liveServer.url);
-  await expect(page.getByLabel("Terminal status")).toHaveText("Live");
+  await openLive(page, liveServer.url);
   // Record the reading pause rather than trying to sample its 600 ms window.
-  const log = await page.evaluateHandle(() => {
+  const log = await liveTerminal(page).evaluateHandle((terminal) => {
+    if (!(terminal instanceof HTMLElement)) throw new Error("Missing terminal text");
     const lines: string[][] = [];
     const observer = new MutationObserver(() => {
-      lines.push(
-        Array.from(document.querySelectorAll(".xterm-rows > div"), (row) =>
-          (row.textContent ?? "").trimEnd(),
-        ),
-      );
+      // biome-ignore lint/performance/useDomNodeTextContent: Row boundaries depend on layout and textContent includes hidden font probes.
+      lines.push(terminal.innerText.split("\n").map((line) => line.trimEnd()));
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(terminal, { childList: true, subtree: true, characterData: true });
     return { lines, observer };
   });
   await page.keyboard.press("ArrowRight");
-  const rows = page
-    .getByRole("application", { name: "Live terminal" })
-    .locator(".xterm-rows > div");
-  await expect(rows.filter({ hasText: /^hello$/ })).toHaveCount(1);
+  await expect(shellRows(page).filter({ hasText: /^hello$/ })).toHaveCount(1);
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
   const output = await log.evaluate(({ lines, observer }) => {
     observer.disconnect();
@@ -52,7 +46,7 @@ test("two audience windows and a presenter run each command once", async ({
   await settled(presenter);
   await presenter.keyboard.press("ArrowRight");
   await expect(shellRows(page).filter({ hasText: /^Finish ls:\s*$/ })).toHaveCount(1);
-  await page.getByRole("application").click();
+  await liveTerminal(page).click();
   await page.keyboard.press("Enter");
   await presenter.keyboard.press("ArrowRight");
   // The third command prints what the first two appended to the `executions` file: a command
@@ -72,7 +66,7 @@ test("a reloaded window reattaches to the running shell and the next click runs 
   await expect(shellRows(page).filter({ hasText: /^Finish ls:\s*$/ })).toHaveCount(1);
   await page.reload();
   await expect(shellRows(page).filter({ hasText: /^Finish ls:\s*$/ })).toHaveCount(1);
-  await page.getByRole("application").click();
+  await liveTerminal(page).click();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
   await page.keyboard.press("Escape");
@@ -93,7 +87,7 @@ test("a click pressed while a command waits is queued and runs after the prompt 
   await page.keyboard.press("ArrowRight");
   await expect(page.getByLabel("Terminal status")).toHaveText("Live · queued");
   await expect(shellRows(page).filter({ hasText: /^third$/ })).toHaveCount(0);
-  await page.getByRole("application").click();
+  await liveTerminal(page).click();
   await page.keyboard.press("Enter");
   await expect(shellRows(page).filter({ hasText: /^third$/ })).toHaveCount(1);
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
@@ -103,9 +97,8 @@ test("shell exit shows the reason in the frame, or below the fallback without a 
   page,
   liveServer,
 }) => {
-  await page.goto(liveServer.url);
-  await expect(page.getByLabel("Terminal status")).toHaveText("Live");
-  await page.getByRole("application").click();
+  await openLive(page, liveServer.url);
+  await liveTerminal(page).click();
   await page.keyboard.type("exit");
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Terminal recording", { exact: true })).toBeVisible();
@@ -114,9 +107,9 @@ test("shell exit shows the reason in the frame, or below the fallback without a 
   );
   await expect(page.getByRole("status")).toHaveCount(0);
   await page.goto(`${liveServer.url}#/2`);
-  await expect(page.getByRole("application")).toBeVisible();
+  await expect(liveTerminal(page)).toBeVisible();
   await expect(page.getByLabel("Plain terminal recording")).not.toBeVisible();
-  await page.getByRole("application").click();
+  await liveTerminal(page).click();
   await page.keyboard.type("exit");
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Plain terminal recording")).toBeVisible();

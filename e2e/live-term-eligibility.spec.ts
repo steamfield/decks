@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
-import { test } from "./fixtures/live-term";
+import { openLive, shellRows, test } from "./fixtures/live-term";
 
 for (const view of ["presenter", "overview", "instant motion", "embedded"]) {
   test(`${view} keeps its recording while the play window runs a command`, async ({
@@ -8,8 +8,7 @@ for (const view of ["presenter", "overview", "instant motion", "embedded"]) {
     context,
     liveServer,
   }) => {
-    await page.goto(liveServer.url);
-    await expect(page.getByLabel("Terminal status")).toHaveText("Live");
+    await openLive(page, liveServer.url);
     let other: Page;
     if (view === "presenter") {
       const popup = page.waitForEvent("popup");
@@ -27,12 +26,7 @@ for (const view of ["presenter", "overview", "instant motion", "embedded"]) {
     }
     await settled(other);
     await page.keyboard.press("ArrowRight");
-    await expect(
-      page
-        .getByRole("application")
-        .locator(".xterm-rows > div")
-        .filter({ hasText: /^hello$/ }),
-    ).toHaveCount(1);
+    await expect(shellRows(page).filter({ hasText: /^hello$/ })).toHaveCount(1);
     await expect(page.getByLabel("Terminal status")).toHaveText("Live");
     // The completed command is a later sentinel, so this cannot pass just by observing
     // the other window's initial recording before its HMR attach has been answered.
