@@ -130,6 +130,8 @@ it("a jump to the same spec interrupts the in-flight update", async () => {
   const go = await show(<ChartSteps specs={[bar(20), bar(80)]} at={1} />);
   await go(1);
   await advance(0.4);
+  expect(height()).toBeGreaterThan(height("Low"));
+  expect(height()).toBeLessThan(height("High"));
   await go(3);
   expect(height()).toBe(height("High"));
 });
