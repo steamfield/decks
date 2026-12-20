@@ -286,10 +286,14 @@ it("stops changing an inactive slide", async () => {
   await app.next();
   await app.next();
   await tick(DUR.grow / 2);
-  const drawn = rects().item(0);
+  partialWidth();
   await act(async () => app.store.dispatch({ type: "go", slide: 2 }));
   await screen.findByRole("heading", { name: "Second slide" });
-  const before = drawn?.getAttribute("width");
+  const widths = () =>
+    Array.from(screen.getByLabelText("Bars").getElementsByTagName("rect"), (bar) =>
+      Number(bar.getAttribute("width")),
+    );
+  expect(widths()).toEqual([200, 800]);
   await tick(DUR.scale);
-  expect(drawn?.getAttribute("width")).toBe(before);
+  expect(widths()).toEqual([200, 800]);
 });
