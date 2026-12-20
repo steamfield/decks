@@ -39,7 +39,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | e2e/motion-gallery.spec.ts, e2e/fixtures/motion-gallery.ts | contracts, e2e/fixtures/motion.fixture.ts, e2e/layouts.spec.ts | e2e/motion-primitives.spec.ts | opus | running | deliver/stabilize-tests-1a | Gallery walks have real witnesses and cost less |
-| b | M | packages/node/src/mcp/review.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/node/src/cli/commands/shot.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/mcp/cli-runner.ts | packages/node/src/mcp/capture.test.ts, packages/node/src/mcp/capture-install.test.ts | opus | running | deliver/stabilize-tests-1b | One build for click images per review |
+| b | M | packages/node/src/mcp/review.ts, packages/node/src/mcp/capture.ts, packages/node/src/mcp/server-review.test.ts, packages/node/src/cli/commands/shot.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/mcp/cli-runner.ts | packages/node/src/mcp/capture.test.ts, packages/node/src/mcp/capture-install.test.ts | opus | merged | deliver/stabilize-tests-1b | One build for click images per review |
 | c | M | packages/node/src/dev/film-capture.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-capture.ts | | opus | merged | deliver/stabilize-tests-1c | Share read-only film resources |
 | d | M | packages/node/src/cli/cli.test.ts, packages/node/src/dev/plugins-error-state.test.ts, packages/node/src/dev/plugins.ts, e2e/dev-error-state.spec.ts | contracts, packages/node/src/dev/server.test-support.ts, packages/node/src/dev/error-reporting.ts | packages/node/src/dev/plugins-config-restart.test.ts | opus | running | deliver/stabilize-tests-1d | One save recovers after a bad edit |
 
@@ -71,4 +71,43 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - Film shares a production build and browser. Blank neighbours isolate the scenes and a fresh page isolates each pass. Sampling only the endpoint failed seven cases and disabling mismatch detection failed the rejection. Remove the extra setup limit when sharing this fixture with layout.
 - The repaired layout passed 90/90 with eight workers. Together with the accent cases it passed at 6× CPU. Removing space for the value, suppressing the arc, hiding the SVG, drawing an unwanted rule and ignoring the custom ramp each failed the corresponding test.
 
+- The audit walked 406 root-gate files. The initial parser inventory found 2,348 test declarations before table expansion, plus two realShell cases read separately. It checked lengths, duplicate bodies, helper-only and negative assertions, timers, transient reads and empty-list risks. No file exceeded 299 lines. No workspace mocks or spy-call assertions surfaced. Multiple templates exercise separate component implementations, and the presenter and phone wire their clocks separately. Keep their component-specific coverage. A malformed URL is user input even if navigation never generates it.
+- The core tests cover ordered and racing messages. The runtime and motion changes separate invalid frames, retain the complete hello message, test each unmodified key, restart the idle clock explicitly and establish an active tween before unmount. Fifteen mutations failed. Seven kit files now require measurable geometry, a real scramble, continuous reversal, exact busy boundaries and stable inactive poses. Their mutations failed and all twelve files passed three runs each.
+- In the CLI and distribution tests, removing inline MathML, adding a remote script, changing a single font URL, dropping errors-only hits, omitting the commit filter and leaking a terminal import each failed. The browser comparison now waits for the cover to settle on its second navigation. Release fixtures register cleanup.
+- Merging the timeline motion and replay checks retains the start, middle, end and both extra samples. The isolated film hook failure in rd-check-20261219-151858 was at browser.close. Under load two cold builds exceeded default hook limits. The capture project builds its fixtures before browser work starts. Production capture still opens fresh contexts for each pass.
+- Forcing an initial tween, dimming the tide markers and enabling transitions in instant mode failed all eight selected browser cases. Reload checks collect poses through settlement. Template cases share a recorder and compare against a live advance. The editing workflow arms the restart load before saving and uses a second completed edit to rule out a reload.
+
+- All 400 cases in ten changed specs passed in 8.8 minutes at five repeats with two workers. Each of the ten changed node, distribution and repository test files passed three isolated runs. Release bump and publish passed together.
+- Review PNGs now share a CLI build, one browser and one preview. Check and inspect remain separate children. An optional share image can launch Chromium inside the build. A failed build marks every click unverified. A disconnect keeps the earlier images. The MCP description now reflects this. Click-colour, early exit, shared failure and disconnect mutations all failed.
+- Gemini identified cancellation, cleanup and installer coverage gaps. The cancellation case now interrupts click 1 on its first request. Removing cancellation during capture reported a spurious click 1. The fixed case verifies the browser disconnects, the preview stops accepting requests and the build directory disappears. The installer subprocess starts at the repo root with an empty cache. Omitting installation or losing the still-missing diagnostic fails. All eight review tests passed three times. The original lane had missed the skill read, so the orchestrator reapplied the test guidance before landing.
+
+### Timeout audit
+
+The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
+
+| Files | Work covered |
+| --- | --- |
+| vitest.config.ts | Up to four workers run together. The 30 s unit budget covers real compiler, CLI and Chromium integration. Examples use the default. |
+| film-capture, layout-findings | A separate capture project builds both production fixtures in sequence before workers run. Browser launch and teardown use default hooks. |
+| server-build-terminal, recipes-reference, dist | Drop the 120 s, 60 s and 30 s overrides. The terminal bundle needs no share image. The published package already comes from global setup. |
+| cli-process.test-support, cli/commands/mcp, mcp/server, mcp/server-errors | 30 s bounds child process output and a successful HTTP response or the MCP handshake and a complete request. |
+| plugins-component-hmr, plugins-slide-hmr, plugins-slide-recovery, plugins-structure-changes, plugins-scan-recovery, plugins-error-state | The 60 s groups open a real websocket and cross several separate 10 s watcher checkpoints, including sentinel saves and recovery. |
+| plugins-config-restart, plugins-mdx | 40/60 s bounds multiple restart phases including overlapping saves and reconnection. The MDX change has two 10 s restart checks in a 20 s case. |
+| dev/browser, dev/contact-sheet | The 30 s waits cover browser hydration or decoding four PNGs and drawing the labelled sheet. |
+| cli-capture-defaults | 120 s covers independent export, build and export processes and comparison of their output files. |
+| cli/commands/export-html-mermaid | 60 s bounds a self-contained production bundle with inlined dependencies. The pair checks both sides of Mermaid inclusion. |
+| cli/commands/film, film-fallback | 90 s includes the CLI build, timing pass, replay with screenshots and sheet or fallback stills. |
+| cli/commands/hook, init, lint, new-templates | 120 s bounds a sequence of separate process invocations or typechecking the generated consumer projects. |
+| mcp/capture, capture-install, server-capture | 60 s covers CLI builds and browser work or repeated missing-browser commands. The 30 s install checkpoint waits for the first install request. |
+| mcp/server-review | 60 s covers one build for PNGs, multiple fresh contexts, check and a separate inspect build. Replaces 180 s per test. |
+| e2e/settle-graph | 180 s covers two complete forward and reverse walks through the running 3D scene under CPU throttling. |
+| e2e/source-resolution | The real source CLI must compile and serve the named module and the public-only fixture also runs a production build. Each network and mount checkpoint has a 30 s bound. |
+| mcp/preview | 60 s covers real CLI preview sessions, including reopening, failure and shutdown. The preview command also bounds its own startup at 60 s. |
+| e2e/editing | Arm the restart load before saving. The recovered title uses the default assertion budget instead of 30 s. |
+
+The separate Astro site does not run in rd-check. Its Vitest build project allows 180 s for complete site builds, including a temporary new guide and builds with and without analytics (120–150 s child limits). Its analytics browser worker builds the keyed site once (120 s), then checks delivery (15 s). The session replay runs an entire 75 s transcript through the next loop (200/240 s). Graph runs through repeated live WebGL mounts (180 s). The demo, graph, site, guide, data, hero and budget specs allow 10–20 s for embedded decks, frames and live step reports. The brand test explicitly allows 180 s for cold Vite and Chromium. That cold start, the site-only real timer waits in analytics and deploy tests and oversized site specs need a separate site-gate pass.
+
 ## Follow-ups
+
+- A successful browser download and two simultaneous reviews joining the same download are not exercised against a real installer. The deterministic missing-browser case covers the retry and final failure without using the network.
+

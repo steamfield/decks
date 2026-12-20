@@ -271,7 +271,7 @@ export function createDecksServer(options: {
     "review_slide",
     {
       description:
-        "Review one slide after changing it: an image at arrival and at every click, then the check_deck findings on that slide and anything that overflows its box at any click. The text opens with a verdict, such as `2 problems, 1 click unverified.`; name every unverified click to the user rather than calling the slide done. Each click builds the deck, so a slide with many clicks takes minutes.",
+        "Review one slide after changing it: an image at arrival and at every click, then the check_deck findings on that slide and anything that overflows its box at any click. The text opens with a verdict, such as `2 problems, 1 click unverified.`; name every unverified click to the user rather than calling the slide done. All click images share one build.",
       inputSchema: {
         deck,
         slide: z.number().int().min(1).describe("The slide number, from 1"),
