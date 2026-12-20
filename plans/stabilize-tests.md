@@ -110,6 +110,10 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - After two green gates on e26255c, Linux unit shard 3 hit the 30 s cross-deck limit. Four workers on two cores reproduced the failure in 30.1 s. Both check and lint executed each config twice and repeated a config warning. Both CLI tests caught the duplicate and passed three isolated runs after lint started reusing the resolved decks. On prod the profiled check went from 16.1 to 9.3 s, but still took 25.0 s under contention.
 - Schedule the registry file after the production builds using Vitest's project order. With the same two-core constraint all 14 cases passed and the cross-deck check took 9.3 s. The registry file also passed three runs alone. It runs the source CLI and needs no published package build.
 
+- The e26255c shard 2 trace showed idle requests for slides 71–75 after the JSX Steps test had closed its private dev server. Eight of 30 repetitions failed the same way. A two-slide fixture now stays up until after the page closes. Adding an extra inferred click stranded the test on slide one, as intended.
+- The shard 3 trace showed the same North label at y=105.29650000000004 live and y=105.29650000000002 on direct load. Compare the SVG text element's animated x and y lengths in user units. Deliberately moving the label by 0.001 still failed.
+- Eight workers building the gallery concurrently on prod exhausted the fixture budget. Share a single production preview from global setup. This adds a build to filtered runs that do not use the gallery. The gallery row passed 30/30 at eight workers on prod, and the pair passed 60/60 at eight workers on mbp. Both full specs passed 390/390 across five repetitions and 78/78 at 6× CPU.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.

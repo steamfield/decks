@@ -2,27 +2,16 @@ import { type Browser, expect, type Page } from "@playwright/test";
 
 import { throttleCPU } from "./fixtures/deck.fixture";
 import { test as motionTest } from "./fixtures/motion.fixture";
-import {
-  gallery,
-  galleryPreview,
-  pauseEntry,
-  poses,
-  position,
-  settled,
-  slideNo,
-} from "./fixtures/motion-gallery";
+import { gallery, pauseEntry, poses, position, settled, slideNo } from "./fixtures/motion-gallery";
 
-// The walk visits every slide and click, so it runs on one production build per worker; the
-// individual motion specs keep exercising the development server.
+// The gallery walk shares the read-only production preview across workers. Individual
+// motion specs still use the development server.
 const test = motionTest.extend<object, { motionURL: string }>({
   motionURL: [
-    async ({ browserName: _browserName }, use) => {
-      const server = await galleryPreview();
-      try {
-        await use(server.url);
-      } finally {
-        await server.close();
-      }
+    async ({ browserName }, use) => {
+      const url = process.env.DECK_GALLERY_URL;
+      if (!url) throw new Error(`Missing gallery preview for ${browserName} in global setup`);
+      await use(url);
     },
     { scope: "worker" },
   ],
