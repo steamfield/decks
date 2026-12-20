@@ -23,6 +23,7 @@ Existing code and existing failing cases define the interfaces. There are no new
 
 ### Phase 1: deterministic capture and editing
 Scaffold: d83772ca02f68d4587de93ee0f7d3d95a3f791d3
+Tag: stabilize-tests-phase-1
 
 Demo: `rr rd-e2e -- e2e/motion-templates-layout.spec.ts` and `rr rd-test inspect-every-click.test.ts`.
 Also exercise the gallery, film, review_slide and config recovery using the lane commands below.
@@ -98,6 +99,12 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - After the explicit gallery assertions and second context throttling, all 380 repeated cases passed. The gallery and primitives passed 80 cases each on Linux and at 6×. The first integrated Playwright run finished in 14.2 min, with one terminal setup failure among 603 cases.
 - That trace and all 16 failures in 60 paired repetitions had 504 Outdated Optimize Dep responses. Starting a second dev server with a different plugin list removed the first server’s dependencies. Two real HTTP tests deferred an import until a second live terminal or remote presenter started. Both got 504 before the fix, then passed three isolated runs, including Linux. Give each combination its own default cache and honour the deck's Vite override. Both terminal modes passed all 60 repetitions with eight workers and both passed at 6×. This cache collision is separate from the missing setup import in the CI donut trace.
 
+- The integrated gate passed at 9f83d90 in 19 min 6 s. All 317 Vitest files, 603 browser cases (12.5 min), 24 tarball checks and 13 bundle checks passed. The CLI inspected every click in the eight-slide recipes deck with no layout findings.
+- Final review found that only an initial redirect exercised the inspect error. Use one table for the initial and later redirect. Removing the changed-hash branch failed only the later row. All nine inspect cases passed three times across prod, m1-mini and mbp.
+- Start the native config watch on listening. Vite never calls HTTP close on a server that failed to listen. The 34 config restart, recovery and remote server cases passed. Apply 6× CPU to the isolated phone context too, enlarge the resource buffer for secondary tabs and describe helper failures. Remote controls passed 40 repeated checks and eight throttled checks.
+- Keep the mode cache local to each deck. Moving it to a parent containing package.json would couple sibling decks that do not have their own package manifests. The default cache sits inside node_modules, and a custom Vite cacheDir still takes precedence.
+- Dropping three 120 s CLI allowances kept the source-resolution workflows green in 15 repeated cases, three at 6× and three on Linux. Breaking source motion resolution failed all three. The slowest integrated case took 13.3 s in the three measured runs.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.
@@ -118,7 +125,7 @@ The framework gate includes the root Vitest projects and Playwright. Each limit 
 | mcp/capture, capture-install, server-capture | 60 s covers CLI builds and browser work or repeated missing-browser commands. The 30 s install checkpoint waits for the first install request. |
 | mcp/server-review | 60 s covers one build for PNGs, multiple fresh contexts, check and a separate inspect build. Replaces 180 s per test. |
 | e2e/settle-graph | 180 s covers two complete forward and reverse walks through the running 3D scene under CPU throttling. |
-| e2e/source-resolution | The real source CLI must compile and serve the named module and the public-only fixture also runs a production build. Each network and mount checkpoint has a 30 s bound. |
+| e2e/source-resolution | Remove the 120 s allowances. The real source CLI compiles and serves the named module, and the public-only fixture also builds it. The network and mount checkpoints stay within the default 30 s test limit. |
 | mcp/preview | 60 s covers real CLI preview sessions, including reopening, failure and shutdown. The preview command also bounds its own startup at 60 s. |
 | e2e/editing | Arm the restart load before saving. The recovered title uses the default assertion budget instead of 30 s. |
 

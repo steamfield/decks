@@ -72,8 +72,8 @@ export function revealInFileManager(path: string): void {
  * Captures for the decks folder `root`. A capture that fails because Chromium is missing
  * installs it (sharing an install already in flight) and runs once more.
  *
- * @throws {DeckError} From either method, with the CLI's output when the capture fails, or a
- * plain-language message when the install fails or Chromium is still missing after it.
+ * @throws {DeckError} Capture commands report CLI and installation failures to the caller.
+ * @throws {Error} A cancelled command rejects with its abort reason.
  */
 export function createCapture(
   root: string,
@@ -84,11 +84,15 @@ export function createCapture(
   /**
    * Launches Chromium in this process; when it is missing, installs it (sharing an install in
    * flight) and launches once more. The caller closes the browser.
+   * @throws {DeckError} If installation fails or Chromium remains unavailable.
+   * @throws {Error} The abort reason or a different browser launch error.
    */
   launchChromium(signal?: AbortSignal): Promise<Browser>;
   /**
    * Builds `deck` into the empty directory `outDir` in a CLI child, with a relative base, for
    * a preview to serve.
+   * @throws {DeckError} If the CLI build fails.
+   * @throws {Error} The abort reason if the caller cancels the build.
    */
   buildForCapture(deck: string, outDir: string, signal?: AbortSignal): Promise<void>;
   /** Writes `<root>/Exports/<deck>.<format>` and returns its absolute path. */

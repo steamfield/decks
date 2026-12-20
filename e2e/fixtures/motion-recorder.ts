@@ -97,7 +97,10 @@ export async function noBlankFrame(page: Page, from: number, to: number, key: st
   }
 }
 
-/** Compare every painted pose after a reload with the same slide reached by advancing live. */
+/**
+ * Compare every painted pose after a reload with the same slide reached by advancing live.
+ * @throws {Error} If no labels were supplied or the live slide is missing their content.
+ */
 export async function expectStableReload(page: Page, labels: string[]) {
   const [witness] = labels;
   if (!witness) throw new Error("Missing template label");

@@ -254,10 +254,12 @@ const layout: Case[] = [
   },
 ];
 
+/** Expected findings indexed by the one-based slide number in the shared layout deck. */
 export const slides = layout.map((row, index) => ({ ...row, slide: index + 1 }));
 // Only the final slide clips at the root. Keep overflowing layers off that slide so
 // they cannot contribute to its scroll width or text excerpt.
 const root = `[data-deck-slide="${slides.length}"]`;
+/** Sources for the deck built once before layout measurements. */
 export const layoutDeck = {
   ...Object.fromEntries(
     slides.map(({ slide, source }) => [

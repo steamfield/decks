@@ -176,6 +176,7 @@ export async function pauseEntry(page: Page) {
 /**
  * Builds the gallery for production and serves it with Vite's preview on a port the OS picks.
  * The build lives in a temporary directory that `close` removes along with the server.
+ * @throws {Error} If the build fails or Vite cannot provide a local preview URL.
  */
 export async function galleryPreview() {
   await mkdir(resolve(".tmp"), { recursive: true });

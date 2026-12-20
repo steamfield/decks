@@ -32,6 +32,7 @@ test.beforeEach(() => {
   test.skip(!hasZsh, "Live terminal browser tests require zsh on PATH");
 });
 
+/** The live shell, distinct from the recorded fallback. */
 export const liveTerminal = (page: Page) =>
   page.getByRole("application", { name: "Live terminal" });
 
@@ -39,8 +40,10 @@ export const liveTerminal = (page: Page) =>
 export const shellRows = (page: Page) =>
   liveTerminal(page).getByText(/\S/).filter({ visible: true });
 
-// The application includes a scrollbar. Its grid and empty rows (including the hidden
-// replay before the first prompt) have neither roles nor text to measure independently.
+/**
+ * The application includes a scrollbar. Its grid and empty rows (including the hidden
+ * replay before the first prompt) have neither roles nor text to measure independently.
+ */
 export function terminalGrid(terminal: Locator) {
   return {
     screen: terminal.locator(".xterm-screen"),
