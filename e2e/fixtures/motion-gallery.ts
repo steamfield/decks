@@ -114,7 +114,15 @@ export async function poses(page: Page, except?: string) {
           color: style.color,
           svg:
             element instanceof SVGElement
-              ? geometry.map((name) => same(element.getAttribute(name)))
+              ? geometry.map((name) => {
+                  // A tween and a direct draw can serialize the same label position differently.
+                  if (
+                    element instanceof SVGTextPositioningElement &&
+                    (name === "x" || name === "y")
+                  )
+                    return Array.from(element[name].animVal, (length) => length.value);
+                  return same(element.getAttribute(name));
+                })
               : null,
           box: [round(box.x), round(box.y), round(box.width), round(box.height)],
         };
