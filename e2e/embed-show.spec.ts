@@ -21,7 +21,9 @@ test("show lands on the last beat of an entrance slide with no transition or ent
     direction: "forward",
   });
   await expect(frame.locator("[data-deck-active]")).toHaveAttribute("data-deck-slide", "2");
-  await expect(frame.getByRole("heading", { name: "Entrance beat 2" })).toBeVisible();
+  const heading = frame.getByRole("heading", { name: "Entrance beat 2" });
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveCSS("opacity", "1");
   const log = await readLog(frame);
   expect(log["data-deck-transition"]).toEqual([]);
   expect(log["data-deck-nav"]).toEqual([]);
