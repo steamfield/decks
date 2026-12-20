@@ -58,7 +58,7 @@ export const test = base.extend<
   cpuThrottle: [
     async ({ page, context }, use) => {
       // The default buffer can fill up before the idle slide imports run.
-      await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
+      await context.addInitScript(() => performance.setResourceTimingBufferSize(5000));
       await throttleCPU(page);
       context.on("page", throttleCPU);
       try {
