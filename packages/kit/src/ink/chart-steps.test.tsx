@@ -26,6 +26,7 @@ function bar(value: number) {
 }
 
 const specs = [bar(20), bar(80), bar(50)];
+const entrance = { ...bar(20), animation: { enter: { duration: 1000 } } };
 
 class FixedSizeObserver {
   observe() {}
@@ -42,16 +43,9 @@ function Content({ context, chart }: { context: RenderContext; chart: ReactNode 
 
 async function show(
   chart: ReactNode = <ChartSteps specs={specs} at={1} />,
-  {
-    click = 0,
-    instant = false,
-    context = "slide",
-  }: {
-    click?: number;
-    instant?: boolean;
-    context?: RenderContext;
-  } = {},
+  options: { click?: number; instant?: boolean; context?: RenderContext } = {},
 ) {
+  const { click = 0, instant = false, context = "slide" } = options;
   // jsdom has no resize observer. The specs declare their own width and height.
   vi.stubGlobal("ResizeObserver", FixedSizeObserver);
   vi.useFakeTimers();
@@ -166,7 +160,6 @@ it.each(["presenter", "preview", "overview", "print"] as const)(
 );
 
 it("a step during the entrance snaps to the new spec", async () => {
-  const entrance = { ...bar(20), animation: { enter: { duration: 1000 } } };
   const go = await show(<ChartSteps specs={[entrance, bar(80)]} at={1} />);
   await go(1);
   expect(height()).toBe(height("High"));
@@ -284,15 +277,21 @@ it("settled waits for a removed bar whose exit outlasts the update", async () =>
 });
 
 it("OpenChart alone still enters on arrival and never remounts on a click", async () => {
-  const go = await show(
-    <OpenChart spec={{ ...bar(20), animation: { enter: { duration: 1000 } } }} />,
-  );
+  const go = await show(<OpenChart spec={entrance} />);
+  const heights = () => [height(), height("Low"), height("High")];
   const chart = screen.getByRole("img");
   const done = settlement();
   await advance(0.5);
   expect(done()).toBe(false);
   await advance(0.65);
   expect(done()).toBe(true);
+  const entered = heights();
+  for (const value of entered) expect(value).toBeGreaterThan(0);
   await go(1);
-  expect(screen.getByRole("img")).toBe(chart);
+  expect(chart).toBeInTheDocument();
+  expect(window.__deck?.busy()).toEqual([]);
+  expect(heights()).toEqual(entered);
+  await advance(0.5);
+  expect(window.__deck?.busy()).toEqual([]);
+  expect(heights()).toEqual(entered);
 });
