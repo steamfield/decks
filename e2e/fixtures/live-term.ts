@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { dev, loadDeck } from "@steamfield/decks/node";
 import { test as base } from "./deck.fixture";
 
@@ -38,6 +38,15 @@ export const liveTerminal = (page: Page) =>
 /** Exclude the hidden glyphs xterm uses to measure its font. */
 export const shellRows = (page: Page) =>
   liveTerminal(page).getByText(/\S/).filter({ visible: true });
+
+// The application includes a scrollbar. Its grid and empty rows (including the hidden
+// replay before the first prompt) have neither roles nor text to measure independently.
+export function terminalGrid(terminal: Locator) {
+  return {
+    screen: terminal.locator(".xterm-screen"),
+    rows: terminal.locator(".xterm-rows > *"),
+  };
+}
 
 /** Opens the live server's deck in a window and waits for the shell to be on screen. */
 export async function openLive(page: Page, url: string) {
