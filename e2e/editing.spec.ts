@@ -40,17 +40,22 @@ test("A slide body edit hot-updates without reloading or losing its click.", asy
   await page.evaluate(() => {
     window.e2eDocument = "before edit";
   });
-  const url = page.url();
+  const url = `${editableDeck.url}#/2?clicks=2`;
   const file = join(editableDeck.dir, "slides/02-steps.mdx");
   const body = await readFile(file, "utf8");
+  const heading = page.getByRole("heading", { name: "Edited steps", exact: true });
   await writeFile(file, body.replace("<h1>Three steps</h1>", "<h1>Edited steps</h1>"));
-  await expect(page.getByRole("heading", { name: "Edited steps", exact: true })).toBeVisible();
+  await expect(heading).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
   await expect(page).toHaveURL(url);
-  // A second successful hot update gives a pending full reload a chance to replace the page.
-  await writeFile(file, body);
-  await expect(page.getByRole("heading", { name: "Three steps", exact: true })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
+  // Observe a later hot update before ruling out a reload. Vite can coalesce rapid saves
+  // to the same path, so update the list component while keeping the edited heading.
+  const list = join(editableDeck.dir, "components/StepList.tsx");
+  const source = await readFile(list, "utf8");
+  await writeFile(list, source.replace("Second point", "Edited point"));
+  await expect(page.getByRole("listitem")).toHaveText(["First point", "Edited point"]);
+  await expect(heading).toBeVisible();
+  await expect(page).toHaveURL(url);
   expect(await page.evaluate(() => window.e2eDocument)).toBe("before edit");
 });
 
