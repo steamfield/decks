@@ -105,6 +105,8 @@ Fix invalid config recovery after one immediate valid save. cli.test.ts already 
 - Keep the mode cache local to each deck. Moving it to a parent containing package.json would couple sibling decks that do not have their own package manifests. The default cache sits inside node_modules, and a custom Vite cacheDir still takes precedence.
 - Dropping three 120 s CLI allowances kept the source-resolution workflows green in 15 repeated cases, three at 6× and three on Linux. Breaking source motion resolution failed all three. The slowest integrated case took 13.3 s in the three measured runs.
 
+- The fix review confirmed the redirect, watch lifecycle, secondary page settings and timeout changes. Corrected the cancellation comments to describe the AbortError from a CLI child. In-process capture can reject with the signal’s own reason.
+
 ### Timeout audit
 
 The framework gate includes the root Vitest projects and Playwright. Each limit below bounds the whole operation unless it names a particular signal. The 10 s filesystem and watcher assertions in testing.md stay at 10 s. No test uses elapsed time as an outcome.

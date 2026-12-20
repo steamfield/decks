@@ -73,7 +73,7 @@ export function revealInFileManager(path: string): void {
  * installs it (sharing an install already in flight) and runs once more.
  *
  * @throws {DeckError} Capture commands report CLI and installation failures to the caller.
- * @throws {Error} A cancelled command rejects with its abort reason.
+ * @throws {Error} Cancelling a running CLI child rejects with Node's AbortError.
  */
 export function createCapture(
   root: string,
@@ -92,7 +92,7 @@ export function createCapture(
    * Builds `deck` into the empty directory `outDir` in a CLI child, with a relative base, for
    * a preview to serve.
    * @throws {DeckError} If the CLI build fails.
-   * @throws {Error} The abort reason if the caller cancels the build.
+   * @throws {Error} Node's AbortError if the caller cancels the CLI build.
    */
   buildForCapture(deck: string, outDir: string, signal?: AbortSignal): Promise<void>;
   /** Writes `<root>/Exports/<deck>.<format>` and returns its absolute path. */
