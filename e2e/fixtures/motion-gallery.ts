@@ -72,35 +72,51 @@ export async function poses(page: Page) {
   );
 }
 
+/**
+ * Presses ArrowRight on a slide whose nested steps fade in, and pauses their opacity
+ * transitions 90ms in. The transitions are caught in the same task that changes the step
+ * state, before any frame renders, so a slow host cannot let them finish first.
+ *
+ * @returns How many transitions were paused.
+ */
 export async function pauseEntry(page: Page) {
-  const items = page.locator("[data-deck-active] [data-step-state] [data-step-state]");
-  await items.evaluateAll((elements) => {
-    for (const element of elements) getComputedStyle(element).opacity;
-  });
-  const ready = page.waitForFunction(() => {
-    const elements = Array.from(
-      document.querySelectorAll("[data-deck-active] [data-step-state] [data-step-state]"),
-    );
-    const animations = document.getAnimations().filter((animation) => {
-      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
-      return (
-        animation instanceof CSSTransition &&
-        animation.transitionProperty === "opacity" &&
-        elements.some((element) => element === target)
-      );
+  const armed = await page.locator("[data-deck-active]").evaluateHandle((slide) => {
+    const items = () => Array.from(slide.querySelectorAll("[data-step-state] [data-step-state]"));
+    // Resolve the pre-click styles now, so the click's style change starts transitions from them.
+    for (const element of items()) getComputedStyle(element).opacity;
+    const paused = new Promise<number>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const elements = items();
+        for (const element of elements) getComputedStyle(element).opacity;
+        const animations = document.getAnimations().filter((animation) => {
+          const effect = animation.effect;
+          const target = effect instanceof KeyframeEffect ? effect.target : null;
+          return (
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === "opacity" &&
+            elements.some((element) => element === target)
+          );
+        });
+        if (!animations.length) return;
+        observer.disconnect();
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = 90;
+        }
+        resolve(animations.length);
+      });
+      observer.observe(slide, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-step-state"],
+      });
     });
-    if (!animations.length) return 0;
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = 90;
-    }
-    return animations.length;
+    return { paused };
   });
-  await page.keyboard.press("ArrowRight");
-  const count = await ready;
   try {
-    return await count.jsonValue();
+    await page.keyboard.press("ArrowRight");
+    return await armed.evaluate((state) => state.paused);
   } finally {
-    await count.dispose();
+    await armed.dispose();
   }
 }
