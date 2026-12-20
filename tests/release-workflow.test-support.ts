@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { onTestFinished } from "vitest";
 import { parse } from "yaml";
 
 const exec = promisify(execFile);
@@ -14,7 +15,9 @@ export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export async function tempDir(prefix: string): Promise<string> {
   const parent = resolve(repoRoot, ".tmp");
   await mkdir(parent, { recursive: true });
-  return realpath(await mkdtemp(resolve(parent, prefix)));
+  const root = await realpath(await mkdtemp(resolve(parent, prefix)));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  return root;
 }
 
 type WorkflowStep = { name?: string; run?: string };
