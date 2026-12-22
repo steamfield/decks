@@ -1,22 +1,36 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { PNG } from "pngjs";
 import { settled as settleDeck } from "./fixtures/deck-driver";
-import { test } from "./fixtures/motion.fixture";
+import { templateTest, test } from "./fixtures/motion.fixture";
 import { gallery, position, settled, slideNo } from "./fixtures/motion-gallery";
+import { expectStableReload } from "./fixtures/motion-recorder";
+
+import { paints } from "./fixtures/paint";
 
 const figureOf = (page: Page) =>
   page.locator("[data-deck-active]").getByRole("figure", { includeHidden: true });
 
-// Each template and its caption, which shows once the template has entered.
-const examples = [
-  ["title-reveal", "A field guide to the spring flood"],
-  ["lower-third", "River survey lead"],
-  ["stat-burst", "Water samples tested"],
-  ["stat-compare", "Time to process a sample"],
-  ["metric-grid", "Field sites"],
-] as const;
+// A metric tile has no role of its own, so it is the block that holds its label.
+const tile = (figure: Locator, label: string) =>
+  figure.locator("div").filter({ has: figure.page().getByText(label, { exact: true }) });
+
+// The parts each template paints in its accent; the rule, bar, ring and arrow are decorative.
+const examples: [string, string, (figure: Locator) => Locator[]][] = [
+  [
+    "title-reveal",
+    "A field guide to the spring flood",
+    (figure) => [figure.locator("div[aria-hidden=true]")],
+  ],
+  ["lower-third", "River survey lead", (figure) => [figure.locator("div[aria-hidden=true]")]],
+  ["stat-burst", "Water samples tested", (figure) => [figure.locator("svg")]],
+  ["stat-compare", "Time to process a sample", (f) => [f.locator("svg"), f.getByText("-12 min")]],
+  [
+    "metric-grid",
+    "Field sites",
+    (f) => ["Field sites", "Water samples", "River surveyed"].map((label) => tile(f, label)),
+  ],
+];
 
 for (const [name, witness] of examples) {
   test(`${name} enters on its click, hides going back, and reloads at the click with no replay`, async ({
@@ -24,29 +38,6 @@ for (const [name, witness] of examples) {
     deck,
   }) => {
     const no = slideNo(`mt-${name}`);
-    await page.addInitScript((witness) => {
-      const poses = new Set<string>();
-      Reflect.set(window, "templatePoses", poses);
-      function read() {
-        const slide = document.querySelector("[data-deck-active]");
-        if (slide?.textContent?.includes(witness)) {
-          // The pose is every element of the slide outside its layers, so no single part is named.
-          const parts = Array.from(slide.querySelectorAll("*"))
-            .filter((part) => !part.closest("[data-deck-layer]"))
-            .map((part) => {
-              const { opacity, visibility, transform, strokeDasharray, strokeDashoffset } =
-                getComputedStyle(part);
-              return [opacity, visibility, transform, strokeDasharray, strokeDashoffset];
-            });
-          // The text carries the counters, so a replayed count-up changes the pose too.
-          const pose = JSON.stringify([slide.textContent, parts]);
-          poses.add(pose);
-          Reflect.set(window, "latestPose", pose);
-        }
-        requestAnimationFrame(read);
-      }
-      requestAnimationFrame(read);
-    }, witness);
     await deck.goto(no);
     const text = figureOf(page).getByText(witness, { exact: true });
     await expect(figureOf(page)).toBeHidden();
@@ -64,14 +55,8 @@ for (const [name, witness] of examples) {
     await settled(page, no, 1);
     await expect(text).toBeVisible();
 
-    const finalPose = await page.evaluate(() => Reflect.get(window, "latestPose"));
-    await page.reload();
-    await position(page, no, 1);
-    await settled(page, no, 1);
+    await expectStableReload(page, [witness]);
     await expect(text).toBeVisible();
-    expect(await page.evaluate(() => Array.from(Reflect.get(window, "templatePoses")))).toEqual([
-      finalPose,
-    ]);
   });
 }
 
@@ -148,75 +133,54 @@ const ramps = {
   rose: ["#291225", "#54204c", "#e258a5", "#ffccee"],
 } as const;
 
-/** Writes the template's gallery slide twice into the editable deck: default accent, then rose. */
-async function accentDeck(dir: string, name: string, extra = "") {
+const accentSlides: string[] = [];
+for (const [name] of examples) {
   const slide = gallery[slideNo(`mt-${name}`) - 1];
   if (!slide) throw new Error(`Missing gallery slide mt-${name}`);
   const demo = await readFile(join("examples/motion", slide.meta.file), "utf8");
-  await writeFile(
-    join(dir, "setup.ts"),
-    `import {installTheme, resolveTheme} from "@steamfield/decks/kit"; installTheme(resolveTheme(${JSON.stringify({ ramps })}));\n`,
-  );
-  await writeFile(join(dir, "styles/index.css"), '@import "@steamfield/decks/kit/styles.css";\n');
-  const body = `${demo.replace("at={1}", "at={0}")}\n<p className="od-body">Reference body</p>\n${extra}\n`;
-  await writeFile(join(dir, "slides/01-cover.mdx"), body.replace(' accent="rose"', ""));
-  await writeFile(join(dir, "slides/02-steps.mdx"), body);
+  const body = `${demo.replace("at={1}", "at={0}")}\n<p className="od-body">Reference body</p>\n`;
+  accentSlides.push(body.replace(' accent="rose"', ""), body);
 }
-
-// A metric tile has no role of its own, so it is the block that holds its label.
-const tile = (figure: Locator, label: string) =>
-  figure.locator("div").filter({ has: figure.page().getByText(label, { exact: true }) });
-
-// The parts each template paints in its accent; the rule, bar, ring and arrow are decorative.
-const accents: [string, string, (figure: Locator) => Locator[]][] = [
-  ["title-reveal", examples[0][1], (figure) => [figure.locator("div[aria-hidden=true]")]],
-  ["lower-third", examples[1][1], (figure) => [figure.locator("div[aria-hidden=true]")]],
-  ["stat-burst", examples[2][1], (figure) => [figure.locator("svg")]],
-  ["stat-compare", examples[3][1], (f) => [f.locator("svg"), f.getByText("-12 min")]],
+const lowerThird = accentSlides[2 * examples.findIndex(([name]) => name === "lower-third")];
+if (!lowerThird) throw new Error("Missing lower-third example");
+const accentTest = templateTest(
   [
-    "metric-grid",
-    examples[4][1],
-    (f) => ["Field sites", "Water samples", "River surveyed"].map((label) => tile(f, label)),
+    ...accentSlides,
+    `${lowerThird}<div style={{position:"absolute",inset:0,background:"var(--od-canvas)"}} />`,
   ],
-];
+  {
+    "setup.ts": `import {installTheme, resolveTheme} from "@steamfield/decks/kit"; installTheme(resolveTheme(${JSON.stringify({ ramps })}));`,
+  },
+);
 
-for (const [name, caption, painted] of accents) {
-  test(`${name} paints the accent's step 3 and captions no smaller than body text`, async ({
-    page,
-    editableDeck,
-  }) => {
-    await accentDeck(editableDeck.dir, name);
-    for (const [no, accent] of [
-      [1, "cyan"],
-      [2, "rose"],
-    ] as const) {
-      await page.goto(`${editableDeck.url}?motion=instant#/${no}`);
-      const slide = page.locator(`[data-deck-active][data-deck-slide="${no}"]`);
-      const figure = slide.getByRole("figure");
-      await expect(figure).toBeVisible();
-      const size = (element: Locator) =>
-        element.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-      expect(await size(figure.getByText(caption, { exact: true }))).toBeGreaterThanOrEqual(
-        await size(slide.getByText("Reference body")),
-      );
-      const hue = Number.parseInt(ramps[accent][2].slice(1), 16);
-      for (const element of painted(figure)) {
-        const image = PNG.sync.read(await element.screenshot());
-        expect(image.data.some((_, i) => i % 4 === 0 && image.data.readUIntBE(i, 3) === hue)).toBe(
-          true,
+for (const [index, [name, caption, painted]] of examples.entries()) {
+  accentTest(
+    `${name} paints the accent's step 3 and captions no smaller than body text`,
+    async ({ page }) => {
+      for (const [no, accent] of [
+        [2 * index + 1, "cyan"],
+        [2 * index + 2, "rose"],
+      ] as const) {
+        await page.goto(`/?motion=instant#/${no}`);
+        const slide = page.locator(`[data-deck-active][data-deck-slide="${no}"]`);
+        const figure = slide.getByRole("figure");
+        await expect(figure).toBeVisible();
+        const size = (element: Locator) =>
+          element.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(await size(figure.getByText(caption, { exact: true }))).toBeGreaterThanOrEqual(
+          await size(slide.getByText("Reference body")),
         );
+        const hue = Number.parseInt(ramps[accent][2].slice(1), 16);
+        for (const element of painted(figure)) {
+          expect(await paints(element, hue)).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 }
 
-test("the lower-third role line stays on top of a full-canvas backdrop", async ({
-  page,
-  editableDeck,
-}) => {
-  const backdrop = '<div style={{position:"absolute",inset:0,background:"var(--od-canvas)"}} />';
-  await accentDeck(editableDeck.dir, "lower-third", backdrop);
-  await page.goto(`${editableDeck.url}?motion=instant#/1`);
+accentTest("the lower-third role line stays on top of a full-canvas backdrop", async ({ page }) => {
+  await page.goto(`/?motion=instant#/${accentSlides.length + 1}`);
   const role = page.locator("[data-deck-active]").getByText("River survey lead", { exact: true });
   await expect(role).toBeVisible();
   expect(
@@ -227,55 +191,50 @@ test("the lower-third role line stays on top of a full-canvas backdrop", async (
   ).toBe(true);
 });
 
-test("wide totals keep the burst ring still on every frame and stay within all four tiles", async ({
-  page,
-  editableDeck,
-}) => {
-  await writeFile(
-    join(editableDeck.dir, "setup.ts"),
-    'import {installTheme,resolveTheme} from "@steamfield/decks/kit"; installTheme(resolveTheme());',
-  );
-  const header =
-    '---\nclicks: 1\n---\n\nimport {MotionTemplate} from "@steamfield/decks/kit";\n\n<h1>River totals</h1>\n';
-  const value = 12345678;
-  await writeFile(
-    join(editableDeck.dir, "slides/01-cover.mdx"),
+const header =
+  '---\nclicks: 1\n---\n\nimport {MotionTemplate} from "@steamfield/decks/kit";\n\n<h1>River totals</h1>\n';
+const value = 12345678;
+const metrics = ["North", "South", "East", "West"].map((label) => ({ label, value }));
+const totalsTest = templateTest(
+  [
     `${header}<MotionTemplate template="stat-burst" at={1} value={${value}} label="Samples" />`,
-  );
-  const metrics = ["North", "South", "East", "West"].map((label) => ({ label, value }));
-  await writeFile(
-    join(editableDeck.dir, "slides/02-steps.mdx"),
-    header +
-      `<MotionTemplate template="metric-grid" at={1} metrics={${JSON.stringify(metrics)}} />`,
-  );
-  await page.goto(`${editableDeck.url}#/1`);
-  // The ring is a decorative drawing hidden from assistive technology, found by its tag.
-  const ring = figureOf(page).locator("svg");
-  await expect(ring).toBeAttached();
-  await settleDeck(page);
-  const frames = await ring.evaluateHandle((svg) => {
-    const log = new Set<string>();
-    const sample = () => {
-      log.add(JSON.stringify(svg.getBoundingClientRect()));
-      frame = requestAnimationFrame(sample);
-    };
-    let frame = requestAnimationFrame(sample);
-    return { log, stop: () => cancelAnimationFrame(frame) };
-  });
-  await page.keyboard.press("ArrowRight");
-  await expect(page).toHaveURL(/#\/1\?clicks=1$/);
-  await expect(figureOf(page).getByText("Samples", { exact: true })).toBeVisible();
-  await settleDeck(page);
-  const bounds = await frames.evaluate(({ log, stop }) => {
-    stop();
-    return Array.from(log);
-  });
-  await frames.dispose();
-  expect(bounds, "the ring's bounds on every frame of the count-up").toHaveLength(1);
-  await page.goto(`${editableDeck.url}?motion=instant#/2?clicks=1`);
-  const numbers = page.locator("[data-deck-active]").getByRole("heading", { name: "12,345,678" });
-  await expect(numbers).toHaveCount(4);
-  for (const heading of await numbers.all()) {
-    expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  }
-});
+    `${header}<MotionTemplate template="metric-grid" at={1} metrics={${JSON.stringify(metrics)}} />`,
+  ],
+  { "styles/index.css": await readFile("examples/basic/styles/index.css", "utf8") },
+);
+
+totalsTest(
+  "wide totals keep the burst ring still on every frame and stay within all four tiles",
+  async ({ page }) => {
+    await page.goto("/#/1");
+    // The ring is a decorative drawing hidden from assistive technology, found by its tag.
+    const ring = figureOf(page).locator("svg");
+    await expect(ring).toBeAttached();
+    await settleDeck(page);
+    const frames = await ring.evaluateHandle((svg) => {
+      const log = new Set<string>();
+      const sample = () => {
+        log.add(JSON.stringify(svg.getBoundingClientRect()));
+        frame = requestAnimationFrame(sample);
+      };
+      let frame = requestAnimationFrame(sample);
+      return { log, stop: () => cancelAnimationFrame(frame) };
+    });
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/#\/1\?clicks=1$/);
+    await expect(figureOf(page).getByText("Samples", { exact: true })).toBeVisible();
+    await settleDeck(page);
+    const bounds = await frames.evaluate(({ log, stop }) => {
+      stop();
+      return Array.from(log);
+    });
+    await frames.dispose();
+    expect(bounds, "the ring's bounds on every frame of the count-up").toHaveLength(1);
+    await page.goto("/?motion=instant#/2?clicks=1");
+    const numbers = page.locator("[data-deck-active]").getByRole("heading", { name: "12,345,678" });
+    await expect(numbers).toHaveCount(4);
+    for (const heading of await numbers.all()) {
+      expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  },
+);

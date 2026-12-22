@@ -128,28 +128,42 @@ browserTest("names the slide when the page errors during capture", async () => {
   });
 });
 
-browserTest("reports that the requested frame changed while the deck was settling", async () => {
-  const result = await inspect({
-    "slides/01-first.mdx": "<Redirect />",
-    "slides/02-target.mdx": '<p style={{position: "absolute", right: -20}}>Different slide</p>',
-    "components/Redirect.tsx": [
-      'import { useLayoutEffect } from "react";',
-      'import { useDeck, useSlide } from "@react-decks/runtime";',
-      "export function Redirect() {",
-      "  const { isActive } = useSlide();",
-      "  const { go } = useDeck();",
-      "  useLayoutEffect(() => { if (isActive) go(2); }, [isActive, go]);",
-      "  return null;",
-      "}",
-    ].join("\n"),
-  });
-  expect(result).toEqual({
-    code: 1,
-    stdout: "",
-    stderr:
-      "decks inspect: Cannot capture slide 1 (01-first.mdx): Expected #/1, but the deck settled at #/2.\n",
-  });
-});
+browserTest.each([
+  { when: "on arrival", flags: [], label: "slide 1", hash: "#/1", click: 0 },
+  {
+    when: "after a click",
+    flags: ["--every-click"],
+    label: "slide 1 click 1",
+    hash: "#/1?clicks=1",
+    click: 1,
+  },
+])(
+  "reports the requested and actual frames when a slide redirects $when",
+  async ({ flags, label, hash, click }) => {
+    const result = await inspect(
+      {
+        "slides/01-first.mdx": `---\nclicks: ${click}\n---\n\n<Redirect />`,
+        "slides/02-target.mdx": '<p style={{position: "absolute", right: -20}}>Different slide</p>',
+        "components/Redirect.tsx": [
+          'import { useLayoutEffect } from "react";',
+          'import { useDeck, useSlide } from "@react-decks/runtime";',
+          "export function Redirect() {",
+          "  const { isActive, clicks } = useSlide();",
+          "  const { go } = useDeck();",
+          `  useLayoutEffect(() => { if (isActive && clicks === ${click}) go(2); }, [isActive, clicks, go]);`,
+          "  return null;",
+          "}",
+        ].join("\n"),
+      },
+      flags,
+    );
+    expect(result).toEqual({
+      code: 1,
+      stdout: "",
+      stderr: `decks inspect: Cannot capture ${label} (01-first.mdx): Expected ${hash}, but the deck settled at #/2.\n`,
+    });
+  },
+);
 
 browserTest("reports a page error raised while measuring the slide", async () => {
   const result = await inspect({

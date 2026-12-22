@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import { type Ref, useImperativeHandle, useRef } from "react";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { type gsap, useTimeline, useTween } from "./index";
 import { setupMotion, tick } from "./motion.test-support";
 
@@ -184,9 +184,13 @@ describe("useTimeline", () => {
     const view = await setupMotion(() => <TimelineProbe built={(value) => values.push(value)} />);
     await view.next();
     await tick(0.1);
+    const target = values[0];
+    assert.isDefined(target);
+    const stopped = target.x;
+    expect(stopped).toBeGreaterThan(0);
+    expect(stopped).toBeLessThan(100);
     view.unmount();
-    const stopped = values[0]?.x;
     await tick(2);
-    expect(values[0]?.x).toBe(stopped);
+    expect(target.x).toBe(stopped);
   });
 });

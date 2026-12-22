@@ -4,6 +4,7 @@ import { PNG } from "pngjs";
 import { kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
+import { expectStableReload } from "./fixtures/motion-recorder";
 
 const demos = [
   [
@@ -54,42 +55,8 @@ for (const [name, words] of demos) {
     const speech = await slide.ariaSnapshot();
     for (const word of words) expect(speech.split(word)).toHaveLength(2);
 
-    // Capture the first animation frame with mounted content, before an accidental replay could finish.
-    function recordPose(labels: string[]) {
-      function sample() {
-        const slide = document.querySelector("[data-deck-active]");
-        // Only the spotlight has an image; the reload waits for it before reading the pose.
-        const img = slide?.querySelector("img");
-        if (
-          !slide ||
-          !labels.every((word) => slide.textContent?.includes(word)) ||
-          (img instanceof HTMLImageElement && !img.complete)
-        ) {
-          requestAnimationFrame(sample);
-          return;
-        }
-        // The pose is every element of the slide outside its layers, so no single part is named.
-        const artwork = Array.from(slide.querySelectorAll(":scope > :not([data-deck-layer]) *"));
-        Reflect.set(
-          window,
-          "templatePose",
-          artwork.map((node) => {
-            const { left, opacity, visibility, transform, backgroundSize, strokeDasharray } =
-              getComputedStyle(node);
-            return [left, opacity, visibility, transform, backgroundSize, strokeDasharray];
-          }),
-        );
-      }
-      requestAnimationFrame(sample);
-    }
-    await page.evaluate(recordPose, words);
-    const live = await page.waitForFunction(() => Reflect.get(window, "templatePose"));
-    const expected = await live.jsonValue();
-    await page.addInitScript(recordPose, words);
-    await page.reload();
-    await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "templatePose")))
-      .toEqual(expected);
+    await expectStableReload(page, words);
+    for (const part of parts) await expect(part).toBeVisible();
   });
 }
 

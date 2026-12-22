@@ -4,6 +4,7 @@ import { startSettling } from "./fixtures/deck-driver";
 import { kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
+import { expectStableReload } from "./fixtures/motion-recorder";
 
 const examples = [
   ["device-mockup", "trail-desk.svg", "Both crews can read the handoff before they leave."],
@@ -40,33 +41,8 @@ for (const [name, file, sentence] of examples) {
     await expect(text).toHaveCSS("opacity", "1");
     const spoken = await slide.getByRole("figure").ariaSnapshot();
     expect(spoken.split(sentence)).toHaveLength(2);
-    const live = await slide.getByRole("img").evaluate((img) => {
-      const style = getComputedStyle(img);
-      return [style.opacity, style.transform, style.clipPath];
-    });
-    await page.addInitScript((sentence) => {
-      const frame = () => {
-        const slide = document.querySelector("[data-deck-active]");
-        const image = slide?.querySelector("img");
-        if (!image?.complete || !image.naturalWidth) return requestAnimationFrame(frame);
-        const style = getComputedStyle(image);
-        const text = Array.from(slide?.querySelectorAll("*") ?? []).find(
-          (el) => !el.childElementCount && el.textContent === sentence,
-        );
-        Reflect.set(window, "readyPose", [
-          text?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
-          getComputedStyle(text ?? image).opacity,
-          style.opacity,
-          style.transform,
-          style.clipPath,
-        ]);
-      };
-      requestAnimationFrame(frame);
-    }, sentence);
-    await page.reload();
-    await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, "readyPose")))
-      .toEqual([true, "1", ...live]);
+    await expectStableReload(page, [sentence]);
+    await expect(text).toBeVisible();
   });
 
   test(`${name} keeps its parts hidden and settled() pending until the image loads`, async ({

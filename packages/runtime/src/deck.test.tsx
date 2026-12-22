@@ -57,6 +57,7 @@ it("useSlide reports current, fully revealed previous and unrevealed next instan
   ]) {
     const root = container.querySelector(`[data-deck-slide="${no}"]`);
     if (!(root instanceof HTMLElement)) throw new Error(`Missing slide ${no}`);
+    expect(root).toHaveAttribute("data-deck-click", String(clicks));
     expect(
       await within(root).findByText(
         `Slide ${no} id slide-${no} click ${clicks}/${total} active ${active} context slide custom slide-${no}`,
@@ -67,8 +68,11 @@ it("useSlide reports current, fully revealed previous and unrevealed next instan
 
 it("useSlide tracks the current slide's click", async () => {
   const user = userEvent.setup();
-  setup("#/2");
+  const { container } = setup("#/2");
+  const active = container.querySelector("[data-deck-active]");
+  expect(active).toHaveAttribute("data-deck-click", "0");
   await user.click(await screen.findByRole("button", { name: "Next click" }));
+  expect(active).toHaveAttribute("data-deck-click", "1");
   expect(
     screen.getByText("Slide 2 id slide-2 click 1/3 active true context slide custom slide-2"),
   ).toBeVisible();
@@ -89,6 +93,7 @@ it.each(["presenter", "preview", "overview", "print"] as const)(
       ),
     ).toBeVisible();
     const root = container.querySelector(`[data-deck-context="${context}"]`);
+    expect(root).toHaveAttribute("data-deck-click", "2");
     expect(root).not.toHaveAttribute("data-deck-active");
     expect(root).not.toHaveAttribute("hidden");
     expect(window.location.hash).toBe("#/2");

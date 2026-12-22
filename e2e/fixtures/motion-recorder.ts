@@ -96,3 +96,60 @@ export async function noBlankFrame(page: Page, from: number, to: number, key: st
     await recording.dispose();
   }
 }
+
+/**
+ * Compare every painted pose after a reload with the same slide reached by advancing live.
+ * @throws {Error} If no labels were supplied or the live slide is missing their content.
+ */
+export async function expectStableReload(page: Page, labels: string[]) {
+  const [witness] = labels;
+  if (!witness) throw new Error("Missing template label");
+  function observe(words: string[]) {
+    const poses = new Set<string>();
+    Reflect.set(window, "templatePoses", poses);
+    function sample() {
+      requestAnimationFrame(sample);
+      const slide = document.querySelector("[data-deck-active]");
+      if (!slide || !words.every((word) => slide.textContent?.includes(word))) return;
+      const parts = Array.from(slide.querySelectorAll("*")).filter(
+        (part) => !part.closest("[data-deck-layer]"),
+      );
+      if (parts.some((part) => part instanceof HTMLImageElement && !part.naturalWidth)) return;
+      const styles = parts.map((part) => {
+        const {
+          left,
+          opacity,
+          visibility,
+          transform,
+          clipPath,
+          backgroundSize,
+          strokeDasharray,
+          strokeDashoffset,
+        } = getComputedStyle(part);
+        return [
+          left,
+          opacity,
+          visibility,
+          transform,
+          clipPath,
+          backgroundSize,
+          strokeDasharray,
+          strokeDashoffset,
+        ];
+      });
+      const pose = JSON.stringify([slide.textContent, styles]);
+      poses.add(pose);
+      return pose;
+    }
+    return sample();
+  }
+  const expected = await page.evaluate(observe, labels);
+  if (!expected) throw new Error(`Missing live template content: ${labels.join(", ")}`);
+  await page.addInitScript(observe, labels);
+  await page.reload();
+  await expect(page.locator("[data-deck-active]")).toContainText(witness);
+  await settled(page);
+  expect(await page.evaluate(() => Array.from(Reflect.get(window, "templatePoses")))).toEqual([
+    expected,
+  ]);
+}

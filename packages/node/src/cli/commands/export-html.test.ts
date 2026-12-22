@@ -25,11 +25,11 @@ describe("decks export --html", () => {
   it("writes one file that loads nothing beside it", async () => {
     const html = await readFile(await exportHtml(), "utf8");
     expect(html).toContain("<script");
-    // The markup outside inline scripts and styles: their code may quote tags in strings.
-    const markup = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, "<$1></$1>");
+    // Inline code can quote tags. Preserve the opening tags and their attributes.
+    const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/gi, "$1");
     expect(html).not.toMatch(/(src|href)="\.?\/?assets\//);
-    expect(markup).not.toMatch(/<script[^>]+src=/);
-    expect(markup).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href=/);
+    expect(markup).not.toMatch(/<script\b[^>]*\ssrc\s*=/i);
+    expect(markup).not.toMatch(/<link\b(?=[^>]*\srel\s*=\s*["']?stylesheet\b)[^>]*\shref\s*=/i);
     expect(html).toContain("data:image/svg+xml;base64,");
     expect(html).not.toContain("revenue.svg");
   });

@@ -93,26 +93,30 @@ test("Instant motion updates the beat rail without a CSS transition", async ({ p
   await page.goto("/?motion=instant#/2");
   await expect(page.getByText("Water level, hour by hour, for two days.")).toBeVisible();
   await settled(page);
+  const footer = page.getByRole("contentinfo");
+  const current = () =>
+    footer.evaluate((rail) =>
+      Array.from(rail.children, (beat) => getComputedStyle(beat).opacity === "1"),
+    );
+  expect(await current()).toEqual([true, false, false]);
+  const transitions = await footer.evaluateHandle((rail) => {
+    const properties: string[] = [];
+    rail.addEventListener("transitionrun", (event) => {
+      if (event instanceof TransitionEvent) properties.push(event.propertyName);
+    });
+    return properties;
+  });
   await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(() =>
-      page.getByRole("contentinfo").evaluate(
-        (rail) =>
-          document.getAnimations().filter((animation) => {
-            const target =
-              animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
-            return target instanceof Element && rail.contains(target);
-          }).length,
-      ),
-    )
-    .toBe(0);
+  await expect(page.getByText("High tides arrive 12 h 25 min apart.")).toBeVisible();
+  await settled(page);
+  expect(await current()).toEqual([false, true, false]);
+  expect(await transitions.jsonValue()).toEqual([]);
+  await transitions.dispose();
 });
 
-test("Reloading the last click shows the settled pose in its first rendered frame", async ({
-  page,
-}) => {
+test("Reloading the last click shows the settled pose throughout the reload", async ({ page }) => {
   await page.addInitScript(() => {
-    const frames: { clip: string; dots: string; card: string }[] = [];
+    const frames = new Set<string>();
     Reflect.set(window, "kitReloadFrames", frames);
     const sample = () => {
       const root = document.querySelector("[data-deck-active]");
@@ -120,12 +124,14 @@ test("Reloading the last click shows the settled pose in its first rendered fram
       const dot = root?.querySelector('[aria-label="Tide high"]');
       const card = root?.querySelector('[aria-label="Story caption"]');
       if (rule && dot && card)
-        frames.push({
-          clip: getComputedStyle(rule).getPropertyValue("--od-clip"),
-          dots: getComputedStyle(dot).opacity,
-          card: card.textContent ?? "",
-        });
-      else requestAnimationFrame(sample);
+        frames.add(
+          JSON.stringify({
+            clip: getComputedStyle(rule).getPropertyValue("--od-clip"),
+            dots: getComputedStyle(dot).opacity,
+            card: card.textContent ?? "",
+          }),
+        );
+      requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
   });
@@ -135,7 +141,7 @@ test("Reloading the last click shows the settled pose in its first rendered fram
   await page.reload();
   await expect(page.getByText("The schedule follows the Moon.")).toBeVisible();
   await settled(page);
-  await expect
-    .poll(() => page.evaluate(() => Reflect.get(window, "kitReloadFrames")))
-    .toEqual([{ clip: "0%", dots: "1", card: "The schedule follows the Moon." }]);
+  expect(await page.evaluate(() => Array.from(Reflect.get(window, "kitReloadFrames")))).toEqual([
+    JSON.stringify({ clip: "0%", dots: "1", card: "The schedule follows the Moon." }),
+  ]);
 });

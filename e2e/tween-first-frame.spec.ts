@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { test } from "./fixtures/deck.fixture";
+import { settled, test } from "./fixtures/deck.fixture";
 
 test("An initial timeline seek paints its endpoint even during a costly mount", async ({
   page,
@@ -43,15 +43,20 @@ mountDeck({
 });`,
   );
   await page.addInitScript(() => {
+    const values = new Set<string>();
+    Reflect.set(window, "tweenPaints", values);
     const frame = () => {
       const output = document.querySelector("[data-deck-active] output");
-      if (output) Reflect.set(window, "firstTweenPaint", output.textContent);
-      else requestAnimationFrame(frame);
+      if (output) values.add(output.textContent ?? "");
+      requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
   await page.goto(`${editableDeck.url}first-frame.html#/1?clicks=1`);
   await expect(page.getByRole("status")).toHaveText("100");
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, "firstTweenPaint"))).toBe("100");
+  await settled(page);
+  expect(await page.evaluate(() => Array.from(Reflect.get(window, "tweenPaints")))).toEqual([
+    "100",
+  ]);
   expect(errors).toEqual([]);
 });

@@ -46,7 +46,7 @@ describe("dev error state", { timeout: 60_000 }, () => {
         'deck.config.ts has no default export. Write: export default defineDeck({ title: "..." })',
     },
   ])(
-    "keeps the last config for $label, persists its error, and announces a valid save",
+    "keeps the last config for $label, reports it once, and restarts on a save made at once",
     async ({ source, message }) => {
       const { dir, put } = await fixture(onTestFinished);
       const process = cli(dir, ["dev", ".", "--port", "0"]);
@@ -57,21 +57,22 @@ describe("dev error state", { timeout: 60_000 }, () => {
       expect(process.output().stdout).toContain(
         "deck.config.ts is invalid, still serving the last valid config:",
       );
-      expect(await (await fetch(url)).text()).toContain("<title>Test deck</title>");
-      const lastValid = await fetch(new URL(virtual("manifest"), url));
-      expect(lastValid.status).toBe(200);
-      expect(await lastValid.text()).toContain("Test deck");
+      // Saved as soon as the error shows: Vite's own watcher can drop a change this close.
       await put(
         "deck.config.ts",
         `export default ${JSON.stringify({ title: "Recovered", vite: testVite })}`,
       );
-      await waitForWatcher(async () =>
-        expect(await (await fetch(url)).text()).toContain("<title>Recovered</title>"),
+      await waitForWatcher(() =>
+        expect(process.output().stdout).toContain("deck.config.ts is valid again, restarting."),
       );
-      expect(process.output().stdout).toContain("deck.config.ts is valid again, restarting.");
+      expect(await (await fetch(url)).text()).toContain("<title>Recovered</title>");
       expect(process.output().stderr).toBe(`${message}\n`);
       await put("deck.config.ts", source);
       await waitForWatcher(() => expect(process.output().stderr).toBe(`${message}\n`.repeat(2)));
+      expect(await (await fetch(url)).text()).toContain("<title>Recovered</title>");
+      const lastValid = await fetch(new URL(virtual("manifest"), url));
+      expect(lastValid.status).toBe(200);
+      expect(await lastValid.text()).toContain("Recovered");
     },
   );
 

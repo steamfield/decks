@@ -1,7 +1,21 @@
+import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
+
+const captures = [
+  "packages/node/src/dev/film-capture.test.ts",
+  "packages/node/src/dev/layout-findings.test.ts",
+];
+const registry = "tests/recipes-reference.test.ts";
+const cli = {
+  execArgv: ["--conditions=@steamfield/decks/source"],
+  // Real CLI commands scan entire decks, build production bundles and render captures.
+  testTimeout: 30_000,
+};
 
 export default defineConfig({
   test: {
+    // Each build worker can also launch Vite, Chromium and CLI children.
+    maxWorkers: Math.min(4, availableParallelism()),
     projects: [
       {
         resolve: {
@@ -9,17 +23,33 @@ export default defineConfig({
         },
         test: {
           name: "unit",
+          ...cli,
+          exclude: [...captures, registry],
           globalSetup: ["./tests/package.global-setup.ts"],
           environment: "node",
-          execArgv: ["--conditions=@steamfield/decks/source"],
-          // Node tests start real Vite servers and builds. The first test in a file pays for
-          // loading the compiler and highlighter, which took over five seconds on the slower
-          // cluster hosts; the limit bounds a hang, it is not an assertion.
-          testTimeout: 30_000,
           include: [
             "packages/{core,node,decks}/src/**/*.test.{ts,tsx}",
             "tests/**/*.test.{ts,tsx}",
           ],
+        },
+      },
+      {
+        resolve: { conditions: ["@steamfield/decks/source"] },
+        test: {
+          ...cli,
+          name: "registry",
+          include: [registry],
+          // Compiling every registered deck's config competes with the production builds.
+          sequence: { groupOrder: 1 },
+        },
+      },
+      {
+        resolve: { conditions: ["@steamfield/decks/source"] },
+        test: {
+          name: "capture",
+          include: captures,
+          globalSetup: ["./tests/capture.global-setup.ts"],
+          execArgv: ["--conditions=@steamfield/decks/source"],
         },
       },
       {
@@ -40,7 +70,6 @@ export default defineConfig({
           name: "examples",
           environment: "node",
           setupFiles: ["./vitest.setup.ts"],
-          testTimeout: 30_000,
           include: ["examples/*/styles/*.test.{ts,tsx}", "examples/*/components/*.test.{ts,tsx}"],
         },
       },

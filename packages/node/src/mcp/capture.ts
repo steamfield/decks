@@ -1,6 +1,7 @@
 /**
- * Screenshots, exports and layout inspection for the MCP server, run through the CLI, with
- * Playwright's Chromium installed on demand the first time a capture needs it.
+ * Screenshots, exports and layout inspection for the MCP server, with Playwright's Chromium
+ * installed on demand the first time a capture needs it. Captures and builds run through the CLI;
+ * Chromium can also be launched in this process to capture a build several times.
  */
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -9,11 +10,16 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
+import type { Browser } from "playwright-core";
+import { launchBrowser, MissingChromiumError } from "../dev/browser";
 import { DeckError } from "../dev/errors";
 import { decksEnv, runDecks } from "./cli-runner";
 
 /** What the CLI prints when Playwright's Chromium is missing (see dev/browser.ts). */
 const missingChromium = "Chromium is not installed";
+
+/** The size of every slide image the MCP server returns. */
+export const imageSize = { width: 1280, height: 720 };
 
 const stillMissing =
   "The browser engine for screenshots and PDFs (Chromium) is still missing after installing it. Restart Claude and try again; if it persists, reinstall the Decks extension.";
@@ -66,8 +72,8 @@ export function revealInFileManager(path: string): void {
  * Captures for the decks folder `root`. A capture that fails because Chromium is missing
  * installs it (sharing an install already in flight) and runs once more.
  *
- * @throws {DeckError} From either method, with the CLI's output when the capture fails, or a
- * plain-language message when the install fails or Chromium is still missing after it.
+ * @throws {DeckError} Capture commands report CLI and installation failures to the caller.
+ * @throws {Error} Cancelling a running CLI child rejects with Node's AbortError.
  */
 export function createCapture(
   root: string,
@@ -75,6 +81,20 @@ export function createCapture(
 ): {
   /** The slide at `click` as a 1280x720 PNG. */
   screenshot(deck: string, slide: number, click: number, signal?: AbortSignal): Promise<Buffer>;
+  /**
+   * Launches Chromium in this process; when it is missing, installs it (sharing an install in
+   * flight) and launches once more. The caller closes the browser.
+   * @throws {DeckError} If installation fails or Chromium remains unavailable.
+   * @throws {Error} The abort reason or a different browser launch error.
+   */
+  launchChromium(signal?: AbortSignal): Promise<Browser>;
+  /**
+   * Builds `deck` into the empty directory `outDir` in a CLI child, with a relative base, for
+   * a preview to serve.
+   * @throws {DeckError} If the CLI build fails.
+   * @throws {Error} Node's AbortError if the caller cancels the CLI build.
+   */
+  buildForCapture(deck: string, outDir: string, signal?: AbortSignal): Promise<void>;
   /** Writes `<root>/Exports/<deck>.<format>` and returns its absolute path. */
   exportDeck(deck: string, format: "html" | "pdf", signal?: AbortSignal): Promise<string>;
   /**
@@ -121,6 +141,38 @@ export function createCapture(
     return retry;
   }
 
+  /**
+   * Launches Chromium in this process; when it is missing, installs it and launches once more.
+   *
+   * @throws {DeckError} When Chromium is still missing after the install, or the install fails.
+   */
+  async function launchWithChromium(signal?: AbortSignal): Promise<Browser> {
+    // Playwright cannot cancel launch. If cancellation wins, release the browser before
+    // returning control so no caller has to adopt a cancelled request's resources.
+    const launch = async () => {
+      signal?.throwIfAborted();
+      const browser = await launchBrowser();
+      if (signal?.aborted) {
+        await browser.close();
+        signal.throwIfAborted();
+      }
+      return browser;
+    };
+    try {
+      return await launch();
+    } catch (cause) {
+      if (!(cause instanceof MissingChromiumError)) throw cause;
+    }
+    await ensureChromium(signal);
+    try {
+      return await launch();
+    } catch (cause) {
+      if (cause instanceof MissingChromiumError)
+        throw new DeckError(stillMissing, undefined, undefined, { cause });
+      throw cause;
+    }
+  }
+
   /** Runs a capture command; a non-zero exit throws with the CLI's output. */
   async function runCapture(args: string[], signal?: AbortSignal): Promise<void> {
     const result = await runWithChromium(args, signal);
@@ -132,7 +184,7 @@ export function createCapture(
       const dir = await mkdtemp(join(tmpdir(), "decks-shot-"));
       try {
         const out = join(dir, "slide.png");
-        const size = ["--width", "1280", "--height", "720"];
+        const size = ["--width", String(imageSize.width), "--height", String(imageSize.height)];
         await runCapture(
           ["shot", deck, String(slide), String(click), "--out", out, ...size],
           signal,
@@ -141,6 +193,14 @@ export function createCapture(
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
+    },
+    launchChromium: launchWithChromium,
+    async buildForCapture(deck, outDir, signal) {
+      // The child keeps Vite's build output off the MCP stream. A relative base serves the
+      // build from any preview URL; the build's own og.png capture only warns when it fails.
+      const args = ["build", deck, "--out", outDir, "--base", "./"];
+      const built = await runDecks(root, args, "", signal);
+      if (built.code !== 0) throw captureError(args, built);
     },
     async exportDeck(deck, format, signal) {
       const out = join(root, "Exports", `${deck}.${format}`);
@@ -159,11 +219,12 @@ export function createCapture(
 }
 
 /** Settles with `work`, or rejects with the signal's reason as soon as it aborts. */
-function untilAborted(work: Promise<void>, signal?: AbortSignal): Promise<void> {
+export function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return work;
   return new Promise((resolve, reject) => {
     const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
   });
 }

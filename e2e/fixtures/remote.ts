@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { cliProcess } from "../../packages/node/src/cli/cli-process.test-support";
-import { test as base } from "./deck.fixture";
+import { test as base, throttleCPU } from "./deck.fixture";
 import { settled } from "./deck-driver";
 
 async function startRemote(browser: Browser, dir: string, mode?: "clock" | "live-term") {
@@ -114,7 +114,9 @@ export const test = base.extend<
   remotePage: async ({ browser }, use) => {
     const device = await browser.newContext();
     try {
-      await use(await device.newPage());
+      const page = await device.newPage();
+      await throttleCPU(page);
+      await use(page);
     } finally {
       await device.close();
     }

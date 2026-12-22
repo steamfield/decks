@@ -3,7 +3,7 @@ import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { defineCommand, showUsage } from "citty";
 import { glob } from "tinyglobby";
-import { loadDeck } from "../../dev/config";
+import type { ResolvedDeck } from "../../dev/config";
 import { DeckError } from "../../dev/errors";
 import { slideRemarkPlugins } from "../../mdx/math";
 import { loadPatterns, patternsFile } from "../../prose/prose-patterns";
@@ -58,10 +58,7 @@ export const lint = defineCommand({
         ? parsed.positionals
         : (await readRegistry()).decks.map((deck) => deck.alias);
       const decks = await Promise.all(
-        aliases.map(async (alias) => {
-          const { deck } = await resolveDeck(alias);
-          return { alias, dir: deck.dir };
-        }),
+        aliases.map(async (alias) => (await resolveDeck(alias)).deck),
       );
       if (!decks.length) throw new DeckError("No decks found to lint.");
       hits = (await lintDecks(decks, { errorsOnly: false })).hits;
@@ -77,20 +74,20 @@ export interface LintResult {
   hits: ProseHit[];
 }
 
+/** Lint with the caller's remark settings without executing deck.config.ts a second time. */
 export async function lintDecks(
-  decks: { alias: string; dir: string }[],
+  decks: readonly ResolvedDeck[],
   options: { errorsOnly: boolean },
 ): Promise<LintResult> {
   const patterns = loadPatterns();
   const { scanSource } = await import("../../prose/prose-scan");
-  const files = new Map<string, Awaited<ReturnType<typeof loadDeck>>>();
+  const files = new Map<string, ResolvedDeck>();
   for (const deck of decks) {
-    const resolved = await loadDeck(deck.dir, deck.alias);
     for (const file of await glob(
       ["slides/**/*.mdx", "components/**/*.{ts,tsx}", "layers/**/*.{ts,tsx}"],
       { cwd: deck.dir, absolute: true, ignore: ["**/node_modules/**"] },
     ))
-      files.set(file, resolved);
+      files.set(file, deck);
   }
   const hits: ProseHit[] = [];
   for (const [file, deck] of [...files].sort(([left], [right]) => left.localeCompare(right))) {

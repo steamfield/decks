@@ -99,6 +99,9 @@ export async function dev(
       },
     });
   if (options?.liveTerm) lifecycle.plugins.push(liveTerm(deck.dir));
+  // Changing the plugin list makes Vite delete its optimized dependencies. Keep each
+  // mode's cache available to pages still loading imports from another running server.
+  const mode = [relay && "remote", options?.liveTerm && "live-term"].filter(Boolean).join("-");
   let server: Awaited<ReturnType<typeof createServer>> | undefined;
   try {
     server = await createServer({
@@ -116,6 +119,7 @@ export async function dev(
         ...lifecycle.plugins,
         deck.config.vite?.plugins ?? [],
       ]),
+      ...(mode && { cacheDir: `node_modules/.vite/${mode}` }),
       server: { port, strictPort: options?.port !== undefined, open: options?.open ?? false },
     });
     await server.listen();

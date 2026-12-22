@@ -18,6 +18,7 @@ const FLOW = [
 
 const active = (page: Page) => page.locator("[data-deck-active]");
 const pipeline = (scope: Locator) => scope.getByRole("img", { name: "Release pipeline" });
+const nodeLabel = (figure: Locator, label: string) => figure.getByText(label, { exact: true });
 
 /** The distinct label texts painted in a diagram: visible and not faded out. */
 function shownLabels(figure: Locator): Promise<string[]> {
@@ -40,58 +41,67 @@ function paintedOpacity(part: Locator): Promise<number> {
   });
 }
 
-const node = (figure: Locator, label: string) =>
-  figure.locator("g.node").filter({ hasText: new RegExp(`^${label}$`) });
+async function nodeBounds(label: Locator) {
+  await expect(label).toBeVisible();
+  return label.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    if (!text.width || !text.height) throw new Error(`Empty label: ${element.textContent}`);
+    const edges = ({ left, right, top, bottom }: DOMRect) => ({ left, right, top, bottom });
+    // Ignore empty label backgrounds and stop before reaching a surrounding subgraph.
+    for (let part = element.parentElement; part; part = part.parentElement) {
+      if (part.textContent?.trim() !== element.textContent?.trim()) break;
+      for (const rect of part.getElementsByTagName("rect")) {
+        if (!rect.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const box = rect.getBoundingClientRect();
+        if (box.width && box.height) return { box: edges(box), text: edges(text) };
+      }
+    }
+    throw new Error(`No box for ${element.textContent}`);
+  });
+}
 
 test("Each click reveals the next block and going back hides it again", async ({ page, deck }) => {
   await deck.goto(flowchart);
   const figure = pipeline(active(page));
-  for (const [click, labels] of FLOW.entries()) {
-    if (click > 0) await deck.press("ArrowRight");
+  const clicks = [...FLOW, ...FLOW.slice(0, -1).reverse()];
+  for (const [index, labels] of clicks.entries()) {
+    if (index > 0) await deck.press(index < FLOW.length ? "ArrowRight" : "ArrowLeft");
     await deck.settled();
-    await expect.poll(() => shownLabels(figure), { message: `click ${click}` }).toEqual(labels);
-  }
-  for (const click of [2, 1, 0]) {
-    await deck.press("ArrowLeft");
-    await deck.settled();
-    await expect
-      .poll(() => shownLabels(figure), { message: `click ${click}` })
-      .toEqual(FLOW[click]);
+    await expect.poll(() => shownLabels(figure), { message: `step ${index}` }).toEqual(labels);
   }
 });
 
-test("A later edge waits for its block while its block-0 end stays visible", async ({
-  page,
-  deck,
-}) => {
+test("A later edge appears while Source stays visible", async ({ page, deck }) => {
   await deck.goto(flowchart, 1);
   const figure = pipeline(active(page));
   const edge = figure.locator('path[data-id="L_Source_Ship_0"]');
-  await expect(node(figure, "Source")).toBeVisible();
+  await expect(nodeLabel(figure, "Source")).toBeVisible();
   await expect(edge).toBeHidden();
   await deck.press("ArrowRight");
   await deck.settled();
   await expect(edge).toBeVisible();
-  await expect(node(figure, "Source")).toBeVisible();
+  await expect(nodeLabel(figure, "Source")).toBeVisible();
 });
 
 test("Revealed nodes keep their position", async ({ page, deck }) => {
   await deck.goto(flowchart);
-  const source = node(pipeline(active(page)), "Source");
-  const before = await source.boundingBox();
+  const source = () => nodeBounds(nodeLabel(pipeline(active(page)), "Source"));
+  const before = await source();
   for (let click = 1; click < FLOW.length; click += 1) await deck.press("ArrowRight");
   await deck.settled();
-  await expect(node(pipeline(active(page)), "Monitor")).toBeVisible();
-  expect(await source.boundingBox()).toEqual(before);
+  await expect(nodeLabel(pipeline(active(page)), "Monitor")).toBeVisible();
+  expect(await source()).toEqual(before);
 });
 
 test("The newest step is opaque and earlier steps step back", async ({ page, deck }) => {
   await deck.goto(flowchart);
   const figure = pipeline(active(page));
-  expect(await paintedOpacity(node(figure, "Source"))).toBe(1);
+  expect(await paintedOpacity(nodeLabel(figure, "Source"))).toBe(1);
   await deck.goto(flowchart, 3);
-  expect(await paintedOpacity(node(figure, "Monitor"))).toBe(1);
-  const stepped = await paintedOpacity(node(figure, "Source"));
+  expect(await paintedOpacity(nodeLabel(figure, "Monitor"))).toBe(1);
+  const stepped = await paintedOpacity(nodeLabel(figure, "Source"));
   expect(stepped).toBeGreaterThanOrEqual(0.6);
   expect(stepped).toBeLessThan(1);
 });
@@ -200,7 +210,7 @@ test("In the live play view a click fades the new step in", async ({ page, deck 
   expect(await heldCount(page)).toBe(0);
   await deck.press("ArrowRight");
   await expect.poll(() => heldCount(page)).toBeGreaterThan(0);
-  const test = node(pipeline(active(page)), TEST);
+  const test = nodeLabel(pipeline(active(page)), TEST);
   await page.evaluate(() => {
     for (const animation of window.heldTransitions ?? [])
       animation.currentTime = Number(animation.effect?.getComputedTiming().duration) / 2;
@@ -268,32 +278,22 @@ test("A Mermaid chunk that fails to load shows the failure in place", async ({ p
 
 test("A flowchart draws its labels in the slide's font", async ({ page, deck }) => {
   await deck.goto(flowchart);
-  const font = (part: Locator) => part.evaluate((element) => getComputedStyle(element).fontFamily);
-  const heading = await font(active(page).getByRole("heading", { name: "Release pipeline" }));
-  await expect.poll(() => font(node(pipeline(active(page)), "Source").locator("p"))).toBe(heading);
+  const heading = active(page).getByRole("heading", { name: "Release pipeline" });
+  const font = await heading.evaluate((element) => getComputedStyle(element).fontFamily);
+  await expect(nodeLabel(pipeline(active(page)), "Source")).toHaveCSS("font-family", font);
 });
 
-test("Labels fit their boxes when the diagram font loads with the slide", async ({
-  page,
-  deck,
-}) => {
+test("Labels fit their boxes with a late-loading font", async ({ page, deck }) => {
   // The slide's font is a scaled-up face that Mermaid must wait for before measuring.
   const path = "packages/kit/src/styles/fonts/inter-latin-wght-normal.woff2";
   await page.route("**/parity-diagram.woff2", (route) => route.fulfill({ path }));
   await deck.goto(flowchart, 3);
-  const overflows = await pipeline(active(page)).evaluate((figure) =>
-    [...figure.querySelectorAll("g.node")].flatMap((part) => {
-      const box = part.querySelector("rect")?.getBoundingClientRect();
-      const text = part.querySelector("p")?.firstChild;
-      if (!box || !text) return [`${part.id} has no box or label`];
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      const label = range.getBoundingClientRect();
-      const inside = label.left >= box.left && label.right <= box.right;
-      return inside && label.top >= box.top && label.bottom <= box.bottom
-        ? []
-        : [`${part.textContent} overflows its box`];
-    }),
-  );
-  expect(overflows).toEqual([]);
+  const figure = pipeline(active(page));
+  for (const name of ["Source", "Build", TEST, SHIP, "Monitor"]) {
+    const { box, text } = await nodeBounds(nodeLabel(figure, name));
+    expect(text.left, name).toBeGreaterThanOrEqual(box.left);
+    expect(text.right, name).toBeLessThanOrEqual(box.right);
+    expect(text.top, name).toBeGreaterThanOrEqual(box.top);
+    expect(text.bottom, name).toBeLessThanOrEqual(box.bottom);
+  }
 });

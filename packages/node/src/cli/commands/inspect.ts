@@ -14,26 +14,21 @@ import { resolveDeck } from "../registry";
 
 const maxFindingsPerSlide = 10;
 
-const hashTimeout = 30_000;
-
-/**
- * Moves an open deck to `hash` and resolves once the page shows it. It waits on the hash itself,
- * not on `hashchange`, which may never fire (the store can rewrite the hash with replaceState).
- *
- * @throws {DeckError} When the hash is not `hash` within `hashTimeout`.
- */
-async function goToHash(page: Page, hash: string): Promise<void> {
+/** A hash write is synchronous. The slide root changes only once React commits that click. */
+async function goToHash(page: Page, hash: string, slide: number, click: number): Promise<void> {
   const target = JSON.stringify(hash);
+  const selector = `[data-deck-active][data-deck-slide="${slide}"][data-deck-click="${click}"]`;
   await page.evaluate(`location.hash = ${target}`);
   try {
-    await page.waitForFunction(`location.hash === ${target}`, undefined, {
-      timeout: hashTimeout,
-    });
+    // If the deck redirects, let layoutFindings report the actual destination after settle.
+    await page.waitForFunction(
+      `location.hash !== ${target} || document.querySelector('${selector}') !== null`,
+    );
   } catch (cause) {
     if (!(cause instanceof errors.TimeoutError)) throw cause;
     const current = await page.evaluate<string>("location.hash");
     throw new DeckError(
-      `Timed out after ${hashTimeout} ms waiting for the page to move to ${hash}; its hash is ${JSON.stringify(current)}.`,
+      `Timed out waiting for the deck to render ${hash}. Its hash is ${JSON.stringify(current)}.`,
       undefined,
       undefined,
       { cause },
@@ -115,7 +110,7 @@ export const inspect = defineCommand({
                 const label = `${position} (${basename(meta.file)})`;
                 const hash = formatHash({ view: "play", slide: meta.no, click });
                 try {
-                  if (capture) await goToHash(capture.page, hash);
+                  if (capture) await goToHash(capture.page, hash, meta.no, click);
                   else
                     capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, {
                       width,

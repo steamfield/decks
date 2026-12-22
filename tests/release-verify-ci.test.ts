@@ -16,7 +16,13 @@ async function verify(runs: Run[]) {
   await mkdir(`${root}/bin`);
   await writeFile(
     `${root}/bin/gh`,
-    `#!${process.execPath}\nconsole.log(${JSON.stringify(JSON.stringify(runs))});\n`,
+    `#!${process.execPath}
+const args = process.argv.slice(2);
+const value = flag => args[args.indexOf(flag) + 1];
+const matches = value("--repo") === "steamfield/decks" &&
+  value("--workflow") === "ci.yml" && value("--commit") === "0123456789abcdef";
+console.log(JSON.stringify(matches ? ${JSON.stringify(runs)} : []));
+`,
     { mode: 0o755 },
   );
   const script = await workflowStepScript("Verify CI passed on this commit");

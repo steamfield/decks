@@ -1,3 +1,4 @@
+import { existsSync, watch } from "node:fs";
 import { isIP } from "node:net";
 import { dirname, join } from "node:path";
 import mdx from "@mdx-js/rollup";
@@ -19,7 +20,7 @@ import { remotePayload } from "../remote/remote-payload";
 import { loadDeck, type ResolvedDeck } from "./config";
 import { deckHtml, entryModule } from "./entry";
 import { errorReporting } from "./error-reporting";
-import { compileError, DeckError } from "./errors";
+import { compileError, DeckError, displayPath } from "./errors";
 import { layersModule } from "./layers";
 import { manifestModule, notesModule } from "./virtual-modules";
 
@@ -341,7 +342,6 @@ export function createDeckPlugins(
             });
           });
       };
-      server.watcher.on("change", configChanged);
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?")[0];
         const base = server.config.base;
@@ -364,7 +364,28 @@ export function createDeckPlugins(
       } catch (cause) {
         if (!(cause instanceof DeckError)) throw cause;
       }
-      server.httpServer?.once("listening", () => configChanged(configFile));
+      // Vite's watcher can drop a second save while its change throttle is active.
+      // A failed startup never closes the HTTP server, so acquire the watch only on listen.
+      const http = server.httpServer;
+      http?.once("listening", () => {
+        if (closing) return;
+        const report = (cause: unknown) =>
+          servedConfig.logger.error(
+            `cannot watch ${displayPath(configFile)}: ${cause instanceof Error ? cause.message : String(cause)}`,
+          );
+        try {
+          const configWatch = watch(deck.dir, { persistent: false }, (_event, name) => {
+            if (name !== null && name !== "deck.config.ts") return;
+            // An editor that saves by delete and rename reports the delete first.
+            if (existsSync(configFile)) configChanged(configFile);
+          });
+          configWatch.on("error", report);
+          http.once("close", () => configWatch.close());
+        } catch (cause) {
+          report(cause);
+        }
+        configChanged(configFile);
+      });
     },
     closeBundle() {
       clearTimeout(reloadTimer);

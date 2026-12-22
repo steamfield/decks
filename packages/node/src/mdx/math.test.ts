@@ -47,8 +47,8 @@ it("treats a paragraph holding only $$E=mc^2$$ as display math", async () => {
 
 it("compiles $$x^2$$ inside a paragraph to inline math", async () => {
   const slide = await compile("Area is $$x^2$$ here.");
-  const [equation] = slide.elements("math");
-  expect(equation?.props.display).toBeUndefined();
+  expect(slide.elements("math").map((element) => element.props.display)).toEqual([undefined]);
+  expect(slide.elements("annotation").map((element) => element.props.children)).toEqual(["x^2"]);
   expect(slide.text).toContain("Area is");
   expect(slide.text).toContain("here.");
 });

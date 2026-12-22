@@ -81,11 +81,10 @@ it("draws only the supplied edges between nodes", async () => {
 it("uses confidence to change edge width", async () => {
   const app = await change({ edges: [...edges, { source: "a", target: "b", confidence: 0.1 }] });
   await app.change();
-  const widths = Array.from(
-    screen.getByRole("img", { name: "Similarity graph" }).querySelectorAll("path"),
-    (path) => path.getAttribute("stroke-width"),
-  );
-  expect(widths[0]).not.toBe(widths[1]);
+  const paths = screen.getByRole("img", { name: "Similarity graph" }).querySelectorAll("path");
+  const width = (index: number) => Number(paths.item(index)?.getAttribute("stroke-width"));
+  expect(width(1)).toBeGreaterThan(0);
+  expect(width(0)).toBeGreaterThan(width(1));
 });
 
 it("dims the whole graph with dim", async () => {
@@ -100,6 +99,7 @@ it("projects a closer framing when zoom increases", async () => {
   const app = await change({ zoom: 2 });
   const radius = () => screen.getByLabelText("Alpha").querySelector("circle")?.getAttribute("r");
   const initial = Number(radius());
+  expect(initial).toBeGreaterThan(0);
   await app.change();
   expect(Number(radius())).toBe(initial * 2);
 });

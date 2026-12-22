@@ -81,35 +81,41 @@ test("An MDX edit keeps the last good content under the overlay and the next sav
   page,
   errorDeck,
 }) => {
-  const app = await errorDeck();
+  // Edit the slide, then fix its imported heading. Chokidar can drop consecutive saves
+  // to one path. Warm the heading first so Vite tracks it even if its first import fails
+  // before Vite can analyze the module.
+  const app = await errorDeck({
+    "deck.config.ts": `export default {
+      title: "Basic fixture deck",
+      vite: { server: { warmup: { clientFiles: ["./heading.mdx"] } } },
+    }`,
+    "heading.mdx": "<div",
+  });
+  await expect
+    .poll(() => app.terminal)
+    .toContainEqual(expect.stringMatching(/heading\.mdx:1:5: Unexpected end of file in name/));
   await page.goto(app.url);
-  await expect(
-    page.getByRole("heading", { name: "Basic fixture deck", exact: true }),
-  ).toBeVisible();
+  const overlay = page.getByText(/Unexpected end of file in name/);
+  const originalHeading = page.getByRole("heading", { name: "Basic fixture deck", exact: true });
+  await expect(originalHeading).toBeVisible();
+  await expect(overlay).not.toBeVisible();
   const original = await readFile(join(app.dir, "slides/01-cover.mdx"), "utf8");
   await page.evaluate(() => {
     window.e2eDocument = "last good slide";
   });
-  await app.put("slides/01-cover.mdx", `${original}\n<div`);
-  await expect(page.getByText(/Unexpected end of file in name/)).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Basic fixture deck", exact: true }),
-  ).toBeVisible();
-  // The chokidar bundled in Vite drops a second `change` for the same path within 50 ms of the
-  // first, with no trailing event (`_throttle(EV_CHANGE, path, 50)`), so a fix written right
-  // after the overlay appears can go unseen; a CI trace showed exactly that, 30 ms apart. That
-  // loss is the watcher's, not the deck plugin's, so this test proves recovery on a later save:
-  // it saves until the page recovers. Each save rewrites the file, so each is a new change.
-  await expect(async () => {
-    await app.put(
-      "slides/01-cover.mdx",
-      original.replace("Basic fixture deck</h1>", "Saved slide</h1>"),
-    );
-    await expect(page.getByRole("heading", { name: "Saved slide", exact: true })).toBeVisible({
-      timeout: 3_000,
-    });
-  }).toPass({ timeout: 20_000 });
-  await expect(page.getByText(/Unexpected end of file in name/)).not.toBeVisible();
+  await app.put(
+    "slides/01-cover.mdx",
+    original.replace(
+      "<h1>Basic fixture deck</h1>",
+      'import Heading from "../heading.mdx"\n\n<Heading />',
+    ),
+  );
+  await expect(overlay).toBeVisible();
+  await expect(originalHeading).toBeVisible();
+  await app.put("heading.mdx", "<h1>Saved slide</h1>");
+  await expect(page.getByRole("heading", { name: "Saved slide", exact: true })).toBeVisible();
+  await expect(originalHeading).not.toBeVisible();
+  await expect(overlay).not.toBeVisible();
   await expect.poll(() => page.evaluate(() => window.e2eDocument)).toBe("last good slide");
 });
 
