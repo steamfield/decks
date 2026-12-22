@@ -295,16 +295,20 @@ export function createDeckPlugins(
               let source = await readChangedSource(configFile);
               if (closing) return;
               if (source === configSource && !configErrors.has(server.config)) return;
-              const previousDeck = current;
+              let loaded: ResolvedDeck;
               try {
-                current = await loadDeck(deck.dir, deck.name);
+                loaded = await loadDeck(deck.dir, deck.name);
               } catch (cause) {
                 const latest = await readChangedSource(configFile);
                 if (latest === source) throw cause;
                 source = latest;
-                current = await loadDeck(deck.dir, deck.name);
+                loaded = await loadDeck(deck.dir, deck.name);
               }
+              // A save between the read and the load would restart twice, once for each source.
+              if ((await readChangedSource(configFile)) !== source) continue;
               if (closing) return;
+              const previousDeck = current;
+              current = loaded;
               plugins[1] = compiler();
               server.config.inlineConfig.plugins = [plugins, current.config.vite?.plugins ?? []];
               const previousConfig = server.config;

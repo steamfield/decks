@@ -28,7 +28,7 @@
 - `decks film` writes `<out stem>-before.png` and `<out stem>-after.png`, prints `unverified: ...` and exits 1 when its two passes measure different durations; before, it failed with no stills.
 - `decks inspect --every-click` checks each slide at arrival and every click; its lines read `slide N click C (file)`. `--slide N` inspects one slide.
 - The Claude Desktop extension gains `review_slide`: one image per click of a slide, from arrival, and that slide's `decks check` and `inspect --every-click` findings, naming any click it could not capture. All its images come from one build of the deck.
-- `decks dev` picks up every save of `deck.config.ts`; a second save within a moment of the first could be missed, leaving an error on screen after the fix.
+- `decks dev` picks up every save of `deck.config.ts`; a second save within a moment of the first could be missed, leaving an error on screen after the fix. A save that lands while the last one is loading restarts the server once, not twice.
 - `decks dev` keeps a separate dependency cache for `--remote` and the live terminal, so starting one beside a plain `decks dev` of the same deck no longer breaks pages loading from the other.
 - `decks inspect` waits for the slide to render each click before measuring it. Each slide's root element carries the click it shows as `data-deck-click`.
 - `decks check` and `decks lint` run each `deck.config.ts` once instead of twice.

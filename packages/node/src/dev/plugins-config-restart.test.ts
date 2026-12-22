@@ -168,6 +168,24 @@ export default { title: "First save", vite: { plugins: [{ name: "pause-restart",
     );
     expect((await manifest(app)).manifest.title).toBe("Second save");
   });
+  it("restarts once, with the newest config, when a save lands while the last one is loading", async () => {
+    const app = await serve();
+    const config = (title: string) =>
+      `import { appendFileSync, writeFileSync } from "node:fs";
+export default { title: "${title}", vite: { ...${JSON.stringify(testVite)}, plugins: [{ name: "log-restart",
+  configResolved() { appendFileSync(new URL("./restarts.txt", import.meta.url), "${title}\\n"); }
+}] } };`;
+    // Loading the first save writes the second, so it always lands between the read and the restart.
+    await app.put(
+      "deck.config.ts",
+      `${config("First save")}
+writeFileSync(new URL("./deck.config.ts", import.meta.url), ${JSON.stringify(config("Second save"))});`,
+    );
+    await waitForWatcher(async () =>
+      expect(await app.get("/")).toContain("<title>Second save</title>"),
+    );
+    expect(await readFile(join(app.dir, "restarts.txt"), "utf8")).toBe("Second save\n");
+  });
   it("drops removed Vite overrides and replaces deck plugins when config restarts", async () => {
     const { dir, put } = await fixture({
       "deck.config.ts": `export default { title:"Before restart", vite:{...${JSON.stringify(testVite)},base:"/old/",plugins:[{name:"old-html",transformIndexHtml(html){return html.replace("</head>","<meta name=old-plugin></head>")}}]} };`,
