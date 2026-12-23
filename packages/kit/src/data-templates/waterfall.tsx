@@ -8,7 +8,7 @@ import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireCount, requireText } from "./validate";
 import { bandLabelLimit, categoryLeft, ValuePlot } from "./value-plot";
@@ -64,12 +64,11 @@ export function Waterfall(props: DataProps<"waterfall">) {
     [start, changes, end, axis.end],
   );
   const frame = useChartFrame();
-  const { panel } = frame;
   const plot = useRef<HTMLOListElement>(null);
   const labelRow = useRef<HTMLDivElement>(null);
-  const changeWipe = useRef<HTMLDivElement>(null);
-  const closingWipe = useRef<HTMLDivElement>(null);
+  const lines = useRef<HTMLDivElement>(null);
   const progress = useTween(Object.fromEntries(data.map((_, index) => [index, 0])));
+  const links = useTween(Object.fromEntries(steps.slice(1).map((_, index) => [index, 0])));
   const { clicks } = useSlide();
   const locale = useNumberLocale();
   const formats = useMemo(
@@ -87,7 +86,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
     valueClearance: 10,
   });
   const parts = (className: string | undefined) =>
-    Array.from(panel.current?.getElementsByClassName(className ?? "") ?? []);
+    Array.from(plot.current?.getElementsByClassName(className ?? "") ?? []);
   const format = (index: number, value: number) => {
     const formatter = formats[index];
     const signed = index > 0 && index < last;
@@ -121,86 +120,81 @@ export function Waterfall(props: DataProps<"waterfall">) {
     return () => observer.disconnect();
   }, []);
 
-  function addColumn(tl: gsap.core.Timeline, index: number, time: number, seconds: number) {
-    const timing = { duration: seconds, ease: ease.snap };
+  function addColumn(tl: gsap.core.Timeline, index: number, time: number) {
+    if (index > 0) {
+      tl.fromTo(
+        links,
+        { [index - 1]: 0 },
+        { [index - 1]: 1, duration: duration.base, ease: ease.heavy },
+        time,
+      );
+    }
     tl.fromTo(
-      parts(styles.column)[index] ?? null,
-      { height: "0%" },
-      { height: `${steps[index]?.height ?? 0}%`, ...timing },
-      time,
-    );
-    tl.fromTo(
-      [parts(styles.mark)[index], parts(styles.value)[index]],
-      { opacity: 0 },
-      { opacity: 1, ...timing },
-      time,
-    );
-    // Tween progress so GSAP's rounding cannot turn a small amount into zero.
-    tl.fromTo(progress, { [index]: 0 }, { [index]: 1, ...timing }, time);
-  }
-
-  function addConnector(tl: gsap.core.Timeline, index: number, time: number, seconds: number) {
-    tl.fromTo(
-      parts(styles.connector)[index] ?? null,
-      { opacity: 0 },
-      { opacity: 1, duration: seconds, ease: ease.snap },
+      progress,
+      { [index]: 0 },
+      { [index]: 1, duration: duration.long, ease: ease.heavy },
       time,
     );
   }
 
-  useTemplateMotion(at, (tl) => addColumn(tl, 0, addFrameEntrance(tl, frame), duration.slow), [
+  useTemplateMotion(
+    at,
     (tl) => {
-      const time = tl.duration();
-      addLineWipe(tl, changeWipe, time);
-      // All changes overlap inside one spread, so the last never waits for the earlier ones.
-      const gap = Math.min(stagger * 3, duration.base / Math.max(1, changes.length - 1));
-      changes.forEach((_, index) => {
-        addColumn(tl, index + 1, time + index * gap, duration.slow);
-        // A connector leaves its column at the finished total, so wait for that edge to arrive.
-        const settled = index === 0 ? time : time + (index - 1) * gap + duration.slow;
-        addConnector(
-          tl,
-          index,
-          settled,
-          index === 0 ? duration.quick : Math.min(duration.quick, gap),
-        );
-      });
+      addFrameEntrance(tl, frame);
+      addColumn(tl, 0, 0);
     },
-    (tl) => {
-      const time = tl.duration();
-      addLineWipe(tl, closingWipe, time);
-      addColumn(tl, last, time, duration.base);
-      addConnector(tl, last - 1, time, duration.quick);
-      if (changes.length > 1) {
-        // Keep the sign colours while bringing the driver forward at full contrast.
-        const timing = { duration: duration.base, ease: ease.snap };
-        const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
-        const labels = Array.from(labelRow.current?.children ?? []);
-        addStepBack(
-          tl,
-          {
-            marks: others(parts(styles.mark)),
-            texts: [...others(parts(styles.value)), ...others(labels)],
-          },
-          time,
-          timing,
-        );
-      }
-    },
-  ]);
+    [
+      (tl) => {
+        const time = tl.duration();
+        const lastChange = changes.length - 1;
+        const spread = Math.min(duration.base + duration.quick, stagger * 3 * lastChange);
+        changes.forEach((_, index) => {
+          const rank = index / Math.max(1, lastChange);
+          addColumn(tl, index + 1, time + spread * rank * (2 - rank));
+        });
+      },
+      (tl) => {
+        const time = tl.duration();
+        addColumn(tl, last, time);
+        if (changes.length > 1) {
+          // Keep the sign colours while bringing the driver forward at full contrast.
+          const timing = { duration: duration.slow, ease: ease.heavy };
+          const others = (items: Element[]) => items.slice(1, last).filter((_, i) => i !== driver);
+          const labels = Array.from(labelRow.current?.children ?? []);
+          addStepBack(
+            tl,
+            {
+              marks: others(parts(styles.mark)),
+              texts: [...others(parts(styles.value)), ...others(labels)],
+            },
+            time,
+            timing,
+          );
+        }
+      },
+    ],
+  );
 
-  const connectors = Array.from(steps.slice(0, -1).entries(), ([index, step]) => {
-    // An outgoing connector leaves a fall at its lower edge, where that change ends.
-    const level = step.rising === false ? step.bottom : step.bottom + step.height;
+  // A change starts at the live balance, even when Next hurries the opening column.
+  let balance = 0;
+  const columns = steps.map(({ height, rising }, index) => {
+    const grown = height * (progress[index] ?? 0);
+    const origin = rising === undefined ? 0 : balance;
+    balance = origin + (rising === false ? -grown : grown);
+    return { origin, grown, level: balance };
+  });
+  const connectors = Array.from(columns.slice(0, -1).entries(), ([index, { level }]) => {
+    const x = left(index) + connectorWidth / 2;
+    const gap = left(index + 1) - connectorWidth / 2 - x;
     return (
       <line
         key={index}
         className={styles.connector}
-        x1={left(index) + connectorWidth / 2}
-        x2={left(index + 1) - connectorWidth / 2}
+        x1={x}
+        x2={x + gap * (links[index] ?? 0)}
         y1={100 - level}
         y2={100 - level}
-        style={{ opacity: 0 }}
+        style={{ visibility: links[index] ? undefined : "hidden" }}
       />
     );
   });
@@ -220,14 +214,16 @@ export function Waterfall(props: DataProps<"waterfall">) {
         spread="bands"
         ticks={false}
       >
-        <PlotLines wipe={changeWipe}>{connectors.slice(0, -1)}</PlotLines>
-        <PlotLines wipe={closingWipe}>{connectors.at(-1)}</PlotLines>
+        <div className={styles.connectors}>
+          <PlotLines wipe={lines}>{connectors}</PlotLines>
+        </div>
         <ol className={styles.steps} ref={plot}>
-          {Array.from(steps.entries(), ([index, { bottom, height, rising }]) => {
+          {Array.from(steps.entries(), ([index, { bottom, rising }]) => {
             const label = data[index]?.label;
             const value = data[index]?.value ?? 0;
             const click = at + (index === 0 ? 0 : index === last ? 2 : 1);
             const falling = rising === false;
+            const { origin = 0, grown = 0 } = columns[index] ?? {};
             const valueBelow = falling && bottom >= valueClearance;
             return (
               <li
@@ -238,7 +234,10 @@ export function Waterfall(props: DataProps<"waterfall">) {
               >
                 <span
                   className={styles.column}
-                  style={falling ? { top: `${100 - bottom - height}%` } : { bottom: `${bottom}%` }}
+                  style={{
+                    height: `${grown}%`,
+                    ...(falling ? { top: `${100 - origin}%` } : { bottom: `${origin}%` }),
+                  }}
                 >
                   <span
                     className={styles.mark}
@@ -252,7 +251,10 @@ export function Waterfall(props: DataProps<"waterfall">) {
                   />
                   <span
                     className={styles.value}
-                    style={valueBelow ? { top: "100%" } : { bottom: "100%" }}
+                    style={{
+                      ...(valueBelow ? { top: "100%" } : { bottom: "100%" }),
+                      opacity: progress[index] ? undefined : 0,
+                    }}
                     aria-hidden="true"
                   >
                     {format(index, value * (progress[index] ?? 0))}

@@ -20,7 +20,7 @@ const fixture: DataProps<"data-table"> = {
 const wide = "W".repeat(14);
 const columns = Array.from({ length: 6 }, () => wide);
 const rows = Array.from({ length: 7 }, () => columns);
-const settle = () => tick(duration.slow * 2);
+const settle = () => tick(1.5);
 
 function opacity(element: Element): number {
   const own = Number(getComputedStyle(element).opacity || 1);
@@ -70,43 +70,29 @@ it("hides the table before at, builds it on at, and hides it again stepping back
   expect(screen.getByText("042")).not.toBeVisible();
 });
 
-it("reveals the heading during the frame entrance, then rises through seven rows in one spread", async () => {
+it("rules in seven rows in order with overlapping rises at full strength", async () => {
   await show({ columns, rows });
   const tableRows = screen.getAllByRole("row", { hidden: true });
-  const first = tableRows[1];
-  if (!first) throw new Error("Missing first data row");
-  const strengths = () => tableRows.map(opacity);
-  const position = () => Number(gsap.getProperty(first, "yPercent"));
-  const start = position();
-  expect(strengths()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
-  await tick(duration.quick);
-  expect(strengths()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
-  const samples = [];
-  for (let i = 0; i < 30; i++) {
-    await tick(duration.base / 10);
-    samples.push({ strengths: strengths(), position: position() });
-  }
-  const end = position();
-  expect(
-    samples.some(
-      ({ strengths: [head, ...body] }) => Number(head) > 0 && body.every((value) => value === 0),
-    ),
-  ).toBe(true);
-  expect(
-    samples.some(
-      ({ strengths: values, position }) =>
-        values.slice(1, 3).every((value) => value > 0 && value < 1) &&
-        position < start &&
-        position > end,
-    ),
-  ).toBe(true);
-  for (const { strengths: values } of samples)
-    expect(values).toEqual(values.toSorted((a, b) => b - a));
-  for (const index of rows.keys()) {
-    const seen = samples.map(({ strengths: values }) => values[index + 1]);
-    expect(seen).toEqual(seen.toSorted((a, b) => Number(a) - Number(b)));
-  }
-  expect(strengths()).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+  const positions = () =>
+    tableRows.map((row) => {
+      const text = row.firstElementChild?.firstElementChild;
+      if (!text) throw new Error("Missing first cell");
+      return Number(gsap.getProperty(text, "yPercent"));
+    });
+  const start = positions();
+  expect(start.every((value) => value > 0)).toBe(true);
+  await tick(duration.quick / 2);
+  expect(positions()[0]).toBeLessThan(start[0] ?? 0);
+  expect(positions().slice(1)).toEqual(start.slice(1));
+  await tick(duration.base);
+  const middle = positions();
+  expect(middle).toEqual(middle.toSorted((a, b) => a - b));
+  expect(middle[1]).toBeGreaterThan(0);
+  expect(middle[2]).toBeLessThan(start[2] ?? 0);
+  for (const row of tableRows) expect(Number(getComputedStyle(row).opacity || 1)).toBe(1);
+  await tick(1);
+  expect(positions()).toEqual(tableRows.map(() => 0));
+  expect(tableRows.map(opacity)).toEqual(tableRows.map(() => 1));
 });
 
 it("accents one cell, keeps its row strong, and restores the built table on reverse", async () => {

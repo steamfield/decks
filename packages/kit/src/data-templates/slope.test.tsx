@@ -59,7 +59,7 @@ it("reveals the right values as the line sweep lands and reverses their reveal",
   await tick(duration.quick + duration.quick / 2);
   expect(screen.getByText("30")).toBeVisible();
   for (const value of rightValues) expect(value).not.toBeVisible();
-  await tick(duration.quick);
+  await tick(duration.slow);
   for (const value of rightValues) expect(value).toBeVisible();
   await tick(duration.slow);
   await view.previous();
@@ -79,7 +79,7 @@ it("accents the selected fall, dims the other line and its texts separately, and
   expect(focused).not.toHaveAccessibleDescription();
   expect(screen.getByText("−$3")).not.toBeVisible();
   await view.next();
-  await tick(duration.base);
+  await tick(duration.slow);
   expect(screen.getByRole("img", { current: true })).toBe(focused);
   expect(focused).toHaveAccessibleDescription("Change −$3");
   expect(focused).toHaveStyle({ color: ink("violet", 3), opacity: "1" });
@@ -92,7 +92,7 @@ it("accents the selected fall, dims the other line and its texts separately, and
   }
   expect(screen.getByText("−$3")).toBeVisible();
   await view.previous();
-  await tick(duration.base);
+  await tick(duration.slow);
   expect(screen.queryByRole("img", { current: true })).toBeNull();
   expect(focused).not.toHaveAccessibleDescription();
   expect(focused).toHaveStyle({ color: theme().data.mark });
@@ -110,10 +110,10 @@ it("builds on arrival at click zero and returns to the complete build after focu
   await tick(buildTime);
   expect(value).toBeVisible();
   await view.next();
-  await tick(duration.base);
+  await tick(duration.slow);
   expect(screen.getByRole("img", { current: true })).toHaveAccessibleName("Harbour: 30 to 42");
   await view.previous();
-  await tick(duration.base);
+  await tick(duration.slow);
   expect(value).toBeVisible();
   expect(screen.getByRole("img", { name: "Harbour: 30 to 42" })).toHaveStyle({
     color: theme().data.mark,

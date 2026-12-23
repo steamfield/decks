@@ -8,7 +8,7 @@ import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import styles from "./slope.module.css";
 import { slopeLayout } from "./slope-layout";
 import { addStepBack } from "./step-back";
@@ -57,21 +57,31 @@ export function Slope(props: DataProps<"slope">): ReactNode {
     formatValue(value, numberFormat(value, locale), { prefix, suffix, signed });
 
   function build(tl: gsap.core.Timeline) {
-    const start = addFrameEntrance(tl, frame);
-    const appear = { autoAlpha: 1, duration: duration.quick, ease: ease.snap };
+    addFrameEntrance(tl, frame);
+    const open = {
+      visibility: "visible",
+      clipPath: "inset(-20% 0% -20% 0%)",
+      duration: duration.slow,
+      ease: ease.heavy,
+    };
     tl.fromTo(
       [fromHeading.current, toHeading.current, ...items.map(({ left }) => left.current)],
-      { autoAlpha: 0 },
-      { ...appear },
-      start,
+      { visibility: "hidden", clipPath: "inset(120% 0% -20% 0%)" },
+      { ...open },
+      0,
     );
-    for (const { wipe } of items) addLineWipe(tl, wipe, start);
-    // The wipe's fast attack uncovers the line ends before its eased tail stops moving.
+    // One advancing edge keeps every line at the same point in time.
+    tl.fromTo(
+      items.map(({ wipe }) => wipe.current),
+      { "--line-wipe": 0 },
+      { "--line-wipe": 1, duration: duration.long, ease: ease.heavy },
+      0,
+    );
     tl.fromTo(
       items.map(({ right }) => right.current),
-      { autoAlpha: 0 },
-      { ...appear },
-      start + duration.quick,
+      { visibility: "hidden", clipPath: "inset(120% 0% -20% 0%)" },
+      { ...open, duration: duration.base },
+      duration.slow,
     );
   }
 
@@ -79,7 +89,7 @@ export function Slope(props: DataProps<"slope">): ReactNode {
     const focused = items[focus];
     if (!focused) return;
     const start = tl.duration();
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.slow, ease: ease.heavy };
     const color = { color: accentInk, ...timing, immediateRender: false };
     const others = items.filter((item) => item !== focused);
     // GSAP writes the start values into each tween's destination options.
@@ -107,8 +117,8 @@ export function Slope(props: DataProps<"slope">): ReactNode {
     );
     tl.fromTo(
       change.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, ...timing, immediateRender: true },
+      { visibility: "hidden", clipPath: "inset(120% 0% -20% 0%)" },
+      { visibility: "visible", clipPath: "inset(-20% 0% -20% 0%)", ...timing },
       start,
     );
   }

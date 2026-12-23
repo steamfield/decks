@@ -32,8 +32,8 @@
   position: absolute;
   /* Keep the gutter from consuming a column that is only a pixel or two wide. */
   inset: 0 min(var(--tile-inset), 5%);
-  outline: var(--tile-inset) solid var(--od-data-rule);
-  outline-offset: calc(-1 * var(--tile-inset));
+  outline: calc(2 * var(--tile-inset)) solid var(--od-data-label);
+  outline-offset: calc(-2 * var(--tile-inset));
   overflow: clip;
 }
 .fills {
@@ -70,7 +70,7 @@
   color: var(--od-data-label);
   line-height: 1.1;
   white-space: nowrap;
-  opacity: 0;
+  visibility: hidden;
 }
 .captions {
   /* Minimum label widths redistribute only the caption row when a column is narrow. */
@@ -114,7 +114,7 @@
 .share {
   position: absolute;
   translate: -50% 50%;
-  opacity: 0;
+  visibility: hidden;
   padding: 0.12em 0.16em;
   line-height: 1;
   white-space: nowrap;

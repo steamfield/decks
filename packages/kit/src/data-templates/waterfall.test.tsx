@@ -74,18 +74,22 @@ it("counts the changes in order with overlap and without overshoot on the second
   expect(first).toBeGreaterThan(0);
   expect(first).toBeLessThan(60);
   expect(visibleValues().slice(2)).toEqual([]);
-  await tick(0.12);
+  await tick(0.24);
   const [fall, rise] = visibleValues().slice(1, 3);
   expect(Number(fall?.replace("−$", ""))).toBeLessThan(60);
   expect(Number(rise?.replace("+$", ""))).toBeGreaterThan(0);
   expect(Number(rise?.replace("+$", ""))).toBeLessThan(40);
   const samples = [[first, 0, 0]];
-  for (let step = 0; step < 20; step++) {
+  for (let step = 0; step < 26; step++) {
     samples.push(
       visibleValues()
         .slice(1, 4)
         .map((value) => Number(value?.replace(/^[+−]?\$/, ""))),
     );
+    const columns = screen.getAllByRole("img").map((mark) => mark.parentElement?.style);
+    const loss = Number.parseFloat(columns[1]?.height ?? "");
+    expect(samples.at(-1)?.[0]).toBe(Math.round(loss));
+    expect(Number.parseFloat(columns[2]?.bottom ?? "")).toBeCloseTo(100 - loss);
     await tick(0.04);
   }
   for (const [index, amount] of [60, 40, 25].entries()) {
@@ -97,6 +101,17 @@ it("counts the changes in order with overlap and without overshoot on the second
   await view.previous();
   await tick(1.2);
   expect(visibleValues()).toEqual(["$100"]);
+});
+
+it("lands six signed changes within one beat", async () => {
+  const changes = [-95, 50, -12, 20, -45, 35].map((value, index) => ({
+    label: String(index),
+    value,
+  }));
+  const view = await show({ click: 1 }, { changes });
+  await view.next();
+  await tick(1.5);
+  expect(visibleValues()).toEqual(["$100", "−$95", "+$50", "−$12", "+$20", "−$45", "+$35"]);
 });
 
 it("seeks directly to finished changes with the closing total still hidden", async () => {

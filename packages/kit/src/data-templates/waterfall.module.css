@@ -26,10 +26,6 @@
   inset: 0;
   background-color: var(--od-data-mark);
 }
-.mark,
-.value {
-  opacity: 0;
-}
 .value {
   position: absolute;
   left: 50%;
@@ -41,6 +37,9 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
+}
+.connectors {
+  --line-wipe: 1;
 }
 .connector {
   stroke: var(--od-data-rule);
