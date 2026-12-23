@@ -462,7 +462,7 @@ transition: cut
 ---
 ```
 
-Transitions use the browser's View Transitions API. A change is applied with no animation when the browser lacks the API, motion is instant, the view is not the play view, or the target slide's module has not loaded yet.
+Transitions use the browser's View Transitions API. A change is applied with no animation when the browser lacks the API, motion is instant, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
 
 To define your own, pick a name, use it in `transition`, and style the root snapshots. While a transition runs, `<html>` has `data-deck-transition="<name>"` and `data-deck-nav="forward"` or `"backward"`.
 
@@ -598,7 +598,7 @@ Use `?motion=instant` for screenshots and for checking the end state of each cli
 
 ## `window.__deck.settled()`
 
-`window.__deck.settled()` returns a promise that resolves when the deck has stopped moving: no slide transition in flight, no gsap tween or `useTween` update pending, and no finite CSS animation or transition running, for two animation frames in a row. Animations that loop forever are ignored, so a spinning logo does not block it. It never rejects.
+`window.__deck.settled()` returns a promise that resolves when the deck has stopped moving: no slide transition in flight, no gsap tween or `useTween` update pending, no finite CSS animation or transition running, and every image on the slide loaded or failed, for two animation frames in a row. Animations that loop forever are ignored, so a spinning logo does not block it. It never rejects.
 
 Use it in browser automation instead of sleeping:
 

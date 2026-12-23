@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0
+
+### Package (`@steamfield/decks`)
+
+- `decks film --video` writes a step as a 60 fps mp4. It needs `ffmpeg` on your PATH.
+- `decks film` gives the same timing on every run, including slide changes followed by an entrance, which used to fail as `unverified`.
+- `flip` and `cube` turn over the deck's own background instead of flashing white.
+- After a `fade` or `blur`, the next slide's entrance starts when the fade ends, 300 ms sooner than before.
+- Moving to a slide whose code is still loading keeps the current slide on screen until it is ready, instead of showing an empty one.
+- `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
+- On `line-trend` and `column-growth`, the title leaves before the takeaway arrives, so the two never overlap.
+- `decks build` takes `og.png` at slide 1's last click, so a title revealed by a click is in it.
+- `--help` works on every command. `decks new --help` used to exit 1.
+
 ## 1.4.0
 
 ### Package (`@steamfield/decks`)
