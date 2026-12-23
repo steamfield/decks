@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, it, onTestFinished } from "vitest";
+import { frameTimes } from "../../dev/film-plan";
 import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
-import { frameTimes } from "./film";
 
 // A loaded worker needs about 11 seconds per CLI build and two Chromium passes.
 const timeout = 90_000;
@@ -73,7 +73,7 @@ it("rejects an unknown slide naming the valid range", () =>
 it("rejects a click above the slide's clicks naming both numbers", () =>
   rejection(["1", "3"], "Slide 1 has 2 clicks, got 3."));
 it("rejects slide 1 click 0 saying nothing precedes it", () =>
-  rejection(["1"], "nothing precedes slide 1 click 0; film a later step"));
+  rejection(["1", "0"], "nothing precedes slide 1 click 0; film a later step"));
 it.each(["1", "25", "-1"])("rejects --frames %s, outside 2 to 24", (value) =>
   rejection(
     ["1", "1", "--frames", value],

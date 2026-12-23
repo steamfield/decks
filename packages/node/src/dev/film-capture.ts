@@ -3,6 +3,7 @@
 import type { Browser, Page } from "playwright-core";
 import { openBuiltDeck, type openBuiltPage } from "./browser";
 import { DeckError } from "./errors";
+import type { Progress } from "./film-deadline";
 import { playStep, type Step } from "./play-step";
 
 /** The two passes of one step measured different spans, so no sheet can be labelled. */
@@ -40,6 +41,7 @@ export async function* captureFrames(
     const { phase, time, transition } = moment.value;
     if (progress) {
       progress.time = time;
+      progress.moved?.();
       const busy = await page.evaluate<string[]>("window.__deck.busy()");
       if (busy.length) progress.busy = busy.join(", ");
       if (phase === "before" && last === 0) progress.before = await page.screenshot();
@@ -76,15 +78,6 @@ export async function captureStep(page: Page, step: Step, times?: readonly numbe
     if (next.done) return { span: next.value, frames };
     frames.push(next.value);
   }
-}
-
-/** Last known state for a deadline that cannot wait for a hung page. */
-export interface Progress {
-  pass: string;
-  time: number;
-  busy: string;
-  page?: Page;
-  before?: Buffer;
 }
 
 /** Run one pass, preferring the author's page error over a resulting timeout.
@@ -143,30 +136,4 @@ export async function writeStills(
     paths.push(still);
   }
   return paths;
-}
-
-/** Bound both passes together, even if the page stops responding to clock commands.
- * @throws {DeckError} When the step exceeds 60 seconds. Capture errors propagate.
- */
-export async function withDeadline(
-  path: string,
-  progress: Progress,
-  record: () => Promise<{ span: number; state: string }>,
-) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      reject(
-        new DeckError(
-          `${path} exceeded 60 s in ${progress.pass} at ${progress.time} ms. Last busy probe: ${progress.busy}. Check the slide and retry.`,
-        ),
-      );
-      void progress.page?.close();
-    }, 60000);
-  });
-  try {
-    return await Promise.race([record(), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
 }

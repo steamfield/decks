@@ -3,27 +3,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { defineCommand } from "citty";
-import type { Browser } from "playwright-core";
-import { launchBrowser, openBuiltPage } from "../../dev/browser";
-import { contactSheet } from "../../dev/contact-sheet";
+import { launchBrowser } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
-import {
-  FilmMismatchError,
-  filmPass,
-  type Progress,
-  withDeadline,
-  writeStills,
-} from "../../dev/film-capture";
-import { filmPlan, sampleTimes } from "../../dev/film-plan";
-import { encodeVideo } from "../../dev/film-video";
-import { installStepClock, startOf } from "../../dev/play-step";
+import { filmPlan, type Job } from "../../dev/film-plan";
+import { filmStep } from "../../dev/film-step";
 import { build } from "../../dev/server";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
-
-/** Candidate times for callers sampling a measured span. */
-export { frameTimes } from "../../dev/film-plan";
 
 /** Capture selected steps. @throws {DeckError} For invalid options or failed capture. */
 export const film = defineCommand({
@@ -90,7 +77,7 @@ export const film = defineCommand({
       const browser = await launchBrowser();
       try {
         const run = (job: Job) =>
-          filmOne(
+          filmStep(
             { browser, built, dir: deck.dir, viewport: { width, height }, count, video },
             job,
           );
@@ -117,16 +104,6 @@ async function prepareOutput(dir: string) {
     );
   }
 }
-
-type Job = ReturnType<typeof filmPlan>["jobs"][number];
-type Settings = {
-  browser: Browser;
-  built: string;
-  dir: string;
-  viewport: { width: number; height: number };
-  count: number;
-  video: boolean;
-};
 
 async function runJobs(
   jobs: Job[],
@@ -180,90 +157,6 @@ async function runJobs(
   if (failures.length) throw new DeckError(failures.join("\n"));
 }
 
-async function filmOne(settings: Settings, job: Job) {
-  const { browser, built, viewport, dir } = settings;
-  const { step, path } = job;
-  const progress: Progress = { pass: "measurement", time: 0, busy: "none" };
-  const open = () =>
-    openBuiltPage(browser, built, "./", startOf(step), viewport, async (page) => {
-      progress.page = page;
-      await installStepClock(page);
-    });
-  const pass = (times?: number[]) => {
-    progress.pass = times ? "capture" : "measurement";
-    progress.time = 0;
-    return filmPass(open, dir, step, progress, times);
-  };
-  async function record() {
-    try {
-      return await writeFilm(settings, job, pass, progress);
-    } catch (cause) {
-      if (!(cause instanceof FilmMismatchError)) throw cause;
-      progress.pass = "fallback";
-      const stills = await writeStills(browser, built, path, viewport, progress, [
-        ["before", startOf(step)],
-        ["after", startOf({ from: step.to, to: step.from })],
-      ]);
-      throw new DeckError(
-        `unverified: ${cause.position} motion (passes measured ${cause.first} ms and ${cause.second} ms); stills written: ${stills.join(", ")}\n${cause.message}`,
-        undefined,
-        undefined,
-        { cause },
-      );
-    }
-  }
-  return withDeadline(path, progress, record);
-}
-
 function invalidFrames(value: string) {
   return new DeckError(`Invalid --frames "${value}". Use a whole number from 2 to 24.`);
-}
-
-async function* videoFrames(source: AsyncIterable<Buffer>) {
-  let last: Buffer | undefined;
-  for await (const frame of source) {
-    yield frame;
-    last = frame;
-  }
-  if (last) for (let i = 0; i < 30; i++) yield last;
-}
-
-async function writeFilm(
-  { browser, viewport, count, video }: Settings,
-  job: Job,
-  pass: (times?: number[]) => ReturnType<typeof filmPass>,
-  progress: Progress,
-) {
-  const measurement = await pass().next();
-  if (!measurement.done) throw new DeckError("Unexpected frame during measurement");
-  const span = measurement.value;
-  const times = sampleTimes(span, count, video);
-  const frames: Buffer[] = [];
-  let last: Buffer | undefined;
-  async function* capture() {
-    for await (const frame of pass(times)) {
-      if (progress.before && !progress.before.equals(frame)) yield progress.before;
-      last = frame;
-      yield frame;
-    }
-  }
-  if (video) await encodeVideo(videoFrames(capture()), job.path, 60);
-  else {
-    for await (const frame of capture()) frames.push(frame);
-    if (!span && frames.length === 2) times.unshift(0);
-    progress.pass = "sheet";
-    const page = await browser.newPage({ viewport });
-    progress.page = page;
-    try {
-      await writeFile(job.path, await contactSheet(page, frames, times, count));
-    } finally {
-      await page.close();
-    }
-  }
-  if (!last) throw new DeckError(`No frames for ${job.path}. Check the slide and retry.`);
-  if (job.settled) await writeFile(job.settled, last);
-  return {
-    span,
-    state: span ? "filmed" : progress.before?.equals(last) ? "no motion" : "instant",
-  };
 }

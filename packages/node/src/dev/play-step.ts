@@ -30,9 +30,19 @@ export function startOf({ from }: Step): string {
 
 const limit = 10_000;
 const imageTimeout = 30_000;
+// The paused clock runs animation frames on multiples of 16 ms.
+const frame = 16;
+// gsap puts an idle ticker to sleep within 120 frames.
+const tickerSleep = 132 * frame;
 
 /** Pauses page time before navigation. */
 export async function installStepClock(page: Page): Promise<void> {
+  // Kept from before the clock replaces them, so a step can wait for the browser to paint.
+  await page.addInitScript(`{
+    const frame = requestAnimationFrame.bind(window);
+    const timeout = setTimeout.bind(window);
+    window.__deckPainted = () => new Promise((done) => frame(() => timeout(done)));
+  }`);
   await page.clock.install({ time: 0 });
   // Pause at a fixed future point before navigation, as in the motion-clock fixture.
   await page.clock.pauseAt(86_400_000);
@@ -143,21 +153,28 @@ async function prepare(
   clock: Awaited<ReturnType<typeof animationClock>>,
 ) {
   const seek = (time: number) => clock.evaluate((clock, t) => clock.seek(t, t), time);
-  let preroll = await page.evaluate<number>("performance.now()");
+  let preroll = Math.round(await page.evaluate<number>("performance.now()"));
   const settlePredecessor = async () => {
     for (;;) {
       const state = await seek(preroll);
       if (state.settled) return;
       if (state.images) await waitForImages(page, position);
       checkDeadline(position, preroll, [...state.probes, ...state.pending]);
-      await page.clock.runFor(1);
-      preroll++;
+      // Stopping on a frame boundary gives every pass the same phase at the key press.
+      const next = frame - (preroll % frame);
+      await page.clock.runFor(next);
+      preroll += next;
     }
   };
   await settlePredecessor();
   // Suspense can settle on different frames. Advance both pages to the same
   // clock origin so gsap's idle ticker has gone to sleep before the keypress.
   if (preroll < limit) {
+    // Nothing is moving, so skip most of the wait: a live background would paint every frame of it.
+    if (preroll < limit - tickerSleep) {
+      await page.clock.fastForward(limit - tickerSleep - preroll);
+      preroll = limit - tickerSleep;
+    }
     while (preroll < limit) {
       const chunk = Math.min(250, limit - preroll);
       await page.clock.runFor(chunk);
@@ -168,7 +185,7 @@ async function prepare(
     await settlePredecessor();
   }
   await clock.evaluate((clock) => clock.restart());
-  await page.evaluate("document.activeElement?.blur?.()");
+  await page.evaluate("document.activeElement?.blur?.(); window.__deckPainted()");
 }
 
 async function press(page: Page, name: string, { from, to }: Step) {
@@ -205,8 +222,12 @@ export async function* playStep(
 ): AsyncGenerator<StepMoment, number> {
   const name = `slide ${step.to.slide} click ${step.to.click}`;
   const clock = await animationClock(page, step.to.slide);
-  const seek = (time: number, grid = time) =>
-    clock.evaluate((clock, { time, grid }) => clock.seek(time, grid), { time, grid });
+  // Resize and intersection observers, and the CSS transitions they start, come from real frames.
+  // Without one per tick, when they run depends on how busy the machine is.
+  const seek = async (time: number, grid = time) => {
+    await page.evaluate("window.__deckPainted()");
+    return clock.evaluate((clock, { time, grid }) => clock.seek(time, grid), { time, grid });
+  };
   try {
     await prepare(page, name, clock);
     yield { phase: "before", time: 0, transition: false };

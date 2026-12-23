@@ -3,6 +3,9 @@ import { join, resolve } from "node:path";
 import { DeckError } from "./errors";
 import type { Step } from "./play-step";
 
+/** One step to film and the files it writes. */
+export type Job = ReturnType<typeof filmPlan>["jobs"][number];
+
 /** Plan in deck order. Back reverses each key press while keeping its filename.
  * @throws {DeckError} For conflicting options or an unreachable step.
  */

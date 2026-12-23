@@ -110,7 +110,8 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
       await expect(film("finished-tail")).rejects.toThrow(
         `slide ${slideOf("finished-tail")} click 1 did not settle within 10 s of motion; still busy: tail`,
       );
-    });
+      // Ten seconds of motion paint 600 frames in each pass.
+    }, 30_000);
 
     it("includes the gsap tween released by a finished browser animation in its span", async () => {
       const { span, pass } = await film("released-tween");
