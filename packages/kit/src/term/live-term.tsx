@@ -1,28 +1,13 @@
 /// <reference types="vite/client" />
 
+/** Live terminal host and its static fallback. */
 import type { TermPaneSpec } from "@react-decks/core";
-import { motionMode } from "@react-decks/motion";
+import { useMotionMode } from "@react-decks/motion";
 import { useDeck, useSlide, useSlideScale } from "@react-decks/runtime";
-import {
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ComponentType, type ReactElement, type ReactNode, useEffect, useState } from "react";
 import styles from "./live-term.module.css";
 import { useLiveTerm } from "./use-live-term";
 import type { XtermHost } from "./xterm-host";
-
-function subscribeMotion(notify: () => void) {
-  const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-deck-motion"],
-  });
-  return () => observer.disconnect();
-}
 
 /** What a deck's `frame` needs to label the pane (architecture section 7.2). */
 export interface LiveTermStatus {
@@ -32,6 +17,7 @@ export interface LiveTermStatus {
   reason?: string;
 }
 
+/** Display a terminal pane or its fallback for the current click. */
 export function LiveTerm({
   pane,
   click,
@@ -46,7 +32,7 @@ export function LiveTerm({
   const { isActive, renderContext } = useSlide();
   const { view, embedded } = useDeck();
   const scale = useSlideScale();
-  const mode = useSyncExternalStore(subscribeMotion, motionMode, () => "instant");
+  const mode = useMotionMode();
   const eligible =
     isActive && renderContext === "slide" && view === "play" && !embedded && mode === "live";
   const live = useLiveTerm(import.meta.hot, pane, eligible, click, isActive);

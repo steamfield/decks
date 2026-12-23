@@ -63,7 +63,7 @@ it("builds on the specified click, reverses to the hidden pose and builds again"
   expect(screen.getByText("Goal 100")).toBeVisible();
   expect(screen.getByText("84% of goal")).toBeVisible();
   await view.previous();
-  await tick(duration.slow / 2);
+  await tick(duration.base / 2);
   expect(fillPercent()).toBeGreaterThan(0);
   expect(fillPercent()).toBeLessThan(84);
   await tick(duration.base + 2 * duration.slow);

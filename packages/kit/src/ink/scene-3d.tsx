@@ -1,13 +1,7 @@
-import { type gsap, motionMode, useTimeline } from "@react-decks/motion";
+/** A slide-scoped WebGL scene with a poster for static contexts. */
+import { type gsap, useMotionMode, useTimeline } from "@react-decks/motion";
 import { registerSettleProbe, useSlide, useSlideScale } from "@react-decks/runtime";
-import {
-  type ReactNode,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import type * as THREE from "three";
 
 type Setup = (
@@ -16,12 +10,10 @@ type Setup = (
   beat: (n: number) => void,
 ) => void | (() => void);
 
-function subscribeMotion(notify: () => void) {
-  const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, { attributeFilter: ["data-deck-motion"] });
-  return () => observer.disconnect();
-}
-
+/**
+ * Mount a live scene and expose its timeline to setup.
+ * @throws When setup or beat validation fails.
+ */
 export function Scene3D({
   setup,
   poster,
@@ -35,7 +27,7 @@ export function Scene3D({
   const host = useRef<HTMLDivElement>(null);
   const resizeFrame = useRef<((scale: number) => void) | null>(null);
   const scale = useSlideScale();
-  const mode = useSyncExternalStore(subscribeMotion, motionMode, () => "instant");
+  const mode = useMotionMode();
   const [three, setThree] = useState<typeof THREE>();
   const [failed, setFailed] = useState(false);
   const live = isActive && renderContext === "slide" && mode === "live" && !failed;

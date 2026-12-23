@@ -1,3 +1,4 @@
+/** Graph rendering and orbit lifecycle for the active slide. */
 import {
   compileGraph,
   Graph,
@@ -6,9 +7,9 @@ import {
   type GraphSpec,
 } from "@opendata-ai/openchart-react";
 import "@opendata-ai/openchart-react/styles.css";
-import { motionMode } from "@react-decks/motion";
+import { useMotionMode } from "@react-decks/motion";
 import { useSlide, useSlideScale } from "@react-decks/runtime";
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { hashSigned } from "../geometry/hash";
 import { CATEGORICAL_COLORS, theme } from "../theme/theme";
 
@@ -20,15 +21,10 @@ const MIN_SETTLE_MS = 1600;
 const RESUME_IDLE_MS = 4000;
 const MAX_HANDLE_WAIT_MS = 12000;
 
-function subscribeMotion(notify: () => void) {
-  const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-deck-motion"],
-  });
-  return () => observer.disconnect();
-}
-
+/**
+ * Render a graph with a live orbit.
+ * @throws When the graph fails to initialize.
+ */
 export function Graph3D({
   nodes,
   edges,
@@ -48,7 +44,7 @@ export function Graph3D({
 }) {
   const { isActive, renderContext } = useSlide();
   const scale = useSlideScale();
-  const mode = useSyncExternalStore(subscribeMotion, motionMode, () => "instant");
+  const mode = useMotionMode();
   const live = isActive && renderContext === "slide" && mode === "live";
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<Error | null>(null);

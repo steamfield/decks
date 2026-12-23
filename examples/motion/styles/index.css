@@ -302,3 +302,51 @@ html[data-deck-motion="instant"] .loop-mark {
 [data-deck-layout="image-side"] h1 {
   font-size: calc(76px * var(--deck-text-scale, 1));
 }
+
+.botany {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  margin: auto 0;
+  color: var(--gallery-accent);
+}
+.botany svg {
+  display: block;
+  width: 100%;
+}
+.botany [data-step-enter="bloom"] {
+  color: var(--gallery-warm);
+  visibility: visible;
+  transition: none;
+}
+.botany [data-step-enter="bloom"]:last-child {
+  color: var(--gallery-ink);
+}
+.botany [data-step-state="before"] path {
+  transform: rotate(-38deg) scale(0);
+}
+.botany [data-step-state="before"] circle {
+  transform: scale(0);
+}
+[data-deck-motion="live"] [data-deck-active] .botany [data-step-enter="bloom"] path {
+  transition: transform calc(var(--deck-dur-base) + var(--deck-dur-quick))
+    cubic-bezier(0.28, 0.02, 0.16, 1.14) calc(var(--deck-stagger) * (1 + var(--i) * 0.4));
+}
+[data-deck-motion="live"] [data-deck-active] .botany [data-step-enter="bloom"] circle {
+  transition: transform var(--deck-dur-base) var(--deck-ease-enter);
+}
+[data-deck-motion="live"]
+  [data-deck-active]
+  .botany
+  [data-step-enter="bloom"][data-step-state="before"]
+  path {
+  transition: transform var(--deck-dur-quick) var(--deck-ease-exit)
+    calc(var(--deck-stagger) * (17 - var(--i)) / 7);
+}
+[data-deck-motion="live"]
+  [data-deck-active]
+  .botany
+  [data-step-enter="bloom"][data-step-state="before"]
+  circle {
+  transition: transform var(--deck-dur-quick) var(--deck-ease-exit) var(--deck-dur-quick);
+}

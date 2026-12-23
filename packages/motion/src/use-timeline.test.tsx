@@ -1,3 +1,4 @@
+/** Timeline construction, navigation and cleanup through a mounted deck. */
 import { act, screen } from "@testing-library/react";
 import { type Ref, useImperativeHandle, useRef } from "react";
 import { assert, describe, expect, it } from "vitest";
@@ -129,7 +130,7 @@ describe("useTimeline", () => {
     await tick(0.4);
     expect(number()).toBe(100);
     await view.previous();
-    await tick(0.3);
+    await tick(0.15);
     expect(number()).toBeGreaterThan(0);
     expect(number()).toBeLessThan(100);
     await tick(0.4);
@@ -193,4 +194,53 @@ describe("useTimeline", () => {
     await tick(2);
     expect(target.x).toBe(stopped);
   });
+});
+
+it("rejects a zero-duration pose between coincident labels", async () => {
+  const view = await setupMotion(
+    () => (
+      <InvalidTimeline
+        build={(tl, beat) => {
+          beat(0);
+          beat(1);
+          tl.set({ x: 0 }, { x: 1 });
+          beat(2);
+        }}
+      />
+    ),
+    { error: true },
+  );
+  expect(String(view.errors[0])).toMatch(/beat1.*beat2.*duration.*tl.set.*gap/);
+});
+
+it("allows an empty hold and a set with a gap", async () => {
+  await setupMotion(() => (
+    <InvalidTimeline
+      build={(tl, beat) => {
+        beat(0);
+        beat(1);
+        tl.set({ x: 0 }, { x: 1 }, 0.1);
+        beat(2);
+      }}
+    />
+  ));
+});
+
+it("uses the magnitude of a reversed timeline's playback rate for forward clicks", async () => {
+  const point = { x: 0 };
+  const view = await setupMotion(() => (
+    <InvalidTimeline
+      build={(tl, beat) => {
+        tl.timeScale(-2);
+        beat(0);
+        tl.to(point, { x: 100, duration: 1, ease: "none" });
+        beat(1);
+      }}
+    />
+  ));
+  await view.next();
+  await tick(0.25);
+  expect(point.x).toBe(50);
+  await tick(0.25);
+  expect(point.x).toBe(100);
 });
