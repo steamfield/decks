@@ -391,8 +391,35 @@ Depends on: phase 3, phase 4
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/motion-templates/ | contracts | | astra | pending | | |
+| a | M | packages/kit/src/motion-templates/ | contracts | | astra | running | deliver/motion-ops-6a | |
 | b | M | packages/kit/src/data-templates/ | contracts | | astra | pending | | |
+
+What the films of all 26 motion templates show (2026-12-23, `examples/guide-demos` slides 10 to 35):
+
+- `ease.snap` covers 72% of the way in 80 ms. Counts, rings, donuts, bars, plates and cards all jump on the first frames and then creep for half a second. That is the canned look.
+- Most entrances fade. Metric cards, team cards, timeline labels, myth-fact, comparison and the photo headline come up out of transparency with a nudge of travel.
+- Pieces take turns. One waits for the last to land, at an even spacing, so a beat reads as a list being ticked off.
+
+#### Direction for every template
+
+- Weight: a piece picks up from rest, has a visible middle and lands softly. No piece covers half its way in under 100 ms. Something visible moves by 50 ms.
+- One lead per beat, the thing the audience should read. What supports it starts while the lead is still moving, and one small detail lands last.
+- Type comes through a mask. Plates, bars, cards and lines grow or slide from the edge they belong to. Opacity alone never brings in anything the audience should look at.
+- Spacing in a group is uneven on purpose: it tightens or opens along the group, and the whole spread is capped so eight items take no longer than four.
+- A mark and its number are one value: a ring at 60% reads 60%. Counts take `duration.long` with a visible middle. A value never passes its target; an accent that carries no value may, once.
+- Each template has one idea of its own that could not be swapped onto another template.
+- Limits hold: 1.5 s a beat, Back 0.3 s, a press mid-move turns from the current pose. Resting layouts, props, click counts and copy do not change.
+- Curves and durations come from the tokens or `spring()`. A deck file could do the same with public imports.
+
+#### Lane 6a brief
+
+- Goal: the 26 motion templates moved to the direction above.
+- Round 1, the sample: `title-reveal`, `stat-burst` and `bar-board` (and `rise-words.ts`, which four others use). Stop there, film them before and after, and hand back. The user approves the feel from that film before anything else changes.
+- Later rounds: the rest in batches, each approved from video. The orchestrator writes a line of direction for each template once the sample is approved.
+- Tests: the behaviour the existing tests describe stays; a test that pins an old time or curve value follows the new one. Add: the ring and the number agree mid-beat; no bar or count passes its value; a long title takes no longer than a short one.
+- Mutations: ring on its own tween; a bar that overshoots; the spread left uncapped.
+- Out of scope: layout, new templates, new props, docs.
+- Review: phase.
 
 ### Phase 7: skill, guide and the two decks
 
@@ -429,3 +456,4 @@ Depends on: phase 5, phase 6
 ## Follow-ups
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.
 - 2026-12-23: the phase gate caught two tests written before `carry` was the default for a plain deck. Every deck the CLI builds loads motion, so the `fade` fallback is only for the bare runtime. `carry` now reads an inset of zero or less on every side as no clip, which phase 5's `mask` pose rests at.
+- 2026-12-23: the user asked for Codex agents for every subagent from here on, so reviews and critiques go to Codex too.
