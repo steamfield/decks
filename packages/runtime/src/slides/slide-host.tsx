@@ -90,14 +90,14 @@ export function SlideHost({
     >
       <SlideContext value={value}>
         <ErrorBoundary
-          resetKeys={[module, Loader, renderedClick]}
+          resetKeys={[module, module.resolved, Loader, renderedClick]}
           onReset={() => setComponentStack(undefined)}
           onError={(_error, info) => setComponentStack(info.componentStack)}
           fallbackRender={({ error }) => (
             <>
               <ReloadFailedSlide />
               <p>
-                {!loadState.failed
+                {module.resolved || !loadState.failed
                   ? `Slide ${value.meta.id} (${value.meta.file}) failed to render: ${error instanceof Error ? error.message : String(error)}`
                   : `Slide ${value.meta.id} failed to load. See the terminal or the error overlay.`}
               </p>
