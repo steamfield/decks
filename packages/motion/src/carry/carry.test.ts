@@ -1,6 +1,6 @@
 /** Sample the public track at fixed times, independent of the browser's frame clock. */
 import type { Piece, Scene } from "@react-decks/runtime";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { carry } from "./carry";
 import { wrapWords } from "./words";
 
@@ -86,3 +86,23 @@ it("stops moving a heading immediately when React edits the retained text", asyn
   expect(el.textContent).toBe("The next boat");
   split.dispose();
 });
+
+it.each(["forward", "backward"] as const)(
+  "limits a three-line item to one line of travel %s",
+  (direction) => {
+    const list = scene("item");
+    const item = list.pieces[0];
+    if (!item) throw new Error("Missing list item");
+    document.body.append(list.root);
+    onTestFinished(() => list.root.remove());
+    item.el.style.lineHeight = "40px";
+    const tall = { ...item, box: { ...item.box, height: 120 } };
+    const track = play({ ...list, pieces: [tall] }, direction);
+    track.seek(0);
+    const sign = direction === "forward" ? 1 : -1;
+    expect(item.el.style.translate).toBe(`0px ${sign * 45}%`);
+    track.seek(track.durationMs);
+    expect(item.el.style.translate).toBe("0px 0%");
+    expect(item.el.style.clipPath).toBe("none");
+  },
+);

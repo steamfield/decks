@@ -1,7 +1,7 @@
 /** The default change runs on the same public clock as a deck-defined transition. */
 import { defineTransition, type Scene, type SlideChange, type Track } from "@react-decks/runtime";
 import { duration } from "../tokens";
-import { figure, mask, shared } from "./paint";
+import { figure, lineFraction, mask, shared } from "./paint";
 import { delay, end, release, typeOffset } from "./timing";
 import { splitHeading } from "./words";
 
@@ -46,9 +46,10 @@ function scene(
         ({ box }) => box.y + box.height > piece.box.y && box.y < piece.box.y + piece.box.height,
       );
     const lag = heading ? 0 : delay(line++, lines.length, false);
+    const fraction = lineFraction(piece);
     const early = covered || noHeading;
     return (time: number) =>
-      mask(piece.el, sign * typeOffset(time, arriving, heading || early, lag));
+      mask(piece.el, sign * typeOffset(time, arriving, heading || early, lag), fraction, sign);
   });
 }
 

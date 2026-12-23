@@ -3,11 +3,29 @@ import type { Piece, SlideChange } from "@react-decks/runtime";
 import { rise } from "../tokens";
 import { figurePose, flight } from "./timing";
 
+/** A nested list or wrapped block should travel only as far as its first row. */
+export function lineFraction({ el, box }: Piece) {
+  const style = getComputedStyle(el);
+  const normalLeading = 1.2;
+  const line =
+    Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * normalLeading;
+  const multilineThreshold = 1.5;
+  return box.height > line * multilineThreshold ? line / box.height : 1;
+}
+
 /** Countertranslate the clip so the aperture stays fixed on the page. */
-export function mask(el: Piece["el"], offset: number) {
-  const y = rise.clear * offset;
-  const bleed = 15;
+export function mask(el: Piece["el"], offset: number, fraction = 1, sign = 1) {
+  const y = rise.clear * fraction * offset;
   el.style.translate = `0 ${y}%`;
+  if (fraction < 1 && y !== 0) {
+    // Sweep the aperture across the remaining rows without moving them through each other.
+    const closed = Math.min(1, Math.abs(offset)) * 100;
+    const top = (sign < 0 ? closed : 0) - y;
+    const bottom = (sign > 0 ? closed : 0) + y;
+    el.style.clipPath = `inset(${top}% -100% ${bottom}% -100%)`;
+    return;
+  }
+  const bleed = 15;
   el.style.clipPath = y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
 }
 
