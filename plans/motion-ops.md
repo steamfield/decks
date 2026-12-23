@@ -1,0 +1,220 @@
+# Plan: motion ops
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
+Started: 2026-12-23. Timebox: none. Landing branch: deliver/motion-ops.
+Gate: `rr rd-check` (about 600s). Filtered tests: `rr rd-test <path>`, `rr rd-e2e -- <spec>`. Typecheck: `bun run typecheck`.
+Runner: `rr` (queues on free hosts; Codex hooks block the direct test commands).
+Worktree setup: `bun install --frozen-lockfile`.
+
+Lanes are Codex Astra delegates (`mcp__t3-code__delegate_task`, codex, gpt-6.3-astra, isolation
+worktree); the Model column says astra. The user asked for that.
+
+## Spec
+
+Decks gets motion good enough to screen-record and use as a motion graphic, the tools for an agent
+to see and judge motion, and open access to the machinery underneath, so the shipped helpers are a
+library and never the only way in. The ranked list with its evidence is `plans/motion-ops-ranked.md`.
+
+The bar (the user's words): "some of it feels too linear / stale. What we always shoot for is a
+custom organic feel. An animation should be so good that it could be screen recorded and used in
+place of a motion graphic in a video. It shouldnt feel like a canned slide deck transition. This
+should be the minimum bar for all animations / transitions."
+
+Approved by the user on 2026-12-23:
+
+- The eleven ranked items in their order.
+- Existing decks get the new motion on upgrade, with one opt-out covering curves, timing and
+  transition. Click counts do not change.
+- Architecture sections 4.3 and 5.1 (marked Final) may be revised.
+- Built-in motion takes at most 1.5 s per beat; Back takes at most 0.3 s.
+
+Added by the user on 2026-12-23: consumers can write custom motion against gsap or any other
+engine, with the same access the built-ins have. The helpers "should only be a library of helpers,
+not a closed door to custom implementations".
+
+In scope: the ranked items, plus "Open by default" below.
+Out of scope: re-filming only changed slides, `decks new --recipe`, replacing an author's transition
+on slow screens, a plugin registry for templates, a second animation library as a dependency.
+
+### Open by default
+
+One rule: whatever a built-in does, a file in a deck can do through public imports. What is closed
+today and what opens it:
+
+| Closed today | Opened by | Phase |
+| --- | --- | --- |
+| A slide transition is CSS on two snapshots; no JavaScript, no gsap | `defineTransition`, which the built-ins also use. Shape decided by the spike | 3 |
+| `Step`'s `enter`/`exit` types allow six names (any name already reaches the page) | Any name; the author styles its poses in CSS, as for a transition name | 2 |
+| Nothing public runs code when the slide change has finished (`afterTransition` is private to kit) | `afterTransition` exported from `motion` | 2 |
+| `useTimeline` hides its timeline | It returns a ref to it | 2 |
+| A curve made with `CustomEase` (public already) has no CSS twin | `spring()` makes one curve for gsap and CSS | 2 |
+| Following the motion mode means watching an attribute by hand, as `Graph3D`, `Scene3D` and `LiveTerm` each do | `useMotionMode()`, which those three then use | 2 |
+| A copied template imports private kit files | A guard test: every module a template imports is public or ships beside its source | 6 |
+| Tools might only understand built-ins | Film and the motion report read the page, so any engine works; a fixture proves it with WAAPI and a canvas loop | 2, 4 |
+
+Already public and staying so: `gsap` and its plugins, `useTween`, `useStageEntrance`,
+`useTemplateMotion`, `useSlide`, `motionMode`, `registerSettleProbe`, `Scene3D`.
+
+Assumptions (the user can override):
+
+- `decks film --video` needs `ffmpeg` on PATH and says so when it is missing. No bundled encoder.
+- og.png is taken at slide 1's last click, where its content is all on screen.
+- The opt-out is `motion: "classic"` in `deck.config.ts`. It restores the curves, step timing and
+  default transition of 1.4. It does not restore each template's old choreography.
+- Full-screen `blur` stalling at 4K is handled in phase 3 with the rest of the transitions.
+
+Error model: CLI faults are `DeckError` with the offending value and what to do, exit 1. An author
+mistake in a component throws an `Error` naming the value and is shown by the slide fallback. A slide
+module that fails to load shows the existing fallback. A custom transition that throws is reported
+with `reportError`, and the new slide is shown at once: navigation never depends on animation code. One that never finishes is cut off at a ceiling (set in phase 3), the new slide is shown, and a warning names it, so `settled()` always resolves.
+
+## Contracts (scaffold commit)
+
+Phase 1 adds one module:
+
+    packages/node/src/dev/film-video.ts     encodes PNG frames to an mp4 through ffmpeg
+
+    /** @throws {DeckError} When ffmpeg is not on PATH or exits non-zero. */
+    export async function encodeVideo(frames: AsyncIterable<Buffer>, out: string, fps: number): Promise<void>
+
+Phase 2 (sketch, fixed in its scaffold):
+
+    // packages/motion/src/spring.ts
+    export interface Spring { readonly ease: string; readonly css: string; readonly duration: number }
+    export function spring(options: { bounce?: number; duration: number }): Spring
+    // ease gains soft, land, heavy; land never passes 1
+    // packages/motion/src/after-transition.ts (moved from kit)
+    export function afterTransition(run: () => void): () => void
+    // useTimeline returns RefObject<gsap.core.Timeline | null>
+    // StepPreset accepts any name; the six stay as completions
+
+    // export function useMotionMode(): "live" | "instant"   re-renders when the mode changes
+    // motion: "classic" | undefined in deck.config.ts. deckHtml writes data-deck-motion-style on <html>
+    // before any module runs, so motion.css and the gsap eases (functions that read it when called)
+    // both follow it. No manifest change. Built in the phase 2 scaffold with config.ts and entry.ts,
+    // before any new curve lands.
+
+Phase 3 waits for the spike (`spike/slide-change`) and the user's yes to its video.
+
+## Phases
+
+### Phase 1: film you can trust, and no visible defects (MVP)
+
+Demo: `bun run decks film agents 5 0` five times in a row passes; `bun run decks film motion-showcase 2 1 --video --out x.mp4` plays; `bun run decks film motion 43 0` shows no white frame.
+Test cases: in each brief.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-video.ts, packages/node/src/cli/commands/film.ts, packages/node/src/dev/film-capture.test.ts, packages/node/src/dev/film-determinism.test.ts, packages/node/src/dev/film-video.test.ts, packages/node/src/dev/capture-decks.test-support.ts, packages/node/src/cli/commands/film.test.ts, packages/node/src/cli/commands/film-video.test.ts, packages/node/src/cli/commands/film-fallback.test.ts | contracts, packages/node/src/dev/browser.ts, packages/kit/src/story/after-transition.ts | | astra | pending | | film tests pass three times alone |
+| b | M | packages/runtime/src/transitions/, packages/runtime/src/settle/, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/image-decode.ts, packages/runtime/src/slides/image-decode.test.tsx, packages/runtime/src/store/, e2e/transition-loading.spec.ts, e2e/transition-backdrop.spec.ts, e2e/transition-hold.spec.ts, e2e/settle-images.spec.ts | docs/architecture.md section 4.3 | e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-presets.spec.ts | astra | pending | | transition and settle specs pass |
+| c | S | packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/chart-frame-takeaway.test.tsx, e2e/takeaway-swap.spec.ts, packages/node/src/cli/cli-command.ts, packages/node/src/cli/commands/new.ts, packages/node/src/cli/cli-usage.test.ts, packages/node/src/dev/server.ts, packages/node/src/dev/server-og-image.test.ts | packages/node/src/dev/server-build.test.ts, e2e/line-trend-compare.spec.ts | | astra | pending | | listed tests pass |
+
+#### Lane a brief
+
+- Goal: `decks film` gives the same span on both passes for every step, and `--video` writes a 60 fps mp4.
+- Interface: `encodeVideo` as in Contracts. `captureStep` may change shape (film.ts and its tests are its only callers): it must be able to hand frames over one at a time. CLI: `--video` (boolean); `--out` defaults to `film.mp4` with it and must then end in `.mp4`. The command prints the path.
+- Evidence: `film agents 5 0` fails (4667 vs 4250 ms) and a `push` into a slide with a `useStageEntrance` entrance failed 8 of 8 (`<scratchpad>/feel/film-8-tries.log`; the deck is the landing worktree's `.tmp/feel`, slide 2 click 0). Holding the virtual clock until `data-deck-transition` cleared was tried and did not fix it. Snapshot readiness and `transition.finished` settle in real time while the clock is virtual. That is a suspicion, not a finding.
+- Behavior: find the cause first, by logging per pass, per tick: first pseudo-element animation, attribute removal, first gsap tween start, last busy probe. Fix the cause so both passes agree by construction. Do not loosen the mismatch check, retry, round, or take the larger span. `--video` samples every 1/60 s from 0 to the span and holds the last frame 0.5 s, H.264, yuv420p, even dimensions, at the requested width and height. Frames are streamed, not all held in memory. The span check runs after the last frame, so the encoder writes to a temporary file beside `out` and renames it only when everything passed. When the frame source throws (a mismatch, a page error) or ffmpeg exits early: stop ffmpeg, remove the partial file, leave an existing `out` untouched, and report the first error with the other as its cause. The stills fallback names its files from `out` without its extension, `.mp4` included.
+- Entry points: the measuring pass, the sampling pass, the stills fallback, `film` run on a click step and on a slide change, motion that starts late (an entrance after the transition), motion with no transition (`cut`).
+- Invalid inputs: `--video` with an `--out` not ending in `.mp4`, `--video` with `--frames`, ffmpeg missing, ffmpeg exiting non-zero (its last stderr line is in the message), a step with no motion (one held frame, still a valid video).
+- Test cases: a `push` boundary into a `useStageEntrance`-style entrance measures the same span over three fresh pages with different startup offsets; the same for `fade` and `cut`; a destination slide holding an image gives the same span while the image request is slow; a failing frame source leaves no partial file and keeps its error; the fallback for `x.mp4` writes `x-before.png`; each invalid input above; a video run hands the encoder span/16.67 + 1 + 30 frames in order, checked with a small executable named `ffmpeg` placed first on PATH that reads stdin and records what it got (the test hosts may not have ffmpeg, so no test may need the real one or skip without it). Check the real encoder by hand and report ffprobe's output.
+- Mutations: restore the old wait and see the determinism test fail; drop the last frame; feed frames in 30 fps steps.
+- Out of scope: filming whole decks, `--back`, movement-spaced frames, JSON output (phase 4).
+
+#### Lane b brief
+
+- Goal: fix four playback defects in the runtime.
+- Behavior:
+  1. `flip` and `cube` expose the page behind the two snapshots. Today a dark deck flashes 99% white halfway through `flip` and 10% in `cube`. The area behind must be the deck's own background, for any deck, with or without the kit. The runtime must not name an `od-*` variable. Suggested: when a transition starts, the presenter reads the colour that is painted behind the outgoing slide and sets it for `::view-transition`.
+  2. A 300 ms `fade` or `blur` keeps `data-deck-transition` for 600 ms, because the `deck-layer-above` group (and any group that is not a real `Morph`) runs at the slow duration, so a waiting entrance starts 300 ms late. The layer's group follows the duration of the transition it is in. A `Morph` group keeps the slow duration.
+  3. A move to a slide whose module has not loaded shows an empty body. Keep the outgoing slide on screen until the module resolves, then present the latest logical position by the normal rules. The hold applies only to a move that starts and ends in the play view. The logical position, the URL and other windows still change at once. A later move that needs no wait goes ahead and the wait is dropped. If loading fails, apply directly, without asking whether the module resolved (a rejected load never resolves, so the normal rules would hold it again), and the target's error fallback shows. A hold covers the position only: `apply` copies the whole logical state today, so a change to `screen` (blank and unblank), `audienceAspect`, `embedded` or `bridge` during a hold must reach the page at once with the presented position kept. That needs a change in `store.ts`, for example `apply({ keepPosition: true })`. Such a change does not use up the held move's forced direction. A move to another view ends the hold and applies at once. The phone remote and presenter notes read the presented state, so they follow when the hold ends; that is accepted. `settled()` stays busy while a move is waiting. First load of the page is unchanged.
+  4. `settled()` resolves while an image on the active slide is still loading. It waits for each `img` in the active slide to load and decode, and stops waiting when one errors, or when the slide stops being active. A `loading="lazy"` image that has not started does not block. The wait holds `settled()` only and never appears in `busy()`: image decoding runs in real time, and film counts every tick with a busy probe as motion.
+- Entry points: `present` (all branches), `runTransition`, `cancelPresentation`, `forceNextDirection` (a held move keeps its forced direction), the embed's `show` at instant motion, `End`/`Home`/go-to jumps, browser Back, a remote or second window's move, unmount during a wait, leaving the play view during a wait. `settled()` is used by `shot`, `export`, `inspect`, `film` and the embed.
+- Interleavings to step through before coding: unresolved move then Back; unresolved then a second unresolved; unresolved while a transition is pending, and while one is running; blank, unblank and a resize during a hold; `o` during a hold; load finishing after the store is destroyed.
+- Invalid inputs: a module that rejects; an image with an empty `src`; an image that 404s.
+- Tests: `e2e/transition-loading.spec.ts` changes, because its first test asserts a cut with no transition; the slide now stays and the change may animate. Keep the second test's assertions. New specs: the pixel behind `flip` and `cube` at their midpoint on a dark deck without the kit theme (use `seekTransition`); the fade attribute gone after the fade's own duration, read from the animations' end times and not from a clock; a held image keeps `settled()` pending until released, and a broken one does not.
+- Mutations: present the target immediately when unresolved; drop the backdrop; leave the layer group slow; ignore image errors (settled never resolves); hold the blank screen with the position; add the image wait to `busy()`.
+- Review: `lane`. It changes the Final section 4.3 rules for `settled()` and unresolved moves.
+- Out of scope: any new look for a transition, `blur` cost at 4K, architecture edits (hand the orchestrator the exact 4.3 wording instead).
+
+#### Lane c brief
+
+- Goal: three small independent fixes, one commit each.
+- Behavior:
+  1. The takeaway swap on `line-trend` and `column-growth` cross-fades two different headlines in one cell, so for about 60 ms they are read on top of each other. The old headline must be gone (opacity below 0.05) before the new one passes 0.05, forward and Back, with no empty hold longer than two frames, and the whole swap inside the beat's current length. Masked movement is welcome if it stays legible: the old one leaves upward, the new one rises in. Values and axes do not move. Both tweens stay `fromTo` with `immediateRender: false` so seeking works.
+  2. `decks new --help`, and `--help` on every other command, print usage and exit 0. Today `new --help` exits 1 with a message telling you to run `--help`. Check each command in `tools`.
+  3. `decks build` takes og.png at slide 1's last click, not its arrival, so a title revealed by a click is in the share image. The slide's click total comes from the scanned manifest.
+- Entry points: `addTakeawaySwap` is called by line-trend and column-growth, each with `build` set to steps or focus; together never swaps. og.png runs from `decks build` only, and `public/og.png` still wins.
+- Invalid inputs: a chart with a takeaway and no title; slide 1 with zero clicks; `decks new --help extra`.
+- Test cases: in the browser, step the emphasis beat and assert no sampled instant has both headlines above 0.05, forward and Back, for both templates; each command's `--help` exits 0 with its usage on stdout; og.png of a deck whose title is a `Step at={1}` contains the title's pixels.
+- Mutations: start both tweens at the same time; remove the click from the og.png hash; handle `--help` only for `new`.
+- Out of scope: any other template motion; restyling the frame.
+
+### Phase 2: the motion vocabulary, open to custom code
+
+Demo: `bun run decks dev motion`, the vocabulary slides; `examples/motion` slides driven by a custom step pose, WAAPI and a canvas loop, all filmed.
+Depends on: phase 1
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | pending | | |
+| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | pending | | |
+
+### Phase 3: slide changes that move content
+
+Demo: `bun run decks dev motion`, bullets to bullets, bullets to chart, a shared object, and a custom gsap transition.
+Depends on: phase 2
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/views/play-view.tsx | contracts | | astra | pending | | |
+| b | M | packages/kit/src/styles/story-transition.css, packages/kit/src/story/ | contracts | | astra | pending | | |
+
+### Phase 4: motion an agent can read
+
+Demo: `bun run decks inspect data-templates --motion` names the planted faults in the stress deck; `bun run decks film motion-showcase --all` writes every step from one build.
+Depends on: phase 1
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-motion.test.ts | contracts | | astra | pending | | |
+| b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | pending | | |
+
+### Phase 5: building blocks
+
+Demo: `examples/motion` slides for the masked heading, the route marker, the carried object and element camera stops, each also rebuilt from public parts in a deck file.
+Depends on: phase 2, phase 3
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/motion/src/masked-text.tsx, packages/motion/src/masked-text.test.tsx, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx | contracts | | astra | pending | | |
+| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/morph.tsx, packages/motion/src/morph.test.tsx | contracts | | astra | pending | | |
+
+### Phase 6: templates retuned
+
+Demo: one video per batch, each approved by the user before the next batch starts.
+Depends on: phase 3, phase 4
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | packages/kit/src/motion-templates/ | contracts | | astra | pending | | |
+| b | M | packages/kit/src/data-templates/ | contracts | | astra | pending | | |
+
+### Phase 7: skill, guide and the two decks
+
+Demo: a fresh agent given only the skill builds a slide that passes the motion report; both decks play.
+Depends on: phase 5, phase 6
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | plugins/decks/skills/deck-motion/ | contracts | | astra | pending | | |
+| b | M | examples/how-a-key-press-moves/, examples/motion-stress/ | contracts | | astra | pending | | |
+
+## Log
+
+- 2026-12-23: plan critique, eight findings, all held. Changed: the hold covers position only and lane b owns the store; image waits stay out of `busy()`; video writes to a temporary file; the opt-out has an owner; `useMotionMode` added; public-contract lanes are marked for review. Dropped the lower warp limit for the agents talk: no pixel budget separates a 4K screen (8.3 MP) from a 2x laptop (9.6 MP), so the user decides.
+- Phase 2 a and b, phase 3 a and both phase 5 lanes set public API: their briefs carry `Review: lane`.
+- 2026-12-23: list approved, "Open by default" added. Spike delegated to Astra on `spike/slide-change`; drivability by gsap is one of its criteria.
+
+## Follow-ups
