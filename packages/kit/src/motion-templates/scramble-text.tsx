@@ -62,13 +62,13 @@ export function ScrambleText({
         },
         0,
       );
-    // A scrambled glyph can extend far beyond the final word. Clip vertically only.
+    // A scrambled glyph can run far past the final word, and its tail below the line box.
     tl.fromTo(
       word.current,
-      { yPercent: 12, clipPath: "inset(0% -100vmax 100% -100vmax)" },
+      { yPercent: 12, clipPath: "inset(-20% -100vmax 120% -100vmax)" },
       {
         yPercent: 0,
-        clipPath: "inset(0% -100vmax 0% -100vmax)",
+        clipPath: "inset(-20% -100vmax -20% -100vmax)",
         duration: duration.slow,
         ease: ease.land,
       },
@@ -77,10 +77,10 @@ export function ScrambleText({
     if (caption.current)
       tl.fromTo(
         caption.current,
-        { yPercent: 40, clipPath: "inset(0% -100vmax 100% -100vmax)" },
+        { yPercent: 40, clipPath: "inset(-20% -100vmax 120% -100vmax)" },
         {
           yPercent: 0,
-          clipPath: "inset(0% -100vmax 0% -100vmax)",
+          clipPath: "inset(-20% -100vmax -20% -100vmax)",
           duration: duration.slow,
           ease: ease.land,
         },

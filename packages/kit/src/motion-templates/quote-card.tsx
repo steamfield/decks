@@ -74,11 +74,12 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
     const spread = duration.base + duration.quick;
     const unit = spread / Math.max(1, time);
     const delay = (index: number) => (starts[index] ?? 0) * unit;
+    // The masks open past the line box, which accents and tails can cross.
     tl.fromTo(
       words,
-      { clipPath: "inset(0% -100% 100% -100%)" },
+      { clipPath: "inset(-20% -100% 120% -100%)" },
       {
-        clipPath: "inset(0% -100% 0% -100%)",
+        clipPath: "inset(-20% -100% -20% -100%)",
         duration: duration.base,
         ease: ease.heavy,
         stagger: delay,

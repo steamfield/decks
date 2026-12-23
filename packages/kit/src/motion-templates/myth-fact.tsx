@@ -30,10 +30,11 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
 
   const frame = 1 / 60;
   const lift = 35;
-  const hidden = { yPercent: lift, clipPath: "inset(0% -100% 100% -100%)" };
+  // The mask opens past the line box, which accents and tails can cross.
+  const hidden = { yPercent: lift, clipPath: "inset(-20% -100% 120% -100%)" };
   const shown = {
     yPercent: 0,
-    clipPath: "inset(0% -100% 0% -100%)",
+    clipPath: "inset(-20% -100% -20% -100%)",
     duration: duration.slow,
     ease: ease.land,
   };
