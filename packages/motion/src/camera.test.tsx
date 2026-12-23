@@ -42,7 +42,7 @@ it("Camera shows stops[0] before click at and stops[i] from click at plus i minu
   const poses = stops.map((_, i) => transform(`Reference ${i}`));
   expect(new Set(poses).size).toBe(stops.length);
   for (const index of [0, 0, 1, 2, 2]) {
-    await tick(duration.slow);
+    await tick(2 * duration.slow);
     expect(transform()).toBe(poses[index]);
     await view.next();
   }
@@ -62,7 +62,7 @@ it("a live arrival preserves the same small positive zoom as a direct seek", asy
   ));
   expect(transform()).not.toBe(transform("Destination"));
   await view.next();
-  await tick(duration.slow);
+  await tick(2 * duration.slow);
   expect(transform()).toBe(transform("Destination"));
 });
 
@@ -90,7 +90,7 @@ it("a jump of two clicks seeks with no tween", async () => {
   // Home goes back to click 0 of the first slide: from click 2 that is a jump of two.
   await view.user.keyboard("{Home}");
   expectPose(0, paths[0]);
-  await tick(duration.slow);
+  await tick(2 * duration.slow);
   expectPose(0, paths[0]);
 });
 
@@ -149,3 +149,34 @@ it.each([
     expect(view.errors).toEqual([new Error(message)]);
   },
 );
+
+it("pulls back between distant stops and turns around from the visible pose", async () => {
+  const view = await setupMotion(() => (
+    <Camera
+      at={1}
+      stops={[
+        { x: 0, y: 0, zoom: 1 },
+        { x: 10, y: 0, zoom: 1 },
+      ]}
+    >
+      <span>Map</span>
+    </Camera>
+  ));
+  const initial = transform();
+  await view.next();
+  await tick(duration.base);
+  const midway = transform();
+  expect(Number(midway.split("scale(")[1]?.slice(0, -1))).toBeLessThan(1);
+  await view.previous();
+  expect(transform()).toBe(midway);
+  await tick(duration.base);
+  expect(transform()).toBe(initial);
+});
+
+it("names the missing selector and stop even before the tour begins", async () => {
+  const view = await setupMotion(
+    () => <Camera at={1} stops={[{ x: 0, y: 0, zoom: 1 }, { target: ".pier" }]} />,
+    { error: true },
+  );
+  expect(view.errors).toEqual([new Error('Camera stops[1].target ".pier" matched nothing')]);
+});

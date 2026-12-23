@@ -8,6 +8,7 @@ import { expect, type Page } from "@playwright/test";
 import { build, loadDeck, scanSlides } from "@steamfield/decks/node";
 import { preview } from "vite";
 import { settled as settleDeck } from "./deck-driver";
+import { near } from "./near";
 
 export const gallery = await scanSlides(await loadDeck("examples/motion"));
 
@@ -74,7 +75,6 @@ export async function settled(page: Page, no: number, click: number) {
  */
 export async function poses(page: Page, except?: string) {
   const content = await page.locator("[data-deck-active]").evaluate((slide, except) => {
-    const round = (value: number) => Math.round(value * 10) / 10;
     const identity = /^matrix\(1, ?0, ?0, ?1, ?0, ?0\)$/;
     const same = (value: string | null) =>
       value === null || identity.test(value) ? null : value.replace(/url\([^)]*\)/g, "url()");
@@ -124,12 +124,24 @@ export async function poses(page: Page, except?: string) {
                   return same(element.getAttribute(name));
                 })
               : null,
-          box: [round(box.x), round(box.y), round(box.width), round(box.height)],
+          box: [box.x, box.y, box.width, box.height],
         };
       });
   }, except);
   expect(content, "the active slide has comparable content").not.toHaveLength(0);
   return content;
+}
+
+type Poses = Awaited<ReturnType<typeof poses>>;
+
+/** Compares two poses, allowing a pixel in boxes and SVG lengths and nothing in the styles. */
+export function expectSamePose(actual: Poses, expected: Poses = []) {
+  const same = actual.map((element, i) => ({
+    ...element,
+    box: near(element.box, expected[i]?.box),
+    svg: near(element.svg, expected[i]?.svg),
+  }));
+  expect(same).toEqual(expected);
 }
 
 /**

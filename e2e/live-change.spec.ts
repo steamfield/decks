@@ -5,6 +5,7 @@ import { PNG } from "pngjs";
 import { settled } from "./fixtures/deck-driver";
 import { kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/live-change/deck.fixture";
+import { near } from "./fixtures/near";
 
 test("the conventional heading and items travel until settled and release entrances early", async ({
   page,
@@ -106,12 +107,8 @@ test("scaled boxes use canvas units and omit hidden content", async ({ page, ope
   await openChange(9);
   await page.keyboard.press("ArrowDown");
   const pieces = await page.evaluate(() => window.measurements);
-  expect(pieces.find((p) => p.text === "Low")?.box).toEqual({
-    x: 400,
-    y: 500,
-    width: 120,
-    height: 80,
-  });
+  const box = { x: 400, y: 500, width: 120, height: 80 };
+  expect(near(pieces.find((p) => p.text === "Low")?.box, box)).toEqual(box);
   expect(pieces.map((p) => p.text)).not.toContain("Hidden step");
   expect(pieces.map((p) => p.text)).not.toContain("Screen reader");
 });

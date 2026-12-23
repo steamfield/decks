@@ -19,7 +19,7 @@ When a slide's frontmatter has no `clicks`, the total is read from the MDX sourc
 | `Steps` with `from` and `k` children (JSX elements, or one list with `k` items) | `from + k - 1` |
 | A fenced code block with `k` highlight steps and `at=<n>` | `at + k - 1` (see [code-blocks.md](code-blocks.md)) |
 | A magic-move fence | `at` plus each version's highlight steps (at least 1 each), minus 1 (see [code-blocks.md](code-blocks.md)) |
-| `Camera` with a literal `stops` array, `ShapeMorph` with a literal `paths` array | `at + length - 2` |
+| `Camera` or `RouteMarker` with a literal `stops` array, `ShapeMorph` with a literal `paths` array | `at + length - 2` |
 | `ChartSteps` from the kit with a literal `specs` array | `at + specs.length - 2` (see [kit.md](kit.md#chartsteps)) |
 | `MotionTemplate` from the kit with a literal `template` | `at` (default 0) plus the template's clicks, minus 1 (see [motion-templates.md](motion-templates.md#clicks)) |
 
@@ -71,6 +71,9 @@ Presets, used by `enter` and `exit` (both default to `fade`):
 | `scale` | Transparent, scaled to 0.92. |
 | `blur` | Transparent, blurred 12px. |
 | `wipe` | Clipped from the right. |
+| `mask` | Below its own line, behind an edge that stays still. It rises into view with no fade; as `exit` it leaves through the top. |
+
+Two lines with `mask` in one grid cell swap like a departure board: `until` on the first, the same click as `at` on the second. `examples/motion/slides/92-masked-type.mdx` does it.
 
 `enter` and `exit` also take any name of your own. The name lands on the element as `data-step-enter` or `data-step-exit`, and your CSS gives it a hidden pose. The step already transitions `opacity`, `transform`, `filter` and `clip-path` on the deck's curves, so one rule is a working preset:
 
@@ -135,7 +138,7 @@ One click for the whole group. The children enter one after another, 60ms apart,
 </Stagger>
 ```
 
-Props: `at`, `until`, `enter`, `as` (`"div"`, `"ul"`, `"ol"`), `className`.
+Props: `at`, `until`, `enter`, `exit`, `as` (`"div"`, `"ul"`, `"ol"`), `className`.
 
 ### `TextReveal`
 
@@ -600,6 +603,10 @@ Most talks use one transition throughout and save a second for one moment (an `i
 </div>
 ```
 
+A stop can name what to look at instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector, filling 70% of the frame and never past 4 times its size. Add `zoom` to choose the size yourself. It is measured in the picture's own pixels, and again when the frame or the element changes size, an image inside the camera loads, or another element takes its place. If the element goes away, the camera holds its last shot. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
+
+The camera moves the way an operator would: a far stop pulls back, travels and pushes in, a near one glides across. The move takes 0.6 s to 1.2 s, longer for a longer trip.
+
 Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on click `at + i - 1`; the last stop holds. One click forward or back moves the camera from where it is now to the new stop; a jump, instant motion and every other view show the stop for the click directly. A literal `stops` array is counted (`at + stops.length - 2`); for an array from data or a spread, set `clicks` in the frontmatter. Props: `stops`, `at`, `children`.
 
 ## `ShapeMorph`
@@ -613,6 +620,20 @@ Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on cl
 ```
 
 It indexes and counts like `Camera`. An outline that is empty or only moves the pen appears at once instead of morphing. Props: `paths`, `at`.
+
+## `RouteMarker`
+
+`RouteMarker` draws a line up to a point and carries something at its tip: a ferry on its crossing, a parcel between depots, a value along a curve. It goes inside an `<svg>`; the line takes its stroke from there, and the children are drawn at `0,0`.
+
+```mdx
+<svg viewBox="0 0 500 300" stroke="var(--od-cyan)" strokeWidth="6" role="img" aria-label="The ferry crosses in two legs">
+  <RouteMarker d="M10 50Q120 270 460 120" at={1} stops={[0, 0.4, 1]}>
+    <circle r="12" />
+  </RouteMarker>
+</svg>
+```
+
+`stops` are fractions of the line's length, from 0 to 1. They index and count like `Camera`: the first shows before click `at`, the next arrives on click `at`. Props: `d`, `at`, `stops`, `children`. For more than one marker on a line, or something that turns with it, `examples/motion/components/PathFollow.tsx` does the same with gsap's `DrawSVGPlugin` and `MotionPathPlugin`.
 
 ## Your own motion
 

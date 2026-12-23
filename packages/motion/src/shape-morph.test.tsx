@@ -47,7 +47,7 @@ it("an interrupted morph keeps the visible outline and ends on the new path", as
   await view.previous();
   await tick(0.1);
   expect(paths).not.toContain(outline());
-  await tick(duration.slow - 0.1);
+  await tick(duration.base - 0.1);
   expect(outline()).toBe(paths[1]);
 });
 
@@ -66,6 +66,25 @@ it.each(["", "M10 10"])(
     expect(outline()).toBe(triangle);
   },
 );
+
+it("a click during a morph into a cut still ends on the cut", async () => {
+  const view = await setupMotion(() => <Shape values={["M0 0H10V10Z", "M0 0H30V30Z", ""]} />);
+  await view.next();
+  await tick(0.1);
+  await view.next();
+  await tick(duration.slow);
+  expect(outline()).toBe("");
+});
+
+it("Back lands on the outline of its click when cuts sit beside each other", async () => {
+  const values = ["M0 0H10V10Z", "M0 0H30V30Z", "", "M0 0H20V20Z", "M0 0H40V40Z"];
+  const view = await setupMotion(() => <Shape values={values} />, { click: 4 });
+  for (const expected of values.toReversed()) {
+    await tick(duration.slow);
+    expect(outline()).toBe(expected);
+    await view.previous();
+  }
+});
 
 it.each([
   ["empty paths", [], 1, "ShapeMorph paths must contain at least one path, got []"],

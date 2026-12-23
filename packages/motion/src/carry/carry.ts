@@ -1,7 +1,7 @@
 /** The default change runs on the same public clock as a deck-defined transition. */
 import { defineTransition, type Scene, type SlideChange, type Track } from "@react-decks/runtime";
 import { duration } from "../tokens";
-import { figure, typePose } from "./paint";
+import { figure, typePose, unclip } from "./paint";
 import { shared } from "./shared";
 import { delay, end, release } from "./timing";
 import { splitHeading } from "./words";
@@ -45,6 +45,7 @@ function scene(
         ({ box }) => box.y + box.height > piece.box.y && box.y < piece.box.y + piece.box.height,
       );
     const lag = heading ? 0 : delay(line++, lines.length, false);
+    cleanups.push(unclip(piece.el));
     animate(piece.el, typePose(piece, arriving, heading || covered || noHeading, lag, sign));
   }
 }

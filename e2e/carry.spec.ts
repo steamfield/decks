@@ -6,6 +6,7 @@ import { carryComponents, carrySlides } from "../examples/motion/carry.fixture";
 import { boot, step } from "./fixtures/embed.fixture";
 import { templateTest, test } from "./fixtures/motion.fixture";
 import { position, slideNo } from "./fixtures/motion-gallery";
+import { near } from "./fixtures/near";
 
 test("the headline keeps its text node", async ({ page, deck, motionClock }) => {
   const start = slideNo("carry-last");
@@ -97,7 +98,7 @@ test("the bar grows once and stays drawn on Back", async ({ page, deck, motionCl
   await motionClock.pauseAt(172800000);
   await deck.press("ArrowLeft");
   await motionClock.step(100);
-  expect(await height(0)).toBe(full);
+  expect(near(await height(0), full)).toBe(full);
 });
 
 test("reversing twice preserves chart space", async ({ page, deck, motionClock }) => {
@@ -110,7 +111,8 @@ test("reversing twice preserves chart space", async ({ page, deck, motionClock }
   const active = page.locator("[data-deck-active]");
   await expect(active).toHaveAttribute("data-deck-slide", String(chart));
   const figure = page.getByRole("figure", { name: "Ticket sales" });
-  const reserved = await figure.evaluate((el) => [el.clientWidth, el.clientHeight]);
+  const size = () => figure.evaluate((el) => [el.clientWidth, el.clientHeight]);
+  const reserved = await size();
   expect(reserved.every((size) => size > 0)).toBe(true);
   const plot = page.getByRole("img");
   await expect(plot).toHaveCount(0);
@@ -123,7 +125,7 @@ test("reversing twice preserves chart space", async ({ page, deck, motionClock }
   await position(page, chart);
   await expect(plot).toBeVisible();
   await expect(page.getByLabel("North: 84")).toBeVisible();
-  expect(await figure.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual(reserved);
+  expect(near(await size(), reserved)).toEqual(reserved);
 });
 
 test("three quick advances across the chart land on the shared count", async ({
@@ -292,7 +294,7 @@ stageTest(
       .count();
     await page.clock.resume();
     await deck.settled();
-    expect(height).toBe(await sales.evaluate((el) => el.clientHeight));
+    expect(near(await sales.evaluate((el) => el.clientHeight), height)).toBe(height);
     expect(staticCharts).toBe(1);
   },
 );

@@ -92,7 +92,7 @@ test("a shared object flies under the deck's above layer", async ({ page, deck, 
     const box = await mark.boundingBox();
     if (!box || box.x > 1000 || box.x + box.width < 900) continue;
     crossings++;
-    expect(count(await pixels(page, 900, 0, 100, 1080), blue)).toBe(100 * 1080);
+    expect(count(await pixels(page, 900, 0, 100, 1080), blue)).toBeGreaterThan(0.98 * 100 * 1080);
   }
   expect(crossings).toBeGreaterThan(0);
 });

@@ -2,7 +2,15 @@ import { type Browser, expect, type Page } from "@playwright/test";
 
 import { throttleCPU } from "./fixtures/deck.fixture";
 import { test as motionTest } from "./fixtures/motion.fixture";
-import { gallery, pauseEntry, poses, position, settled, slideNo } from "./fixtures/motion-gallery";
+import {
+  expectSamePose,
+  gallery,
+  pauseEntry,
+  poses,
+  position,
+  settled,
+  slideNo,
+} from "./fixtures/motion-gallery";
 
 // The gallery walk shares the read-only production preview across workers. Individual
 // motion specs still use the development server.
@@ -109,11 +117,11 @@ async function walkLive(page: Page, no: number) {
   const last = await poses(page, instantExcept[no]);
   for (let click = clicksOf(no) - 1; click >= 0; click--) {
     await move(page, "ArrowLeft", no, click);
-    expect(await poses(page)).toEqual(forward[click]);
+    expectSamePose(await poses(page), forward[click]);
   }
   if (left) {
     await move(page, "ArrowLeft", previous, clicksOf(previous));
-    expect(await poses(page)).toEqual(left);
+    expectSamePose(await poses(page), left);
   }
   return last;
 }
@@ -132,7 +140,7 @@ for (let no = 1; no <= gallery.length; no++) {
     ]);
     if (instant.status === "rejected") throw instant.reason;
     if (live.status === "rejected") throw live.reason;
-    expect(instant.value).toEqual(live.value);
+    expectSamePose(instant.value, live.value);
   });
 }
 

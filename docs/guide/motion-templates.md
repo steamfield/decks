@@ -27,7 +27,7 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | --- | --- | --- |
 | `title-reveal` | The headline's words rise through their masks one after another, leaning and settling upright; with a subtitle, an accent rule draws under them and the subtitle rises | `title`, `subtitle?` |
 | `lower-third` | A name and role slide out from behind an accent block in the lower third, over whatever else is on the slide | `name`, `role` |
-| `stat-burst` | A number counts up while a ring draws around it, its label showing from the start | `value`, `label`, `prefix?`, `suffix?` |
+| `stat-burst` | A number counts up while a ring draws around it, its label arriving with it. A percentage stops its ring at the value; any other number closes the circle | `value`, `label`, `prefix?`, `suffix?` |
 | `stat-compare` | The before value, an arrow, then the after value counting up with the signed change beside it | `from`, `to`, `label`, `suffix?` |
 | `metric-grid` | Two to four tiles rise in a stagger, each counting up to its value | `metrics` (`{ value, label, suffix? }[]`) |
 | `list-cascade` | One item per click, each with a marker that draws beside it; earlier items dim | `items` (up to 6) |
@@ -92,7 +92,7 @@ deck sizes a template by targeting `.od-motion-template` or `.od-data-template` 
   click: the previous row eases back as the new arc draws.
 - `process-flow`: the newest step holds the accent, and the previous step eases back as the new
   box arrives; earlier steps keep their labels at 0.6 or above.
-- `stat-burst`: the label shows while the number counts, the prefix and suffix hold still, and
+- `stat-burst`: the label arrives while the number counts, the prefix and suffix hold still, and
   the number's box is as wide as the final value, so nothing shifts.
 
 ## Template by template
@@ -123,7 +123,7 @@ A name and role slide out from behind an accent block in the lower third, over w
 
 ### `stat-burst`
 
-A number counts up while a ring draws around it; the label slides in under it.
+A number counts up while a ring draws around it; the label slides in under it. With `suffix="%"` and a value from 0 to 100 the ring stops at the value, over a faint full circle.
 
 ```mdx demo="guide-demos/stat-burst"
 <MotionTemplate template="stat-burst" at={1} value={94} suffix="%" label="Night trips that left on time in October" />

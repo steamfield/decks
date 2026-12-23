@@ -219,6 +219,7 @@ Depends on: phase 1
 Demo: `bun run decks dev motion`, bullets to bullets, bullets to chart, a shared object, and a custom gsap transition.
 Depends on: phase 2
 Scaffold: 912a6b2bd6d10ddede95754f755f2eef31970f5a
+Tag: motion-ops-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -348,10 +349,11 @@ Depends on: phase 2, phase 3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/motion.css, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx, examples/motion/slides/92-masked-type.mdx, examples/motion/slides/93-route-marker.mdx, examples/motion/components/OwnMask.tsx, examples/motion/components/PathFollow.tsx, e2e/masked-type.spec.ts | contracts | | astra | running | deliver/motion-ops-5a | |
-| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/camera.module.css, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx, examples/motion/slides/94-camera-stops.mdx, examples/motion/components/OwnCamera.tsx, e2e/camera.spec.ts | contracts | | astra | running | deliver/motion-ops-5b | |
+| a | S | packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/motion.css, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx, examples/motion/slides/92-masked-type.mdx, examples/motion/slides/93-route-marker.mdx, examples/motion/components/OwnMask.tsx, examples/motion/components/PathFollow.tsx, e2e/masked-type.spec.ts | contracts | | astra | merged | deliver/motion-ops-5a | |
+| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/camera.module.css, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx, examples/motion/slides/94-camera-stops.mdx, examples/motion/components/OwnCamera.tsx, e2e/camera.spec.ts | contracts | | astra | merged | deliver/motion-ops-5b | |
 
 Scaffold: 39e27ac49b94af4c412ee140a970ba1267f152da
+Tag: motion-ops-phase-5
 
 Scaffold (orchestrator, after phase 3 lands): `RouteMarker` stub, its export from motion and the published package, its MDX global in `dev/entry.ts`, `component-check.ts` and the click counter (`stops`, counted like `Camera`), `mask` in `StepPreset`, the widened `CameraStop` type, `d3-interpolate` and its types in `packages/motion` and `packages/decks`.
 
@@ -392,7 +394,7 @@ Depends on: phase 3, phase 4
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/motion-templates/ | contracts | | astra | running | deliver/motion-ops-6a | |
-| b | M | packages/kit/src/data-templates/ | contracts | | astra | pending | | |
+| b | M | packages/kit/src/data-templates/ | contracts | | astra | running | deliver/motion-ops-6b | |
 
 What the films of all 26 motion templates show (2026-12-23, `examples/guide-demos` slides 10 to 35):
 
@@ -415,10 +417,30 @@ What the films of all 26 motion templates show (2026-12-23, `examples/guide-demo
 
 - Goal: the 26 motion templates moved to the direction above.
 - Round 1, the sample: `title-reveal`, `stat-burst` and `bar-board` (and `rise-words.ts`, which four others use). Stop there, film them before and after, and hand back. The user approves the feel from that film before anything else changes.
-- Later rounds: the rest in batches, each approved from video. The orchestrator writes a line of direction for each template once the sample is approved.
+- Later rounds: the rest in batches, each approved from video, from the direction per template below: round 2 Type, round 3 Lists and grids, round 4 Figures.
+- `stat-burst`: when `suffix` is a percent sign and the value is between 0 and 100, the ring stops at the value over a faint track of the full circle. Any other number keeps the full ring, which is decoration there.
 - Tests: the behaviour the existing tests describe stays; a test that pins an old time or curve value follows the new one. Add: the ring and the number agree mid-beat; no bar or count passes its value; a long title takes no longer than a short one.
 - Mutations: ring on its own tween; a bar that overshoots; the spread left uncapped.
 - Out of scope: layout, new templates, new props, docs.
+- Review: phase.
+
+#### Direction per motion template (used once the sample is approved)
+
+- Type: `lower-third` the plate and the name are one pull, the name uncovered by the plate's edge; `quote-card` lines are spoken, each phrase a little after the last, with the mark planted first; `section-wipe` the band has a leading and a trailing edge at different speeds, and the number rides behind it; `end-card` the rule stretches to the link and the link is what lands last; `word-swap` the old word is pushed out by the new plate; `scramble-text` characters settle from the left with uneven dwell; `command-line` typed in bursts with a caret, the panel never changing width under the text; `myth-fact` the strike is drawn by hand speed across the myth, and only then does the fact rise.
+- Lists and grids: `list-cascade` the current line pushes the last one back; `agenda` the marker slides to the current item; `metric-grid` and `team-grid` cards deal out from one edge, not fade in place; `icon-array` the fill runs across the crowd like a wave; `process-flow` the connector pulls the next card out of the last; `timeline-sweep` the dot drives the line and each label is set down as it passes.
+- Figures: `stat-compare` the old number hands over to the new along the arrow; `comparison-split` the divider parts the slide; `spotlight` the light closes in from the whole picture; `device-mockup` the device tips upright and its screen wakes; `photo-reveal` a slow push in behind an opening frame; `logo-reveal` the mark unfolds and the name follows out of it; `venn-overlap` circles drift together and the overlap lights when they meet; `donut-build` each slice pushes the sum round, and the callout follows its tip.
+
+#### Lane 6b brief
+
+What the films show: titles cross-fade through each other, the panel stands empty with only its title for 300 to 650 ms, then the marks jump up on `snap` one after another; `gantt` runs 2.0 s and `funnel` and `quadrant` 1.6 s, over the ceiling.
+
+- Goal: the 14 data templates moved to the same direction, in batches approved from video. Round 1: `line-trend`, `column-growth`, `funnel` and `gantt`, with the shared frame (`chart-frame`, takeaway) every template sits in. Round 2: `waterfall`, `stacked-bars`, `slope`, `mekko`, `data-table`. Round 3: `quadrant`, `scatter`, `heat-grid`, `progress-goal`, `market-size`.
+- The frame, axes and first marks overlap, so a mark is moving within 150 ms of the title. Every beat ends by 1.5 s.
+- A mark, its number and its label are one value. Nothing passes its value.
+- One idea each: `line-trend` a pen draws at the speed of the data and the end label rides its tip; `column-growth` columns grow in one swell; `waterfall` each step starts from the level the last one left; `stacked-bars` the upper layer is poured onto the lower; `data-table` rows are ruled in and the figures line up under them; `slope` every line leaves together and they part; `funnel` each stage is squeezed out of the one above; `quadrant` the axes cross and points are thrown out from the crossing; `scatter` points land in the order of the x axis, thickening to the trend; `gantt` bars extend along time, all under one sweep; `heat-grid` heat spreads from the hottest cell; `progress-goal` the fill runs at the goal line and the goal reacts; `market-size` each circle condenses out of the larger one; `mekko` widths are cut first, then heights rise.
+- The emphasis beat is one motion: the lit mark takes the accent as the others step back, and the takeaway comes up out of a mask.
+- `examples/data-templates` drops its explicit `fade`, so the demo deck shows the default change.
+- Tests, mutations and scope as in 6a, for each template with a count.
 - Review: phase.
 
 ### Phase 7: skill, guide and the two decks
@@ -453,7 +475,16 @@ Depends on: phase 5, phase 6
 - 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
 - 2026-12-23: phase 1 review, four findings, all fixed by the orchestrator. Film stops its clock and waits in real time (30 s) for images once nothing moves, because `settled()` now waits for them; `window.__deck.loadingImages()` names them, in film's and the captures' timeout messages. The slow-image test now holds the image until the clock stops, and a test reads the ffmpeg arguments.
 
+- 2026-12-23: phase 5 review, the first by Codex, seven findings, all accepted and fixed by the orchestrator, each with a test seen failing first: `ShapeMorph` beside a cut landed on its neighbour (Back, and a click during the morph before it); `Camera` threw from an observer when its element left, kept watching a replaced one, and missed a move caused by a late image; `mask` cut accents and shadows at rest; `Stagger` had no `exit`. The mask now opens as the line lands, through a second registered property. That showed `carry` adding its clip to a line's resting one, which had let 15% of a masked line show since phase 3; the resting clip now steps aside during the change.
+
+- 2026-12-23: the phase 5 gate failed four browser tests. Three asserted the camera's old fixed 600 ms move and now follow its designed flight. Gallery slide 81 had failed about one run in four since phase 3: a chart whose entrance starts as its figure settles measures itself with float noise, worth at most 0.04 px. The pose comparison takes a twentieth of a pixel on boxes and SVG lengths instead of rounding. Lane 5/b had not run `e2e/motion-camera.spec.ts`; a brief that changes a component's timing names every spec that plays it.
+
+- 2026-12-23: the user: browser tests measure within reason, never to an exact pixel. This branch's specs use `near` (`e2e/fixtures/near.ts`), and the rule is in `.claude/rules/testing.md`, so every lane that writes a browser test reads it.
+
+- 2026-12-23: the user approved the template sample ("yes" to the feel for the other 23) and that a percentage's ring stops at its value. 6/a goes on to its Type batch and 6/b starts beside it. Each batch still goes to the user as a film before the next.
+
 ## Follow-ups
+- Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.
 - 2026-12-23: the phase gate caught two tests written before `carry` was the default for a plain deck. Every deck the CLI builds loads motion, so the `fade` fallback is only for the bare runtime. `carry` now reads an inset of zero or less on every side as no clip, which phase 5's `mask` pose rests at.
 - 2026-12-23: the user asked for Codex agents for every subagent from here on, so reviews and critiques go to Codex too.
