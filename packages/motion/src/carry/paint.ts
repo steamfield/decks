@@ -1,0 +1,80 @@
+/** Sample the motion curves independently of the browser's playback clock. */
+import type { Piece } from "@react-decks/runtime";
+import { rise } from "../tokens";
+import { figurePose, typeOffset } from "./timing";
+
+/** Convert a canvas displacement to local units without applying the SVG origin. */
+export function displacement(el: Element, scale: number) {
+  const matrix =
+    el instanceof SVGGraphicsElement && el.ownerSVGElement ? el.getScreenCTM()?.inverse() : null;
+  return (x: number, y: number) =>
+    matrix ? new DOMPoint(x * scale, y * scale, 0, 0).matrixTransform(matrix) : { x, y };
+}
+
+function lineFraction({ el, box }: Piece) {
+  const style = getComputedStyle(el);
+  const normalLeading = 1.2;
+  const line =
+    Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * normalLeading;
+  const multilineThreshold = 1.5;
+  return box.height > line * multilineThreshold ? line / box.height : 1;
+}
+
+function mask(offset: number, fraction: number, sign: number, y: number) {
+  if (fraction < 1 && y !== 0) {
+    // Sweep the aperture across the remaining rows without moving them through each other.
+    const closed = Math.min(1, Math.abs(offset)) * 100;
+    const top = (sign < 0 ? closed : 0) - y;
+    const bottom = (sign > 0 ? closed : 0) + y;
+    return `inset(${top}% -100% ${bottom}% -100%)`;
+  }
+  const bleed = 15;
+  return y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
+}
+
+/** Countertranslate the aperture unless it would replace the author's own clip. */
+export function typePose(
+  piece: Piece | HTMLElement,
+  arriving: boolean,
+  early: boolean,
+  lag: number,
+  sign: number,
+) {
+  const word = piece instanceof HTMLElement;
+  const fraction = word ? 1 : lineFraction(piece);
+  const clipped = !word && getComputedStyle(piece.el).clipPath !== "none";
+  return (time: number) => {
+    const offset = sign * typeOffset(time, arriving, early, lag);
+    const y = rise.clear * fraction * offset;
+    const translate = `0 ${y}%`;
+    return clipped ? { translate } : { translate, clipPath: mask(offset, fraction, sign, y) };
+  };
+}
+
+/** A motion path leaves transform and translate untouched when GSAP first reads the figure. */
+export function figure(
+  piece: Piece,
+  arriving: boolean,
+  alone: boolean,
+  sign: number,
+  scale: number,
+) {
+  const maxLift = 72;
+  const lift = Math.min(maxLift, piece.box.height * 0.12);
+  const local = displacement(piece.el, scale);
+  return (time: number): Keyframe => {
+    const { offset, alpha } = figurePose(time, arriving, alone);
+    const { x, y } = local(0, sign * lift * offset);
+    const filter = `opacity(${alpha})`;
+    if (piece.el instanceof SVGElement && piece.el.ownerSVGElement)
+      return { translate: `${x}px ${y}px`, filter };
+    return {
+      offsetPosition: "auto",
+      offsetAnchor: "0px 0px",
+      offsetPath: "ray(180deg)",
+      offsetRotate: "0deg",
+      offsetDistance: `${y}px`,
+      filter,
+    };
+  };
+}

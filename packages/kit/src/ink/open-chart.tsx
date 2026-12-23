@@ -6,7 +6,7 @@ import {
   type MarkEvent,
 } from "@opendata-ai/openchart-react";
 import "@opendata-ai/openchart-react/styles.css";
-import { motionMode } from "@react-decks/motion";
+import { afterTransition, motionMode } from "@react-decks/motion";
 import { useSlide, useSlideScale } from "@react-decks/runtime";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useScriptedDemo } from "../story/scripted-demo";
@@ -38,12 +38,30 @@ export function OpenChart({
 }) {
   const chart = useRef<ChartHandle>(null);
   const scale = useSlideScale();
-  const { renderContext } = useSlide();
+  const { renderContext, isLeaving } = useSlide();
   const { isActive, playCount, clicks } = useScriptedDemo();
   const [mode, setMode] = useState<"live" | "instant" | null>(null);
   useLayoutEffect(() => {
     setMode(motionMode());
   });
+  // Keep a hidden static chart in flow until the animated visit can mount.
+  const canEnter =
+    step !== false &&
+    spec.animation !== false &&
+    !(typeof spec.animation === "object" && spec.animation.enter === false) &&
+    clicks === 0;
+  const [ready, setReady] = useState(0);
+  const [back, setBack] = useState(false);
+  useLayoutEffect(() => {
+    if (!isActive || isLeaving || renderContext !== "slide" || ready === playCount) return;
+    const html = document.documentElement;
+    const backward = html.hasAttribute("data-deck-live") && html.dataset.deckNav === "backward";
+    setBack(backward);
+    if (canEnter && !backward && html.hasAttribute("data-deck-live") && motionMode() === "live")
+      return afterTransition(() => setReady(playCount));
+    setReady(playCount);
+  }, [isActive, isLeaving, playCount, renderContext, canEnter, ready]);
+  const waiting = canEnter && isActive && renderContext === "slide" && ready !== playCount;
   const entryClick = useRef(clicks);
   const visit = useRef(playCount);
   useLayoutEffect(() => {
@@ -54,6 +72,8 @@ export function OpenChart({
   }, [clicks, playCount]);
   const animated =
     isActive &&
+    !waiting &&
+    !(back && step === undefined) &&
     renderContext === "slide" &&
     mode === "live" &&
     (step === undefined
@@ -72,16 +92,18 @@ export function OpenChart({
   return (
     <div
       className="oc-slide-chart"
+      aria-hidden={waiting || undefined}
       style={{
         width: `${scale * 100}%`,
         height: `${scale * 100}%`,
         transform: `scale(${1 / scale})`,
+        opacity: waiting ? 0 : undefined,
         transformOrigin: "top left",
       }}
     >
       {mode !== null && (
         <Chart
-          key={playCount}
+          key={waiting ? ready : playCount}
           ref={chart}
           spec={animatedSpec}
           darkMode="force"
