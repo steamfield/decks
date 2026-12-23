@@ -1,7 +1,10 @@
+/** Chooses a live track or a browser snapshot for a presented move. */
 import { type DeckManifest, navDirection } from "@react-decks/core";
 import { flushSync } from "react-dom";
 import { createSlideModules, type DeckSource } from "../source";
-import type { DeckState } from "../store/store";
+import type { Apply, DeckState } from "../store/store";
+import { interruptLive, startLive, stopLive } from "./live/host";
+import { liveTransition } from "./live/registry";
 import "./transition.css";
 import { failedImports } from "./failed-imports";
 
@@ -14,26 +17,33 @@ export function forceNextDirection(direction: "forward" | "backward" | undefined
   forcedDirection = direction;
 }
 
+/** Resolves the boundary or jump, including the classic fallback. */
 export function transitionName(manifest: DeckManifest, from: DeckState, to: DeckState) {
   const distance = to.nav.slide - from.nav.slide;
   if (!distance)
     return from.nav.click !== to.nav.click && manifest.slides[to.nav.slide - 1]?.morphSteps
       ? "step"
       : undefined;
-  return (
+  const name =
     (Math.abs(distance) === 1
       ? manifest.slides[Math.min(from.nav.slide, to.nav.slide) - 1]?.transition
       : undefined) ??
     manifest.transition ??
-    "fade"
-  );
+    "carry";
+  return name === "carry" &&
+    (!liveTransition(name) || document.documentElement.dataset.deckMotionStyle === "classic")
+    ? "fade"
+    : name;
 }
 
+/** Reports pending modules and browser snapshots. Live tracks register a settle probe. */
 export function transitionInFlight() {
   return active !== undefined || held !== undefined;
 }
 
+/** Discards callbacks and releases the presentation owned by this store. */
 export function cancelPresentation(owner: object) {
+  stopLive(owner);
   if (held?.owner === owner) held = undefined;
   if (active?.owner !== owner) return;
   active.transition?.skipTransition();
@@ -59,6 +69,7 @@ function setBackdrop(html: HTMLElement) {
   }
 }
 
+/** Captures the old DOM before committing the latest logical position. */
 export function runTransition(apply: () => void, name: string, direction: string, owner: object) {
   const html = document.documentElement;
   const current: NonNullable<typeof active> = { pending: true, owner };
@@ -94,21 +105,48 @@ export function runTransition(apply: () => void, name: string, direction: string
     });
 }
 
+/** Routes logical moves through loading, interruption and transition selection. */
 export function createPresenter(source: DeckSource) {
   const modules = createSlideModules(source);
-  function present(
-    { from, to }: { from: DeckState; to: DeckState },
-    apply: (options?: { keepPosition: boolean }) => void,
-  ) {
+  function present({ from, to }: { from: DeckState; to: DeckState }, apply: Apply) {
     const natural = navDirection(from.nav, to.nav);
     const direction = natural === "none" ? natural : (forcedDirection ?? natural);
     forcedDirection = undefined;
+    route(from, to, apply, direction);
+  }
+  function route(
+    from: DeckState,
+    to: DeckState,
+    apply: Apply,
+    direction: "forward" | "backward" | "none",
+  ) {
+    if (from.leaving) {
+      const instant = document.documentElement.dataset.deckMotion === "instant";
+      if (to.view !== "play" || instant || transitionName(source.manifest, from, to) === "step") {
+        stopLive(present, true);
+      } else if (
+        interruptLive(
+          present,
+          { from, to, apply, direction: direction === "none" ? "forward" : direction },
+          () => route({ ...from, leaving: undefined }, to, apply, direction),
+        )
+      )
+        return;
+    }
+    loadTarget(from, to, apply, direction);
+  }
+  function loadTarget(
+    from: DeckState,
+    to: DeckState,
+    apply: Apply,
+    direction: "forward" | "backward" | "none",
+  ) {
     const target = source.manifest.slides[to.nav.slide - 1];
     const module = target && modules.get(target.id);
     if (
       from.view === "play" &&
       to.view === "play" &&
-      natural !== "none" &&
+      direction !== "none" &&
       module &&
       !module.resolved
     ) {
@@ -140,10 +178,16 @@ export function createPresenter(source: DeckSource) {
     commit(from, to, apply, direction);
   }
 
-  function commit(from: DeckState, to: DeckState, apply: () => void, direction: string) {
+  function commit(
+    from: DeckState,
+    to: DeckState,
+    apply: Apply,
+    direction: "forward" | "backward" | "none",
+  ) {
     const name = transitionName(source.manifest, from, to);
+    const build = name && from.nav.slide !== to.nav.slide ? liveTransition(name) : undefined;
     const mustNotAnimate =
-      typeof document.startViewTransition !== "function" ||
+      (!build && typeof document.startViewTransition !== "function") ||
       document.documentElement.getAttribute("data-deck-motion") === "instant" ||
       from.view !== "play" ||
       to.view !== "play" ||
@@ -156,7 +200,10 @@ export function createPresenter(source: DeckSource) {
       apply();
       return;
     }
-    runTransition(apply, name, direction, present);
+    if (build) {
+      cancelPresentation(present);
+      startLive(present, name, build, { from, to, direction, apply });
+    } else runTransition(apply, name, direction, present);
   }
   return present;
 }
