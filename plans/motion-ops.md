@@ -102,13 +102,14 @@ Phase 3 waits for the spike (`spike/slide-change`) and the user's yes to its vid
 ### Phase 1: film you can trust, and no visible defects (MVP)
 
 Demo: `bun run decks film agents 5 0` five times in a row passes; `bun run decks film motion-showcase 2 1 --video --out x.mp4` plays; `bun run decks film motion 43 0` shows no white frame.
+Scaffold: 33573b6e4a1dd6ad45f47dac773c51a3b90bb42d
 Test cases: in each brief.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-video.ts, packages/node/src/cli/commands/film.ts, packages/node/src/dev/film-capture.test.ts, packages/node/src/dev/film-determinism.test.ts, packages/node/src/dev/film-video.test.ts, packages/node/src/dev/capture-decks.test-support.ts, packages/node/src/cli/commands/film.test.ts, packages/node/src/cli/commands/film-video.test.ts, packages/node/src/cli/commands/film-fallback.test.ts | contracts, packages/node/src/dev/browser.ts, packages/kit/src/story/after-transition.ts | | astra | pending | | film tests pass three times alone |
-| b | M | packages/runtime/src/transitions/, packages/runtime/src/settle/, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/image-decode.ts, packages/runtime/src/slides/image-decode.test.tsx, packages/runtime/src/store/, e2e/transition-loading.spec.ts, e2e/transition-backdrop.spec.ts, e2e/transition-hold.spec.ts, e2e/settle-images.spec.ts | docs/architecture.md section 4.3 | e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-presets.spec.ts | astra | pending | | transition and settle specs pass |
-| c | S | packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/chart-frame-takeaway.test.tsx, e2e/takeaway-swap.spec.ts, packages/node/src/cli/cli-command.ts, packages/node/src/cli/commands/new.ts, packages/node/src/cli/cli-usage.test.ts, packages/node/src/dev/server.ts, packages/node/src/dev/server-og-image.test.ts | packages/node/src/dev/server-build.test.ts, e2e/line-trend-compare.spec.ts | | astra | pending | | listed tests pass |
+| a | M | packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-video.ts, packages/node/src/cli/commands/film.ts, packages/node/src/dev/film-capture.test.ts, packages/node/src/dev/film-determinism.test.ts, packages/node/src/dev/film-video.test.ts, packages/node/src/dev/capture-decks.test-support.ts, packages/node/src/cli/commands/film.test.ts, packages/node/src/cli/commands/film-video.test.ts, packages/node/src/cli/commands/film-fallback.test.ts | contracts, packages/node/src/dev/browser.ts, packages/kit/src/story/after-transition.ts | | astra | running | deliver/motion-ops-1a | film tests pass three times alone |
+| b | M | packages/runtime/src/transitions/, packages/runtime/src/settle/, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/image-decode.ts, packages/runtime/src/slides/image-decode.test.tsx, packages/runtime/src/store/, e2e/transition-loading.spec.ts, e2e/transition-backdrop.spec.ts, e2e/transition-hold.spec.ts, e2e/settle-images.spec.ts | docs/architecture.md section 4.3 | e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-presets.spec.ts | astra | running | deliver/motion-ops-1b | transition and settle specs pass |
+| c | S | packages/kit/src/data-templates/chart-frame.tsx, packages/kit/src/data-templates/chart-frame.module.css, packages/kit/src/data-templates/chart-frame-takeaway.test.tsx, e2e/takeaway-swap.spec.ts, packages/node/src/cli/cli-command.ts, packages/node/src/cli/commands/new.ts, packages/node/src/cli/cli-usage.test.ts, packages/node/src/dev/server.ts, packages/node/src/dev/server-og-image.test.ts | packages/node/src/dev/server-build.test.ts, e2e/line-trend-compare.spec.ts | | astra | running | deliver/motion-ops-1c | listed tests pass |
 
 #### Lane a brief
 
@@ -153,6 +154,8 @@ Test cases: in each brief.
 
 ### Phase 2: the motion vocabulary, open to custom code
 
+Scaffold holds: `motion: "classic"` in config.ts and entry.ts with its tests, stubs and exports for spring, afterTransition and useMotionMode.
+
 Demo: `bun run decks dev motion`, the vocabulary slides; `examples/motion` slides driven by a custom step pose, WAAPI and a canvas loop, all filmed.
 Depends on: phase 1
 
@@ -160,6 +163,43 @@ Depends on: phase 1
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | pending | | |
 | b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | pending | | |
+
+#### Lane 2a brief
+
+- Goal: curves and step presets with weight, in gsap and CSS alike, that nobody would call linear or stale.
+- Interface: `spring()` and `Spring` as in Contracts. `ease` gains `soft`, `land`, `heavy`; `duration` gains `long: 0.9`. CSS gains `--deck-ease-soft`, `--deck-ease-land`, `--deck-ease-heavy` (`linear()` strings from the same samples) and `--deck-dur-long`. Existing names and values stay. `StepPreset` becomes the six names or any string.
+- Behavior:
+  - A spring starts from rest, so it has a visible pick-up, and reaches exactly 1 at its duration. `bounce` runs from 0 (never passes 1) up to, not including, 1.
+  - `soft` (type and objects) passes its mark by at most 2%. `land` (anything that encodes a value) is monotone and never passes 1. `heavy` (large surfaces) is monotone and reaches half way later than `land`. None covers more than 35% of its distance in the first 10% of its time; today's `snap` covers about 75%.
+  - Step presets: movement leads and opacity supports. Opacity finishes well before the transform, the six presets differ in character and not only in axis, and `Stagger` pieces overlap instead of queueing. Entering takes at most 0.7 s per piece. An exit is shorter than its entrance.
+  - Back, per preset: at most 0.3 s, visibly moving within the first 50 ms, retracing the way in, and the last piece in leaves first. `TextReveal` by character finishes within 0.3 s on Back too, however long the text.
+  - Visibility no longer runs for twice the exit time, which kept `settled()` busy after the exit was over.
+  - `CountUp` uses `land` and counts back within 0.3 s instead of snapping. `mark`, `Draw`, print, the non-slide contexts and `instant` still land on the right pose.
+  - A custom name works by CSS alone: `<Step enter="hinge">` with `[data-step-state="before"][data-step-enter="hinge"] { ... }` in the deck's stylesheet.
+  - `html[data-deck-motion-style="classic"]` gives exactly the 1.4 step curves, durations and delays, and makes `ease.soft`, `land` and `heavy` run the 1.4 `snap` (`heavy`: `slam`).
+- Entry points: `Step`, `Steps` (wrapped children and a markdown list), `Stagger`, `TextReveal`, `Highlight`, `Mark`, `CountUp`, `Draw`, exits through `until`, an interrupted entrance, magic-move and mermaid steps where they share the CSS.
+- Invalid inputs: `spring({ bounce: 1 })`, a negative bounce, a zero, negative or NaN duration: each throws naming the value.
+- Mutations: let `land` pass 1; swap the opacity and transform timings; drop the classic block; leave the Back delay in place.
+- Out of scope: templates and other callers of the old curves, transitions, docs.
+- Review: `lane`. New public tokens and a public function.
+
+#### Lane 2b brief
+
+- Goal: click timelines that keep their speed when interrupted and go back quickly, and the pieces custom code needs.
+- Interface: `useTimeline(build, deps?): RefObject<gsap.core.Timeline | null>`. `afterTransition(run)` and `useMotionMode()` exported from motion; kit imports them from there and `after-transition.ts` leaves kit.
+- Behavior:
+  - One click forward plays the beat's own tweens at their own speed, as now.
+  - Back plays the beat in at most 0.3 s, or the beat's length if shorter, already moving in the first 50 ms. Today the reversed settle makes the start look dead. Shape the playhead, not the tweens.
+  - A press during a move carries on from the visible position at the visible speed and eases into the new rate. Today the travel per frame jumps from 27 to 62 units. Position never jumps. It still takes at most one beat's length, and three quick presses land within the last beat's length.
+  - The returned ref holds the current timeline after mount, the new one after a `deps` rebuild, and null after unmount.
+  - Two beats at the same time on the timeline with different poses cannot be told apart by seeking. `useTimeline` throws, naming both labels, when a tween of zero duration sits between them; the message says to give it a duration or use `tl.set` with a gap. An empty hold stays legal.
+  - `useStageEntrance` and `useStage` share one implementation of the arrival rule.
+  - `Graph3D`, `Scene3D` and `LiveTerm` use `useMotionMode()` (add their files to this lane's list when the scaffold is cut).
+  - `examples/motion` gains three slides written only with public imports: a custom step pose, a component animated by `element.animate` with `registerSettleProbe` where needed, and a canvas `requestAnimationFrame` loop that follows `useSlide().clicks`. Each goes forward, Back, jumps, and shows its end pose at instant motion and in print. They are the proof that any engine works, and they meet the bar.
+- Entry points: `useTimeline` directly, through `useStageEntrance`, `useStage`, `useTemplateMotion`, `ShapeMorph`, `Camera`, `Scene3D`; first position, rebuild, inactive, jump, clamp past the last beat, StrictMode replay.
+- Mutations: retarget at constant rate; seek on Back; keep the old timeline in the ref after a rebuild; run `afterTransition` immediately while a transition is on.
+- Out of scope: `defineTransition` (phase 3), the look of any template.
+- Review: `lane`. Public API.
 
 ### Phase 3: slide changes that move content
 
@@ -180,6 +220,28 @@ Depends on: phase 1
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-motion.test.ts | contracts | | astra | pending | | |
 | b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | pending | | |
+
+#### Lane 4a brief
+
+- Goal: `decks inspect <deck> --motion [--slide N] [--json]` tells an agent what moved on every arrival and click, and flags what a motion designer would reject.
+- Interface: `traceStep(page, slide, click): Promise<StepTrace>` in motion-trace.ts records per element: what it is, when it started and stopped (ms), its path (position, size, opacity, colour, stroke, clip, text). `motionFindings(trace): MotionFinding[]` in motion-findings.ts is pure. The command prints and sets the exit code as layout findings do. Types get JSDoc.
+- Behavior: one line per step with its span and how many things moved, then findings. `--json` prints one document with the traces. Every engine is seen the same way, because the trace reads the page: CSS, WAAPI, gsap, a hand-written loop. A canvas or WebGL surface is reported as "drawn surface, motion not measured", never as still.
+- Findings, each with the elements, the times and what to try: a click with no visible change; two texts readable over each other (0.15 opacity or more, 8 px, for more than two frames); everything starting within one frame when three or more things move; nothing moving for the first 200 ms; a beat over 1.5 s; Back over 0.3 s; a jump (over a third of the travel in one frame) that is not a `cut`; two beats with the same time and different poses.
+- Noise: the corner credit, the counter, layers above and below, visually hidden text, a parent and its own child, split text's pieces against each other, a cross-fade between two copies of one text. The prototype (`.tmp/proto/trace.ts` in the landing worktree, output in `<scratchpad>/proto/`) printed 560 overlap lines on 7 decks, 335 of them on agents: read a sample, find out why, and get the shipped examples to findings that are nearly all true. Report the count per deck and how many you checked by eye.
+- Entry points: arrival on slide 1 (nothing before it), arrival by a slide change, each click, Back from each click.
+- Invalid inputs: `--motion` with `--every-click`; `--json` without `--motion`; an unknown slide.
+- Mutations: ignore arrivals; count the credit; compare only x; treat a canvas as still.
+- Out of scope: fixing decks, changing film.
+
+#### Lane 4b brief
+
+- Goal: see a whole slide or deck from one build.
+- Interface: `decks film <deck> [slide] [click] [--back] [--all] [--out <dir>]`. A slide with no click films its arrival and every click; `--all` films the deck. Several steps write to a directory: one sheet per step named `03-2.png`, the settled frame of each step, and `index.json` with step, span, state (`filmed`, `no motion`, `instant`, `unverified`) and wall time.
+- Behavior: one build, one browser, a few steps at a time. A failed step is reported and the rest carry on; exit 1 at the end if any failed. Each step has a real deadline of 60 s that names the pass, the clock and the last busy probe. `--back` films the reverse of the step. Frames on a sheet are placed by how much changed, not by equal time, always with the first and last, and keep their time labels. A change with no duration shows a before and an after. `decks film <deck> <slide> <click>` keeps its output path and shape.
+- Compatibility: `decks film <deck> <slide>` with no click films arrival only today. It now films the slide, so the changelog says so.
+- Invalid inputs: `--all` with a slide; `--video` with more than one step is allowed and writes one mp4 per step; `--out` that is a file when a directory is needed.
+- Mutations: rebuild per step; stop at the first failure; equal spacing; label by index.
+- Out of scope: re-filming only what changed.
 
 ### Phase 5: building blocks
 
