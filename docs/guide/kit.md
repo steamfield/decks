@@ -42,19 +42,20 @@ export { StoryCover } from "@steamfield/decks/kit";
 
 | Export | What it is |
 | --- | --- |
-| `resolveTheme`, `installTheme`, `theme`, `ink`<br>Types: `Theme`, `Hue` | The theme. |
+| `resolveTheme`, `installTheme`, `theme`, `ink`, `HUE_NAMES`<br>Types: `Theme`, `Hue` | The theme, and the names of its six hues. |
 | `StoryStage`, `StoryLayer`, `StoryCard`, `StoryCover`, `StoryLink`, `STAGE` | Story stage components and the stage's 1920x1080 box. |
 | `useStage`, `useScriptedDemo` | Hooks that drive a stage from clicks. |
 | `OpenChart`, `ChartSteps`, `slideChartTheme`, `scaleChartTheme`, `slideChartAnimation`, `useFrameScale` | Charts, and a chart whose data changes per click. |
 | `MotionTemplate`, `useTemplateMotion`<br>Types: `MotionTemplateProps`, `MotionTemplateName`, `TemplateProps` | Ready-made motion graphics and the hook they are built on. See [motion-templates.md](motion-templates.md). |
 | `DataTemplate`<br>Types: `DataTemplateProps`, `DataTemplateName`, `DataProps` | Ready-made animated charts that build one click at a time. See [data-templates.md](data-templates.md). |
+| `buildBeats`, `TEMPLATE_BUILDS`<br>Type: `TemplateBuild` | The `build` modes of `line-trend`, `column-growth` and `bar-board`, and how many beats each takes, for a copied template. |
 | `Scene3D` | A three.js scene on the click timeline, with a still poster everywhere else. |
 | `OdQrCard`, `OdByline`, `OdCoverHead`, `OdEyebrow`, `OdLogo` | A QR code card, a byline row, the cover's brand row, a small overline label, and the theme's brand mark. |
 | `InkLine`, `InkBars`, `InkTimeline`, `InkTimelineCursor`, `InkRule`, `InkNumber`, `InkChip`, `InkCardRect`, `InkPing`, `UnitGrid`, `Underline`, `CodeInk`, `Graph3D`<br>Handle types: `LineHandle`, `BarsHandle`, `GrowHandle`, `RuleHandle`, `UnitGridHandle`<br>Data types: `InkBarRow`, `InkStep`, `DrawOptions` | Marks for story stages: lines, bars, timelines, rules, figures that count up, chips, card outlines, focus rings, unit grids (waffles), underlines, SQL with ink, and a 3D graph (live WebGL on the slide, an SVG still everywhere else). A mark that grows itself exposes a handle the stage adds to its timeline through a ref. |
 | `useStageEntrance`, `useStageMap`, `entrance`, `fadeIn`, `fadeOutInPlace`, `riseIn`, `easeHeight`, `RISE`, `prefersReducedMotion`, `resolvePosition` | Lower-level stage helpers: a one-shot entrance, stage-to-overlay coordinates, gsap tween presets, the reduced-motion check, and timeline position resolution. |
 | `brushRibbon`, `inkStyle`, `polylinePath`, `STORY_STYLE`, `STROKE`, `hash`, `hashRange`, `hashSigned`, `rippleProgress`, `parliament`, `tokenizeSql`, `UNIT_GRID_DEFAULTS`, `unitCellCenter`, `unitCellHeight`, `lerp`, `stackEndLabels`, `CATEGORICAL_COLORS`, `CANVAS` | Drawing primitives for custom marks: hand-drawn ribbons seeded by data identity, stroke styles, seeded hashes, ripple and hemicycle layouts, SQL tokens, unit-grid geometry, and the theme's categorical palette and canvas color. |
 | `DUR`, `SETTLE`, `DRAW`, `TRACE`, `SETTLE_CSS`, `DRAW_CSS`, `TRACE_CSS`, `easedStagger` | The story duration table (seconds), three gsap ease names, the same curves as CSS strings, and an eased stagger offset. |
-| `xScale`, `yScale`, `clamp01`, `stagger` | Linear scales (d3-scale) for stage coordinates, a 0 to 1 clamp, and per-item progress within one staggered beat. |
+| `xScale`, `yScale`, `clamp01`, `stagger`<br>Type: `LinearScale` | Linear scales (d3-scale) for stage coordinates, a 0 to 1 clamp, and per-item progress within one staggered beat. |
 | `FILTER_IDS`, `filterUrl` | SVG filters every `StoryStage` defines (marker textures and a glow), referenced as `filter={filterUrl(FILTER_IDS.glow)}`. |
 | `LiveTerm`<br>Type: `LiveTermStatus` | A real shell on a slide, one command per click, with a fallback wherever a shell can't run. See [terminal.md](terminal.md). |
 | `gsap` | The motion package's gsap instance, re-exported. |

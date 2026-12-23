@@ -1,3 +1,4 @@
+export { buildBeats, TEMPLATE_BUILDS, type TemplateBuild } from "@react-decks/core";
 export { gsap } from "@react-decks/motion";
 export { useSlideScale as useFrameScale } from "@react-decks/runtime";
 export { OdByline } from "./chrome/od-byline";
@@ -29,7 +30,15 @@ export {
 export { hash, hashRange, hashSigned } from "./geometry/hash";
 export * as parliament from "./geometry/parliament";
 export { type RippleOptions, rippleProgress } from "./geometry/ripple";
-export { clamp01, lerp, stackEndLabels, stagger, xScale, yScale } from "./geometry/scales";
+export {
+  clamp01,
+  type LinearScale,
+  lerp,
+  stackEndLabels,
+  stagger,
+  xScale,
+  yScale,
+} from "./geometry/scales";
 export { ChartSteps } from "./ink/chart-steps";
 export { CodeInk } from "./ink/code-ink";
 export { tokenizeSql } from "./ink/code-tokens";
@@ -93,4 +102,4 @@ export {
   resolveTheme,
   theme,
 } from "./theme/theme";
-export type { Hue, Theme } from "./theme/theme-resolve";
+export { HUE_NAMES, type Hue, type Theme } from "./theme/theme-resolve";

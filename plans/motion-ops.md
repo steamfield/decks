@@ -497,6 +497,8 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: the user approved Lists and grids (with both look changes) and 6/b round 2, and no longer needs to approve each look or motion change: the orchestrator judges the films and carries on. 6/a round 4 (Figures) and 6/b round 3 (quadrant, scatter, heat-grid, progress-goal, market-size) start.
 
+- 2026-12-23: the template-source guard, done by the orchestrator. The shipped sources of `word-swap`, `bar-board`, `line-trend` and `scatter` used four names nothing exported, and all of them needed their imports rewritten by hand. The package build now writes public imports into the shipped copies, the kit exports the four names, and `packages/decks/src/template-sources.test.ts` type-checks the copies in a deck.
+
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.

@@ -531,9 +531,8 @@ layout at arrival and every click.
 
 Each template is one readable file. The package ships their sources in
 `docs/motion-templates/`, next to this page. When no template fits, copy the closest one into
-the deck's `components/`, replace its relative imports with `@steamfield/decks/kit` and
-`@steamfield/decks/motion` (`useTemplateMotion`, `ink` and the rest are public), and change
-it. `useTemplateMotion(at, entrance, steps)` is the rule every template uses: the entrance on
+the deck's `components/` with its CSS and the files it imports with `./`, and change it: every
+other import is already a public one. `useTemplateMotion(at, entrance, steps)` is the rule every template uses: the entrance on
 click `at` or on arrival, each step on the next click, every tween a `fromTo`. The pieces it uses are public: `useTimeline` and gsap's
 registered plugins (`SplitText`, `MorphSVGPlugin`, `MotionPathPlugin`, `DrawSVGPlugin`,
 `CustomEase`) from `@steamfield/decks/motion`, `Camera` and `ShapeMorph` for camera moves and

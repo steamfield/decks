@@ -728,12 +728,12 @@ else competing with them.
 
 Each template is a few readable files. The package ships their sources in
 `docs/data-templates/`, next to this page. When no template fits, copy the closest one into the
-deck's `components/` together with the shared files it imports from the same folder
-(`chart-frame`, `validate`, `value-plot` and the rest, each with its CSS) and
-`docs/motion-templates/format-number.ts`. Import `DataProps` from `@steamfield/decks/kit`
-in place of `data-template-props`, `useSlide` from `@steamfield/decks`, and the rest from
-`@steamfield/decks/kit` and `@steamfield/decks/motion`, then change it. `useTemplateMotion(at, entrance, steps)` is the rule
-every template uses: the first beat on click `at` or on arrival, each step on the next click,
+deck's `components/data-templates/`, with its CSS and the shared files it imports with `./`
+(`chart-frame`, `validate`, `value-plot` and the rest). Copy what it imports from
+`../motion-templates/` into `components/motion-templates/`. Every other import is already a
+public one, so the copy runs as it is, and you change it from there.
+`useTemplateMotion(at, entrance, steps)` is the rule every template uses: the first beat on
+click `at` or on arrival, each step on the next click,
 every tween a `fromTo`. Read colours from `theme().data` in a timeline and from the
 `--od-data-*` variables in CSS, so the copy stays themeable. [motion.md](motion.md) covers the
 pieces.

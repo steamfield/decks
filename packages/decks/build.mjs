@@ -1,4 +1,4 @@
-import { chmod, cp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, cp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { build } from "tsdown";
 
@@ -59,17 +59,30 @@ await rm(new URL("docs/", import.meta.url), { recursive: true, force: true });
 await cp(new URL("../../docs/guide/", import.meta.url), new URL("docs/", import.meta.url), {
   recursive: true,
 });
-// Each motion template is shipped as readable source, a reference for writing custom motion.
-await cp(
-  new URL("../kit/src/motion-templates/", import.meta.url),
-  new URL("docs/motion-templates/", import.meta.url),
-  { recursive: true, filter: (source) => !/\.test\.|test-support/.test(source) },
-);
-// Each data template likewise, a reference for writing custom charts.
-await cp(
-  new URL("../kit/src/data-templates/", import.meta.url),
-  new URL("docs/data-templates/", import.meta.url),
-  { recursive: true, filter: (source) => !/\.test\.|test-support/.test(source) },
-);
+// Each template ships as readable source to copy into a deck, so its workspace imports become the
+// public entry points. The two components that pick a template by name are not copied.
+const publicImports = [
+  [/from "@react-decks\/motion"/g, 'from "@steamfield/decks/motion"'],
+  [/from "@react-decks\/runtime"/g, 'from "@steamfield/decks"'],
+  [
+    /from "(?:@react-decks\/core|\.\.\/(?!motion-templates|data-templates)[^"]+)"/g,
+    'from "@steamfield/decks/kit"',
+  ],
+];
+for (const folder of ["motion-templates", "data-templates"]) {
+  const out = new URL(`docs/${folder}/`, import.meta.url);
+  await cp(new URL(`../kit/src/${folder}/`, import.meta.url), out, {
+    recursive: true,
+    filter: (source) => !/\.test\.|test-support|(?:motion|data)-template\.tsx$/.test(source),
+  });
+  for (const file of await readdir(out)) {
+    if (!/\.tsx?$/.test(file)) continue;
+    const source = await readFile(new URL(file, out), "utf8");
+    await writeFile(
+      new URL(file, out),
+      publicImports.reduce((text, [from, to]) => text.replace(from, to), source),
+    );
+  }
+}
 await cp(new URL("../../LICENSE", import.meta.url), new URL("LICENSE", import.meta.url));
 await chmod(new URL("dist/cli.js", import.meta.url), 0o755);
