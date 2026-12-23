@@ -24,6 +24,166 @@
     --deck-dur-quick: 140ms;
     --deck-dur-base: 300ms;
     --deck-dur-slow: 600ms;
+    --deck-dur-long: 900ms;
+    --deck-ease-soft: linear(
+      0,
+      0.017972,
+      0.064533,
+      0.130266,
+      0.207678,
+      0.29093,
+      0.375581,
+      0.458361,
+      0.536958,
+      0.609836,
+      0.676074,
+      0.735231,
+      0.787228,
+      0.832251,
+      0.870675,
+      0.902995,
+      0.929781,
+      0.951634,
+      0.969159,
+      0.982944,
+      0.993542,
+      1.001466,
+      1.007176,
+      1.011084,
+      1.013551,
+      1.014886,
+      1.015355,
+      1.015178,
+      1.014538,
+      1.013585,
+      1.012435,
+      1.011183,
+      1.009899,
+      1.008636,
+      1.007431,
+      1.006309,
+      1.005285,
+      1.004369,
+      1.003561,
+      1.002859,
+      1.002259,
+      1.001753,
+      1.001332,
+      1.000988,
+      1.000711,
+      1.000493,
+      1.000324,
+      1.000197,
+      1.000105,
+      1.000041,
+      1
+    );
+    --deck-ease-land: linear(
+      0,
+      0.011548,
+      0.041609,
+      0.084456,
+      0.13565,
+      0.191787,
+      0.250286,
+      0.30922,
+      0.367184,
+      0.423174,
+      0.476508,
+      0.526747,
+      0.57364,
+      0.617078,
+      0.657058,
+      0.693653,
+      0.72699,
+      0.757232,
+      0.784566,
+      0.80919,
+      0.831309,
+      0.851124,
+      0.868834,
+      0.884627,
+      0.898684,
+      0.911173,
+      0.922249,
+      0.932059,
+      0.940733,
+      0.948394,
+      0.955151,
+      0.961105,
+      0.966344,
+      0.970951,
+      0.974997,
+      0.978548,
+      0.981662,
+      0.98439,
+      0.986779,
+      0.988869,
+      0.990696,
+      0.992292,
+      0.993686,
+      0.994902,
+      0.995963,
+      0.996888,
+      0.997694,
+      0.998395,
+      0.999006,
+      0.999538,
+      1
+    );
+    --deck-ease-heavy: linear(
+      0,
+      0.004876,
+      0.018261,
+      0.038492,
+      0.064145,
+      0.094004,
+      0.127037,
+      0.162369,
+      0.199264,
+      0.237103,
+      0.275374,
+      0.313651,
+      0.351587,
+      0.388899,
+      0.425364,
+      0.460804,
+      0.495084,
+      0.528105,
+      0.559794,
+      0.590108,
+      0.61902,
+      0.646522,
+      0.672622,
+      0.697338,
+      0.720695,
+      0.742729,
+      0.763481,
+      0.782994,
+      0.801317,
+      0.818499,
+      0.834592,
+      0.849648,
+      0.863717,
+      0.876851,
+      0.889102,
+      0.900518,
+      0.911146,
+      0.921035,
+      0.930227,
+      0.938767,
+      0.946694,
+      0.954049,
+      0.960869,
+      0.967188,
+      0.97304,
+      0.978457,
+      0.983469,
+      0.988104,
+      0.992387,
+      0.996345,
+      1
+    );
     --deck-stagger: 60ms;
     --deck-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --deck-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
@@ -31,7 +191,118 @@
     --deck-ease-draw: cubic-bezier(0.65, 0, 0.35, 1);
   }
 
+  html[data-deck-motion-style="classic"] {
+    --deck-ease-soft: linear(
+      0,
+      0.186415,
+      0.345501,
+      0.476625,
+      0.58138,
+      0.665191,
+      0.732231,
+      0.786053,
+      0.829365,
+      0.864387,
+      0.892943,
+      0.915854,
+      0.934425,
+      0.949154,
+      0.960877,
+      0.969694,
+      0.972798,
+      0.975553,
+      0.977968,
+      0.980313,
+      0.982375,
+      0.984355,
+      0.986094,
+      0.987751,
+      0.989197,
+      0.990572,
+      0.991756,
+      0.992887,
+      0.993837,
+      0.994758,
+      0.995505,
+      0.996234,
+      0.996742,
+      0.997233,
+      0.997725,
+      0.998216,
+      0.99856,
+      0.998801,
+      0.999042,
+      0.999283,
+      0.99952,
+      0.999613,
+      0.999698,
+      0.999782,
+      0.999867,
+      0.999942,
+      0.999954,
+      0.999966,
+      0.999977,
+      0.999989,
+      1
+    );
+    --deck-ease-land: var(--deck-ease-soft);
+    --deck-ease-heavy: linear(
+      0,
+      0.000418,
+      0.001071,
+      0.002375,
+      0.004272,
+      0.0066,
+      0.009893,
+      0.013849,
+      0.018532,
+      0.024192,
+      0.03092,
+      0.038791,
+      0.047919,
+      0.058509,
+      0.0708,
+      0.085065,
+      0.101621,
+      0.120941,
+      0.143674,
+      0.170539,
+      0.202554,
+      0.24135,
+      0.288975,
+      0.347958,
+      0.419042,
+      0.5,
+      0.580958,
+      0.652042,
+      0.711025,
+      0.75865,
+      0.797446,
+      0.829461,
+      0.856326,
+      0.879059,
+      0.898379,
+      0.914935,
+      0.9292,
+      0.941491,
+      0.952081,
+      0.961209,
+      0.96908,
+      0.975808,
+      0.981468,
+      0.986151,
+      0.990107,
+      0.9934,
+      0.995728,
+      0.997625,
+      0.998929,
+      0.999582,
+      1
+    );
+  }
+
   html[data-deck-motion="instant"] {
+    --deck-dur-long: 0ms;
     --deck-dur-quick: 0ms;
     --deck-dur-base: 0ms;
     --deck-dur-slow: 0ms;
@@ -122,14 +393,64 @@
     clip-path: none;
     visibility: visible;
     transition-property: opacity, transform, filter, clip-path, visibility;
-    transition-duration: var(--deck-dur-base);
-    transition-timing-function: var(--deck-ease-enter);
-    transition-delay: calc(var(--step-index, 0) * var(--deck-stagger));
+    --step-time: var(--deck-dur-slow);
+    --step-curve: var(--deck-ease-soft);
+    --step-fade: var(--deck-dur-quick);
+    --step-index: 0;
+    --step-last: 0;
+    --step-spread: var(--deck-dur-long);
+    --step-rise: 52px;
+    transition-duration:
+      var(--step-fade), var(--step-time), var(--step-time), var(--step-time), var(--step-time);
+    transition-timing-function:
+      var(--deck-ease-heavy), var(--step-curve), var(--step-curve), var(--step-curve), linear;
+    transition-delay: calc(
+      var(--step-index) *
+      min(var(--deck-stagger), var(--step-spread) / max(1, var(--step-last)))
+    );
+  }
+
+  [data-step-enter="fade"] {
+    --step-time: calc(1.3 * var(--deck-dur-base));
+    --step-fade: var(--step-time);
+  }
+  [data-step-enter="drop"] {
+    --step-curve: var(--deck-ease-heavy);
+    --step-time: calc(1.5 * var(--deck-dur-base));
+  }
+  [data-step-enter="scale"] {
+    --step-time: calc(1.7 * var(--deck-dur-base));
+  }
+  [data-step-enter="blur"] {
+    --step-curve: var(--deck-ease-land);
+    --step-time: calc(1.6 * var(--deck-dur-base));
+  }
+  [data-step-enter="wipe"] {
+    --step-curve: var(--deck-ease-heavy);
   }
 
   [data-step-state="before"],
   [data-step-state="gone"] {
     visibility: hidden;
+    --step-time: calc(0.7 * var(--deck-dur-base));
+    --step-fade: var(--step-time);
+    --step-curve: var(--deck-ease-heavy);
+    transition-timing-function:
+      var(--deck-ease-draw), var(--step-curve), var(--step-curve), var(--step-curve), linear;
+    transition-delay: calc(
+      (var(--step-last) - var(--step-index)) *
+      min(var(--deck-stagger) / 2, var(--deck-dur-base) * 0.3 / max(1, var(--step-last)))
+    );
+  }
+
+  :where(html[data-deck-motion-style="classic"]) [data-step-state] {
+    --step-rise: 24px;
+    transition-duration: var(--deck-dur-base);
+    transition-timing-function: var(--deck-ease-enter);
+    transition-delay: calc(var(--step-index) * var(--deck-stagger));
+  }
+  :where(html[data-deck-motion-style="classic"])
+    :is([data-step-state="before"], [data-step-state="gone"]) {
     transition-timing-function: var(--deck-ease-exit);
     transition-delay: 0ms, 0ms, 0ms, 0ms, var(--deck-dur-base);
   }
@@ -146,7 +467,7 @@
   [data-step-state="before"][data-step-enter="rise"],
   [data-step-state="gone"][data-step-exit="rise"] {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(var(--step-rise));
   }
   [data-step-state="before"][data-step-enter="drop"],
   [data-step-state="gone"][data-step-exit="drop"] {
@@ -191,8 +512,8 @@
     opacity: 1;
     transition-duration: var(--deck-dur-slow);
   }
-  .rd-draw[data-step-state="before"],
-  .rd-draw[data-step-state="gone"] {
+  :where(html[data-deck-motion-style="classic"])
+    .rd-draw:is([data-step-state="before"], [data-step-state="gone"]) {
     transition-delay: 0ms, 0ms, 0ms, 0ms, var(--deck-dur-slow);
   }
   .rd-draw[data-step-state] > [pathLength="1"] {
@@ -203,6 +524,15 @@
   .rd-draw[data-step-state="before"] > [pathLength="1"],
   .rd-draw[data-step-state="gone"] > [pathLength="1"] {
     stroke-dashoffset: 1;
+  }
+
+  :where(html:not([data-deck-motion-style="classic"]))
+    :is(mark, .rd-draw)[data-step-state]:is([data-step-state="before"], [data-step-state="gone"]),
+  :where(html:not([data-deck-motion-style="classic"]))
+    .rd-draw:is([data-step-state="before"], [data-step-state="gone"])
+    > [pathLength="1"] {
+    transition-duration: var(--deck-dur-base);
+    transition-delay: 0ms;
   }
 
   [data-deck-context]:not([data-deck-context="slide"]) [data-step-state] {

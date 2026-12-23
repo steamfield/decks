@@ -27,6 +27,13 @@
     stroke-dashoffset: 1;
   }
 
+  :where(html:not([data-deck-motion-style="classic"]))
+    .rd-mark:is([data-step-state="before"], [data-step-state="gone"])
+    > svg
+    > path {
+    transition-duration: var(--deck-dur-base);
+  }
+
   html[data-deck-motion="instant"] .rd-mark > svg > path,
   [data-deck-context]:not([data-deck-context="slide"]) .rd-mark > svg > path {
     transition-duration: 0ms;
