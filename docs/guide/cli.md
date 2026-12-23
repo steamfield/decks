@@ -73,13 +73,36 @@ slide 2 click 1 measured 300 ms in the first pass and 600 ms in the second pass.
 
 The stills show the poses; the motion between them is still unchecked, so watch it live in `decks dev`.
 
-## `decks inspect <deck> [--width 1920] [--height 1080]`
+## `decks inspect <deck> [--every-click] [--slide N] [--motion [--json]] [--width 1920] [--height 1080]`
 
 Builds the deck, opens every visible slide at its last click, or with `--every-click` at arrival and at every click, and prints each element whose box leaves the canvas and each box that clips its own text, one line per finding with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines per slide are printed (per click with `--every-click`); the summary counts all of them. It exits 1 when there are findings. Screen-reader-only text, the inside of an SVG, textless `aria-hidden` decoration and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask) are not findings. Use `overflow: clip` for a deliberate crop; `hidden`, `auto` and `scroll` are reported, so read each line before fixing it. Same browser requirement as `export`.
 
 A problem can show on one click and be gone by the last: a label that crowds the plot until the next beat moves it, or a heading that wraps before the takeaway replaces it. `--every-click` finds those. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem that holds on every click is printed once per click.
 
 `--slide N` inspects only slide N, with or without `--every-click`, and a number past the last slide fails the way `decks shot` does (`Unknown slide 9. Use 1 through 8.`).
+
+`--motion` reports on movement instead of layout. It plays the arrival at each slide, every click and every click back, on film's virtual clock, and prints how long each took, how many elements moved, and what looks wrong:
+
+```text
+slide 4 click 2: 700 ms, 3 moved
+  delay 0–317 ms: div "Alpha" #3, div "Beta" #4, div "Gamma" #5. Start a visible change within 200 ms.
+  together 317–317 ms: div "Alpha" #3, div "Beta" #4, div "Gamma" #5. Stagger the entrances to guide attention.
+```
+
+| Finding | Meaning |
+| --- | --- |
+| `still` | The key press changed nothing you can see. |
+| `delay` | Nothing visible starts for more than 200 ms. |
+| `long` | The step takes more than 1.5 s. |
+| `slow-back` | Going back takes more than 0.3 s. |
+| `overlap` | Two pieces of text sit on top of each other while both can be read. |
+| `together` | Three or more elements start on the same frame. |
+| `jump` | An element covers more than a third of its path in one frame. |
+| `same-time` | The before and after poses share one moment, so the change cannot animate. |
+
+A finding is something to look at, not always a fault: a long beat can be the point of the slide. Film the step (`decks film <deck> 4 2`) and judge it by eye. A canvas is listed as `drawn surface, motion not measured`, because its pixels say nothing about what moved. A slide that cannot be traced is reported in its place and the rest carry on. It exits 1 when there are findings.
+
+`--json` prints one array with an entry per step, holding every moving element's path (time, box, opacity, text, colours) beside the findings, for a script or an agent to read. A slide that could not be traced has an `error` instead. `--slide N` works with `--motion`; `--every-click` does not, since motion already covers every click.
 
 ## `decks init [--force]`
 
