@@ -90,20 +90,23 @@ it("starts during the frame entrance and counts in step with the growing area wi
     if (index > 0) await view.next();
     const mark = screen.getByRole("img", { name: `${label}: ${value}` });
     const counter = visibleMarkValue();
-    await tick(duration.base / 10);
+    await tick(duration.quick * 1.5);
     expect(counter).toBeVisible();
     expect(screen.getByText(label)).not.toBeVisible();
     const first = Number(counter.textContent);
     expect(first).toBeGreaterThan(0);
     expect(first).toBeLessThan(value);
+    if (index > 0)
+      expect(Number.parseFloat(mark.parentElement?.style.bottom ?? "")).toBeGreaterThan(0);
     const counts = [first];
     const diameters = [diameter(mark)];
-    for (let frame = 0; frame < 10; frame++) {
+    for (let frame = 0; frame < 24; frame++) {
       await tick(duration.base / 10);
       counts.push(Number(counter.textContent));
       diameters.push(diameter(mark));
     }
     const finalDiameter = diameter(mark);
+    expect(mark.parentElement?.style.bottom).toBe("0%");
     expect(finalDiameter).toBeGreaterThan(0);
     expect(counts).toEqual(counts.toSorted((a, b) => a - b));
     expect(counts.at(-1)).toBe(value);

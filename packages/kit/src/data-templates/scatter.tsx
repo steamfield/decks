@@ -1,5 +1,5 @@
 /** A scatter chart that builds the cloud before revealing its trend and named points. */
-import { duration, ease, type gsap, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { createRef, type ReactNode, useMemo, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -8,7 +8,7 @@ import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import styles from "./scatter.module.css";
 import { scatterLayout } from "./scatter-layout";
 import { addStepBack } from "./step-back";
@@ -91,32 +91,40 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
 
   function revealCloud(tl: gsap.core.Timeline) {
     const start = addFrameEntrance(tl, frame);
-    // Let the axes arrive during the end of the frame wipe so the cloud has a scale.
-    tl.fromTo(
-      axes.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-      start - duration.quick,
+    const labels = axes.current?.querySelectorAll(
+      `.${styles.yTitle}, .${styles.yTicks} span, .${styles.xAxis}`,
     );
-    const order = layout.points.map(({ left }, index) => ({ left, index }));
-    order.sort((a, b) => a.left - b.left);
-    // Bound the spread so forty dots still read as one build.
-    const gap = Math.min(stagger * 2, duration.base / (order.length - 1));
-    order.forEach(({ index }, rank) => {
+    tl.fromTo(
+      labels ?? [],
+      { clipPath: "inset(120% 0 -20%)" },
+      { clipPath: "inset(-20% 0 -20%)", duration: duration.base, ease: ease.draw },
+      0,
+    );
+    const order = marks.toSorted((a, b) => a.point.x - b.point.x);
+    order.forEach(({ dot }, rank) => {
+      const spread =
+        Math.min(duration.slow, duration.quick * (order.length - 1)) *
+        Math.sqrt(rank / (order.length - 1));
       tl.fromTo(
-        marks[index]?.dot.current ?? null,
-        { autoAlpha: 0 },
-        { autoAlpha: 1, duration: duration.base, ease: ease.snap },
-        start + rank * gap,
+        dot.current,
+        { scale: 0 },
+        { scale: 1, duration: duration.base, ease: ease.draw },
+        start + spread,
       );
     });
   }
 
   function focusCloud(tl: gsap.core.Timeline) {
     const start = tl.duration();
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.slow, ease: ease.land };
     const others = marks.filter(({ point }) => point.label === undefined);
-    if (layout.trend) addLineWipe(tl, wipe, start);
+    if (layout.trend)
+      tl.fromTo(
+        wipe.current,
+        { "--line-wipe": 0 },
+        { "--line-wipe": 1, duration: duration.slow, ease: ease.draw },
+        start,
+      );
     // Keep every dot in place as the less prominent ones make room for the names.
     addStepBack(tl, { marks: others.map(({ dot }) => dot.current), texts: [] }, start, timing);
     if (named.length) {
@@ -128,8 +136,8 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
       );
       tl.fromTo(
         named.map(({ name }) => name.current),
-        { autoAlpha: 0 },
-        { autoAlpha: 1, ...timing },
+        { visibility: "hidden", clipPath: "inset(120% 0 -20%)" },
+        { visibility: "visible", clipPath: "inset(-20% 0 -20%)", ...timing },
         start,
       );
     }
