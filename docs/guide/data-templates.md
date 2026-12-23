@@ -642,7 +642,7 @@ every beat later by that many clicks.
 | The total moved, and this part of it is why | `stacked-bars` | `groups`, `segments` | `focus`, `normalize` | 2 to 6 groups, 2 to 5 segments | The first segment, then one per press, then the focus |
 | This segment of this group is where the size is | `mekko` | `segments`, `columns` | `focus` | 2 to 5 columns, 2 to 4 segments | The columns and their mix, then the focus cell |
 | These parts make one whole | `donut-build` | `segments` | `prefix`, `suffix` | 2 to 5 segments | The first arc, then one arc per press, each named on the ring |
-| The talk turns on this one number | `stat-burst` | `value`, `label` | `prefix`, `suffix` | One number | The number counts up inside a ring, its label already showing |
+| The talk turns on this one number | `stat-burst` | `value`, `label` | `prefix`, `suffix` | One number | The number counts up inside a ring, which stops at the value for a percentage |
 | A short scoreboard of results | `metric-grid` | `metrics` | each metric's `suffix` | 2 to 4 tiles | Every tile counts up |
 | One in four people | `icon-array` | `filled`, `total`, `label` | | Up to 100 icons | The icons, with the first `filled` in the accent |
 | We are this far toward the target | `progress-goal` | `label`, `value`, `goal` | | One measure | The goal marker, then the bar fills |

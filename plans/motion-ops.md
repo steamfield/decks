@@ -417,7 +417,8 @@ What the films of all 26 motion templates show (2026-12-23, `examples/guide-demo
 
 - Goal: the 26 motion templates moved to the direction above.
 - Round 1, the sample: `title-reveal`, `stat-burst` and `bar-board` (and `rise-words.ts`, which four others use). Stop there, film them before and after, and hand back. The user approves the feel from that film before anything else changes.
-- Later rounds: the rest in batches, each approved from video, from the direction per template below.
+- Later rounds: the rest in batches, each approved from video, from the direction per template below: round 2 Type, round 3 Lists and grids, round 4 Figures.
+- `stat-burst`: when `suffix` is a percent sign and the value is between 0 and 100, the ring stops at the value over a faint track of the full circle. Any other number keeps the full ring, which is decoration there.
 - Tests: the behaviour the existing tests describe stays; a test that pins an old time or curve value follows the new one. Add: the ring and the number agree mid-beat; no bar or count passes its value; a long title takes no longer than a short one.
 - Mutations: ring on its own tween; a bar that overshoots; the spread left uncapped.
 - Out of scope: layout, new templates, new props, docs.
@@ -433,7 +434,7 @@ What the films of all 26 motion templates show (2026-12-23, `examples/guide-demo
 
 What the films show: titles cross-fade through each other, the panel stands empty with only its title for 300 to 650 ms, then the marks jump up on `snap` one after another; `gantt` runs 2.0 s and `funnel` and `quadrant` 1.6 s, over the ceiling.
 
-- Goal: the 14 data templates moved to the same direction, in batches approved from video.
+- Goal: the 14 data templates moved to the same direction, in batches approved from video. Round 1: `line-trend`, `column-growth`, `funnel` and `gantt`, with the shared frame (`chart-frame`, takeaway) every template sits in. Round 2: `waterfall`, `stacked-bars`, `slope`, `mekko`, `data-table`. Round 3: `quadrant`, `scatter`, `heat-grid`, `progress-goal`, `market-size`.
 - The frame, axes and first marks overlap, so a mark is moving within 150 ms of the title. Every beat ends by 1.5 s.
 - A mark, its number and its label are one value. Nothing passes its value.
 - One idea each: `line-trend` a pen draws at the speed of the data and the end label rides its tip; `column-growth` columns grow in one swell; `waterfall` each step starts from the level the last one left; `stacked-bars` the upper layer is poured onto the lower; `data-table` rows are ruled in and the figures line up under them; `slope` every line leaves together and they part; `funnel` each stage is squeezed out of the one above; `quadrant` the axes cross and points are thrown out from the crossing; `scatter` points land in the order of the x axis, thickening to the trend; `gantt` bars extend along time, all under one sweep; `heat-grid` heat spreads from the hottest cell; `progress-goal` the fill runs at the goal line and the goal reacts; `market-size` each circle condenses out of the larger one; `mekko` widths are cut first, then heights rise.
@@ -479,6 +480,8 @@ Depends on: phase 5, phase 6
 - 2026-12-23: the phase 5 gate failed four browser tests. Three asserted the camera's old fixed 600 ms move and now follow its designed flight. Gallery slide 81 had failed about one run in four since phase 3: a chart whose entrance starts as its figure settles measures itself with float noise, worth at most 0.04 px. The pose comparison takes a twentieth of a pixel on boxes and SVG lengths instead of rounding. Lane 5/b had not run `e2e/motion-camera.spec.ts`; a brief that changes a component's timing names every spec that plays it.
 
 - 2026-12-23: the user: browser tests measure within reason, never to an exact pixel. This branch's specs use `near` (`e2e/fixtures/near.ts`), and the rule is in `.claude/rules/testing.md`, so every lane that writes a browser test reads it.
+
+- 2026-12-23: the user approved the template sample ("yes" to the feel for the other 23) and that a percentage's ring stops at its value. 6/a goes on to its Type batch and 6/b starts beside it. Each batch still goes to the user as a film before the next.
 
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
