@@ -11,6 +11,7 @@
 - New motion tokens: `ease.soft`, `ease.land`, `ease.heavy` and `duration.long`, with matching CSS variables, and `spring({ bounce, duration })` for a curve of your own in gsap, CSS and Web Animations.
 - `enter` and `exit` accept any name, styled by your CSS.
 - `enter="mask"` and `exit="mask"`: a line rises out of a still edge and leaves through the top, with no fade.
+- `Camera` stops can name an element, `{ target: ".docklands" }`, instead of coordinates. The camera now pulls back on a long move and pushes in on arrival, over up to 1.2 s. `Camera` and `ShapeMorph` turn round mid-move without a jump.
 - `RouteMarker` draws an SVG line click by click with something travelling at its tip.
 - For custom motion: `useMotionMode()`, `afterTransition()`, `arrivedByBack()`, and `useTimeline` returns a ref to its gsap timeline. `useTimeline` now throws when two beats are separated only by a zero-duration tween.
 - `decks film <deck> <slide>` films every step of a slide, and `--all` the whole deck, from one build. `--back` films them in reverse. Before, leaving out the click filmed click 0 only; pass `0` for that.

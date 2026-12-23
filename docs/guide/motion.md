@@ -603,6 +603,10 @@ Most talks use one transition throughout and save a second for one moment (an `i
 </div>
 ```
 
+A stop can name what to look at instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector, filling 70% of the frame and never past 4 times its size. Add `zoom` to choose the size yourself. It is measured in the picture's own pixels, and again when the frame or the element changes size. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
+
+The camera moves the way an operator would: a far stop pulls back, travels and pushes in, a near one glides across. The move takes 0.6 s to 1.2 s, longer for a longer trip.
+
 Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on click `at + i - 1`; the last stop holds. One click forward or back moves the camera from where it is now to the new stop; a jump, instant motion and every other view show the stop for the click directly. A literal `stops` array is counted (`at + stops.length - 2`); for an array from data or a spread, set `clicks` in the frontmatter. Props: `stops`, `at`, `children`.
 
 ## `ShapeMorph`
