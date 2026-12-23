@@ -11,12 +11,17 @@
    column is as wide as the longest value, so a full-length bar's value stays on the board. */
 .board {
   --label: 7.5em;
+  --gutter: 0.75em;
+  --zero: calc(var(--label) + var(--gutter));
+  clip-path: inset(
+    0 calc((100% - var(--zero)) * var(--closed, 0)) 0 calc(var(--zero) * var(--closed, 0))
+  );
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: var(--label) 1fr auto;
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: 0.8em 0.75em 0.5em;
+  padding: 0.8em var(--gutter) 0.5em;
   background: var(--od-surface);
   font-size: 1.1em;
   color: var(--od-text);

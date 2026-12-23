@@ -1,4 +1,4 @@
-import { CustomEase, duration, ease, gsap, rise } from "@react-decks/motion";
+import { CustomEase, duration, ease, gsap } from "@react-decks/motion";
 import { isInaccessible, screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
@@ -95,10 +95,10 @@ it("reads the split title once as the whole sentence and leaves it whole after u
   expect(heading.innerHTML).toBe(content.title);
 });
 
-it("a deck that re-registers ease.snap in its setup.ts moves the title on its own curve", async () => {
-  const kitSnap = CustomEase.get(ease.snap);
+it("a deck that re-registers ease.land in its setup.ts moves the title on its own curve", async () => {
+  const kitLand = gsap.parseEase(ease.land);
   onTestFinished(() => {
-    gsap.registerEase(ease.snap, kitSnap);
+    gsap.registerEase(ease.land, kitLand);
   });
   const midpoint = async () => {
     const view = await show(0);
@@ -107,8 +107,8 @@ it("a deck that re-registers ease.snap in its setup.ts moves the title on its ow
     view.unmount();
     return y;
   };
-  expect(await midpoint()).toBeCloseTo(rise.clear * (1 - kitSnap(0.5)), 3);
+  expect(await midpoint()).toBeCloseTo(105 * (1 - kitLand(0.5)), 3);
   // The opt-out the motion guide documents: the plain curve under the role's name.
-  const plain = CustomEase.create(ease.snap, "0.16,1,0.3,1");
-  expect(await midpoint()).toBeCloseTo(rise.clear * (1 - plain(0.5)), 3);
+  const plain = CustomEase.create(ease.land, "0.16,1,0.3,1");
+  expect(await midpoint()).toBeCloseTo(105 * (1 - plain(0.5)), 3);
 });

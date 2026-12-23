@@ -49,13 +49,13 @@ it("identifies the count on the first tick of its entrance", async () => {
 it("keeps the units and final measurement in place while only the digits count", async () => {
   const cost = { prefix: "$", value: 1234, suffix: " km⁻¹", label: "Cost per kilometre" };
   await setup(() => <MotionTemplate template="stat-burst" {...cost} />);
-  await tick(duration.slow / 2);
+  await tick(duration.long / 2);
   const heading = screen.getByRole("heading", { name: "$1,234 km⁻¹" });
   expect(heading).toHaveAttribute("data-value", "$1,234 km⁻¹");
   expect(within(heading).getByText("$")).toBeVisible();
   expect(within(heading).getByText("km⁻¹")).toBeVisible();
   expect(heading.textContent).not.toBe("$1,234 km⁻¹");
-  await tick(duration.slow / 2);
+  await tick(duration.long / 2);
   expect(heading.textContent).toBe("$1,234 km⁻¹");
 });
 it("stat-burst hides its parts before click at and shows the finished pose from click at", async () => {
@@ -110,3 +110,23 @@ it.each([
     expect(view.errors).toEqual([new Error(message)]);
   },
 );
+
+it("the ring tracks the displayed count throughout the sweep without passing its target", async () => {
+  await setup(() => (
+    <MotionTemplate template="stat-burst" value={100} suffix="%" label="Coverage" />
+  ));
+  const dial = screen.getByRole("figure", { hidden: true });
+  const ring = dial.querySelector("circle");
+  if (!ring) throw new Error("Missing progress ring");
+  const readings = [];
+  for (let frame = 1; frame <= 54; frame++) {
+    await tick(1 / 60);
+    const progress = 1 - Number(ring.getAttribute("stroke-dashoffset"));
+    expect(progress).toBeLessThanOrEqual(1);
+    const reading = screen.getByRole("heading").textContent;
+    expect(reading).toBe(`${Math.round(progress * 100)}%`);
+    readings.push(progress);
+  }
+  expect(readings.at(-1)).toBe(1);
+  expect(readings).toEqual(readings.toSorted((a, b) => a - b));
+});

@@ -1,5 +1,5 @@
 import { buildBeats } from "@react-decks/core";
-import { duration, ease, type gsap, rise, stagger, useTween } from "@react-decks/motion";
+import { duration, ease, gsap, rise, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useMemo, useRef } from "react";
 import { resolveLabel } from "../data-templates/resolve-label";
@@ -117,9 +117,21 @@ export function BarBoard({
     parts(name).filter((_, index) => accented.has(index) === lit);
 
   const emphasize = (tl: gsap.core.Timeline) => {
-    const start = tl.duration();
-    // The accented bars and values take the accent, and every other row steps back.
-    const timing = { immediateRender: false, duration: duration.base, ease: ease.snap };
+    const start = tl.duration() - (beats === 1 ? duration.base : 0);
+    const timing = { immediateRender: false, duration: duration.slow, ease: ease.heavy };
+    // Pulse thickness only. Length must keep reporting the same value.
+    const lift = 1.06;
+    tl.to(
+      rowParts(styles.bar, true),
+      {
+        scaleY: lift,
+        duration: duration.base,
+        ease: ease.draw,
+        repeat: 1,
+        yoyo: true,
+      },
+      start,
+    );
     tl.fromTo(
       rowParts(styles.bar, true),
       { backgroundColor: plain },
@@ -141,7 +153,12 @@ export function BarBoard({
     ] as const) {
       const others = rowParts(part, false);
       if (others.length)
-        tl.fromTo(others, { opacity: 1 }, { opacity, ...timing, stagger: stagger / 2 }, start);
+        tl.fromTo(
+          others,
+          { opacity: 1 },
+          { opacity, ...timing, duration: duration.base + stagger },
+          start + stagger,
+        );
     }
   };
 
@@ -150,40 +167,42 @@ export function BarBoard({
     (tl) => {
       tl.fromTo(
         board.current,
-        { clipPath: "inset(0% 100% 0% 0%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.slam },
+        { "--closed": 1 },
+        { "--closed": 0, duration: duration.slow, ease: ease.land },
         0,
       );
       tl.fromTo(
         credit.current,
         { yPercent: rise.clear },
-        { yPercent: 0, duration: duration.slow, ease: ease.snap },
-        duration.quick,
+        { yPercent: 0, duration: duration.slow, ease: ease.land },
+        duration.base + duration.quick,
       );
-      // The first bar starts once the wipe has uncovered the board, so nothing grows behind its
-      // edge; the rest follow, overlapping, within one total spread so six rows land as fast as
-      // two. Bars and counters encode values, so they settle on snap and never overshoot.
-      const spread = Math.min(duration.base, stagger * 3 * (rows.length - 1));
       const bars = parts(styles.bar);
       const values = parts(styles.value);
+      const labels = parts(styles.label);
+      const chase = gsap.parseEase(ease.heavy);
+      const spread = Math.min(duration.base, stagger * 2 * (rows.length - 1));
+      const growth = { duration: duration.long, ease: ease.heavy };
       rows.forEach((row, index) => {
-        const start = duration.base + (spread * index) / (rows.length - 1);
+        const rank = index / (rows.length - 1);
+        const start = spread * ((rank + chase(rank)) / 2);
+        tl.fromTo(
+          labels[index] ?? null,
+          { clipPath: "inset(0% 0% 0% 100%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.land },
+          start,
+        );
         tl.fromTo(
           bars[index] ?? null,
           { width: "0%" },
-          { width: `${(row.value / ceiling) * 100}%`, duration: duration.slow, ease: ease.snap },
+          { width: `${(row.value / ceiling) * 100}%`, ...growth },
           start,
         );
-        tl.fromTo(
-          counts,
-          { [index]: 0 },
-          { [index]: row.value, duration: duration.slow, ease: ease.snap },
-          start,
-        );
+        tl.fromTo(counts, { [index]: 0 }, { [index]: row.value, ...growth }, start);
         tl.fromTo(
           values[index] ?? null,
-          { opacity: 0 },
-          { opacity: 1, duration: duration.quick, ease: ease.snap },
+          { opacity: 0, clipPath: "inset(100% 0% 0% 0%)" },
+          { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.heavy },
           start,
         );
       });
