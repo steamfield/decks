@@ -1,0 +1,8 @@
+@import "@steamfield/decks/kit/styles.css";
+[data-deck-slide="1"] {
+  /* biome-ignore lint/complexity/noImportantStyles: the kit sets the slide background with !important. */
+  background: navy !important;
+}
+[data-deck-slide="2"] .od-slide {
+  background: maroon;
+}

@@ -163,7 +163,7 @@ export async function stepClock(page: Page, slide: number): Promise<StepClock> {
         // Images load in real time, so only a slide with no motion left may wait for them.
         const images = !!quiet && !quiet.done && window.__deck.loadingImages().length > 0;
         // Finished snapshots remain enumerable until Chromium commits the next paint.
-        const release = document.documentElement.hasAttribute("data-deck-transition") &&
+        const release = !document.documentElement.hasAttribute("data-deck-live") && document.documentElement.hasAttribute("data-deck-transition") &&
           !Array.from(held.keys()).some(a => a.effect?.pseudoElement?.startsWith("::view-transition"));
         return { release, end, pending, probes, images, settled: quiet?.done ?? false };
       }

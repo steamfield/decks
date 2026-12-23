@@ -46,7 +46,7 @@ function jump({ path, label }: MotionTrack): MotionFinding[] {
 
 function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
   const { span, surfaces, from, to } = trace;
-  const back = from.slide === to.slide && from.click > to.click;
+  const back = from.slide > to.slide || (from.slide === to.slide && from.click > to.click);
   const findings: MotionFinding[] = [];
   const elements = tracks.map((t) => t.label);
   if (span > (back ? 300 : 1500) + tick)
@@ -70,7 +70,7 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
   }
   const first = Math.min(...tracks.map((t) => t.start));
   const last = Math.max(...tracks.map((t) => t.start));
-  if (first > 200 && !surfaces.length && !trace.transition)
+  if (first > 200 && !surfaces.length && trace.transition !== "snapshot")
     findings.push({
       kind: "delay",
       elements,
@@ -78,7 +78,7 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
       stop: first,
       try: "Start a visible change within 200 ms.",
     });
-  if (tracks.length >= 3 && last - first <= tick && (!trace.transition || first > 0))
+  if (tracks.length >= 3 && last - first <= tick && (trace.transition !== "snapshot" || first > 0))
     findings.push({
       kind: "together",
       elements,

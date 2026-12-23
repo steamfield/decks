@@ -86,6 +86,19 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
   const cleanups: (() => Promise<void>)[] = [];
   beforeAll(async () => {
     const { dir } = await fixture((cleanup) => cleanups.push(cleanup), {
+      "setup.ts": `
+        import {defineTransition} from "@steamfield/decks";
+        defineTransition("overprint", ({from,to,restore})=>{
+          const old=from.pieces[0].el, next=to.pieces[0].el;
+          restore(old,["opacity"]);
+          restore(next,["opacity"]);
+          return {durationMs:400,seek(ms){
+            old.style.opacity=1-ms/400;
+            next.style.opacity=ms/400;
+          },dispose(){}};
+        });`,
+      "slides/03-left.mdx": "---\ntransition: overprint\n---\n# Leaving",
+      "slides/04-right.mdx": "# Arriving",
       "slides/01-first.mdx": "<Opening />",
       "slides/02-beat.mdx": "---\nclicks: 1\n---\n<Beat />",
       "components/Opening.tsx": `
@@ -153,6 +166,15 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
       expect.objectContaining({ label: expect.stringContaining("Opening"), start: 17, stop: 17 }),
     );
   });
+
+  it("samples both slides throughout a live change on the film clock", async () => {
+    const step = { from: { slide: 3, click: 0 }, to: { slide: 4, click: 0 } };
+    const result = await trace(step);
+    expect(result.transition).toBe("live");
+    expect(result.span).toBe(400);
+    expect(result.tracks.find((t) => t.label.includes("Leaving"))?.stop).toBe(400);
+    expect(motionFindings(result)).toContainEqual(expect.objectContaining({ kind: "overlap" }));
+  }, 15000);
 
   it("accepts a timeline beat played back at the framework's own limit", async () => {
     const back = await trace({ from: { slide: 2, click: 1 }, to: { slide: 2, click: 0 } });

@@ -58,3 +58,12 @@
     font-weight: 600;
   }
 }
+
+html[data-deck-live] #deck-frame > [data-deck-slide] {
+  isolation: auto;
+  z-index: auto;
+}
+
+html[data-deck-live] #deck-frame > [data-deck-slide][inert] > [data-deck-layer] {
+  display: none;
+}

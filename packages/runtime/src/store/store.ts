@@ -31,7 +31,12 @@ const STEP_ACTIONS: ReadonlySet<NavAction["type"]> = new Set([
   "prevSlide",
 ]);
 
+/** Options for committing a logical move to the play surface. */
+export type Apply = (options?: { keepPosition?: boolean; leaving?: NavState }) => void;
+
 export interface DeckState {
+  /** Position pinned on the departing play slide. */
+  readonly leaving?: NavState;
   readonly syncStamp: SyncStamp;
   readonly nav: NavState;
   readonly view: DeckView;
@@ -64,10 +69,7 @@ export function createDeckStore(
   manifest: DeckManifest,
   options?: {
     transport?: Transport;
-    present?: (
-      change: { from: DeckState; to: DeckState },
-      apply: (options?: { keepPosition: boolean }) => void,
-    ) => void;
+    present?: (change: { from: DeckState; to: DeckState }, apply: Apply) => void;
   },
 ): DeckStore {
   const identity: SyncStamp = {
@@ -108,18 +110,26 @@ export function createDeckStore(
   writeLocation(initial, false);
   const store = createStore<DeckState>(() => initial);
   let logical = initial;
-  function apply(options?: { keepPosition: boolean }) {
+  const apply: Apply = (options) => {
     const presented = store.getState();
     if (
       (!options?.keepPosition && positionChanged(presented.nav, logical.nav)) ||
+      presented.leaving !== options?.leaving ||
       presented.view !== logical.view ||
       presented.embedded !== logical.embedded ||
       presented.bridge !== logical.bridge ||
       presented.audienceAspect !== logical.audienceAspect ||
       presented.screen !== logical.screen
     )
-      store.setState(options?.keepPosition ? { ...logical, nav: presented.nav } : logical, true);
-  }
+      store.setState(
+        {
+          ...logical,
+          nav: options?.keepPosition ? presented.nav : logical.nav,
+          leaving: options?.leaving,
+        },
+        true,
+      );
+  };
   function present(next: DeckState) {
     logical = next;
     if (options?.present) options.present({ from: store.getState(), to: logical }, apply);

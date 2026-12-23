@@ -1,7 +1,7 @@
 /** Observes painted slide content independently of the engine driving it. */
 import type { Page } from "playwright-core";
 import type { Progress } from "./film-deadline";
-import { playOpening, playStep, type Step } from "./play-step";
+import { playOpening, playStep, type Step, type StepMoment } from "./play-step";
 
 /** A painted pose in viewport pixels. A negative time denotes the predecessor. */
 export interface Pose {
@@ -35,7 +35,7 @@ export interface StepTrace extends Step {
   span: number;
   tracks: MotionTrack[];
   surfaces: string[];
-  transition: boolean;
+  transition: StepMoment["transition"];
   overlaps: { elements: string[]; start: number; stop: number }[];
 }
 
@@ -148,10 +148,11 @@ const sample = String.raw`(() => {
  return {
    read(time) {
      const poses = new Map();
-     const root = document.querySelector('#deck-frame [data-deck-active][data-deck-slide]');
+     const roots = document.querySelectorAll(document.documentElement.hasAttribute("data-deck-live") ?
+       '#deck-frame > [data-deck-slide]:not([hidden])' : '#deck-frame [data-deck-active][data-deck-slide]');
      const busy = window.__deck.busy();
-     if (!root) return busy;
-     visit(root,1,[],"",[0,0,innerWidth,innerHeight],poses);
+     if (!roots.length) return busy;
+     for(const root of roots) visit(root,1,[],"",[0,0,innerWidth,innerHeight],poses);
      compare(poses,time); record(poses,time);
      previous = time;
      frame++;
@@ -179,12 +180,12 @@ export async function traceStep(page: Page, step: Step, progress?: Progress): Pr
   const initial = step.from.slide === step.to.slide && step.from.click === step.to.click;
   const advanced = () => progress?.moved?.();
   const moments = initial ? playOpening(page, advanced) : playStep(page, step, [], advanced);
-  let transition = false;
+  let transition: StepMoment["transition"] = "none";
   try {
     let moment = await moments.next();
     for (; !moment.done; moment = await moments.next()) {
       const { time, phase } = moment.value;
-      transition ||= moment.value.transition;
+      transition = moment.value.transition;
       const busy = await sampler.evaluate((s, t) => s.read(t), phase === "before" ? -1 : time);
       if (progress) Object.assign(progress, { time, busy: busy.join(", ") || "none" });
     }

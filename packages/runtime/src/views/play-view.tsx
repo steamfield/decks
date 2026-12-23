@@ -10,6 +10,7 @@ import "./play-view.css";
 export function PlayView(): ReactElement {
   const { source, modules } = useDeckContext();
   const slide = useDeckSelector((state) => state.nav.slide);
+  const leaving = useDeckSelector((state) => state.leaving?.slide);
   const hideTray = useDeckSelector((state) => state.embedded || state.bridge);
   useEffect(() => {
     const preload = () => {
@@ -29,7 +30,7 @@ export function PlayView(): ReactElement {
     <div className="rd-play-view">
       <SlideFrame main>
         {source.manifest.slides
-          .filter(({ no }) => Math.abs(no - slide) <= 1)
+          .filter(({ no }) => no === leaving || Math.abs(no - slide) <= 1)
           .map(({ no }) => (
             <SlideHost key={no} no={no} context="slide" />
           ))}

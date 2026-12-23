@@ -35,7 +35,7 @@ export type { VideoProps } from "./video-props";
 export function Video(props: VideoProps): ReactElement {
   const { src, label, poster, loop = false, muted = false } = props;
   const { start, end, at } = checkVideoProps(props);
-  const { renderContext, isActive, clicks, no } = useSlide();
+  const { renderContext, isActive, isLeaving, clicks, no } = useSlide();
   const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion);
   // The viewer's own choice, not the deck's motion mode: an embed's `show` makes motion instant
   // for one move, and a video already playing on the slide must keep playing through it.
@@ -47,7 +47,16 @@ export function Video(props: VideoProps): ReactElement {
   useFrameProbe(video, renderContext !== "slide" || isActive, src);
   useDurationCheck(video, { src, start, authored: props.start, onFailure: setFailure });
   usePlaybackState(video, { playing, muted, isActive, start, src });
-  useActiveVideoSignals(video, { active: isActive, slide: no, start, end, muted });
+  useLayoutEffect(() => {
+    const element = video.current;
+    if (!element || !isLeaving) return;
+    const previous = element.muted;
+    element.muted = true;
+    return () => {
+      element.muted = previous;
+    };
+  }, [isLeaving]);
+  useActiveVideoSignals(video, { active: isActive && !isLeaving, slide: no, start, end, muted });
   if (failure) throw failure;
 
   return (

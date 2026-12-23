@@ -113,8 +113,12 @@ export function useSlide(): SlideApi {
       "useSlide() was called outside a slide (this is also what <Step>, <Morph> and the other motion components use). Render the component from a slide.",
     );
   const { source } = useDeckContext();
+  const leaving = useDeckSelector((state) =>
+    slide.context === "slide" && state.leaving?.slide === slide.meta.no ? state.leaving : undefined,
+  );
   const clicks = useDeckSelector(
-    (state) => slide.clicks ?? clicksForSlide(slide.meta.no, state.nav, source.manifest),
+    (state) =>
+      slide.clicks ?? leaving?.click ?? clicksForSlide(slide.meta.no, state.nav, source.manifest),
   );
   const isActive = useDeckSelector(
     (state) => slide.context === "slide" && slide.meta.no === state.nav.slide,
@@ -124,8 +128,8 @@ export function useSlide(): SlideApi {
     id: slide.meta.id,
     clicks,
     clicksTotal: slide.meta.clicks,
-    isActive,
-    isLeaving: false,
+    isActive: isActive || !!leaving,
+    isLeaving: !!leaving,
     renderContext: slide.context,
     frontmatter: source.frontmatter[slide.meta.id] ?? {},
   };
