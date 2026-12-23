@@ -48,5 +48,11 @@
   },
   "parity": {
     "dir": "examples/parity"
+  },
+  "how-a-key-press-moves": {
+    "dir": "examples/how-a-key-press-moves"
+  },
+  "motion-stress": {
+    "dir": "examples/motion-stress"
   }
 }
