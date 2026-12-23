@@ -56,13 +56,19 @@ export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"p
     tl.fromTo(box, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, pull);
     tl.fromTo(
       box,
-      { clipPath: "inset(0 100% 0 0)" },
-      { clipPath: "inset(0 0% 0 0)", duration: duration.slow, ease: ease.heavy },
+      // The card slides out from the end of its connector, so its own edge leads.
+      { xPercent: -100, clipPath: "inset(0 0% 0 100%)" },
+      {
+        xPercent: 0,
+        clipPath: "inset(0 0% 0 0%)",
+        duration: duration.slow,
+        ease: ease.heavy,
+      },
       pull,
     );
     tl.fromTo(
       box.children,
-      { x: "0.8em" },
+      { x: "-0.8em" },
       { x: 0, duration: duration.slow, ease: ease.land },
       pull + duration.quick,
     );
