@@ -168,12 +168,13 @@ Test cases: in each brief.
 Scaffold holds: `motion: "classic"` in config.ts and entry.ts with its tests, stubs and exports for spring, afterTransition and useMotionMode.
 
 Demo: `bun run decks dev motion`, the vocabulary slides; `examples/motion` slides driven by a custom step pose, WAAPI and a canvas loop, all filmed.
+Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, packages/motion/src/mark.css, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | pending | | |
-| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/motion/src/use-motion-mode.ts, packages/motion/src/use-motion-mode.test.tsx, packages/kit/src/ink/graph-3d.tsx, packages/kit/src/ink/scene-3d.tsx, packages/kit/src/term/live-term.tsx, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | pending | | |
+| a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, packages/motion/src/mark.css, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | running | deliver/motion-ops-2a | |
+| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/motion/src/use-motion-mode.ts, packages/motion/src/use-motion-mode.test.tsx, packages/kit/src/ink/graph-3d.tsx, packages/kit/src/ink/scene-3d.tsx, packages/kit/src/term/live-term.tsx, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | running | deliver/motion-ops-2b | |
 
 #### Lane 2a brief
 
@@ -225,12 +226,13 @@ Depends on: phase 2
 ### Phase 4: motion an agent can read
 
 Demo: `bun run decks inspect data-templates --motion` names the planted faults in the stress deck; `bun run decks film motion-showcase --all` writes every step from one build.
+Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-motion.test.ts | contracts | | astra | pending | | |
-| b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | pending | | |
+| a | M | packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-motion.test.ts | contracts | | astra | running | deliver/motion-ops-4a | |
+| b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | running | deliver/motion-ops-4b | |
 
 #### Lane 4a brief
 
