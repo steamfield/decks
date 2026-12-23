@@ -446,6 +446,7 @@ What the films show: titles cross-fade through each other, the panel stands empt
 
 ### Phase 7: skill, guide and the two decks
 
+Tag: motion-ops-phase-7
 Demo: a fresh agent given only the skill builds a slide that passes the motion report; both decks play.
 Depends on: phase 5, phase 6
 
@@ -530,6 +531,8 @@ Depends on: phase 5, phase 6
 - 2026-12-23: phase 7 demo met. A fresh Codex agent, in an empty project with only the packed package and its skills, built a canal-lock slide: its own SVG, its own slide change, three clicks. The film meets the bar and the motion report's two findings on it were right to keep. A third, a `jump` on a still title, was the web font arriving late; `film` and `inspect --motion` now hold the clock for fonts. Its four doc gaps are fixed.
 
 - 2026-12-23: the final review (Opus) returned 17 findings, all accepted. In the talk: slides that panned in at the zoomed size after 4 to 5 (gsap remembers a killed tween's transform, so transitions now `revert()`), two styles never restored (`restore` now takes gsap's spelling too), two lights on an early second press. For decks upgrading: a deck's own `chart.axis` is kept, and the changelog says two slides are active during `carry`. `story` goes back in 0.3 s. The rest were docs, one false `same-time` finding, and the Back cap on a chart's per-size animation.
+
+- 2026-12-23: final gate passed on c3d7c93 (4,762 unit, 743 browser, tarball, mcpb). All example decks play through `inspect --motion` without errors. Waiting on the user's yes to merge to main.
 
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
