@@ -10,6 +10,7 @@
       "!!playwright-report",
       "!!dist",
       "!!packages/decks/dist",
+      "!!packages/decks/docs",
       "!!bun.lock",
       "!!site",
       "!!.claude",
