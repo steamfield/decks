@@ -32,6 +32,15 @@ export { Video, type VideoProps } from "./slides/video";
 export type { DeckSource, NoteHtml, SlideLoader } from "./source";
 export { createBroadcastTransport } from "./store/broadcast-transport";
 export { createDeckStore, type DeckState, type DeckStore } from "./store/store";
+export {
+  type Box,
+  type BuildTransition,
+  defineTransition,
+  type Piece,
+  type Scene,
+  type SlideChange,
+  type Track,
+} from "./transitions/live/registry";
 export { OverviewView } from "./views/overview-view";
 export { PlayView } from "./views/play-view";
 export { PresenterView } from "./views/presenter-view";

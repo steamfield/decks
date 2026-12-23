@@ -94,6 +94,8 @@ export interface SlideApi {
   readonly clicks: number;
   readonly clicksTotal: number;
   readonly isActive: boolean;
+  /** True on the slide a live change is moving away from. It keeps `isActive` until the change ends. */
+  readonly isLeaving: boolean;
   readonly renderContext: RenderContext;
   readonly frontmatter: Readonly<Record<string, unknown>>;
 }
@@ -123,6 +125,7 @@ export function useSlide(): SlideApi {
     clicks,
     clicksTotal: slide.meta.clicks,
     isActive,
+    isLeaving: false,
     renderContext: slide.context,
     frontmatter: source.frontmatter[slide.meta.id] ?? {},
   };

@@ -25,6 +25,7 @@ export function Morph({
   return (
     <Element
       className={className}
+      data-deck-morph={name}
       style={isActive && renderContext === "slide" ? { viewTransitionName: name } : undefined}
     >
       {children}

@@ -1,6 +1,16 @@
+import "./carry/carry";
 import "./motion.css";
 import "./settle";
 
+export {
+  type Box,
+  type BuildTransition,
+  defineTransition,
+  type Piece,
+  type Scene,
+  type SlideChange,
+  type Track,
+} from "@react-decks/runtime";
 export { afterTransition } from "./after-transition";
 export { Camera, type CameraStop } from "./camera";
 export { CodeBlock } from "./code-block";
