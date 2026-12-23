@@ -1,6 +1,6 @@
 import { type Encoding, isEncodingChannel } from "@opendata-ai/openchart-core";
 import type { ChartSpec, LayerSpec } from "@opendata-ai/openchart-react";
-import { shouldTweenStep, stepIndex } from "@react-decks/motion";
+import { duration, shouldTweenStep, stepIndex } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useState } from "react";
 import { OpenChart } from "./open-chart";
@@ -43,6 +43,28 @@ function validate(specs: readonly (ChartSpec | LayerSpec)[]) {
   }
 }
 
+/** Going back is at most `duration.base`, as for every built-in. */
+function quickly(spec: ChartSpec | LayerSpec): ChartSpec | LayerSpec {
+  const { animation } = spec;
+  if (animation === false || document.documentElement.dataset.deckMotionStyle === "classic")
+    return spec;
+  const config = typeof animation === "string" ? { preset: animation } : animation;
+  const phases = typeof config === "object" ? config : {};
+  const { update = true, exit } = phases;
+  const cap = ({ spring: _, ...phase }: Exclude<typeof update, boolean>) => ({
+    ...phase,
+    duration: Math.min(phase.duration ?? Infinity, duration.base * 1000),
+  });
+  return {
+    ...spec,
+    animation: {
+      ...phases,
+      update: update && cap(update === true ? {} : update),
+      exit: typeof exit === "object" ? cap(exit) : exit,
+    },
+  };
+}
+
 export function ChartSteps({
   specs,
   at,
@@ -58,16 +80,20 @@ export function ChartSteps({
     isActive: boolean;
     index: number;
     step?: number | false;
+    back?: boolean;
   }>({ clicks, isActive, index });
   const spec = specs[index];
   if (!spec) throw new Error("ChartSteps specs must contain at least one spec, got []");
   validate(specs);
   if (last.clicks !== clicks || last.isActive !== isActive || last.index !== index) {
-    let step = last.step;
+    let { step, back } = last;
     if (isActive !== last.isActive) step = undefined;
     else if (!shouldTweenStep(last.clicks, clicks, isActive, renderContext)) step = false;
-    else if (index !== last.index) step = index;
-    setLast({ clicks, isActive, index, step });
+    else if (index !== last.index) {
+      step = index;
+      back = index < last.index;
+    }
+    setLast({ clicks, isActive, index, step, back });
   }
-  return <OpenChart spec={spec} step={last.step} />;
+  return <OpenChart spec={last.back ? quickly(spec) : spec} step={last.step} />;
 }

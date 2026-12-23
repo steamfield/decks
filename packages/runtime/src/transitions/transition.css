@@ -1,4 +1,10 @@
 @layer react-decks {
+  html {
+    --rd-time: var(--deck-dur-slow, 600ms);
+  }
+  html[data-deck-nav="backward"]:not([data-deck-motion-style="classic"]) {
+    --rd-time: var(--deck-dur-base, 300ms);
+  }
   html[data-deck-transition="flip"]::view-transition,
   html[data-deck-transition="cube"]::view-transition {
     background-color: var(--rd-backdrop, transparent);
@@ -8,7 +14,7 @@
     animation-duration: var(--deck-dur-base, 300ms);
   }
   ::view-transition-group(*) {
-    animation-duration: var(--deck-dur-slow, 600ms);
+    animation-duration: var(--rd-time);
     animation-timing-function: var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1));
   }
   ::view-transition-group(root) {
@@ -33,12 +39,12 @@
     --rd-push: -100%;
   }
   html[data-deck-transition="push"]::view-transition-old(root) {
-    animation: rd-push-out var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-push-out var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   html[data-deck-transition="push"]::view-transition-new(root) {
-    animation: rd-push-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-push-in var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   html[data-deck-transition="zoom"] {
     --rd-zoom-old: 1.08;
@@ -49,10 +55,10 @@
     --rd-zoom-new: 1.08;
   }
   html[data-deck-transition="zoom"]::view-transition-old(root) {
-    animation: rd-zoom-out var(--deck-dur-slow, 600ms) both;
+    animation: rd-zoom-out var(--rd-time) both;
   }
   html[data-deck-transition="zoom"]::view-transition-new(root) {
-    animation: rd-zoom-in var(--deck-dur-slow, 600ms) both;
+    animation: rd-zoom-in var(--rd-time) both;
   }
   html[data-deck-transition="step"]::view-transition-old(root) {
     display: none;
@@ -100,12 +106,12 @@
     --rd-rise: -100%;
   }
   html[data-deck-transition="rise"]::view-transition-old(root) {
-    animation: rd-rise-out var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-rise-out var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   html[data-deck-transition="rise"]::view-transition-new(root) {
-    animation: rd-rise-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-rise-in var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   @keyframes rd-rise-out {
     to {
@@ -132,13 +138,13 @@
     z-index: 0;
   }
   html[data-deck-transition="cover"]::view-transition-new(root) {
-    animation: rd-push-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-push-in var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
     z-index: 1;
   }
   html[data-deck-transition="reveal"]::view-transition-old(root) {
-    animation: rd-push-out var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-push-out var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
     z-index: 1;
   }
 
@@ -153,12 +159,12 @@
     animation: none;
   }
   html[data-deck-transition="wipe"]::view-transition-new(root) {
-    animation: rd-wipe-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-wipe-in var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   html[data-deck-transition="iris"]::view-transition-new(root) {
-    animation: rd-iris-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    animation: rd-iris-in var(--rd-time) var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1))
+      both;
   }
   @keyframes rd-wipe-in {
     from {
@@ -210,13 +216,11 @@
     --rd-flip-turn: -90deg;
   }
   html[data-deck-transition="flip"]::view-transition-old(root) {
-    animation: rd-flip-out var(--deck-dur-slow, 600ms)
-      var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1)) both;
+    animation: rd-flip-out var(--rd-time) var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1)) both;
     backface-visibility: hidden;
   }
   html[data-deck-transition="flip"]::view-transition-new(root) {
-    animation: rd-flip-in var(--deck-dur-slow, 600ms)
-      var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1)) both;
+    animation: rd-flip-in var(--rd-time) var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1)) both;
     backface-visibility: hidden;
   }
   @keyframes rd-flip-out {
@@ -261,8 +265,8 @@
   html[data-deck-transition="cube"]::view-transition-new(root) {
     transform-origin: calc(50% + var(--rd-cube-origin)) 50%;
     backface-visibility: hidden;
-    animation: rd-cube-turn var(--deck-dur-slow, 600ms)
-      var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1)) both;
+    animation: rd-cube-turn var(--rd-time) var(--deck-ease-draw, cubic-bezier(0.65, 0, 0.35, 1))
+      both;
   }
   @keyframes rd-cube-turn {
     /* Bring both face edges to the same hinge and use the viewport center for perspective. */

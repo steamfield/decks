@@ -68,6 +68,35 @@ test("A morphSteps click moves monotonically while the root avoids a cross-fade"
   await settled(page);
 });
 
+for (const [name, slide] of [
+  ["push", slideNo("push")],
+  ["morphSteps", morphSteps],
+] as const) {
+  test(`Back through ${name} lasts 0.3 s where the way forward lasts 0.6 s`, async ({ page }) => {
+    await page.goto(`/#/${slide}`);
+    await settled(page);
+    for (const [key, expected] of [
+      ["ArrowRight", 600],
+      ["ArrowLeft", 300],
+    ] as const) {
+      const longest = page.waitForFunction(() =>
+        Math.max(
+          0,
+          ...document
+            .getAnimations()
+            .map((animation) => animation.effect)
+            .filter((effect) => effect instanceof KeyframeEffect)
+            .filter((effect) => effect.pseudoElement?.startsWith("::view-transition"))
+            .map((effect) => Number(effect.getComputedTiming().endTime)),
+        ),
+      );
+      await page.keyboard.press(key);
+      expect(await (await longest).jsonValue()).toBe(expected);
+      await settled(page);
+    }
+  });
+}
+
 test("settled during a timeline beat resolves after its last visible change", async ({ page }) => {
   await page.goto(`/#/${timeline}`);
   const scene = page.getByRole("img", { name: "Three beats move and recolor two shapes" });

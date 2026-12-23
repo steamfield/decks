@@ -2,13 +2,16 @@
 import { act, screen } from "@testing-library/react";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { setup } from "../kit.test-support";
+import { slideChartTheme } from "../theme/chart-theme";
+import { installTheme, resolveTheme, theme } from "../theme/theme";
 import { OpenChart } from "./open-chart";
 
-function Tickets() {
+function Tickets({ styled = false }: { styled?: boolean }) {
   return (
     <OpenChart
       spec={{
         width: 600,
+        ...(styled && { theme: slideChartTheme }),
         height: 400,
         mark: "bar",
         data: [{ desk: "North", tickets: 84 }],
@@ -57,4 +60,11 @@ it("shows the chart immediately on Back", async () => {
   await setup(Tickets);
   expect(screen.getByRole("img")).toBeInTheDocument();
   expect(screen.getByLabelText("North: 84")).toBeInTheDocument();
+});
+
+it("prints axis labels in the deck's text colour with the slide theme", async () => {
+  installTheme(resolveTheme());
+  live("backward");
+  await setup(() => <Tickets styled />);
+  expect(screen.getByText("North", { selector: "text" })).toHaveStyle({ fill: theme().text.muted });
 });

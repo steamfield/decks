@@ -103,20 +103,15 @@ it("shows specs[0] before click at and specs[i] from click at plus i minus 1", a
 });
 
 it.each([
-  [
-    "one click forward in the live slide moves marks through the update phase on the same chart",
-    0,
-    1,
-    "High",
-  ],
-  ["one click back animates the same way", 1, 0, "Low"],
-] as const)("%s", async (_name, from, to, target) => {
+  ["one click forward moves marks through the update phase", 0, 1, 0.4, "High"],
+  ["one click back moves the same marks in 0.3 s", 1, 0, 0.15, "Low"],
+] as const)("%s", async (_name, from, to, middle, target) => {
   const go = await show(undefined, { click: from });
   await go(to);
-  await advance(0.4);
+  await advance(middle);
   expect(height()).toBeGreaterThan(height("Low"));
   expect(height()).toBeLessThan(height("High"));
-  await advance(0.5);
+  await advance(middle + 0.1);
   expect(height()).toBe(height(target));
 });
 
@@ -273,7 +268,7 @@ it("settled waits for a removed bar whose exit outlasts the update", async () =>
   await advance(0.5);
   expect(done()).toBe(true);
   await go(0);
-  await advance(0.5);
+  await advance(0.15);
   expect(height("Low")).toBeGreaterThan(0);
   expect(height("Low")).toBeLessThan(initial);
 });

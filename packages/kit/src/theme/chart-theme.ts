@@ -9,7 +9,8 @@ export const slideChartTheme = {
       background: "transparent",
       text: chart.text,
       gridline: chart.gridline,
-      axis: chart.axis,
+      // OpenChart prints tick labels in this colour, so it has to be readable as text.
+      axis: chart.text,
     };
   },
   get fonts() {

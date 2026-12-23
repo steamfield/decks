@@ -1165,7 +1165,8 @@ with a warning. `dispose` runs once.
 
 `transitions/transition.css`, in `@layer react-decks`, styles the root snapshot per name. Durations and
 eases read the motion tokens with fallbacks (`var(--deck-dur-slow, 600ms)`), because runtime
-cannot import the motion package.
+cannot import the motion package. Going `backward`, `--deck-dur-base` takes the place of
+`--deck-dur-slow` everywhere below, except in a deck with the classic motion style.
 
 | Name | Root animation |
 | --- | --- |
