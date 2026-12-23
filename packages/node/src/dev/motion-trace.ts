@@ -1,7 +1,7 @@
 /** Observes painted slide content independently of the engine driving it. */
 import type { Page } from "playwright-core";
 import type { Progress } from "./film-deadline";
-import { playOpening, playStep, type Step } from "./play-step";
+import { playOpening, playStep, type Step, type StepMoment } from "./play-step";
 
 /** A painted pose in viewport pixels. A negative time denotes the predecessor. */
 export interface Pose {
@@ -35,7 +35,7 @@ export interface StepTrace extends Step {
   span: number;
   tracks: MotionTrack[];
   surfaces: string[];
-  transition: boolean;
+  transition: StepMoment["transition"];
   overlaps: { elements: string[]; start: number; stop: number }[];
 }
 
@@ -72,6 +72,21 @@ const sample = String.raw`(() => {
    }
  }
  let frame = 0;
+ // Ranges are in viewport coordinates. Scale each local inset by its own
+ // border box so a transformed parent and a transformed child clip independently.
+ function insetBox(el,r,path,visible) {
+   const match=path.match(/^inset\(([^)]+)\)$/);
+   if (!match) return visible;
+   const values=match[1].split(" round ")[0].split(/\s+/);
+   if (!values.every(v=>/^-?[\d.]+(px|%)$/.test(v))) return visible;
+   const [top,right=top,bottom=top,left=right]=values;
+   const distance=(v,extent,local)=>parseFloat(v)*extent/(v.endsWith("%")?100:local||extent||1);
+   const width=el.offsetWidth, height=el.offsetHeight;
+   return [Math.max(visible[0],r.left+distance(left,r.width,width)),
+     Math.max(visible[1],r.top+distance(top,r.height,height)),
+     Math.min(visible[2],r.right-distance(right,r.width,width)),
+     Math.min(visible[3],r.bottom-distance(bottom,r.height,height))];
+ }
  function textLines(nodes, visible) {
    const lines = [];
    for (const node of nodes) {
@@ -81,7 +96,7 @@ const sample = String.raw`(() => {
        Math.max(b.left,visible[0]), Math.max(b.top,visible[1]),
        Math.min(b.right,visible[2]), Math.min(b.bottom,visible[3])]);
    }
-   return lines;
+   return lines.filter(([l,t,r,b])=>r>l && b>t);
  }
  function visit(el, opacity, ancestors, clip, visible, poses) {
    if (el.matches('[data-deck-layer],defs,title,desc,style,script')) return;
@@ -96,9 +111,14 @@ const sample = String.raw`(() => {
    // SVG reveals animate geometry inside defs while the computed URL stays fixed.
    const ref = s.clipPath.match(/^url\("#(.+)"\)$/);
    const mask = ref && document.getElementById(ref[1]);
+   if (s.clipPath.startsWith("inset(")) {
+     visible=insetBox(el,r,s.clipPath,visible);
+     if (visible[2]<=visible[0] || visible[3]<=visible[1]) return;
+   }
    const key = id(el);
    const nodes = [...el.childNodes].filter(n => n.nodeType === 3 && n.data.trim());
-   const text = nodes.map(n => n.data.trim()).join(" ");
+   const lines = textLines(nodes,visible);
+   const text = lines.length || !clip.includes("inset(") ? nodes.map(n => n.data.trim()).join(" ") : "";
    const svg = el instanceof SVGGraphicsElement;
    const paint = mask || text || el.matches("img,video,canvas,path,circle,line,rect,polygon,polyline,ellipse,image,use") ||
      s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none" || parseFloat(s.borderTopWidth);
@@ -107,7 +127,6 @@ const sample = String.raw`(() => {
      const label = el.localName + (el.classList.length ? "."+el.classList[0] : "") +
        (text ? " "+JSON.stringify(text.slice(0,48)) : "") + " #"+key;
      if (el.localName === "canvas") surfaces.add(label + ": drawn surface, motion not measured");
-     const lines = textLines(nodes,visible);
      const split = el.closest('[aria-label] [aria-hidden="true"]')?.closest("[aria-label]");
      const pose = {x:round(r.x),y:round(r.y),width:round(r.width),height:round(r.height),
        opacity:round(opacity),text,clip:mask ? clip+mask.innerHTML : clip,lines,
@@ -148,10 +167,11 @@ const sample = String.raw`(() => {
  return {
    read(time) {
      const poses = new Map();
-     const root = document.querySelector('#deck-frame [data-deck-active][data-deck-slide]');
+     const roots = document.querySelectorAll(document.documentElement.hasAttribute("data-deck-live") ?
+       '#deck-frame > [data-deck-slide]:not([hidden])' : '#deck-frame [data-deck-active][data-deck-slide]');
      const busy = window.__deck.busy();
-     if (!root) return busy;
-     visit(root,1,[],"",[0,0,innerWidth,innerHeight],poses);
+     if (!roots.length) return busy;
+     for(const root of roots) visit(root,1,[],"",[0,0,innerWidth,innerHeight],poses);
      compare(poses,time); record(poses,time);
      previous = time;
      frame++;
@@ -179,12 +199,12 @@ export async function traceStep(page: Page, step: Step, progress?: Progress): Pr
   const initial = step.from.slide === step.to.slide && step.from.click === step.to.click;
   const advanced = () => progress?.moved?.();
   const moments = initial ? playOpening(page, advanced) : playStep(page, step, [], advanced);
-  let transition = false;
+  let transition: StepMoment["transition"] = "none";
   try {
     let moment = await moments.next();
     for (; !moment.done; moment = await moments.next()) {
       const { time, phase } = moment.value;
-      transition ||= moment.value.transition;
+      transition = moment.value.transition;
       const busy = await sampler.evaluate((s, t) => s.read(t), phase === "before" ? -1 : time);
       if (progress) Object.assign(progress, { time, busy: busy.join(", ") || "none" });
     }

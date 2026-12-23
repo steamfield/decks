@@ -33,7 +33,7 @@ function track(id: number, start: number): MotionTrack {
 const step: StepTrace = {
   from: { slide: 1, click: 0 },
   to: { slide: 1, click: 1 },
-  transition: false,
+  transition: "none",
   span: 300,
   tracks: [],
   surfaces: [],
@@ -89,4 +89,10 @@ it("groups simultaneous line collisions and leaves settled title styling out of 
       elements: ["cost", "total", "date"],
     }),
   ]);
+});
+
+it("checks a live change for a late start and exempts only snapshots", () => {
+  const tracks = [track(1, 217)];
+  expect(kinds({ tracks, transition: "live" })).toEqual(["delay"]);
+  expect(kinds({ tracks, transition: "snapshot" })).toEqual([]);
 });

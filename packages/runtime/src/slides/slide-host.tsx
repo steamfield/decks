@@ -28,8 +28,11 @@ export function SlideHost({
 }): ReactElement {
   const { source, modules } = useDeckContext();
   const [componentStack, setComponentStack] = useState<string | null | undefined>();
+  const leaving = useDeckSelector((state) =>
+    context === "slide" && state.leaving?.slide === no ? state.leaving : undefined,
+  );
   const renderedClick = useDeckSelector(
-    (state) => clicks ?? clicksForSlide(no, state.nav, source.manifest),
+    (state) => clicks ?? leaving?.click ?? clicksForSlide(no, state.nav, source.manifest),
   );
   const meta = source.manifest.slides[no - 1];
   const active = useDeckSelector((state) => context === "slide" && state.nav.slide === no);
@@ -43,20 +46,22 @@ export function SlideHost({
   const Below = layers !== false && layers !== "above" ? source.layers?.below : undefined;
   const Credit = source.layers?.credit ?? DeckCredit;
   if (!module) throw new Error(`Missing slide module for ${value.meta.id}`);
-  const { Component, startedPending, loadState } = useMemo(() => {
+  const { Loader, startedPending, loadState } = useMemo(() => {
     const loaded = module.resolved?.default;
     const loadState = { failed: false };
     return {
-      Component:
-        loaded ??
-        lazy(() => {
-          const failure = failedImports.get(module);
-          failedImports.delete(module);
-          return (failure ?? module.load()).catch((cause: unknown) => {
-            loadState.failed = true;
-            throw cause;
-          });
-        }),
+      Loader: loaded
+        ? undefined
+        : lazy(() => {
+            const failure = failedImports.get(module);
+            failedImports.delete(module);
+            return (failure ?? module.load())
+              .then(() => ({ default: Loaded }))
+              .catch((cause: unknown) => {
+                loadState.failed = true;
+                throw cause;
+              });
+          }),
       startedPending: loaded === undefined,
       loadState,
     };
@@ -64,7 +69,8 @@ export function SlideHost({
   // The credit arrives with the slide, so a slide still loading stays empty.
   const content = (
     <>
-      <Component components={source.components} />
+      {Loader && !module.resolved && <Loader />}
+      <SlideContent no={no} />
       {Credit && (
         <div data-deck-layer="credit">
           <Credit />
@@ -79,18 +85,19 @@ export function SlideHost({
       data-deck-context={context}
       data-deck-active={active ? "" : undefined}
       data-deck-credit={Credit ? "" : undefined}
-      hidden={context === "slide" && !active}
+      hidden={context === "slide" && !active && !leaving}
+      inert={!!leaving}
     >
       <SlideContext value={value}>
         <ErrorBoundary
-          resetKeys={[module, Component, renderedClick]}
+          resetKeys={[module, module.resolved, Loader, renderedClick]}
           onReset={() => setComponentStack(undefined)}
           onError={(_error, info) => setComponentStack(info.componentStack)}
           fallbackRender={({ error }) => (
             <>
               <ReloadFailedSlide />
               <p>
-                {!loadState.failed
+                {module.resolved || !loadState.failed
                   ? `Slide ${value.meta.id} (${value.meta.file}) failed to render: ${error instanceof Error ? error.message : String(error)}`
                   : `Slide ${value.meta.id} failed to load. See the terminal or the error overlay.`}
               </p>
@@ -116,6 +123,19 @@ export function SlideHost({
       </SlideContext>
     </div>
   );
+}
+
+// Suspense can retry after a held move commits. Only the loader changes identity,
+// so the mounted slide keeps its state and refs across navigation.
+function Loaded() {
+  return null;
+}
+
+function SlideContent({ no }: { no: number }) {
+  const { source, modules } = useDeckContext();
+  const meta = source.manifest.slides[no - 1];
+  const Slide = meta && modules.get(meta.id)?.resolved?.default;
+  return Slide ? <Slide components={source.components} /> : null;
 }
 
 function LoadingSlide() {

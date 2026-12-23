@@ -20,8 +20,8 @@ export interface StepMoment {
   readonly phase: "before" | "during";
   /** Milliseconds since the key press. */
   readonly time: number;
-  /** The browser is showing snapshots of a slide change. False for a cut or a click. */
-  readonly transition: boolean;
+  /** The kind of change started by the key. Cuts and ordinary clicks use "none". */
+  readonly transition: "none" | "snapshot" | "live";
 }
 
 /** The URL hash that opens the deck where a step starts. */
@@ -113,10 +113,10 @@ async function press(page: Page, name: string, { from, to }: Step) {
     throw new DeckError(
       `Could not film ${name}: ${key} reached slide ${arrived.slide} click ${arrived.click}.`,
     );
-  const transition = await page.evaluate<boolean>(
-    'document.documentElement.hasAttribute("data-deck-transition")',
+  const transition = await page.evaluate<StepMoment["transition"]>(
+    'document.documentElement.hasAttribute("data-deck-live") ? "live" : document.documentElement.hasAttribute("data-deck-transition") ? "snapshot" : "none"',
   );
-  if (transition) {
+  if (transition === "snapshot") {
     // Chromium takes its snapshots independently of the virtual clock.
     await page.waitForFunction(`!document.documentElement.hasAttribute("data-deck-transition") ||
         document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith("::view-transition"))`);
@@ -130,7 +130,7 @@ async function* playOn(
   name: string,
   clock: StepClock,
   advanced: () => void,
-  transition = false,
+  transition: StepMoment["transition"] = "none",
   between: readonly number[] = [],
 ): AsyncGenerator<StepMoment, number> {
   const seek = async (time: number, grid = time) => {
@@ -186,7 +186,7 @@ export async function* playStep(
   const clock = await stepClock(page, step.to.slide);
   try {
     await prepare(page, name, clock, advanced);
-    yield { phase: "before", time: 0, transition: false };
+    yield { phase: "before", time: 0, transition: "none" };
     const transition = await press(page, name, step);
     return yield* playOn(page, name, clock, advanced, transition, between);
   } finally {

@@ -49,7 +49,7 @@ export async function* captureFrames(
       if (last) oldSlide = await page.screenshot();
       continue;
     }
-    if (time === 0 && transition && oldSlide) {
+    if (time === 0 && transition === "snapshot" && oldSlide) {
       yield oldSlide;
       index++;
     }

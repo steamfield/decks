@@ -65,3 +65,8 @@ export function defineTransition(name: string, build: BuildTransition): () => vo
     if (transitions.get(name) === build) transitions.delete(name);
   };
 }
+
+/** Looks up the current definition at presentation time. */
+export function liveTransition(name: string) {
+  return transitions.get(name);
+}
