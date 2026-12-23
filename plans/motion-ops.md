@@ -220,8 +220,86 @@ Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/views/play-view.tsx | contracts | | astra | pending | | |
-| b | M | packages/kit/src/styles/story-transition.css, packages/kit/src/story/ | contracts | | astra | pending | | |
+| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/hooks.ts, packages/runtime/src/hooks.test.tsx, packages/runtime/src/store/, packages/runtime/src/views/play-view.tsx, packages/runtime/src/embed/embed-caption.ts, packages/node/src/dev/play-step.ts, packages/node/src/dev/play-step.test.ts, packages/node/templates/conventional/, e2e/live-change.spec.ts, e2e/live-change-interrupt.spec.ts, e2e/live-change-custom.spec.ts, e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-loading.spec.ts, e2e/transition-hold.spec.ts | contracts | | astra | pending | | |
+| b | M | packages/motion/src/carry/, packages/kit/src/story/, packages/kit/src/ink/open-chart.tsx, packages/kit/src/ink/open-chart.test.tsx, packages/kit/src/styles/story-transition.css, examples/motion/, e2e/carry.spec.ts | contracts | | astra | pending | | |
+
+#### Phase three design
+
+Two kinds of slide change. A CSS transition (`fade`, `push`, `story`, any author name with CSS) stays on View Transitions, unchanged. A live change moves the real elements of both slides, and is used when the name was registered with `defineTransition`. `carry` is the built-in one, registered by the motion package the way a deck would do it.
+
+    // runtime, re-exported by motion and the published package
+    export interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+    export interface Piece {
+      readonly el: HTMLElement | SVGElement;
+      readonly role: "heading" | "text" | "item" | "figure" | "shared";
+      readonly box: Box;                      // canvas units, measured before anything is written
+    }
+    export interface Scene {
+      readonly root: HTMLElement;
+      readonly ground: HTMLElement;           // the slide's own background, on a layer behind both slides
+      readonly pieces: readonly Piece[];      // reading order, no piece inside another
+    }
+    export interface SlideChange {
+      readonly from: Scene;
+      readonly to: Scene;
+      readonly shared: ReadonlyMap<string, { readonly from: Piece; readonly to: Piece }>;
+      readonly direction: "forward" | "backward";
+      readonly budgetMs: number;              // 1500 forward, 300 backward
+      /** Puts these inline properties of `el` back as they were once the track is disposed. */
+      restore(el: Element, properties: readonly string[]): void;
+    }
+    export interface Track {
+      readonly durationMs: number;
+      readonly entranceAtMs?: number;         // when the new slide's own entrance may start; default durationMs
+      seek(ms: number): void;
+      dispose(): void;
+    }
+    /** Registering a name again replaces it. Returns a function that removes it. */
+    export function defineTransition(name: string, build: (change: SlideChange) => Track): () => void
+
+- Name: the slide's `transition`, else the manifest's, else `carry`. It falls back to `fade` when `carry` is not registered (a deck without the motion package) or the motion style is `classic`. A jump of more than one slide follows the same rule through the manifest.
+- Clock: the host owns it and calls `seek`. Any engine works: a paused gsap timeline, a WAAPI animation's `currentTime`, a canvas drawn at a time. Because nothing runs on its own, a track cannot hang.
+- Both slides stay mounted and visible. The slide being left keeps its context exactly as it was (`isActive` true, its click pinned), so charts, video and canvases carry on and no component resets in view. `useSlide()` gains `isLeaving`, true on that slide only, and whatever must belong to one slide reads it: a leaving video goes silent and gives up its controls (taking them back if the change is reversed), captions and terminal keys come from the arriving slide. It loses `data-deck-active`, becomes `inert`, and focus leaves it first. When the change ends it becomes inactive and hidden, as today. The presented store state carries `leaving`, set in the same commit as the position.
+- Stacking: during a live change neither slide is a stacking context, so layers from both slides order together: grounds, the arriving slide's below layer, both contents, then the arriving slide's above layer and credit. The leaving slide's own layers are hidden. The background of a slide, and of a lone wrapper filling it (`.od-slide`), is painted on its ground and made transparent on the slide. The host fades the old ground out over the first part of the change unless the two are equal, and a transition may animate them itself. A pixel test covers each direction.
+- Pieces: start at the slide's root and open every `[data-deck-layout]`, its unpainted columns, and a lone wrapper that fills the slide. What is then found is a heading, a paragraph, a list item, or one `figure` for anything else. Steps still hidden and visually hidden text are left out. `shared` pairs elements carrying the same `data-deck-morph` (set by `Morph`) once on each slide, and those leave the other lists. A `view-transition-name` set by CSS is not a pair: the kit names every story headline.
+- Entrances: `data-deck-transition` and `data-deck-nav` go up with the change and come off at `entranceAtMs`, so `afterTransition` needs no change. An entrance still waiting when its slide starts leaving is cancelled (`useStageEntrance`, the stage and OpenChart read `isLeaving`). `<html>` also has `data-deck-live` for the whole change. A settle probe labelled `slide change` holds until the end.
+- Interruption. The URL, the store and other windows move at once, always.
+  - Back to the slide being left, at the click it was left on: the same track plays in reverse from where it is, leaving with the current speed, at 0 within 300 ms. Right again turns it round once more.
+  - On to another slide: the running change speeds up from its current speed and ends within 160 ms, then the change to the latest position starts. Three quick presses never queue three changes. Until the queued change starts, a blank screen or aspect change applies with the position kept. Any other position on the slide being left counts as another slide.
+  - A click on the arriving slide applies at once and the change carries on. A `morphSteps` click, a view change, instant motion, a resize, a hot update or `destroy()` ends the change at once: boxes measured before it no longer hold.
+- No live change: motion instant, not play, the target module unresolved (the hold comes first, then the change; the slide host then renders the resolved module directly, because React's `lazy` is a microtask behind and the change would measure an empty slide), or `cut`. A live change does not need `startViewTransition`.
+- Errors: `build`, `seek` or `dispose` throwing goes to `reportError`, the host puts back its own styles and every property given to `restore`, and the new slide shows at once. A track undoes everything else in `dispose`. A `durationMs` that is not a finite number above 0 throws naming the transition and the value. Above 5 s the change is cut off at 5 s with a warning naming it. `dispose` runs exactly once.
+- Film and the motion report: a live change runs on the page's own frames, so `press` in play-step.ts must not wait for `::view-transition` animations when `data-deck-live` is set, and `release` must not fire.
+
+#### Lane 3a brief
+
+- Goal: the host for live changes, for `carry` and for any transition a deck writes.
+- Interface: "Phase three design" above. `transitions/live/` holds one module each for the registry, the scene (measuring and pairing), the clock (play, reverse, hurry), and the host that wires them; `transition.ts` picks the kind and stays small.
+- Behavior: everything in the design except `carry` itself.
+- Entry points: ArrowRight, Back, click, go-to, Home and End, browser Back, an embed `go` with a forced direction, a move from another window, a held module arriving, HMR during a change, resize during a change, view change, blank screen, unmount.
+- Tests: write them against a small transition registered in a fixture, not against `carry`. Browser specs: the arriving slide's position at three times; Back halfway with no jump between frames; Right twice and three times; each error row; focus in an input on the slide being left; a canvas loop on it that keeps painting; a video with sound on each slide, forward and turned back; the conventional template's own slides giving headings and items, not one figure; a held neighbour arriving with its content measured; a deck without the motion package still fades; classic still fades; a custom gsap transition, a WAAPI one and a canvas one from a deck file through public imports; film of a live change gives the same span three times.
+- Mutations: reset the slide being left; restart on Back; queue every press; leave the inline styles behind; keep the attribute until the end; wait for `::view-transition` in film.
+- Out of scope: how `carry` looks, docs, Morph's API.
+- Review: `lane`. Public API.
+- Scaffold holds: the types, a stub registry with its exports, `isLeaving` on `useSlide()` (always false), `data-deck-morph` on `Morph`.
+
+#### Lane 3b brief
+
+- Goal: `carry`, the default slide change, good enough to record and use in a video.
+- Interface: `defineTransition("carry", ...)` in packages/motion/src/carry/, registered when the motion package loads. It uses only what a deck can import.
+- Behavior, forward (at most 1.1 s for type, 1.5 s with a chart's own entrance):
+  - Something moves visibly within 50 ms of the key; the spike took 200 ms.
+  - Headings leave and arrive as words through stationary masks, items and paragraphs follow in reading order, the old content clearing as the new comes through. At no moment is the slide nearly empty; the spike's bullets to chart was, around 0.6 s.
+  - Type may pass its mark by a little and settle. A figure or chart never overshoots and never only fades: it rises as one piece and its own entrance starts early (`entranceAtMs`), while the type is still landing.
+  - A shared object travels on a slight curve, leads the change, and is never drawn twice.
+  - Stagger is bounded: twelve bullets take as long as five.
+- Behavior, Back: at most 0.3 s, the new slide falling away the way it came. An entrance on a slide reached by Back shows its end state at once.
+- Text: word masks only for a heading that is plain text; the original nodes go back in place afterwards, so React never sees the difference; if the heading's text changes meanwhile, the original goes back at once and that heading stops moving. A heading with markup, or one whose line breaks would change, moves line by line or whole. Wrapped, long, right-to-left and centred headings, nested lists and very long lists each get a slide in the test fixture and a look at the film.
+- A slide that is one full-bleed figure (a story stage, an image, a terminal) changes without showing an empty ground.
+- `examples/motion` gains bullets to bullets, bullets to chart, a shared object, and one custom gsap transition written in the deck.
+- Mutations: overshoot on a figure; unbounded stagger; leave a split heading behind; entrance waits for the end.
+- Out of scope: the host, CSS transitions, templates' own choreography.
+- Review: `lane`. The new default for every deck.
 
 ### Phase 4: motion an agent can read
 
@@ -297,6 +375,8 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: 1/a accepted: odd video sizes are padded by one pixel; determinism cases live in `film-capture.test.ts`. The mismatch's cause was Chromium keeping finished snapshots until its next real paint, so the entrance started on a varying virtual frame. The orchestrator added BT.709 tags and a higher quality setting to the encoder.
 - 2026-12-23: baseline gate on 356d9ad passes. 1/b lane review: five findings, all accepted and sent back (stale failed import, print images, an untested hold rule, the embed's report after a dropped move, clipped lazy images). The embed one regressed because of the hold, so `embed.ts` joined the lane.
+- 2026-12-23: phase 3 critique, eight findings, all accepted: pieces open layout wrappers; `isLeaving` for what only one slide may own; a waiting entrance is cancelled when its slide leaves; the resolved module renders without `lazy`; reverse needs the same click; `restore()` instead of saved styles; stacking contexts dropped during a change; pairs come from `data-deck-morph`.
+- 2026-12-23: phase 3 designed from the spike, with three departures. The slide being left keeps its context instead of getting an outgoing lifecycle, so no component needs a new state. A press on to a third slide hurries the running change to its end (160 ms) instead of blending three slides. Entrances play on their own clock from `entranceAtMs` instead of being seeked by the host.
 - 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
 - 2026-12-23: phase 1 review, four findings, all fixed by the orchestrator. Film stops its clock and waits in real time (30 s) for images once nothing moves, because `settled()` now waits for them; `window.__deck.loadingImages()` names them, in film's and the captures' timeout messages. The slow-image test now holds the image until the clock stops, and a test reads the ffmpeg arguments.
 
