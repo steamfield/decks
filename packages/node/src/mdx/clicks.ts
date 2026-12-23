@@ -27,6 +27,7 @@ export const stepNames = new Set([
   "Draw",
   "Mark",
   "Camera",
+  "RouteMarker",
   "ShapeMorph",
   "ChartSteps",
   "MotionTemplate",
@@ -567,11 +568,11 @@ function walkClicks(
             `<${node.name} specs={${source}}>: specs must be a literal array. To compute it, set clicks: in the frontmatter.`,
         );
         reach(at + specs - 2, `<${node.name}>`);
-      } else if (motion === "Camera" || motion === "ShapeMorph") {
+      } else if (motion === "Camera" || motion === "RouteMarker" || motion === "ShapeMorph") {
         // MDX applies JSX props in source order, so the last occurrence wins.
         const attributes = node.attributes?.toReversed();
         const at = integerAttribute({ ...node, attributes }, "at", file);
-        const prop = motion === "Camera" ? "stops" : "paths";
+        const prop = motion === "ShapeMorph" ? "paths" : "stops";
         const length = arrayLiteralLength(
           node,
           prop,

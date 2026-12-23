@@ -12,6 +12,7 @@ const provided = [
   "Mark",
   "MagicMove",
   "Camera",
+  "RouteMarker",
   "ShapeMorph",
   "Center",
   "Cover",

@@ -4,11 +4,15 @@ import styles from "./camera.module.css";
 import { shouldTweenStep, stepIndex } from "./stepped";
 import { duration, ease, gsap } from "./tokens";
 
-export interface CameraStop {
-  readonly x: number;
-  readonly y: number;
-  readonly zoom: number;
-}
+/** A shot: the centre and zoom, or an element inside the camera to frame. */
+export type CameraStop =
+  | { readonly x: number; readonly y: number; readonly zoom: number }
+  | {
+      /** A CSS selector matched inside the camera's content. */
+      readonly target: string;
+      /** Without it the element fills 70% of the frame, at most 4 times its size. */
+      readonly zoom?: number;
+    };
 
 export function Camera({
   stops,
@@ -25,6 +29,7 @@ export function Camera({
   const previous = useRef(-1);
   const visible = useRef({ x: 0, y: 0, zoom: 1 });
   for (const [index, stop] of stops.entries()) {
+    if ("target" in stop) throw new Error("Camera target stops are not built yet");
     for (const key of ["x", "y"] as const) {
       if (!Number.isFinite(stop[key]))
         throw new Error(`Camera stops[${index}].${key} must be finite, got ${stop[key]}`);
@@ -34,6 +39,7 @@ export function Camera({
   }
   const stop = stops[stepIndex(clicks, at, stops.length)];
   if (!stop) throw new Error("Camera stops must contain at least one stop, got []");
+  if ("target" in stop) throw new Error("Camera target stops are not built yet");
   const { x, y, zoom } = stop;
   useLayoutEffect(() => {
     const box = viewport.current;

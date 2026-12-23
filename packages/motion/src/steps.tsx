@@ -12,7 +12,15 @@ import {
 } from "react";
 
 /** Built-in poses or a name styled by the deck. */
-export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | (string & {});
+export type StepPreset =
+  | "fade"
+  | "rise"
+  | "drop"
+  | "scale"
+  | "blur"
+  | "wipe"
+  | "mask"
+  | (string & {});
 type StepElement = "div" | "span" | "li" | "p" | "g";
 
 /**

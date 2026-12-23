@@ -5,6 +5,7 @@ import { readSlide } from "./slides";
 const file = "slides/45-tour.mdx";
 for (const [name, prop, literal] of [
   ["Camera", "stops", "[{x: 1, y: 2, zoom: 1}, centre, end]"],
+  ["RouteMarker", "stops", "[0, half, 1]"],
   ["ShapeMorph", "paths", '["M0 0H2", second, last]'],
 ] satisfies [string, string, string][]) {
   const element = (value: string) => `<${name} at={3} ${prop}={${value}} />`;

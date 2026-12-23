@@ -27,6 +27,7 @@ export {
   ScrambleTextPlugin,
   SplitText,
 } from "./plugins";
+export { RouteMarker } from "./route-marker";
 export { ShapeMorph } from "./shape-morph";
 export { type Spring, spring } from "./spring";
 export { shouldTweenStep, stepIndex } from "./stepped";

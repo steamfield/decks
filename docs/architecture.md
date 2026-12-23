@@ -1292,7 +1292,7 @@ export function afterTransition(run: () => void): () => void;
 export function arrivedByBack(): boolean;
 
 /** A built-in preset, or a name the deck's CSS styles through `data-step-enter`/`data-step-exit`. */
-export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | (string & {});
+export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | "mask" | (string & {});
 type StepElement = "div" | "span" | "li" | "p" | "g";
 
 /** The state of a step on the slide it is rendered in. Throws when `until <= at`. */

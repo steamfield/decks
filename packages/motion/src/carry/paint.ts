@@ -32,6 +32,12 @@ function mask(offset: number, fraction: number, sign: number, y: number) {
   return y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
 }
 
+/** The wipe and mask poses rest at an inset of zero or less, which cuts nothing. */
+function cuts(clip: string) {
+  const inset = clip.match(/^inset\(([-\d.a-z% ]+)\)$/);
+  return clip !== "none" && !inset?.[1]?.split(" ").every((side) => Number.parseFloat(side) <= 0);
+}
+
 /** Countertranslate the aperture. A line the author clips keeps that clip and fades instead. */
 export function typePose(
   piece: Piece | HTMLElement,
@@ -42,8 +48,7 @@ export function typePose(
 ) {
   const word = piece instanceof HTMLElement;
   const fraction = word ? 1 : lineFraction(piece);
-  // The wipe pose rests at an inset of zero, which hides nothing.
-  const clipped = !word && !["none", "inset(0px)"].includes(getComputedStyle(piece.el).clipPath);
+  const clipped = !word && cuts(getComputedStyle(piece.el).clipPath);
   return (time: number) => {
     const offset = sign * typeOffset(time, arriving, early, lag);
     const y = rise.clear * fraction * offset;
