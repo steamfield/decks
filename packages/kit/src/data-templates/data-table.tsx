@@ -50,20 +50,37 @@ export function DataTable(props: DataProps<"data-table">): ReactNode {
   const tableSize: CSSProperties & Record<"--row-count", number> = { "--row-count": rows.length };
 
   function reveal(tl: gsap.core.Timeline) {
-    const start = addFrameEntrance(tl, frame);
-    const [heading, ...body] = Array.from(table.current?.rows ?? []);
-    const from = { autoAlpha: 0, yPercent: rise.clear };
-    const to = { autoAlpha: 1, yPercent: 0, ease: ease.snap };
-    tl.fromTo(heading ?? null, from, { ...to, duration: duration.quick }, start);
-    // Give the headings a clear lead and keep the body cascade within one spread.
-    const gap = Math.min(stagger, duration.base / (rows.length - 1));
-    body.forEach((row, index) => {
+    addFrameEntrance(tl, frame);
+    const lines = Array.from(table.current?.rows ?? []);
+    const spread = Math.min(duration.base + stagger, stagger * 2 * rows.length);
+    lines.forEach((row, index) => {
+      const rank = index / rows.length;
+      const start = spread * rank * (2 - rank);
       tl.fromTo(
         row,
-        from,
-        { ...to, duration: duration.base },
-        start + duration.quick + index * gap,
+        { visibility: "hidden", clipPath: "inset(0% 100% 0% 0%)" },
+        {
+          visibility: "visible",
+          clipPath: "inset(0% -1% 0% 0%)",
+          duration: duration.base + stagger,
+          ease: ease.heavy,
+        },
+        start,
       );
+      // Each figure clears its cell's baseline just behind the advancing rule.
+      Array.from(row.cells).forEach((cell, column) => {
+        tl.fromTo(
+          cell.firstElementChild,
+          { yPercent: rise.clear, clipPath: "inset(0% 0% 120% 0%)" },
+          {
+            yPercent: 0,
+            clipPath: "inset(-20% 0% -20% 0%)",
+            duration: duration.slow,
+            ease: ease.land,
+          },
+          start + ((duration.base + stagger) * column) / (columns.length - 1),
+        );
+      });
     });
   }
 
@@ -77,7 +94,7 @@ export function DataTable(props: DataProps<"data-table">): ReactNode {
     const texts = others.flatMap((entry) =>
       Array.from(entry.cells, (cell) => cell.firstElementChild),
     );
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.slow, ease: ease.heavy };
     addStepBack(tl, { marks: [], texts }, start, timing);
     if (column !== undefined)
       tl.fromTo(
@@ -116,7 +133,7 @@ export function DataTable(props: DataProps<"data-table">): ReactNode {
             <tr>
               {Array.from(columns.entries(), ([index, label]) => (
                 <th key={`${index}-${label}`} scope="col">
-                  {label}
+                  <span>{label}</span>
                 </th>
               ))}
             </tr>

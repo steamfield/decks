@@ -1,5 +1,5 @@
 /** Exercises stacked-bar motion through a real deck and a controlled clock. */
-import { duration, gsap, stagger } from "@react-decks/motion";
+import { duration, stagger } from "@react-decks/motion";
 import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { setup, tick } from "../kit.test-support";
@@ -40,7 +40,7 @@ const current = () => screen.queryAllByRole("img", { current: true });
 const markElements = (segment: Element) =>
   Array.from(segment.children).flatMap((block) => block.firstElementChild ?? []);
 const growth = (segment: Element) =>
-  markElements(segment).map((mark) => Number(gsap.getProperty(mark, "scaleY")));
+  markElements(segment).map((mark) => Number(getComputedStyle(mark).scale.split(" ").at(-1)));
 
 it("hides the frame before at, builds one segment per click in group order and reverses", async () => {
   const view = await show({ at: 2 });
@@ -70,9 +70,8 @@ it("grows overlapping blocks from left to right during the frame entrance and re
   const view = await show({ at: 1 });
   await view.next();
   const first = screen.getByRole("img", { name: names[0] });
-  await tick(duration.quick);
   expect(growth(first)).toEqual([0, 0, 0]);
-  await tick(stagger * 3);
+  await tick(duration.quick + stagger);
   const [left = 0, middle = 0, right] = growth(first);
   expect(left).toBeLessThan(1);
   expect(left).toBeGreaterThan(middle);
@@ -81,7 +80,7 @@ it("grows overlapping blocks from left to right during the frame entrance and re
   expect(screen.getByText(ferries.label)).not.toBeVisible();
 
   const seen = [growth(first)];
-  for (let step = 0; step < 12; step++) {
+  for (let step = 0; step < 17; step++) {
     await tick(stagger);
     seen.push(growth(first));
   }
@@ -91,6 +90,23 @@ it("grows overlapping blocks from left to right during the frame entrance and re
     expect(heights).toEqual(heights.toSorted((a, b) => (a ?? 0) - (b ?? 0)));
   }
   expect(screen.getByText(ferries.label)).toBeVisible();
+});
+
+it("keeps the next layer on the growing base when pressed early", async () => {
+  const view = await show();
+  await tick(duration.base);
+  await view.next();
+  await tick(stagger);
+  const [base, upper] = screen.getAllByRole("img");
+  if (!base || !upper) throw new Error("Missing stack layers");
+  const bottom = upper.firstElementChild;
+  if (!bottom) throw new Error("Missing first upper block");
+  const height = Number.parseFloat(getComputedStyle(base.firstElementChild ?? base).height);
+  const edge = Number.parseFloat(getComputedStyle(bottom).bottom);
+  expect(edge).toBeGreaterThan(0);
+  expect(edge).toBeLessThan(height);
+  expect(edge).toBeCloseTo(height * (growth(base)[0] ?? 0));
+  expect(growth(upper)[0]).toBeGreaterThan(0);
 });
 
 it("alternates neutral ink and then accents the focus, dims other segments and labels, and reverses", async () => {

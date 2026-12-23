@@ -67,11 +67,13 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
 it("opens outlines and captions left to right, then fills from the bottom without overshooting", async () => {
   const view = await show({ at: 1 });
   await view.next();
-  await tick(duration.quick + duration.quick / 4);
+  await tick(duration.quick / 2);
   const [first, second] = widths();
   expect(first).toBeGreaterThan(0);
   expect(first).toBeLessThan(200 / 3);
   expect(second).toBe(0);
+  expect(screen.getByText("50")).not.toBeVisible();
+  await tick(duration.base + duration.quick / 4);
   expect(screen.getByText("50")).toBeVisible();
   expect(screen.getByText("25")).not.toBeVisible();
   const mark = screen.getByRole("img", { name: /^Harbor:/ });
@@ -94,7 +96,7 @@ it("opens outlines and captions left to right, then fills from the bottom withou
   expect(fill()).toBeGreaterThan(0);
   expect(fill()).toBeLessThan(100);
   const seen = [fill()];
-  for (let step = 0; step < 4; step++) {
+  for (let step = 0; step < 5; step++) {
     await tick(duration.quick);
     seen.push(fill());
   }

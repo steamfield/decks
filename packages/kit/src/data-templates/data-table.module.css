@@ -36,6 +36,7 @@
   font-size: var(--cell-size);
   text-align: right;
   vertical-align: middle;
+  overflow: clip;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -55,6 +56,9 @@
 }
 .table tbody :is(th, td) {
   border-block-end: max(1px, var(--od-hairline)) solid var(--od-data-rule);
+}
+.table :is(th, td) > span {
+  display: block;
 }
 .table td {
   color: var(--od-data-value);

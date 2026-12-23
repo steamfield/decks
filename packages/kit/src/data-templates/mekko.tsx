@@ -1,5 +1,5 @@
 /** A Mekko chart that builds column widths and mixes, then accents one cell. */
-import { duration, ease } from "@react-decks/motion";
+import { duration, ease, stagger } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -10,7 +10,7 @@ import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
 import styles from "./mekko.module.css";
 import { type MekkoMetrics, mekkoAnnotations, mekkoLayout } from "./mekko-layout";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireAmount, requireCount, requireIndex, requireText } from "./validate";
 
@@ -157,51 +157,53 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
   useTemplateMotion(
     at,
     (tl) => {
-      const start = addFrameEntrance(tl, frame);
-      const timing = { duration: duration.quick, ease: ease.snap };
+      addFrameEntrance(tl, frame);
       const outlines = Array.from(list.current?.children ?? []);
       const labels = Array.from(captions.current?.children ?? []);
-      // Fit all outlines and captions into one spread, then fill all stacks from below.
-      const spread = duration.base - duration.quick;
-      geometry.forEach(({ width }, index) => {
-        const time = start + (spread * index) / (geometry.length - 1);
-        tl.fromTo(
-          outlines[index] ?? null,
-          { width: "0%" },
-          { width: `${width}%`, ...timing },
-          time,
-        );
-        tl.fromTo(labels[index] ?? null, { opacity: 0 }, { opacity: 1, ...timing }, time);
+      const spread = duration.quick;
+      const cut = { duration: duration.base + stagger, ease: ease.heavy };
+      const closed = { visibility: "hidden", clipPath: "inset(120% 0% -20% 0%)" };
+      const open = { visibility: "visible", clipPath: "inset(-20% 0% -20% 0%)", ...cut };
+      geometry.forEach(({ width, left }, index) => {
+        const time = (spread * left) / 100;
+        tl.fromTo(outlines[index] ?? null, { width: "0%" }, { width: `${width}%`, ...cut }, time);
+        // A total describes the finished width, so it only reads once the cut lands.
+        tl.fromTo(labels[index] ?? null, closed, { ...open }, time + cut.duration);
       });
-      const fills = Array.from(list.current?.querySelectorAll(`.${styles.fills}`) ?? []);
-      const fill = start + duration.base;
-      addLineWipe(tl, captionWipe, start);
-      addLineWipe(tl, segmentWipe, start);
-      tl.fromTo(captionWipe.current, { opacity: 0 }, { opacity: 1, ...timing }, fill);
+      const fill = spread + cut.duration;
+      tl.fromTo(captionWipe.current, { "--line-wipe": 0 }, { "--line-wipe": 1, ...cut }, fill);
       tl.fromTo(
-        fills,
+        list.current?.querySelectorAll(`.${styles.fills}`) ?? [],
         { clipPath: "inset(100% 0% 0% 0%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.snap },
+        { clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.heavy },
         fill,
       );
-      // Once the tiles establish the widths, the outlines can go.
       tl.fromTo(
         list.current?.querySelectorAll(`.${styles.outline}`) ?? [],
-        { outlineColor: palette.rule },
-        { outlineColor: "transparent", ...timing },
-        fill + duration.base - duration.quick,
+        { outlineColor: palette.label },
+        { outlineColor: "transparent", ...cut },
+        fill + duration.slow - cut.duration,
       );
       tl.fromTo(
-        [...Array.from(names.current?.children ?? []), segmentWipe.current],
-        { opacity: 0 },
-        { opacity: 1, ...timing },
-        fill + duration.base - duration.quick,
+        segmentWipe.current,
+        { "--line-wipe": 0 },
+        { "--line-wipe": 1, ...cut },
+        fill + duration.quick,
       );
+      Array.from(names.current?.children ?? []).forEach((name, index) => {
+        const rank = index / (segments.length - 1);
+        tl.fromTo(
+          name,
+          closed,
+          { ...open },
+          fill + duration.quick + duration.base * rank * (2 - rank),
+        );
+      });
     },
     [
       (tl) => {
         const start = tl.duration();
-        const timing = { duration: duration.base, ease: ease.snap };
+        const timing = { duration: duration.slow, ease: ease.heavy };
         const marks = Array.from(list.current?.querySelectorAll(`.${styles.cell}`) ?? []);
         const labels = Array.from(names.current?.children ?? []);
         tl.fromTo(
@@ -219,7 +221,12 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
           start,
           timing,
         );
-        tl.fromTo(focusValue.current, { opacity: 0 }, { opacity: 1, ...timing }, start);
+        tl.fromTo(
+          focusValue.current,
+          { visibility: "hidden", clipPath: "inset(50% 0% 50% 0%)" },
+          { visibility: "visible", clipPath: "inset(-20% 0% -20% 0%)", ...timing },
+          start + duration.quick,
+        );
       },
     ],
   );

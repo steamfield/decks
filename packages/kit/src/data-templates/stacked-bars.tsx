@@ -1,5 +1,5 @@
 /** Stacked columns that build one segment at a time and then highlight that segment's values. */
-import { duration, ease, type gsap, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -8,7 +8,7 @@ import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import styles from "./stacked-bars.module.css";
 import { stackedBarsLayout } from "./stacked-bars-layout";
 import { addStepBack } from "./step-back";
@@ -69,6 +69,9 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
     [segments, groups.length, normalize],
   );
   const frame = useChartFrame();
+  const growth = useTween(Object.fromEntries(blocks.flat().map((_, index) => [index, 0])));
+  // The entrance can still be moving when the next layer starts pouring.
+  const levels = groups.map(() => 0);
   const list = useRef<HTMLOListElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const leaders = useRef<HTMLDivElement>(null);
@@ -123,40 +126,47 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
   }, [bandWidth]);
 
   function draw(tl: gsap.core.Timeline, index: number, start: number) {
-    // Keep every column in the same spread, including groups with nothing to add.
-    const gap = Math.min(stagger * 2, duration.base / (groups.length - 1));
-    const marks = list.current?.children[index]?.getElementsByClassName(styles.mark ?? "");
-    const present = Array.from(marks ?? []);
-    let mark = 0;
+    const spread = Math.min(duration.base, stagger * 2 * (groups.length - 1));
     segments[index]?.values.forEach((value, group) => {
       if (value === 0) return;
+      const rank = group / (groups.length - 1);
+      const key = index * groups.length + group;
       tl.fromTo(
-        present[mark++] ?? null,
-        { scaleY: 0 },
-        { scaleY: 1, duration: duration.slow, ease: ease.snap },
-        start + group * gap,
+        growth,
+        { [key]: 0 },
+        { [key]: 1, duration: duration.long, ease: ease.heavy },
+        start + spread * rank * (2 - rank),
       );
     });
-    // Reposition earlier labels as the last column makes room for the new label.
-    drawLabels(tl, index, start + (groups.length - 1) * gap + duration.slow - duration.quick);
+    drawLabels(tl, index, start + spread + duration.slow);
   }
 
   function drawLabels(tl: gsap.core.Timeline, index: number, arrive: number) {
     const aside = Array.from(labels.current?.children ?? []);
     const lines = leaders.current?.getElementsByTagName("line");
-    const timing = { duration: duration.quick, ease: ease.snap };
+    const timing = { duration: duration.base, ease: ease.heavy };
     const firstLeaderBeat = labelTops.findIndex((tops) =>
       tops.some((top, row) => hasLeader(row, top)),
     );
     if (index === firstLeaderBeat)
-      addLineWipe(tl, leaders, arrive + duration.quick - duration.slow);
-    tl.fromTo(aside[index] ?? null, { autoAlpha: 0 }, { autoAlpha: 1, ...timing }, arrive);
+      tl.fromTo(
+        leaders.current,
+        { "--line-wipe": 0 },
+        { "--line-wipe": 1, ...timing },
+        arrive - duration.base,
+      );
+    tl.fromTo(
+      aside[index] ?? null,
+      { visibility: "hidden", clipPath: "inset(120% 0% -20% 0%)" },
+      { visibility: "visible", clipPath: "inset(-20% 0% -20% 0%)", ...timing },
+      arrive,
+    );
     for (const [row, label] of aside.slice(0, index + 1).entries()) {
       const anchor = labelAnchors[row] ?? 0;
       const from = labelTops[index - 1]?.[row] ?? anchor;
       const to = labelTops[index]?.[row] ?? anchor;
       if (from === to) continue;
-      // Earlier labels make room before the new one starts fading in, including on reverse.
+      // Earlier labels make room before the new one rises, including on reverse.
       const move = row < index ? arrive - duration.quick : arrive;
       if (row < index)
         tl.fromTo(
@@ -169,8 +179,8 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
       if (line && hasLeader(row, to))
         tl.fromTo(
           line,
-          { attr: { y2: from }, opacity: Number(hasLeader(row, from)) },
-          { attr: { y2: to }, opacity: 1, ...timing, immediateRender: false },
+          { attr: { y2: from }, visibility: hasLeader(row, from) ? "visible" : "hidden" },
+          { attr: { y2: to }, visibility: "visible", ...timing, immediateRender: false },
           move,
         );
     }
@@ -178,7 +188,7 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
 
   function focusSegment(tl: gsap.core.Timeline) {
     const start = tl.duration();
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.slow, ease: ease.heavy };
     const rows = Array.from(list.current?.children ?? []);
     const aside = Array.from(labels.current?.children ?? []);
     const lines = Array.from(leaders.current?.getElementsByTagName("line") ?? []);
@@ -193,8 +203,8 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
       );
       tl.fromTo(
         focused.getElementsByClassName(styles.value ?? ""),
-        { autoAlpha: 0 },
-        { autoAlpha: 1, ...timing },
+        { visibility: "hidden", clipPath: "inset(50% 0% 50% 0%)" },
+        { visibility: "visible", clipPath: "inset(-20% 0% -20% 0%)", ...timing },
         start,
       );
     }
@@ -223,12 +233,19 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
     );
   }
 
-  useTemplateMotion(at, (tl) => draw(tl, 0, addFrameEntrance(tl, frame)), [
-    ...segments
-      .slice(1)
-      .map((_, index) => (tl: gsap.core.Timeline) => draw(tl, index + 1, tl.duration())),
-    focusSegment,
-  ]);
+  useTemplateMotion(
+    at,
+    (tl) => {
+      addFrameEntrance(tl, frame);
+      draw(tl, 0, 0);
+    },
+    [
+      ...segments
+        .slice(1)
+        .map((_, index) => (tl: gsap.core.Timeline) => draw(tl, index + 1, tl.duration())),
+      focusSegment,
+    ],
+  );
 
   return (
     <ChartFrame
@@ -266,7 +283,7 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
                 x2={100}
                 y1={anchor}
                 y2={anchor}
-                style={{ opacity: 0 }}
+                style={{ visibility: "hidden" }}
               />
             </g>
           ))}
@@ -281,8 +298,11 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
               aria-hidden={clicks < at + index || undefined}
               aria-current={index === focus && clicks >= at + segments.length ? "true" : undefined}
             >
-              {Array.from((blocks[index] ?? []).entries(), ([group, { bottom, height }]) =>
-                values[group] === 0 ? null : (
+              {Array.from((blocks[index] ?? []).entries(), ([group, { height }]) => {
+                const bottom = levels[group] ?? 0;
+                const scale = growth[index * groups.length + group] ?? 0;
+                levels[group] = bottom + height * scale;
+                return values[group] === 0 ? null : (
                   <span
                     className={styles.block}
                     key={group}
@@ -297,6 +317,7 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
                       className={styles.mark}
                       style={{
                         backgroundColor: neutral[index % 2],
+                        scale: `1 ${scale}`,
                         bottom: bottom > 0 ? "min(1px, 15%)" : undefined,
                       }}
                     />
@@ -313,8 +334,8 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
                       </span>
                     )}
                   </span>
-                ),
-              )}
+                );
+              })}
             </li>
           ))}
         </ol>
