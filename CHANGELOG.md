@@ -4,6 +4,13 @@
 
 ### Package (`@steamfield/decks`)
 
+- Steps move on spring curves: they pick up from rest and settle, where they used to leave at full speed. Existing decks get this on upgrade; `motion: "classic"` in `deck.config.ts` keeps the 1.4 feel.
+- Going back takes at most 0.3 s for steps and `useTimeline` beats, and pressing again mid-move carries on from the visible position at the speed it was moving. `CountUp` counts back down.
+- New motion tokens: `ease.soft`, `ease.land`, `ease.heavy` and `duration.long`, with matching CSS variables, and `spring({ bounce, duration })` for a curve of your own in gsap, CSS and Web Animations.
+- `enter` and `exit` accept any name, styled by your CSS.
+- For custom motion: `useMotionMode()`, `afterTransition()`, and `useTimeline` returns a ref to its gsap timeline. `useTimeline` now throws when two beats are separated only by a zero-duration tween.
+- `decks film <deck> <slide>` films every step of a slide, and `--all` the whole deck, from one build. `--back` films them in reverse. Before, leaving out the click filmed click 0 only; pass `0` for that.
+- `decks film` picks its frames where the picture changes most.
 - `decks film --video` writes a step as a 60 fps mp4. It needs `ffmpeg` on your PATH.
 - `decks film` gives the same timing on every run, including slide changes followed by an entrance, which used to fail as `unverified`.
 - `flip` and `cube` turn over the deck's own background instead of flashing white.

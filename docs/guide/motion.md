@@ -59,16 +59,34 @@ Every step component takes `at`, the click at which it appears. The ones that ca
 
 A step is always rendered, so it keeps its place in the layout while hidden. A hidden step is `aria-hidden` and `inert`. Going back a click plays the same transition in reverse.
 
+Going back is quicker than going forward: a step that took 0.6 s to arrive is gone in 0.3 s or less. Pressing again mid-move continues from the visible position.
+
 Presets, used by `enter` and `exit` (both default to `fade`):
 
 | Preset | Start pose |
 | --- | --- |
 | `fade` | Transparent. |
-| `rise` | Transparent, 24px below. |
+| `rise` | Transparent, 52px below. |
 | `drop` | Transparent, 24px above. |
 | `scale` | Transparent, scaled to 0.92. |
 | `blur` | Transparent, blurred 12px. |
 | `wipe` | Clipped from the right. |
+
+`enter` and `exit` also take any name of your own. The name lands on the element as `data-step-enter` or `data-step-exit`, and your CSS gives it a hidden pose. The step already transitions `opacity`, `transform`, `filter` and `clip-path` on the deck's curves, so one rule is a working preset:
+
+```mdx
+<Step at={1} enter="swing"><Card /></Step>
+```
+
+```css
+[data-step-state="before"][data-step-enter="swing"],
+[data-step-state="gone"][data-step-exit="swing"] {
+  opacity: 0;
+  transform: translateX(-80px) rotate(-6deg);
+}
+```
+
+For motion the wrapper cannot do, keep the wrapper visible and still, and move its children yourself. The `bloom` flowers in `examples/motion` unfold petal by petal this way (`slides/76-bloom.mdx`, with its rules in `styles/index.css`).
 
 On the docs site each example below plays live above its code; the slides are in
 `examples/guide-demos/slides/`.
@@ -107,7 +125,7 @@ Props: `from`, `enter`, `as` (`"div"` by default; `"ul"` or `"ol"` wraps each ch
 
 ### `Stagger`
 
-One click for the whole group. The children enter one after another, 60ms apart.
+One click for the whole group. The children enter one after another, 60ms apart, closer together in a long group so the last one starts within 0.9 s.
 
 ```mdx demo="guide-demos/stagger"
 <Stagger at={1} enter="rise" as="ul" className="od-bullets">
@@ -144,7 +162,7 @@ Props: `at`, `until`. Set the color with the `--deck-highlight` CSS variable; th
 
 ### `CountUp`
 
-Shows `from` before click `at` and counts to `to` on it. Going back shows `from` at once.
+Shows `from` before click `at` and counts to `to` on it. Going back counts down again in 0.3 s.
 
 ```mdx demo="guide-demos/count-up"
 <CountUp at={1} from={0} to={8849} />
@@ -251,11 +269,29 @@ export function TimelineScene() {
 `beat(n)` marks where click `n` rests. The tweens between `beat(1)` and `beat(2)` play on the second click.
 
 - Call `beat(0)` first, before adding any tween, then `beat(1)`, `beat(2)` in order. Anything else throws, naming the label.
+- Two beats need time between them. A zero-duration tween alone between `beat(1)` and `beat(2)` puts both at the same moment, so it throws; give the tween a duration.
 - A click past the last beat stays on the last beat.
-- One click forward or back on the active slide plays to the label. A second press mid-tween continues from the visible position.
+- One click forward on the active slide plays to the label. One click back plays the same motion in reverse in at most 0.3 s.
+- A second press mid-tween continues from the visible position at the speed it was moving, forward or back.
 - Everything else seeks with no animation: the first positioning, a jump of more than one click, an inactive slide, a context other than `slide`, and instant motion.
 - The timeline is rebuilt when `deps` change. A rebuilt timeline of `.to()` tweens starts from whatever the last one left, so a timeline whose `deps` change uses `fromTo`.
 - The slide must set `clicks:` to the number of the last beat.
+- It returns a ref to the gsap timeline, for anything the click position does not cover: `timeline.current?.time()`, a callback, a nested timeline. The ref is `null` before the first build and after unmount.
+
+### `useMotionMode()`
+
+Returns `"live"` or `"instant"` and renders the component again when it changes. Use it in a component that runs its own loop (a canvas, `requestAnimationFrame`, a video). `motionMode()` reads the same thing once, for an effect or a handler. See [Motion mode](#motion-mode).
+
+### `afterTransition(run)`
+
+Calls `run` when the slide change in progress has finished, or at once when there is none, and returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
+
+```tsx
+useLayoutEffect(() => {
+  if (!isActive || renderContext !== "slide") return;
+  return afterTransition(() => play(el.current));
+}, [isActive, renderContext]);
+```
 
 ## Motion tokens
 
@@ -266,13 +302,31 @@ Use the tokens instead of raw durations and curves, in JavaScript and in CSS. Th
 | `duration.quick` | `--deck-dur-quick` | 0.14 s / 140ms |
 | `duration.base` | `--deck-dur-base` | 0.3 s / 300ms |
 | `duration.slow` | `--deck-dur-slow` | 0.6 s / 600ms |
+| `duration.long` | `--deck-dur-long` | 0.9 s / 900ms |
 | `stagger` | `--deck-stagger` | 0.06 s / 60ms |
+| `ease.soft` | `--deck-ease-soft` | a spring that passes its mark by 1.5% and settles |
+| `ease.land` | `--deck-ease-land` | a spring that stops on its mark |
+| `ease.heavy` | `--deck-ease-heavy` | a slower pickup, for something large |
 | `ease.enter` | `--deck-ease-enter` | `cubic-bezier(0.16, 1, 0.3, 1)` |
 | `ease.exit` | `--deck-ease-exit` | `cubic-bezier(0.7, 0, 0.84, 0)` |
 | `ease.settle` | `--deck-ease-settle` | `cubic-bezier(0.32, 0.72, 0, 1)` |
 | `ease.draw` | `--deck-ease-draw` | `cubic-bezier(0.65, 0, 0.35, 1)` |
 
 The JavaScript `ease` values are gsap ease names, and `ease.settle` is gsap's default ease.
+
+Start with the first three. They gather speed from rest the way an object does, where the bezier curves below them leave at full speed. Use `soft` for things that move, `land` for anything that shows a value (it never passes the number), and `heavy` for a panel or a picture that fills much of the slide, usually with `duration.long`. The step components use all three.
+
+`spring({ bounce, duration })` makes a curve of your own that works in gsap, CSS and Web Animations alike. `bounce` runs from 0 (stops on its mark) up to but not including 1.
+
+```tsx
+import { gsap, spring } from "@steamfield/decks/motion";
+
+const drop = spring({ bounce: 0.5, duration: 0.8 });
+gsap.to(ball, { y: 0, ease: drop.ease, duration: drop.duration });
+card.animate({ transform: ["scale(0.8)", "none"] }, { duration: drop.duration * 1000, easing: drop.css });
+```
+
+A deck that prefers how steps moved in 1.4 sets `motion: "classic"` in `deck.config.ts`. The three spring curves then become the 1.4 ones, and the step components go back to their old timing.
 
 Four more curves are named by the role a tween plays, and are what the motion templates use.
 They exist only in JavaScript, because three of them are multi-segment curves CSS cannot
@@ -506,6 +560,12 @@ Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on cl
 ```
 
 It indexes and counts like `Camera`. An outline that is empty or only moves the pen appears at once instead of morphing. Props: `paths`, `at`.
+
+## Your own motion
+
+The components on this page are a library, and a deck can go around any of them. The deck needs to know three things about custom motion: which click it belongs to (`useSlide().clicks`), whether it should play at all (`isActive`, `renderContext` and the motion mode), and when it has stopped. gsap tweens, CSS animations and transitions, and Web Animations report the last one by themselves, so `decks film`, `shot` and `export` wait for them. Anything else, such as a canvas loop, reports with [`registerSettleProbe`](#window__decksettled).
+
+`examples/motion/components/Flight.tsx` is a complete case with no gsap in it: a flock flown by `element.animate()`, with its own Back and its own answer to a second press mid-flight.
 
 ## Motion graphics with gsap
 

@@ -1167,15 +1167,15 @@ gsap lag smoothing is off (`gsap.ticker.lagSmoothing(0)` in `tokens.ts`): a fini
 
 ```ts
 import type { StepState } from "@react-decks/core";
-import type { DependencyList, ReactElement, ReactNode } from "react";
+import type { DependencyList, ReactElement, ReactNode, RefObject } from "react";
 
 /** The one gsap instance, with the motion eases registered and `ease.settle` as default. */
 export { gsap };
 
 /** Seconds. */
-export const duration: { readonly quick: 0.14; readonly base: 0.3; readonly slow: 0.6 };
-/** gsap ease names, registered with CustomEase. */
-export const ease: { readonly enter: "deckEnter"; readonly exit: "deckExit"; readonly settle: "deckSettle"; readonly draw: "deckDraw" };
+export const duration: { readonly quick: 0.14; readonly base: 0.3; readonly slow: 0.6; readonly long: 0.9 };
+/** gsap ease names. `soft`, `land` and `heavy` are sampled springs; the rest are CustomEase curves. */
+export const ease: { readonly soft: "deckSoft"; readonly land: "deckLand"; readonly heavy: "deckHeavy"; readonly enter: "deckEnter"; readonly exit: "deckExit"; readonly settle: "deckSettle"; readonly draw: "deckDraw" };
 /** Seconds between items of a staggered group. */
 export const stagger: 0.06;
 
@@ -1183,7 +1183,17 @@ export const stagger: 0.06;
  *  in an effect or a handler, never during render. */
 export function motionMode(): "live" | "instant";
 
-export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe";
+/** One damped spring as a gsap ease and a CSS `linear()` curve. */
+export function spring(options: { bounce?: number; duration: number }): { ease: string; css: string; duration: number };
+
+/** `motionMode()` as React state. */
+export function useMotionMode(): "live" | "instant";
+
+/** Runs after the slide change in progress, or at once. Returns a cancel function. */
+export function afterTransition(run: () => void): () => void;
+
+/** A built-in preset, or a name the deck's CSS styles through `data-step-enter`/`data-step-exit`. */
+export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | (string & {});
 type StepElement = "div" | "span" | "li" | "p" | "g";
 
 /** The state of a step on the slide it is rendered in. Throws when `until <= at`. */
@@ -1218,9 +1228,9 @@ export function useTween<T extends Record<string, number>>(initial: T): T;
 
 /** A paused gsap timeline positioned by the slide's click; see below. */
 export function useTimeline(
-  build: (tl: gsap.core.Timeline, beat: (n: number) => void) => void,
+  build: (tl: gsap.core.Timeline, beat: (n: number) => void) => void | (() => void),
   deps?: DependencyList,
-): void;
+): RefObject<gsap.core.Timeline | null>;
 ```
 
 ### Tokens
@@ -1229,8 +1239,12 @@ export function useTimeline(
 `--deck-dur-base: 300ms`, `--deck-dur-slow: 600ms`, `--deck-stagger: 60ms`,
 `--deck-ease-enter: cubic-bezier(.16,1,.3,1)`, `--deck-ease-exit: cubic-bezier(.7,0,.84,0)`,
 `--deck-ease-settle: cubic-bezier(.32,.72,0,1)`, `--deck-ease-draw: cubic-bezier(.65,0,.35,1)`.
-The JS `ease` names are the same four curves registered with `CustomEase`. Under
-`html[data-deck-motion="instant"]` the three durations and the stagger are `0ms`. A unit test
+The JS `ease` names are the same four curves registered with `CustomEase`. `--deck-dur-long: 900ms`
+and the springs `--deck-ease-soft`, `--deck-ease-land` and `--deck-ease-heavy` are `linear()`
+curves of 51 samples; the gsap eases interpolate the same samples, so a move is identical in
+both. Under `html[data-deck-motion-style="classic"]` (from `motion: "classic"` in the config)
+the springs become the curves 1.4 used and the steps take their 1.4 timing. Under
+`html[data-deck-motion="instant"]` the four durations and the stagger are `0ms`. A unit test
 (`tests/motion-tokens.test.ts`, in the Node project) reads `motion.css` and fails if a CSS value and its JS constant disagree. The kit's
 theme does not override these tokens; they are fixed.
 
@@ -1246,10 +1260,13 @@ to `fade`). In the `before` and `gone` states the element also has `aria-hidden=
 
 The motion is CSS only: `before` holds the enter preset's start pose, `current` and `after`
 hold the natural pose, `gone` holds the exit preset's end pose, with `opacity`, `transform`,
-`filter` and `clip-path` transitioning over `--deck-dur-base` with `--deck-ease-enter`
-(entering) or `--deck-ease-exit` (leaving). Going back a click is the same transition in
-reverse, and a slide rendered at any click with motion `instant` shows that click's poses.
-Start poses: `fade` opacity 0; `rise` opacity 0 and 24px down; `drop` opacity 0 and 24px up;
+`filter` and `clip-path` transitioning. Each preset sets its own length and spring through the
+custom properties `--step-time`, `--step-curve` and `--step-fade`: entering takes 0.39 s
+(`fade`) to 0.6 s (`rise`), leaving 0.21 s. Going back, from `before` or from `gone`, finishes
+within `duration.base`, staggered groups included; `useReturnTiming` tells a step returning
+from `gone` from one entering, since both land on `current`. An interrupted step continues from
+its visible pose. A slide rendered at any click with motion `instant` shows that click's poses.
+Start poses: `fade` opacity 0; `rise` opacity 0 and 52px down; `drop` opacity 0 and 24px up;
 `scale` opacity 0 and scale 0.92; `blur` opacity 0 and `blur(12px)`; `wipe`
 `clip-path: inset(0 100% 0 0)`. Hidden states use `visibility: hidden`, delayed until the
 transition has run.
@@ -1258,10 +1275,10 @@ transition has run.
 | --- | --- |
 | `Step` | As above, on an element chosen by `as` (default `div`). |
 | `Steps` | Wraps each child in a `Step` at `from + index` with the given `enter`, skipping whitespace-only text (MDX puts newlines between block children). When its only child is a list (`ul` or `ol`, which is what a markdown list compiles to), it renders that list and gives each top-level `li` the step attributes for `from + index` instead of wrapping it, so a markdown list reveals one item per click. With `as="ul"` or `"ol"` each wrapper is an `li`; otherwise a `div`. |
-| `Stagger` | One step state for the group on the container; each child is wrapped in an element with `--step-index: <index>`, and its transition is delayed by `index * --deck-stagger` when entering. The delay sits on the CSS rule for the visible states, so any move into `current` or `after` is staggered (re-entering from `gone` included) and any move into `before` or `gone` is not. |
+| `Stagger` | One step state for the group on the container; each child is wrapped in an element with `--step-index: <index>`, and its transition is delayed by `index * --deck-stagger` when entering, with the gap reduced so the last child starts within `--deck-dur-long`. Leaving runs in the opposite order, closer together, and stays within the Back limit. |
 | `TextReveal` | Splits `children` on whitespace (`by="word"`, the default) or into characters (grapheme clusters, with `Intl.Segmenter`). The root is a `span` holding a visually hidden `span` with the whole text, then the pieces inside an `aria-hidden` `span`, each piece a `span` with `--step-index`, staggered like `Stagger`. Whitespace between words is preserved. |
 | `Highlight` | A `mark` whose background (the `--deck-highlight` color, default a translucent `currentColor`) grows from zero to full width over `--deck-dur-slow` with `--deck-ease-draw` when its state is `current` or `after`. Its text is always visible; it is never `inert` or `aria-hidden`. |
-| `CountUp` | Shows `format(from)` (default `from` 0) before click `at` and `format(to)` from it. On the live transition from `before` to `current` in the `slide` context it tweens the value over `duration.slow` with `ease.settle`; going back, or motion `instant`, or any other context, shows the value for the state with no tween. Default `format` rounds to an integer and uses `Intl.NumberFormat`. The root is a `span` holding a visually hidden `span` with the formatted value for the current state (`format(from)` before `at`, `format(to)` from it) and the animated number in an `aria-hidden` `span`. Like `Highlight` it is always visible and never `inert` or `aria-hidden`. |
+| `CountUp` | Shows `format(from)` (default `from` 0) before click `at` and `format(to)` from it. On the live transition from `before` to `current` in the `slide` context it tweens the value over `duration.slow` with `ease.land`, and back over `duration.base`; motion `instant`, or any other context, shows the value for the state with no tween. `classic` keeps `ease.settle` and shows `from` at once going back. Default `format` rounds to an integer and uses `Intl.NumberFormat`. The root is a `span` holding a visually hidden `span` with the formatted value for the current state (`format(from)` before `at`, `format(to)` from it) and the animated number in an `aria-hidden` `span`. Like `Highlight` it is always visible and never `inert` or `aria-hidden`. |
 | `Draw` | A `g` with the step attributes. Each direct child that is an SVG shape element (`path`, `line`, `polyline`, `polygon`, `circle`, `ellipse`, `rect`) gets `pathLength="1"`; CSS sets `stroke-dasharray: 1` and moves `stroke-dashoffset` from 1 (`before`, `gone`) to 0 over `--deck-dur-slow` with `--deck-ease-draw`. |
 
 A step outside a `SlideHost` throws through `useSlide()`.
@@ -1283,7 +1300,8 @@ cache) never notify. A notification pending at unmount does nothing.
 Builds one paused timeline in a layout effect (child `useImperativeHandle` refs exist by
 then), calling `build(tl, beat)`; `beat(n)` adds the label `beat<n>` at the current end. The
 first call in `build` must be `beat(0)` and labels must increase by one; otherwise it throws,
-naming the label. The timeline is killed and rebuilt when `deps` change, and killed on
+naming the label. Two beats separated only by a zero-duration tween share a time, so no key press
+could show it: that throws too. The timeline is killed and rebuilt when `deps` change, and killed on
 unmount. Accepted limits: a rebuilt timeline made of `.to()` tweens starts from whatever the
 previous one left on its targets, so a timeline with `deps` uses `fromTo`; and switching
 motion to `instant` while a tween is travelling does not cut it short.
@@ -1296,8 +1314,10 @@ timeline is positioned at the label for the click (clamped to the last label):
 | First positioning after a build | Seek. |
 | The slide is not active, or the context is not `slide`, or `motionMode()` is `instant` | Seek. |
 | The click moved by more than one | Seek. |
-| The click moved by one on the active slide | Tween to the label with `ease: "none"` (the tweens inside carry their own eases). |
-| A second move arrives while a tween is running | The running tween is killed; the new one starts from the visible position and takes at most the duration of one step. |
+| The click moved forward by one on the active slide | Tween to the label at the timeline's own speed (the tweens inside carry their own eases). |
+| The click moved back by one on the active slide | Tween to the label in at most `duration.base`, fastest at the start, so the settled tail of a curve is not a pause. |
+| A second move arrives while a tween is running | The running tween is killed; the new one starts from the visible position at the visible speed, eases to its own cruising speed, and never crosses the label it is turning away from. It takes at most the duration of one step. |
+| The new label is at the same time as the one being travelled to | The running tween carries on. |
 
 ### Behaviour that needs a browser test
 
@@ -1309,7 +1329,7 @@ Against `examples/motion`, one slide per primitive and preset:
 | Forward one click, back one click, on every gallery slide | Computed opacity, transform, filter and clip-path of every step element equal their values before the forward click. |
 | Each gallery slide loaded directly at its last click with `data-deck-motion="instant"` | The same computed poses as arriving there by clicking with motion live and letting it settle. |
 | `Stagger` of four children, sampled mid-entry | The children's opacities are in non-increasing order from first to last, and not all equal. |
-| `CountUp` from 0 to 1200 | Shows 0, then values strictly between during the tween, then 1,200; back shows 0 at once. |
+| `CountUp` from 0 to 1200 | Shows 0, then values strictly between during the tween, then 1,200; back counts down to 0. |
 | `useTimeline` slide: ArrowRight twice within 100 ms | Ends at the click-2 pose with no jump back to the click-0 pose on the way. |
 | `useTimeline` slide reloaded at `?clicks=2` | The click-2 pose in the first painted frame. |
 | `useTween` slide during a beat | The tweened attribute changes on every animation frame of the beat, and stops changing when it ends. |
