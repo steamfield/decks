@@ -73,7 +73,7 @@ slide 2 click 1 measured 300 ms in the first pass and 600 ms in the second pass.
 
 The stills show the poses; the motion between them is still unchecked, so watch it live in `decks dev`.
 
-## `decks inspect <deck> [--every-click] [--slide N] [--motion [--json]] [--width 1920] [--height 1080]`
+## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--width 1920] [--height 1080]`
 
 Builds the deck, opens every visible slide at its last click, or with `--every-click` at arrival and at every click, and prints each element whose box leaves the canvas and each box that clips its own text, one line per finding with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines per slide are printed (per click with `--every-click`); the summary counts all of them. It exits 1 when there are findings. Screen-reader-only text, the inside of an SVG, textless `aria-hidden` decoration and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask) are not findings. Use `overflow: clip` for a deliberate crop; `hidden`, `auto` and `scroll` are reported, so read each line before fixing it. Same browser requirement as `export`.
 

@@ -1,71 +1,115 @@
 # Motion graphics on clicks
 
-## Give the movement a rhythm
+## Draw an eclipse
 
-Pick one ease family for the scene. In PathFollow, the marker starts slowly, gathers speed and brakes at the same rate as the stroke beneath it. Both tweens take their timing from one line.
+The audience should see why a bright rim appears. Hold the Sun still.
+Start the Moon just touching it, stop in the middle to discuss the corona,
+then let the crescent open on the opposite side. Keep the title fixed so
+the viewer has a reference even at the darkest point.
 
-```tsx
-const timing = { duration: duration.slow, ease: ease.draw };
-```
-
-Overlap parts that describe the same action. The position parameter `"<"` starts the marker when the stroke begins. A positive offset from that position gives the first part a head start. When the two must meet, as they do here, keep the offset at zero.
-
-```tsx
-tl.fromTo(path, { drawSVG: "0%" }, { drawSVG: "50%", ...timing });
-tl.to(marker.current, { motionPath: { path, end: 0.5 }, ...timing }, "<");
-beat(1);
-```
-
-Hold a readable pose for as long as the speaker needs. At the label above, the marker rests halfway along the route. Place the second leg after the label so the next click releases it. An automatic delay would make the speaker wait even when the audience is ready.
-
-## Stage the type
-
-Keep the words in an HTML heading. KineticType splits its five words under individual masks. SplitText gives the heading the full sentence as its accessible name and hides the pieces from assistive technology.
+Use a deck with the kit stylesheet and theme installed (see the installed
+`docs/kit.md`). Save this as `components/Eclipse.tsx`.
 
 ```tsx
-const split = SplitText.create(heading.current, { type: "words", mask: "words", tag: "span" });
+import { duration, ease, useTimeline, useTween } from "@steamfield/decks/motion";
+
+export function Eclipse() {
+  const sky = useTween({ x: -456, rays: 0 });
+  useTimeline((tl, beat) => {
+    const drift = { duration: duration.long, ease: ease.heavy };
+    beat(0);
+    tl.fromTo(sky, { x: -456 }, { x: 0, ...drift });
+    tl.fromTo(sky, { rays: 0 }, { rays: 1, duration: duration.slow, ease: ease.land },
+      duration.base + duration.quick);
+    beat(1);
+    tl.fromTo(sky, { x: 0 }, { x: 456, ...drift, immediateRender: false });
+    tl.fromTo(sky, { rays: 1 }, {
+      rays: 0, duration: duration.slow, ease: ease.heavy, immediateRender: false,
+    }, "<");
+    beat(2);
+  }, [sky]);
+
+  const corona = Array.from({ length: 240 }, (_, i) => {
+    const angle = i * Math.PI / 120;
+    const length = i % 2 ? 0 : i % 10 ? 48 : 104;
+    const r = 226 + length * sky.rays;
+    return `${i ? "L" : "M"}${r * Math.cos(angle)} ${r * Math.sin(angle)}`;
+  }).join(" ");
+
+  return (
+    <svg viewBox="-900 -480 1800 960" width="100%" role="img"
+      aria-label="The Moon crosses the Sun, exposing the corona at totality">
+      <text fontFamily="system-ui" x="-790" y="-330" fill="var(--od-text)" fontSize="66">Solar eclipse</text>
+      <g fill="var(--od-amber)">
+        <path d={corona + "Z"} />
+        <circle r="230" />
+      </g>
+      <circle cx={sky.x} r="226" fill="var(--od-canvas)" />
+    </svg>
+  );
+}
 ```
 
-Give those spans `display: inline-block` so the mask clips the moving word. Return the split's cleanup from the build. It restores the original text when the timeline rebuilds or unmounts, including after the final click.
+Use this slide in `slides/01-eclipse.mdx`. The compiler cannot see the labels
+inside the component.
 
-```tsx
-return () => split.revert();
+```mdx
+---
+title: Solar eclipse
+clicks: 2
+---
+
+<Eclipse />
 ```
 
-Use the stagger token to let adjacent words overlap in time. Five words at this rhythm finish in 0.54 seconds. Beyond about eight items, the audience starts waiting for the tail of the sentence. Shorten the line or reveal a phrase at a time.
+## Read the timing
 
-```tsx
-tl.fromTo(
-  split.words,
-  { yPercent: 110 },
-  {
-    yPercent: 0,
-    duration: duration.base,
-    ease: ease.enter,
-    stagger,
-  },
-);
-beat(1);
-```
+- The radii add up to 456. Starting at −500 wastes the first 44 units
+  moving a dark disc across a matching background. At −456 the first
+  movement takes a bite out of the Sun.
+- The corona is one serrated outline. Its tips grow 440 ms into the
+  900 ms crossing and finish 140 ms after the Moon stops. Keep those
+  tips joined to the rim as you change the radii.
+- On the second click, `"<"` starts the retreat of the rays with the
+  departing Moon. Appending it would leave a halo around the full Sun.
+  Both second-leg tweens use `immediateRender: false` so building them
+  cannot write the middle pose over the opening frame.
 
-## Move the camera, then let the speaker talk
+Run `decks inspect <deck> --motion --slide 1` and
+`decks film <deck> 1 --out eclipse` with your deck name. Look for a full
+disc, a shrinking crescent and a thin continuous rim. Check that the
+second crescent faces the other way. Film again with `--back` in a
+different directory. [Press early](checking-motion.md#interrupt-the-move)
+while the first crescent is still wide. The Moon should pass through
+centre without teleporting there.
 
-Fit anticipation, movement and follow-through inside `duration.slow`. SceneOrbit starts at z = 12. The small move away prepares the dolly in. The camera passes its destination by 0.15 units, then eases back to rest. The three parts take 0.58 seconds together.
+## Adapt a template
 
-```tsx
-tl.to(camera.position, { z: 12.3, duration: duration.quick, ease: ease.settle });
-tl.to(camera.position, { z: 7.85, duration: duration.base, ease: ease.settle });
-tl.to(camera.position, { z: 8, duration: duration.quick, ease: ease.settle });
-beat(1);
-```
+Read “Writing your own” in the installed `docs/motion-templates.md`.
+Copy the closest source from `docs/motion-templates/` into a subdirectory
+of the deck's `components/`. Follow relative imports recursively, including
+CSS modules and types. Preserve the directory structure. Keep public package
+imports as shipped. Rename the component and set the slide's click total.
 
-Give the speaker a still frame for the explanation. The second click turns the camera's parent through 30 degrees. By the time the speaker points out the side of the cube, the orbit has stopped. The SVG poster shows this final composition in presenter, overview and print.
+For masked type, start with `title-reveal.tsx`. Split the heading in a layout
+effect before `useTemplateMotion`, save the split in a ref and revert it in
+cleanup. Keep punctuation attached to its word as in `quote-card.tsx`.
+With `useTemplateMotion`, an entrance at zero plays on arrival. A positive
+`at` puts it on that click. Each following builder adds one click. Check
+the [entrance and beat interaction](motion.md#react-stage-construction).
 
-```tsx
-tl.to(pivot.rotation, { y: Math.PI / 6, duration: duration.slow, ease: ease.settle });
-beat(2);
-```
+## Use another engine
 
-## Read the contact sheet
+For Web Animations, read the current painted transform before cancelling
+the old animation. Set the underlying style to the destination, then animate
+from the sampled transform to it. On a second press sample again. On a jump,
+an inactive view or instant motion, cancel and paint the local click directly.
+Cancel outstanding animations on cleanup. Finite Web Animations participate
+in settlement automatically.
 
-Run `decks film <deck> <slide> [click]` with the numbered position of the slide in the deck. It writes a contact sheet in reading order. Film the first click of KineticType and check the distance between successive words as they cross their masks. In PathFollow the dot should stay on the drawing tip. Film the second click of SceneOrbit and check that the cube turns continuously into the angle shown on the poster. Read the final frame at presentation size before moving on.
+For a canvas, keep the last painted coordinates and retarget from there.
+Register a busy predicate with `registerSettleProbe` from `@steamfield/decks`
+for the lifetime of the component. Mark it busy before requesting a frame
+and clear it after painting the exact destination. On cleanup cancel the frame
+and unregister the probe. See “Your own motion” and “window.__deck.settled()”
+in `docs/motion.md`. Film the pixels even with a clean report.
