@@ -310,7 +310,7 @@ Depends on: phase 1
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/cli/commands/inspect.ts, packages/node/src/cli/commands/inspect-motion.test.ts | contracts | | astra | running | deliver/motion-ops-4a | |
-| b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | running | deliver/motion-ops-4b | |
+| b | M | packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/dev/film-capture.ts, packages/node/src/dev/film-plan.ts, packages/node/src/dev/film-plan.test.ts, packages/node/src/dev/contact-sheet.ts | contracts | | astra | merged | deliver/motion-ops-4b | |
 
 #### Lane 4a brief
 
