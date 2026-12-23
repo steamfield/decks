@@ -2,6 +2,7 @@ import { constants, existsSync } from "node:fs";
 import { access, lstat, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { formatHash } from "@react-decks/core";
 import getPort, { portNumbers } from "get-port";
 import {
   createLogger,
@@ -12,6 +13,7 @@ import {
   build as viteBuild,
 } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { scanSlides } from "../mdx/slides";
 import { createRelay } from "../remote/relay";
 import { buildRemotePage } from "../remote/remote-page";
 import { startRemoteServer } from "../remote/remote-server";
@@ -193,9 +195,11 @@ export async function build(
 
 async function generateOgImage(deck: ResolvedDeck, outDir: string, base: string): Promise<void> {
   if (existsSync(join(deck.dir, "public/og.png"))) return;
+  const [first] = await scanSlides(deck);
+  const hash = formatHash({ view: "play", slide: 1, click: first?.meta.clicks ?? 0 });
   const browser = await launchBrowser();
   try {
-    const capture = await openBuiltDeck(browser, outDir, base, "?motion=instant#/1", {
+    const capture = await openBuiltDeck(browser, outDir, base, `?motion=instant${hash}`, {
       width: 1200,
       height: 630,
     });
