@@ -5,7 +5,7 @@ import { Deck } from "./deck";
 import { installEmbed } from "./embed/embed";
 import type { RemoteLink } from "./remote/remote-link";
 import { connectWindow } from "./remote/window-link";
-import { busy, settled } from "./settle/settle";
+import { busy, loadingImages, settled } from "./settle/settle";
 import { createSlideModules, type DeckSource } from "./source";
 import { createBroadcastTransport } from "./store/broadcast-transport";
 import { createDeckStore } from "./store/store";
@@ -34,6 +34,7 @@ export function mountDeck(
   const api = {
     settled,
     busy,
+    loadingImages,
     /** Lets film warm the destination and its neighbours before measuring motion. */
     async preload(slide: number) {
       const modules = createSlideModules(source);

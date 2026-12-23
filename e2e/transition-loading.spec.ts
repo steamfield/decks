@@ -4,7 +4,9 @@ import { keys, lastSlide, settle, test } from "./fixtures/transitions";
 
 const push = slideNo("push");
 
-test("End before the final module resolves cuts without an error", async ({ page }) => {
+test("End before the final module resolves keeps the outgoing slide until the fade", async ({
+  page,
+}) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -20,6 +22,7 @@ test("End before the final module resolves cuts without an error", async ({ page
   await expect(page.getByRole("heading", { name: "Motion", exact: true })).toBeVisible();
   await keys(page, ["End"]);
   await expect(page).toHaveURL(new RegExp(`#/${lastSlide.no}$`));
+  await expect(page.getByRole("heading", { name: "Motion", exact: true })).toBeVisible();
   release();
   await expect(page.locator("[data-deck-active]")).toHaveAttribute(
     "data-deck-slide",
@@ -27,7 +30,7 @@ test("End before the final module resolves cuts without an error", async ({ page
   );
   await expect(page.locator("[data-deck-active]").getByRole("heading").first()).toBeVisible();
   await settle(page);
-  await expect.poll(() => page.evaluate(() => window.e2eTransitionNames)).toEqual([]);
+  await expect.poll(() => page.evaluate(() => window.e2eTransitionNames)).toEqual(["fade"]);
 });
 
 test("An unresolved target skips a transition whose callback is still pending", async ({

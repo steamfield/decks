@@ -1,9 +1,10 @@
 /** Drives browser animations and the deck clock on one film timeline. */
 import { parseLocation } from "@react-decks/core";
-import type { Page } from "playwright-core";
+import { errors, type Page } from "playwright-core";
 import { DeckError } from "./errors";
 
 const limit = 10_000;
+const imageTimeout = 30_000;
 
 /** The two passes of one step measured different spans, so no sheet can be labelled. */
 export class FilmMismatchError extends DeckError {
@@ -32,7 +33,14 @@ async function animationClock(page: Page, slide: number) {
     seek(
       t: number,
       grid: number,
-    ): { release: boolean; end: number; probes: string[]; pending: string[]; settled: boolean };
+    ): {
+      release: boolean;
+      end: number;
+      probes: string[];
+      pending: string[];
+      images: boolean;
+      settled: boolean;
+    };
     restart(): void;
   }>(`(() => {
     const starts = new Map();
@@ -81,10 +89,12 @@ async function animationClock(page: Page, slide: number) {
             window.__deck.settled().then(() => { ticket.done = true; });
           }
         }
+        // Images load in real time, so only a slide with no motion left may wait for them.
+        const images = !!quiet && !quiet.done && window.__deck.loadingImages().length > 0;
         // Finished snapshots remain enumerable until Chromium commits the next paint.
         const release = document.documentElement.hasAttribute("data-deck-transition") &&
           !Array.from(starts.keys()).some(a => a.effect?.pseudoElement?.startsWith("::view-transition"));
-        return { release, end, pending, probes, settled: quiet?.done ?? false };
+        return { release, end, pending, probes, images, settled: quiet?.done ?? false };
       }
     };
   })()`);
@@ -98,6 +108,24 @@ function checkDeadline(position: string, time: number, busy: string[]) {
     );
 }
 
+/** Holds the paused clock while images load, so a slow request adds no time to the film. */
+async function waitForImages(page: Page, position: string) {
+  try {
+    await page.waitForFunction("!window.__deck.loadingImages().length", undefined, {
+      timeout: imageTimeout,
+    });
+  } catch (cause) {
+    if (!(cause instanceof errors.TimeoutError)) throw cause;
+    const images = await page.evaluate<string[]>("window.__deck.loadingImages()");
+    throw new DeckError(
+      `${position} is still loading images after ${imageTimeout / 1000} s: ${images.join(", ")}`,
+      undefined,
+      undefined,
+      { cause },
+    );
+  }
+}
+
 async function prepare(
   page: Page,
   position: string,
@@ -109,6 +137,7 @@ async function prepare(
     for (;;) {
       const state = await seek(preroll);
       if (state.settled) return;
+      if (state.images) await waitForImages(page, position);
       checkDeadline(position, preroll, [...state.probes, ...state.pending]);
       await page.clock.runFor(1);
       preroll++;
@@ -203,6 +232,7 @@ export async function* captureFrames(page: Page, slide: number, click: number, t
       }
       checkDeadline(position, t, [...state.probes, ...state.pending]);
       if (state.settled) break;
+      if (state.images) await waitForImages(page, position);
     }
     if (times && index < times.length) {
       const last = await page.screenshot();

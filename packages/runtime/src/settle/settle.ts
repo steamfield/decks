@@ -1,3 +1,4 @@
+import { trackImages } from "../slides/image-decode";
 import { transitionInFlight } from "../transitions/transition";
 
 const probes = new Set<{ isBusy: () => boolean; label?: string }>();
@@ -22,13 +23,27 @@ export function busy(): string[] {
   return reasons;
 }
 
+// Kept between calls: a lazy image's visibility arrives after the first look at it.
+let polled: ReturnType<typeof trackImages> | undefined;
+
+/**
+ * The URL of each image `settled()` is waiting for. Separate from `busy()` because images load in
+ * real time: a capture waits for these and must not advance motion for them.
+ */
+export function loadingImages(): string[] {
+  polled ??= trackImages();
+  return polled.pending();
+}
+
 export async function settled(): Promise<void> {
   await document.fonts?.ready;
   return new Promise((resolve) => {
+    const images = trackImages();
     let quietFrames = 0;
     function frame() {
       const running =
         transitionInFlight() ||
+        images.pending().length > 0 ||
         busy().length > 0 ||
         (document.getAnimations?.() ?? []).some((animation) => {
           const end = animation.effect?.getComputedTiming().endTime;
@@ -37,8 +52,10 @@ export async function settled(): Promise<void> {
           );
         });
       quietFrames = running ? 0 : quietFrames + 1;
-      if (quietFrames === 2) resolve();
-      else requestAnimationFrame(frame);
+      if (quietFrames === 2) {
+        images.disconnect();
+        resolve();
+      } else requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   });
@@ -46,6 +63,11 @@ export async function settled(): Promise<void> {
 
 declare global {
   interface Window {
-    __deck?: { settled(): Promise<void>; busy(): string[]; preload(slide: number): Promise<void> };
+    __deck?: {
+      settled(): Promise<void>;
+      busy(): string[];
+      loadingImages(): string[];
+      preload(slide: number): Promise<void>;
+    };
   }
 }

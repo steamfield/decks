@@ -56,9 +56,11 @@ Builds the deck, opens its print view (`#/print`) in Chromium and writes a PDF w
 
 Builds the deck and captures one frame, settled, as a PNG (default `slide-<n>-c<clicks>.png`). Same browser requirement as `export`.
 
-## `decks film <deck> <slide> [click] [--frames 6] [--out film.png] [--width 1280] [--height 720]`
+## `decks film <deck> <slide> [click] [--frames 6] [--video] [--out film.png] [--width 1280] [--height 720]`
 
 Films one step and writes a contact sheet: the motion of arriving at `slide` and `click` from the position before it (the previous click, or the previous slide's last click when `click` is 0, which films the slide transition). The frames are evenly spaced over the motion and labelled with their time in milliseconds; the last frame is the settled state. Time is virtual, so the same step gives the same sheet on any machine. Use it to check that a transition, a chart step or a timeline beat reads well before anyone watches it. Slide 1 click 0 has nothing before it and is refused; `--frames` takes 2 to 24. Decoration that loops forever shows frozen. Same browser requirement as `export`.
+
+`--video` writes the same motion as a 60 fps H.264 mp4 (default `film.mp4`) with the last frame held for half a second. It takes no `--frames`, `--out` must end in `.mp4`, and `ffmpeg` must be on your PATH. Width or height is padded by a pixel when it is odd. The file appears only when the whole capture succeeded.
 
 Film plays the step twice, once to measure it and once to take the frames. When the two passes measure different durations no sheet can be labelled, so film writes two settled stills beside `--out` instead, `<out stem>-before.png` (the position before the step) and `<out stem>-after.png` (the step itself), prints which motion is unverified on standard error and exits 1:
 
@@ -93,4 +95,4 @@ Serves the Decks tools over MCP on standard input and output, for a client such 
 
 ## Share image
 
-`decks build` writes `og.png` (slide 1 at 1200x630) into the build when the deck has no `public/og.png`, so link previews show the cover. Without a Chromium the build prints one warning and skips it.
+`decks build` writes `og.png` (slide 1 at its last click, at 1200x630) into the build when the deck has no `public/og.png`, so link previews show the cover. Without a Chromium the build prints one warning and skips it.

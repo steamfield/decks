@@ -1013,11 +1013,13 @@ view). Only `getState` and `subscribe` expose the presented state. Two key press
 frame therefore advance two steps, a sync answer during a transition carries the new
 position, and Back during a transition is not ignored.
 
-`createDeckStore`'s options gain `present?: (change: { from: DeckState; to: DeckState }, apply: () => void) => void`.
+`createDeckStore`'s options gain `present?: (change: { from: DeckState; to: DeckState }, apply: (options?: { keepPosition: boolean }) => void) => void`.
 The store calls it after every logical change, with the presented state at that moment and
 the new logical state. `apply()` sets the presented state to the logical state as it is when
 `apply` runs (not to `to`) and notifies if it differs, so a late `apply` can never put an
-older state on screen and a second `apply` is a no-op. Without the option the store applies
+older state on screen and a second `apply` is a no-op. With `apply({ keepPosition: true })` it
+keeps the presented navigation position and applies every other field. Without a presenter the
+store applies
 at once. `mountDeck` passes the runtime's presenter, below.
 
 `createSlideModules(source)` returns the same map for the same source (kept in a `WeakMap`),
@@ -1028,18 +1030,18 @@ resolved.
 
 For each change the presenter decides, in this order:
 
-1. If a transition's update callback has not run yet, start nothing. If the latest change
-   must not animate (step 2's conditions, which include a target whose module has not
-   resolved and a view that left `play`), call `skipTransition()` on the pending transition
-   and `apply()` now, without `flushSync`. Otherwise that callback will apply the latest
-   logical state; if it equals the presented state, call `skipTransition()`.
-2. Otherwise, if the change must not animate, call `skipTransition()` on any transition still
-   in flight and `apply()` now, without `flushSync` (a dispatch can come from an effect).
-   A change must not animate when any of these holds: `document.startViewTransition` is
-   missing; `data-deck-motion` is `instant` (which an embed `show` forces for its move); the view is not `play` both before and after;
-   the position did not change; the target slide's module has not resolved; the transition
-   name is `cut`. No transition attributes are set.
-3. Otherwise call `document.startViewTransition(() => flushSync(apply))`.
+1. For a position change within play whose target module is unresolved, cancel any transition
+   and invalidate its callback. Hold the presented position until the import resolves, even
+   in instant mode. Screen, audience aspect, embedded and bridge changes apply immediately
+   without consuming the held direction. A new position or view replaces the hold. Destroy
+   drops it. Ignore late completions. On failure apply directly so the target shows its load
+   fallback. On success continue at step 2 with the held direction and latest state. Initial
+   page load still uses Suspense.
+2. Skip any transition and apply immediately without `flushSync` if the browser lacks
+   `startViewTransition`, motion is instant, either view is outside play, the position did
+   not change or the name is absent or `cut`.
+3. If a transition callback is pending, let it apply the latest logical state. Otherwise
+   call `document.startViewTransition(() => flushSync(apply))`.
 
 | Change | Transition name |
 | --- | --- |
@@ -1086,7 +1088,9 @@ cannot import the motion package.
 
 `fade` and `zoom` keep `mix-blend-mode: plus-lighter` on both root snapshots, the blend a
 simultaneous fade-out and fade-in need to sum to full opacity, and the root group itself
-does not animate. For every name, a named group (`::view-transition-group(*)` other than `root`) moves and
+does not animate. For flip and cube the backdrop uses the first nontransparent background colour
+on the outgoing slide or its ancestors. The above layer follows the base duration for fade and
+blur. Otherwise a named group (`::view-transition-group(*)` other than `root`) moves and
 resizes over `--deck-dur-slow` with `--deck-ease-settle`, so an element with the same
 `view-transition-name` before and after glides to its new place under any preset. A deck
 defines its own transition by naming it in frontmatter and writing CSS against
@@ -1095,14 +1099,17 @@ no CSS gets the browser's cross-fade.
 
 ### `settled()`
 
-Resolves once, for two consecutive animation frames: no view transition is in flight, no
-change is waiting to be applied, no registered probe reports busy, and no animation from
-`document.getAnimations()` is running with a finite end (an animation with infinite
-iterations or infinite duration is ignored, so a looping logo does not block it). It never
-rejects. After a change made in another window, wait for the URL first: the message may not
-have arrived yet. Tests and the parity script wait on it instead of sleeping, and `shot` and
-`export` will (not built yet, planned for 1.0.0-rc). Accepted limit for now: it does not
-count a slide module that is still loading.
+Resolves after two consecutive quiet animation frames. A frame is quiet when fonts are
+ready, no transition is in flight, no move awaits presentation, no registered probe is
+busy, active and print images are ready and no animation returned by `document.getAnimations()` is
+running with a finite end. Infinite iterations or duration do not block settlement.
+After a change in another window, wait for the URL first because the message may still
+be in transit. `settled()` never rejects.
+
+Each `img` on the active slide or any print slide must load and decode or fail. Ignore
+empty sources and unstarted lazy images, including those clipped by an ancestor.
+Stop waiting when an image is no longer in an active or print slide.
+These waits affect only `settled()` and never appear in `busy()`.
 
 ### Behaviour that needs a browser test
 
@@ -1120,8 +1127,8 @@ count a slide module that is still loading.
 | A slide with `transition: cut` | No `data-deck-transition` attribute ever appears. |
 | `?motion=instant` or reduced motion | No transition; `data-deck-motion="instant"`. |
 | A click on a slide without `morphSteps` | No transition. With `morphSteps`, `data-deck-transition="step"`. |
-| End from slide 1 before the last slide's module loaded | A cut to the last slide, no error. |
-| End and Home at `?motion=instant` | The slide paints in the next animation frame. This replaces the existing test "Prefetched slides paint in the next animation frame when jumping", which now runs with `?motion=instant`. |
+| End from slide 1 before the last slide's module loaded | Keep the current slide until the last module loads, then follow the normal transition rules. |
+| End and Home at `?motion=instant` | A prefetched slide paints in the next animation frame. This replaces the existing test "Prefetched slides paint in the next animation frame when jumping", which now runs with `?motion=instant`. |
 | The presenter window while the audience transitions | No transition attributes in the presenter. |
 
 ## 5. motion (Outline)
