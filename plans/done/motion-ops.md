@@ -14,7 +14,7 @@ worktree); the Model column says astra. The user asked for that.
 
 Decks gets motion good enough to screen-record and use as a motion graphic, the tools for an agent
 to see and judge motion, and open access to the machinery underneath, so the shipped helpers are a
-library and never the only way in. The ranked list with its evidence is `plans/motion-ops-ranked.md`.
+library and never the only way in. The ranked list with its evidence is `plans/done/motion-ops-ranked.md`.
 
 The bar (the user's words): "some of it feels too linear / stale. What we always shoot for is a
 custom organic feel. An animation should be so good that it could be screen recorded and used in
