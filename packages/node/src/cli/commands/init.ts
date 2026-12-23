@@ -20,7 +20,7 @@ const skillNames = [
   "deck-data",
   "working-with-decks",
 ];
-const block = `${start}\n## Decks\n\nRead \`node_modules/@steamfield/decks/docs/\` for the installed version first.\nUse these skills in \`.agents/skills/\` when working on a deck:\n\n${skillNames.map((name) => `- \`${name}\``).join("\n")}\n${end}`;
+const block = `${start}\n## Decks\n\nRead \`node_modules/@steamfield/decks/docs/\` for the installed version first.\n\nRun the CLI from this directory as \`npx -p @steamfield/decks decks <command>\` (or \`bunx -p\`); \`decks\` alone on npm is another package. \`--help\` lists the commands. To see your work: \`check\`, \`shot <deck> <slide>\`, \`film <deck> <slide>\` for motion, \`inspect <deck>\` for overflow and \`inspect <deck> --motion\` for steps that jump, stall or overlap.\n\nUse these skills in \`.agents/skills/\` when working on a deck:\n\n${skillNames.map((name) => `- \`${name}\``).join("\n")}\n${end}`;
 function hash(content: string | Buffer) {
   const bytes = typeof content === "string" ? Buffer.from(content) : content;
   return createHash("sha256")

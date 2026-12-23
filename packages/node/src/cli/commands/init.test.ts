@@ -44,6 +44,7 @@ it("merges project settings, copies skills and appends guidance without changing
   const agents = await read(dir, "AGENTS.md");
   expect(agents).toMatch(/^# Project\n\nKeep this guidance.\n\n<!-- decks:start -->/);
   expect(agents).toContain("node_modules/@steamfield/decks/docs/");
+  expect(agents).toContain("npx -p @steamfield/decks decks <command>");
   for (const name of [
     "building-a-deck",
     "writing-slides",

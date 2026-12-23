@@ -14,7 +14,7 @@ Start here before creating or editing a deck. Use the project's installed versio
 
 This package uses MDX slides and React components; a Slidev/Vue deck with `slides.md`, `pages/` or `slidev-addon-decks` needs migration before these workflows apply.
 
-Read [project layout and CLI](references/project.md) for file discovery, imports and commands. Use `decks` through the project's package manager or local bin; the commands below assume it is on PATH. Run from the project directory containing `decks.json`. A deck argument can also be a directory.
+Read [project layout and CLI](references/project.md) for file discovery, imports and commands. Run the CLI as `npx -p @steamfield/decks decks <command>`, or `bunx -p` with Bun. A local install does not put `decks` on PATH, and the package named `decks` on npm is unrelated. These skills write it as `decks <command>` for short. Run from the project directory containing `decks.json`. A deck argument can also be a directory.
 
 ## With the Decks tools
 

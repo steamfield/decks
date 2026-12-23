@@ -97,7 +97,10 @@ export const newDeck = defineCommand({
       const shellAlias = /^[a-zA-Z0-9_-]+$/.test(alias)
         ? alias
         : `'${alias.replaceAll("'", "'\\''")}'`;
-      console.log(`Registered "${alias}" in decks.json.\nNext: decks dev ${shellAlias}`);
+      // A local install does not put `decks` on PATH, and npm's own `decks` is another package.
+      console.log(
+        `Registered "${alias}" in decks.json.\nNext: npx -p @steamfield/decks decks dev ${shellAlias}`,
+      );
     } catch (cause) {
       if (!(cause instanceof Error) || !("code" in cause) || typeof cause.code !== "string")
         throw cause;

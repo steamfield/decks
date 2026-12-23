@@ -149,7 +149,7 @@ it("preserves project metadata and honors a custom decksDir", async () => {
   });
   expect(result.stdout).toContain("Wrote talks/q3/deck.config.ts");
   expect(result.stdout).toContain('Registered "q3" in decks.json');
-  expect(result.stdout).toContain("Next: decks dev q3");
+  expect(result.stdout).toContain("Next: npx -p @steamfield/decks decks dev q3");
 });
 
 it.each([
@@ -198,7 +198,7 @@ it("prints a shell-safe next command for an alias containing spaces and quotes",
   if (!command) throw new Error("Scaffold did not print a next command");
   const { stdout } = await promisify(execFile)("sh", [
     "-c",
-    `set -- ${command}; printf '%s\\n' "$#"; printf '%s' "$3"`,
+    `set -- ${command}; printf '%s\\n' "$#"; printf '%s' "$6"`,
   ]);
-  expect(stdout).toBe(`3\n${alias}`);
+  expect(stdout).toBe(`6\n${alias}`);
 });
