@@ -119,6 +119,16 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
       expect((await pass(undefined, 320)).span).toBe(span);
     });
 
+    it("holds a transition shorter than a real frame until its tick", async () => {
+      expect((await film("brief-fade")).span).toBe(10);
+    });
+
+    it("gives a fade retargeted on every frame one span, however often the page paints", async () => {
+      const { span, pass } = await film("retargeted-fade");
+      const painted = await pass([...Array.from({ length: 30 }, (_, i) => i * 17), span]);
+      expect(painted.span).toBe(span);
+    });
+
     it("resumes a diagram from its authored pause and films only the remaining duration", async () => {
       const { threeFrames, span } = await film("paused-diagram");
       expect(span).toBe(480);

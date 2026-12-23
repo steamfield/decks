@@ -1,7 +1,7 @@
 /** Films one planned step: measures it, captures it, and writes its sheet or video. */
 import { writeFile } from "node:fs/promises";
 import type { Browser } from "playwright-core";
-import { openBuiltPage } from "./browser";
+import { launchBrowser, openBuiltPage } from "./browser";
 import { contactSheet } from "./contact-sheet";
 import { DeckError } from "./errors";
 import { FilmMismatchError, filmPass, writeStills } from "./film-capture";
@@ -12,7 +12,6 @@ import { installStepClock, startOf } from "./play-step";
 
 /** What every step of one run shares. */
 export type Settings = {
-  browser: Browser;
   built: string;
   dir: string;
   viewport: { width: number; height: number };
@@ -25,7 +24,17 @@ export type Settings = {
  * @throws {DeckError} When the slide fails, the two passes disagree or the step stalls.
  */
 export async function filmStep(settings: Settings, job: Job) {
-  const { browser, built, viewport, dir } = settings;
+  // Screenshots are most of the work, and one browser takes them one at a time.
+  const browser = await launchBrowser();
+  try {
+    return await filmWith(browser, settings, job);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function filmWith(browser: Browser, settings: Settings, job: Job) {
+  const { built, viewport, dir } = settings;
   const { step, path } = job;
   const progress: Progress = { pass: "measurement", time: 0, busy: "none" };
   const open = () =>
@@ -40,7 +49,7 @@ export async function filmStep(settings: Settings, job: Job) {
   };
   async function record() {
     try {
-      return await writeFilm(settings, job, pass, progress);
+      return await writeFilm(browser, settings, job, pass, progress);
     } catch (cause) {
       if (!(cause instanceof FilmMismatchError)) throw cause;
       progress.pass = "fallback";
@@ -69,7 +78,8 @@ async function* videoFrames(source: AsyncIterable<Buffer>) {
 }
 
 async function writeFilm(
-  { browser, viewport, count, video }: Settings,
+  browser: Browser,
+  { viewport, count, video }: Settings,
   job: Job,
   pass: (times?: number[]) => ReturnType<typeof filmPass>,
   progress: Progress,

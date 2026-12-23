@@ -37,11 +37,26 @@ const tickerSleep = 132 * frame;
 
 /** Pauses page time before navigation. */
 export async function installStepClock(page: Page): Promise<void> {
-  // Kept from before the clock replaces them, so a step can wait for the browser to paint.
+  // The clock holds timers and animation frames. These two still come in real time, so a tick
+  // waits for them: React renders in message tasks (one for the render, one for its effects),
+  // and the browser notifies resize and intersection observers once a frame, newest last.
   await page.addInitScript(`{
-    const frame = requestAnimationFrame.bind(window);
-    const timeout = setTimeout.bind(window);
-    window.__deckPainted = () => new Promise((done) => frame(() => timeout(done)));
+    // Kept from before the clock replaces it.
+    window.__deckFrame = requestAnimationFrame.bind(window);
+    const message = () => new Promise((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.close(); done(); };
+      port2.postMessage(null);
+    });
+    const frame = () => new Promise((done) => {
+      const observer = new IntersectionObserver(() => { observer.disconnect(); done(); });
+      observer.observe(document.documentElement);
+    });
+    window.__deckCaughtUp = async () => {
+      await message(); await message();
+      await frame();
+      await message(); await message();
+    };
   }`);
   await page.clock.install({ time: 0 });
   // Pause at a fixed future point before navigation, as in the motion-clock fixture.
@@ -66,6 +81,27 @@ async function animationClock(page: Page, slide: number) {
   }>(`(() => {
     const starts = new Map();
     const paused = new Map();
+    const born = new Map();
+    // An animation runs in real time until it is paused, and on a busy machine it could finish
+    // before the next command arrives. A resize observer hears about each frame after its styles
+    // are computed and before any time passes, so nothing born in it gets to move.
+    const hold = () => {
+      for (const a of document.getAnimations()) {
+        if (starts.has(a) || born.has(a)) continue;
+        if (a.playState === "paused") {
+          paused.set(a, a.currentTime);
+        } else if (a.playState === "running") {
+          a.pause();
+          born.set(a, paused.get(a) ?? 0);
+          paused.delete(a);
+        }
+      }
+    };
+    (function watch() {
+      const observer = new ResizeObserver(() => { observer.disconnect(); hold(); });
+      observer.observe(document.documentElement);
+      window.__deckFrame(watch);
+    })();
     let loading = true;
     let failure;
     window.__deck.preload(${slide}).then(
@@ -78,16 +114,9 @@ async function animationClock(page: Page, slide: number) {
       restart() { end = 0; quiet = undefined; },
       seek(t, grid) {
         if (failure) throw failure;
-        for (const a of document.getAnimations()) {
-          if (starts.has(a)) continue;
-          if (a.playState === "paused") {
-            paused.set(a, a.currentTime);
-          } else if (a.playState === "running") {
-            a.pause();
-            starts.set(a, grid - (paused.get(a) ?? 0));
-            paused.delete(a);
-          }
-        }
+        hold();
+        for (const [a, played] of born) starts.set(a, grid - played);
+        born.clear();
         const pending = [];
         for (const [a, start] of starts) {
           const duration = a.effect?.getComputedTiming().endTime;
@@ -101,6 +130,9 @@ async function animationClock(page: Page, slide: number) {
             pending.push(a.animationName || a.transitionProperty || a.id || "animation");
           }
         }
+        // Listing them computes styles. A transition retargeted next starts from the pose set here,
+        // where otherwise that would depend on whether a frame was painted in between.
+        document.getAnimations();
         const probes = window.__deck.busy();
         if (loading) probes.push("preloading slides");
         if (t === grid) {
@@ -185,7 +217,7 @@ async function prepare(
     await settlePredecessor();
   }
   await clock.evaluate((clock) => clock.restart());
-  await page.evaluate("document.activeElement?.blur?.(); window.__deckPainted()");
+  await page.evaluate("document.activeElement?.blur?.(); window.__deckCaughtUp()");
 }
 
 async function press(page: Page, name: string, { from, to }: Step) {
@@ -222,10 +254,10 @@ export async function* playStep(
 ): AsyncGenerator<StepMoment, number> {
   const name = `slide ${step.to.slide} click ${step.to.click}`;
   const clock = await animationClock(page, step.to.slide);
-  // Resize and intersection observers, and the CSS transitions they start, come from real frames.
-  // Without one per tick, when they run depends on how busy the machine is.
+  // Otherwise the tick a render or an observer's CSS transition lands on depends on how busy the
+  // machine is.
   const seek = async (time: number, grid = time) => {
-    await page.evaluate("window.__deckPainted()");
+    await page.evaluate("window.__deckCaughtUp()");
     return clock.evaluate((clock, { time, grid }) => clock.seek(time, grid), { time, grid });
   };
   try {

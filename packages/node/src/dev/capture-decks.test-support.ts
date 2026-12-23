@@ -100,6 +100,16 @@ export function Panel() {return <div className={useSlide().clicks ? "ink" : "fie
       saved.current.pause();
       saved.current.currentTime = 120;`,
   ),
+  "brief-fade": sceneCase(
+    "BriefFade",
+    'ink.style.transition = "opacity 10ms linear"; ink.style.opacity = 1;',
+  ),
+  "retargeted-fade": sceneCase(
+    "RetargetedFade",
+    `ink.style.transition = "opacity 100ms linear";
+    const value = { opacity: 0 };
+    gsap.to(value, { opacity: 1, duration: 0.6, onUpdate: () => { ink.style.opacity = value.opacity; } });`,
+  ),
   "grey-reveal": sceneCase("GreyReveal", "reveal(300);", "", "rgb(75, 75, 75)"),
 } satisfies Record<string, { slides: string[]; component?: string }>;
 

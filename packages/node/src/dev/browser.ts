@@ -14,7 +14,11 @@ export async function launchBrowser(): Promise<Browser> {
   try {
     // A compositor-thread animation keeps ticking on real time after the page pauses and seeks
     // it, so a capture could paint a frame the page never had (seen on Linux runners).
-    return await chromium.launch({ args: ["--disable-threaded-animation"] });
+    const args = ["--disable-threaded-animation"];
+    // Headless Chromium draws WebGL on the CPU unless it is told to use the Mac's GPU, and a
+    // full-slide scene then takes most of a film's time.
+    if (process.platform === "darwin") args.push("--use-angle=metal");
+    return await chromium.launch({ args });
   } catch (cause) {
     if (cause instanceof Error && cause.message.includes("Executable doesn't exist"))
       throw new MissingChromiumError(cause);

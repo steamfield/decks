@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { defineCommand } from "citty";
-import { launchBrowser } from "../../dev/browser";
+import { MissingChromiumError } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { filmPlan, type Job } from "../../dev/film-plan";
 import { filmStep } from "../../dev/film-step";
@@ -75,18 +75,9 @@ export const film = defineCommand({
     const built = await mkdtemp(join(tmpdir(), "decks-film-"));
     try {
       await build(deck, { outDir: built, base: "./", ogImage: false });
-      const browser = await launchBrowser();
-      try {
-        const run = (job: Job) =>
-          filmStep(
-            { browser, built, dir: deck.dir, viewport: { width, height }, count, video },
-            job,
-          );
-        await runJobs(jobs, run, batch ? out : undefined);
-        console.log(out);
-      } finally {
-        await browser.close();
-      }
+      const settings = { built, dir: deck.dir, viewport: { width, height }, count, video };
+      await runJobs(jobs, (job) => filmStep(settings, job), batch ? out : undefined);
+      console.log(out);
     } finally {
       await rm(built, { recursive: true, force: true });
     }
@@ -129,6 +120,8 @@ async function runJobs(
         wallMs: Math.round(performance.now() - start),
       };
     } catch (cause) {
+      // Every other step would fail the same way.
+      if (cause instanceof MissingChromiumError) throw cause;
       const reason = cause instanceof Error ? cause.message : String(cause);
       const error =
         cause instanceof DeckError
