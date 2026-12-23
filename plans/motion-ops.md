@@ -353,6 +353,7 @@ Depends on: phase 2, phase 3
 | b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/camera.module.css, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx, examples/motion/slides/94-camera-stops.mdx, examples/motion/components/OwnCamera.tsx, e2e/camera.spec.ts | contracts | | astra | merged | deliver/motion-ops-5b | |
 
 Scaffold: 39e27ac49b94af4c412ee140a970ba1267f152da
+Tag: motion-ops-phase-5
 
 Scaffold (orchestrator, after phase 3 lands): `RouteMarker` stub, its export from motion and the published package, its MDX global in `dev/entry.ts`, `component-check.ts` and the click counter (`stops`, counted like `Camera`), `mask` in `StepPreset`, the widened `CameraStop` type, `d3-interpolate` and its types in `packages/motion` and `packages/decks`.
 
