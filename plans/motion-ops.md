@@ -217,10 +217,11 @@ Depends on: phase 1
 
 Demo: `bun run decks dev motion`, bullets to bullets, bullets to chart, a shared object, and a custom gsap transition.
 Depends on: phase 2
+Scaffold: 912a6b2bd6d10ddede95754f755f2eef31970f5a
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/hooks.ts, packages/runtime/src/hooks.test.tsx, packages/runtime/src/store/, packages/runtime/src/views/play-view.tsx, packages/runtime/src/embed/embed-caption.ts, packages/node/src/dev/play-step.ts, packages/node/src/dev/step-clock.ts, packages/node/src/dev/step-clock.test.ts, packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/templates/conventional/, e2e/live-change.spec.ts, e2e/live-change-interrupt.spec.ts, e2e/live-change-custom.spec.ts, e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-loading.spec.ts, e2e/transition-hold.spec.ts | contracts | | astra | pending | | |
+| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/hooks.ts, packages/runtime/src/hooks.test.tsx, packages/runtime/src/store/, packages/runtime/src/views/play-view.tsx, packages/runtime/src/embed/embed-caption.ts, packages/node/src/dev/play-step.ts, packages/node/src/dev/step-clock.ts, packages/node/src/dev/step-clock.test.ts, packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/templates/conventional/, e2e/live-change.spec.ts, e2e/live-change-interrupt.spec.ts, e2e/live-change-custom.spec.ts, e2e/fixtures/live-change/, e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-loading.spec.ts, e2e/transition-hold.spec.ts | contracts | | astra | pending | | |
 | b | M | packages/motion/src/carry/, packages/kit/src/story/, packages/kit/src/ink/open-chart.tsx, packages/kit/src/ink/open-chart.test.tsx, packages/kit/src/styles/story-transition.css, examples/motion/, e2e/carry.spec.ts | contracts | | astra | pending | | |
 
 #### Phase three design
@@ -298,6 +299,8 @@ Two kinds of slide change. A CSS transition (`fade`, `push`, `story`, any author
 - A slide that is one full-bleed figure (a story stage, an image, a terminal) changes without showing an empty ground.
 - `examples/motion` gains bullets to bullets, bullets to chart, a shared object, and one custom gsap transition written in the deck.
 - Mutations: overshoot on a figure; unbounded stagger; leave a split heading behind; entrance waits for the end.
+- Before 3a lands there is no host. Build `carry` as a function of `SlideChange`, and play it on a harness of your own under `.tmp/` (start from the spike: `git show spike/slide-change:.tmp/change/setup.ts` and `run.ts`; never commit it). `e2e/carry.spec.ts` and the example slides are written in this round and run in the next, once the orchestrator says 3a is merged.
+- Known faults of the spike to beat, from its report: 200 ms before anything moves, an almost empty slide at 0.6 s from bullets to chart, a shared object on a straight line.
 - Out of scope: the host, CSS transitions, templates' own choreography.
 - Review: `lane`. The new default for every deck.
 
