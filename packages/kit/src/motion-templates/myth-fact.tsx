@@ -28,19 +28,23 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
     </div>
   );
 
+  const frame = 1 / 60;
+  const lift = 35;
+  const hidden = { yPercent: lift, clipPath: "inset(0% -100% 100% -100%)" };
+  const shown = {
+    yPercent: 0,
+    clipPath: "inset(0% -100% 0% -100%)",
+    duration: duration.slow,
+    ease: ease.land,
+  };
   useTemplateMotion(
     at,
     (tl) => {
-      // Beat 1: the original claim rises into view.
-      tl.fromTo(
-        claim.current,
-        { autoAlpha: 0, y: 24 },
-        { autoAlpha: 1, y: 0, duration: duration.slow, ease: ease.snap },
-      );
+      tl.fromTo(claim.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+      tl.fromTo(claim.current, hidden, shown, 0);
     },
     [
       (tl) => {
-        // Beat 2: a stroke crosses the words as the correction rises beneath them.
         tl.fromTo(
           strike.current,
           { backgroundSize: "0% 0.06em", opacity: 1 },
@@ -48,15 +52,12 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
             backgroundSize: "100% 0.06em",
             opacity: 0.6,
             duration: duration.slow,
-            ease: ease.slam,
+            ease: ease.heavy,
           },
         );
-        tl.fromTo(
-          answer.current,
-          { autoAlpha: 0, y: 24 },
-          { autoAlpha: 1, y: 0, duration: duration.slow, ease: ease.snap },
-          `<${duration.quick}`,
-        );
+        const crossed = tl.duration();
+        tl.fromTo(answer.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, crossed);
+        tl.fromTo(answer.current, hidden, shown, crossed);
       },
     ],
   );

@@ -1,4 +1,4 @@
-import { CustomEase, duration, ease, gsap, rise, SplitText, stagger } from "@react-decks/motion";
+import { duration, ease, gsap, rise, SplitText } from "@react-decks/motion";
 import { createDeckStore, Deck, type DeckSource } from "@react-decks/runtime";
 import { render, screen } from "@testing-library/react";
 import { StrictMode, useLayoutEffect, useRef } from "react";
@@ -55,14 +55,14 @@ const pose = (word: string) => {
 };
 const tracking = () => screen.getByRole("heading").style.letterSpacing;
 
-it("each word starts below its mask, leaning, and settles upright on the snap curve", async () => {
+it("each word starts below its mask, leaning, and settles upright on the landing curve", async () => {
   const view = await setup(() => <Heading text="The river changed course." at={1} />);
-  expect(pose("The")).toEqual([rise.clear, rise.lean]);
+  expect(pose("The")).toEqual([105, rise.lean]);
   await view.next();
   await tick(duration.slow / 2);
   const [y, skew] = pose("The");
-  const progress = CustomEase.get(ease.snap)(0.5);
-  expect(y).toBeCloseTo(rise.clear * (1 - progress), 3);
+  const progress = gsap.parseEase(ease.land)(0.5);
+  expect(y).toBeCloseTo(105 * (1 - progress), 3);
   expect(skew).toBeCloseTo(rise.lean * (1 - progress), 3);
   await tick(duration.slow);
   for (const word of ["The", "river", "changed", "course."]) expect(pose(word)).toEqual([0, 0]);
@@ -73,13 +73,13 @@ it("a long headline starts its last word no later than a short one would, so bot
   const long = "One two three four five six seven eight nine ten eleven twelve";
   const view = await setup(() => <Heading text={long} at={1} starts={starts} />);
   await view.next();
-  await tick(duration.base);
-  expect(pose("twelve")[0]).toBe(rise.clear);
+  await tick(duration.quick);
+  expect(pose("twelve")[0]).toBe(105);
   await tick(duration.slow);
   expect(pose("twelve")).toEqual([0, 0]);
   view.unmount();
-  await setup(() => <Heading text="Two words" at={1} starts={starts} />);
-  expect(starts).toEqual([duration.base, stagger]);
+  await setup(() => <Heading text="Four words start here" at={1} starts={starts} />);
+  expect(starts).toEqual([duration.quick, duration.quick]);
 });
 
 it("a heading that cannot wrap closes its tracking from slightly open to its resting value", async () => {

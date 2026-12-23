@@ -1,4 +1,4 @@
-import { duration, ease, SplitText } from "@react-decks/motion";
+import { duration, ease, rise, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
 import { ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
@@ -19,7 +19,7 @@ export function TitleReveal({
   const figure = useRef<HTMLElement>(null);
   const headline = useRef<HTMLHeadingElement>(null);
   const rule = useRef<HTMLDivElement>(null);
-  const caption = useRef<HTMLElement>(null);
+  const caption = useRef<HTMLSpanElement>(null);
   const words = useRef<SplitText | null>(null);
   useLayoutEffect(() => {
     if (!headline.current) return;
@@ -36,20 +36,18 @@ export function TitleReveal({
       {subtitle && (
         <>
           <div className={styles.rule} ref={rule} aria-hidden="true" />
-          <figcaption className="od-body" ref={caption}>
-            {subtitle}
+          <figcaption className="od-body">
+            <span ref={caption}>{subtitle}</span>
           </figcaption>
         </>
       )}
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: words rise through their masks. With a subtitle, the rule reaches across before
-    // the last word lands and the subtitle follows it up.
     tl.fromTo(
       figure.current,
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
       0,
     );
     const last = riseWords(tl, headline.current, words.current?.words ?? [], 0);
@@ -57,15 +55,15 @@ export function TitleReveal({
       tl.fromTo(
         rule.current,
         { scaleX: 0 },
-        { scaleX: 1, duration: duration.base, ease: ease.punch },
+        { scaleX: 1, duration: duration.slow, ease: ease.heavy },
         last + duration.quick,
       );
     if (caption.current)
       tl.fromTo(
         caption.current,
-        { yPercent: 30, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: duration.base, ease: ease.snap },
-        last + duration.quick,
+        { yPercent: rise.clear },
+        { yPercent: 0, duration: duration.slow, ease: ease.land },
+        last + duration.quick + stagger,
       );
   });
   return layout;

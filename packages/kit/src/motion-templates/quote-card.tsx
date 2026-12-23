@@ -45,35 +45,53 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
   useTemplateMotion(at, (tl) => {
     const words = split.current?.words;
     if (!words || !marks.current) return;
-    // The two pen strokes open the quotation, the words reveal in reading order, then the source slides in.
     tl.fromTo(
       marks.current.children,
       { strokeDashoffset: 1 },
-      { strokeDashoffset: 0, duration: duration.base, stagger, ease: ease.snap },
+      { strokeDashoffset: 0, duration: duration.slow, stagger, ease: ease.land },
     );
-    tl.fromTo(
-      heading.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-      duration.quick,
-    );
+    const frame = 1 / 60;
+    tl.fromTo(heading.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, duration.quick);
+
+    // Punctuation lands with the preceding word. Only the next word takes the pause.
+    const run = 4;
+    const pause = 3;
+    let length = 0;
+    let time = 0;
+    let breathe = false;
+    const starts = words.map((word) => {
+      const text = word.textContent.trim();
+      if (!text) return time;
+      if (/^\p{P}+$/u.test(text)) {
+        breathe = true;
+        return time;
+      }
+      if (length) time += breathe ? 1 + pause : 1;
+      length = breathe ? 1 : length + 1;
+      breathe = length >= run && text.length > 3;
+      return time;
+    });
+    const spread = duration.base + duration.quick;
+    const unit = spread / Math.max(1, time);
+    const delay = (index: number) => (starts[index] ?? 0) * unit;
     tl.fromTo(
       words,
-      { clipPath: "inset(0% 0% 100% 0%)", opacity: 0 },
+      { clipPath: "inset(0% -100% 100% -100%)" },
       {
-        clipPath: "inset(0% 0% 0% 0%)",
-        opacity: 1,
+        clipPath: "inset(0% -100% 0% -100%)",
         duration: duration.base,
-        stagger: Math.min(stagger, duration.base / Math.max(1, words.length - 1)),
-        ease: ease.snap,
+        ease: ease.heavy,
+        stagger: delay,
       },
       duration.quick,
     );
+    const source = duration.quick + spread;
+    tl.fromTo(credit.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, source);
     tl.fromTo(
       credit.current,
-      { autoAlpha: 0, x: "-0.5em" },
-      { autoAlpha: 1, x: 0, duration: duration.base, ease: ease.snap },
-      `>-=${duration.quick}`,
+      { clipPath: "inset(0% 100% 0% 0%)", x: "-0.5em" },
+      { clipPath: "inset(0% 0% 0% 0%)", x: 0, duration: duration.slow, ease: ease.land },
+      source,
     );
   });
   return layout;

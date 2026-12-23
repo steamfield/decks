@@ -57,7 +57,7 @@ export function SectionWipe({
     tl.fromTo(
       panel.current,
       { clipPath: "inset(0% 100% 0% 0%)" },
-      { clipPath: covered, duration: duration.base, ease: ease.slam },
+      { clipPath: covered, duration: duration.base, ease: ease.draw },
     );
     tl.fromTo(
       panel.current,
@@ -65,7 +65,7 @@ export function SectionWipe({
       {
         clipPath: "inset(0% 0% 0% 100%)",
         duration: duration.slow,
-        ease: ease.slam,
+        ease: ease.heavy,
         immediateRender: false,
       },
     );
@@ -78,7 +78,7 @@ export function SectionWipe({
       tl.fromTo(
         part,
         { autoAlpha: 0 },
-        { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+        { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
         start,
       );
       riseWords(tl, part, split, start);

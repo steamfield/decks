@@ -72,16 +72,22 @@ it("grows the bars one after another, counting, and lands six rows within 1.5 s"
   expect(values()).toEqual(["60", "50", "40", "30", "20", "10"]);
 });
 
-it("no counter runs past its value on the way in", async () => {
+it("no bar or counter runs past its value on the way in", async () => {
   await show(0, undefined, [
     { label: "Lead", value: 10000 },
     { label: "Next", value: 5000 },
   ]);
   const seen: number[] = [];
+  const widths: number[] = [];
   for (let step = 0; step < 30; step++) {
     await tick(0.05);
+    const bar = rowTexts()[0]?.[1]?.previousElementSibling;
+    if (!(bar instanceof HTMLElement)) throw new Error("Missing lead bar");
+    widths.push(parseFloat(bar.style.width));
     seen.push(Number(values()[0]?.replaceAll(",", "") || 0));
   }
+  expect(Math.max(...widths)).toBe(100);
+  expect(widths.toSorted((a, b) => a - b)).toEqual(widths);
   expect(Math.max(...seen)).toBe(10000);
   expect(seen.toSorted((a, b) => a - b)).toEqual(seen);
 });

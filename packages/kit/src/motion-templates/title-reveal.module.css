@@ -10,8 +10,13 @@
   line-height: normal;
 }
 .figure figcaption {
-  margin: 0;
+  overflow: clip;
+  padding-block: 0.15em;
+  margin: -0.15em 0;
   color: var(--od-text-secondary);
+}
+.figure figcaption span {
+  display: block;
 }
 /* SplitText's word and mask spans must be boxes: a transform does nothing to inline text. */
 .figure h2 span {

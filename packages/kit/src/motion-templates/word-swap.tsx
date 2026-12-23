@@ -1,4 +1,4 @@
-import { duration, ease, type gsap, rise, SplitText, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap, SplitText } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
 import { ink, theme } from "../theme/theme";
@@ -10,9 +10,8 @@ import styles from "./word-swap.module.css";
 
 /**
  * A sentence whose last phrase changes on each click. The lead lines rise through their masks;
- * the phrase sits on a plate. On a swap the old plate lifts away and fades, and the next grows in
- * from the left with its letters rising onto it. Nothing clips a plate's letters, so none is ever
- * cut. The last plate takes the accent; with the `palette` tone each plate before it takes the
+ * the next phrase pushes the previous one through the same slot.
+ * The last plate takes the accent; with the `palette` tone each plate before it takes the
  * next of the theme's hues, skipping the accent, and with `neutral` they take the muted surface.
  */
 export function WordSwap({
@@ -48,7 +47,7 @@ export function WordSwap({
   const heading = useRef<HTMLHeadingElement>(null);
   const leads = useRef<HTMLSpanElement>(null);
   const leadWords = useRef<SplitText | null>(null);
-  const letters = useRef<SplitText[]>([]);
+
   useLayoutEffect(() => {
     const root = heading.current;
     if (!root) return;
@@ -58,16 +57,10 @@ export function WordSwap({
       tag: "span",
       aria: "none",
     });
-    const chars = Array.from(root.querySelectorAll(`.${styles.word}`), (word) =>
-      SplitText.create(word, { type: "chars", tag: "span", aria: "none" }),
-    );
     leadWords.current = parts;
-    letters.current = chars;
     return () => {
       parts.revert();
-      for (const split of chars) split.revert();
       leadWords.current = null;
-      letters.current = [];
     };
   }, []);
   const last = words.length - 1;
@@ -79,59 +72,24 @@ export function WordSwap({
     index === last ? accent : tone === "palette" ? hues[index % hues.length] : undefined;
   const plates = () => Array.from(heading.current?.querySelectorAll(`.${styles.plate}`) ?? []);
 
-  /** The plate grows in from the left and its letters rise onto it, starting together. */
-  function arrive(tl: gsap.core.Timeline, index: number, start: number) {
-    const plate = plates()[index];
-    if (!plate) return;
-    tl.fromTo(
-      plate.firstElementChild,
-      { scaleX: 0, transformOrigin: "left center" },
-      {
-        scaleX: 1,
-        transformOrigin: "left center",
-        // The accent plate encodes no value, so it may land past its edge once and settle.
-        duration: index === last ? duration.slow : duration.base,
-        ease: index === last ? ease.punch : ease.slam,
-      },
-      start,
-    );
-    tl.fromTo(
-      letters.current[index]?.chars ?? [],
-      { opacity: 0, yPercent: 24, skewY: rise.lean },
-      {
-        opacity: 1,
-        yPercent: 0,
-        skewY: 0,
-        duration: duration.base,
-        ease: ease.snap,
-        stagger: stagger / 3,
-      },
-      start + duration.quick / 2,
-    );
-  }
-
+  const frame = 1 / 60;
   function swap(index: number) {
     return (tl: gsap.core.Timeline) => {
-      const from = plates()[index];
-      if (!from) return;
+      const stack = plates();
+      const from = stack[index];
+      const to = stack[index + 1];
+      if (!from || !to) return;
       const start = tl.duration();
-      // The exit moves the plate itself, never its fill or letters: with `at` 0 the arrival
-      // replays on every return to the slide, and it poses the first plate's fill and letters,
-      // so an exit on those would be undone and the first phrase would show under the current.
-      // The plate on screen was posed by an earlier tween, so its exit must not render early.
+      const push = { duration: duration.slow, ease: ease.heavy };
+      tl.fromTo(from, { yPercent: 0 }, { yPercent: -100, immediateRender: false, ...push }, start);
+      tl.fromTo(to, { yPercent: 100 }, { yPercent: 0, ...push }, start);
+      tl.fromTo(to, { opacity: 0 }, { opacity: 1, duration: frame }, start);
       tl.fromTo(
         from,
-        { opacity: 1, yPercent: 0 },
-        {
-          opacity: 0,
-          yPercent: -45,
-          immediateRender: false,
-          duration: duration.quick,
-          ease: ease.leave,
-        },
-        start,
+        { opacity: 1 },
+        { opacity: 0, immediateRender: false, duration: frame },
+        start + push.duration - frame,
       );
-      arrive(tl, index + 1, start + duration.quick / 2);
     };
   }
 
@@ -139,8 +97,15 @@ export function WordSwap({
     at,
     (tl) => {
       riseWords(tl, leads.current, leadWords.current?.words ?? [], 0);
-      // The plate starts before the last lead word lands, so the sentence arrives in one move.
-      arrive(tl, 0, duration.quick);
+      const first = plates()[0];
+      if (!first) return;
+      tl.fromTo(first.children, { opacity: 0 }, { opacity: 1, duration: frame }, duration.quick);
+      tl.fromTo(
+        first,
+        { clipPath: "inset(0% 100% 0% 0%)" },
+        { clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.heavy },
+        duration.quick,
+      );
     },
     words.slice(1).map((_, index) => swap(index)),
   );

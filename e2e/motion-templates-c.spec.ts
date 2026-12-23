@@ -243,3 +243,55 @@ test("a cold image holds capture and a failed image leaves the label without a r
   await settled(page, no, 1);
   expect(warnings).toEqual(["spotlight: could not load field.svg"]);
 });
+
+for (const [direction, myth] of [
+  ["ltr", "Midnight Midnight"],
+  ["rtl", "אוטובוסים אוטובוסים"],
+] as const) {
+  test(`the ${direction} strike finishes the first line before starting the second`, async ({
+    page,
+    deckServer,
+    motionClock,
+  }) => {
+    const server = await kitFixture(deckServer, {
+      "slides/01-myth.mdx": `---
+title: Crossing out a claim
+---
+
+import { MotionTemplate } from "@steamfield/decks/kit";
+
+<div dir="${direction}">
+  <MotionTemplate template="myth-fact" myth="${myth}" fact="Correction" accent="rose" at={1} />
+</div>`,
+      "styles/index.css":
+        '@import "@steamfield/decks/kit/styles.css"; h2 { width: 10ch; font: 60px/1.3 monospace !important; }',
+    });
+    try {
+      await page.goto(`${server.url}#/1?clicks=1`);
+      await settled(page, 1, 1);
+      const claim = page.getByRole("heading", { name: myth });
+      const stroke = async () => {
+        const { width, height, data } = PNG.sync.read(await claim.screenshot());
+        const halves = [false, false, false, false];
+        for (let i = 0; i < data.length; i += 4) {
+          if ((data[i] ?? 0) - (data[i + 1] ?? 0) < 60) continue;
+          const row = i / 4 >= (width * height) / 2 ? 2 : 0;
+          const right = (i / 4) % width >= width / 2;
+          halves[row + Number(right === (direction === "ltr"))] = true;
+        }
+        return halves;
+      };
+      await motionClock.pauseAt();
+      await page.keyboard.press("ArrowRight");
+      await position(page, 1, 2);
+      await motionClock.step(100);
+      expect(await stroke()).toEqual([true, false, false, false]);
+      await motionClock.step(150);
+      expect(await stroke()).toEqual([true, true, true, false]);
+      await motionClock.step(400);
+      expect(await stroke()).toEqual([true, true, true, true]);
+    } finally {
+      await server.close();
+    }
+  });
+}

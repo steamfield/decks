@@ -59,6 +59,13 @@ it("accepts a 48-character command", async () => {
   expect(typed()).toBe(longest);
 });
 
+it("finishes a 48-character command inside the same beat", async () => {
+  const longest = "x".repeat(48);
+  await setup(() => <MotionTemplate template="command-line" command={longest} />);
+  await tick(1.2);
+  expect(typed()).toBe(longest);
+});
+
 it.each([
   [{ at: -1 }, "command-line at must be a nonnegative integer, got -1"],
   [{ command: " " }, 'command-line command must contain text, got " "'],
