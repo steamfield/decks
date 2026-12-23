@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { makeSource } from "../deck.test-support";
+import { install, makeSource } from "../deck.test-support";
 import { mountDeck, registerSettleProbe } from "../index";
 
 it.each(["#/1", "#/presenter/1", "#/overview", "#/print"])(
@@ -153,6 +153,8 @@ it("film preload waits for the hidden neighbour of the destination", async () =>
 it("A rejected jump shows the target failure without retrying a transient error", async () => {
   const base = makeSource();
   const failure = Promise.withResolvers<{ default: () => ReactElement }>();
+  install(window, "requestIdleCallback", () => 1);
+  install(window, "cancelIdleCallback", () => {});
   let first = true;
   const source = {
     ...base,
@@ -186,4 +188,13 @@ it("A rejected jump shows the target failure without retrying a transient error"
     failure.reject(new Error("slide-5 unavailable"));
   });
   expect(await screen.findByText(/Slide slide-5 failed to load/)).toBeVisible();
+
+  for (const no of [1, 4, 5]) {
+    await act(async () => {
+      window.history.replaceState(null, "", `/#/${no}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    if (no === 4) expect(await screen.findByText("Retried")).not.toBeVisible();
+  }
+  expect(await screen.findByText("Retried")).toBeVisible();
 });

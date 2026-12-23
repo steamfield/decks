@@ -2,13 +2,17 @@
 import { expect } from "@playwright/test";
 import { startSettling, test } from "./fixtures/deck.fixture";
 
-for (const outcome of ["load", "error", "leave", "visible lazy load"]) {
-  test(`An active image holds settle until ${outcome} without reporting motion`, async ({
+for (const outcome of ["load", "error", "leave", "visible lazy load", "print load"]) {
+  test(`An image holds settle until ${outcome} without reporting motion`, async ({
     page,
     deck,
     motionClock,
   }) => {
-    await deck.goto(1);
+    const print = outcome === "print load";
+    if (print) {
+      await page.goto("/#/print");
+      await deck.settled();
+    } else await deck.goto(1);
     await motionClock.pauseAt();
     const request = page.waitForRequest("**/held.svg");
     const gate = Promise.withResolvers<void>();
@@ -23,12 +27,15 @@ for (const outcome of ["load", "error", "leave", "visible lazy load"]) {
             },
       );
     });
-    await page.locator("[data-deck-active]").evaluate((slide, lazy) => {
-      const image = new Image(100, 100);
-      if (lazy) image.loading = "lazy";
-      image.src = "/held.svg";
-      slide.append(image);
-    }, outcome === "visible lazy load");
+    await page
+      .locator(print ? '[data-deck-context="print"]' : "[data-deck-active]")
+      .last()
+      .evaluate((slide, lazy) => {
+        const image = new Image(100, 100);
+        if (lazy) image.loading = "lazy";
+        image.src = "/held.svg";
+        slide.append(image);
+      }, outcome === "visible lazy load");
     await request;
     const state = await startSettling(page);
     try {
@@ -46,7 +53,7 @@ for (const outcome of ["load", "error", "leave", "visible lazy load"]) {
   });
 }
 
-test("An empty source and an offscreen lazy image do not block a capture", async ({
+test("Empty sources and offscreen or clipped lazy images do not block a capture", async ({
   page,
   deck,
 }) => {
@@ -64,7 +71,14 @@ test("An empty source and an offscreen lazy image do not block a capture", async
       lazy.loading = "lazy";
       lazy.style.cssText = "position:absolute;top:20000px";
       lazy.src = "/lazy.png";
-      slide.append(empty, lazy);
+      const box = document.createElement("div");
+      box.style.cssText = "position:absolute;left:0;top:0;width:200px;height:200px;overflow:clip";
+      const clipped = new Image(100, 100);
+      clipped.loading = "lazy";
+      clipped.style.cssText = "position:absolute;left:600px;top:0";
+      clipped.src = "/lazy.png";
+      box.append(clipped);
+      slide.append(empty, lazy, box);
     });
     await deck.settled();
   } finally {

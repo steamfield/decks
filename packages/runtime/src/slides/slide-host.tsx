@@ -49,12 +49,14 @@ export function SlideHost({
     return {
       Component:
         loaded ??
-        lazy(() =>
-          (failedImports.get(module) ?? module.load()).catch((cause: unknown) => {
+        lazy(() => {
+          const failure = failedImports.get(module);
+          failedImports.delete(module);
+          return (failure ?? module.load()).catch((cause: unknown) => {
             loadState.failed = true;
             throw cause;
-          }),
-        ),
+          });
+        }),
       startedPending: loaded === undefined,
       loadState,
     };

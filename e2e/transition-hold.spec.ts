@@ -57,7 +57,6 @@ for (const cmd of ["go", "show"]) {
         window.embedMessages.some((m) => m.requestId === 1 && m.settled === false),
       );
       await expect(frame.getByRole("heading", { name: "Motion", exact: true })).toBeVisible();
-      await page.setViewportSize({ width: 1200, height: 800 });
       release();
       await result;
       await expect(frame.locator("[data-deck-active]")).toHaveAttribute(
@@ -90,6 +89,34 @@ test("End during a running push keeps the already committed slide", async ({ pag
     await expect(page.getByRole("heading", { name: "Change the scale." })).toBeVisible();
     await page.keyboard.press("Home");
     await expect(page).toHaveURL(/#\/1$/);
+  } finally {
+    release();
+  }
+});
+
+test("Blanking and unblanking preserve the held move's forced direction", async ({ page }) => {
+  const release = await holdEnd(page);
+  try {
+    await page.goto("/#/1");
+    await expect(page.getByRole("heading", { name: "Motion", exact: true })).toBeVisible();
+    await page.evaluate(async () => {
+      const module = performance
+        .getEntriesByType("resource")
+        .find((entry) => new URL(entry.name).pathname.endsWith("/transitions/transition.ts"));
+      if (!module) throw new Error("Missing transition module");
+      const { forceNextDirection } = await import(module.name);
+      forceNextDirection("backward");
+    });
+    await page.keyboard.press("End");
+    await expect(page).toHaveURL(new RegExp(`#/${lastSlide.no}$`));
+    const blank = page.getByRole("region", { name: "Blank screen" });
+    await page.keyboard.press("b");
+    await expect(blank).toBeVisible();
+    await page.keyboard.press("b");
+    await expect(blank).toHaveCount(0);
+    release();
+    await settle(page);
+    expect(await page.evaluate(() => window.e2eNavAttributes)).toContain("backward");
   } finally {
     release();
   }
