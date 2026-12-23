@@ -36,6 +36,14 @@ describe("html-entry", () => {
     expect(await app.get("/hello.txt")).toBe("Hello public");
     await expect(access(join(app.dir, "index.html"))).rejects.toThrow();
   });
+  it("marks the document for the classic motion style only when the config asks", async () => {
+    const classic = await serve({
+      "deck.config.ts": 'export default {title:"Talk", motion:"classic", htmlAttrs:{lang:"en"}}',
+    });
+    expect(await classic.get("/")).toContain('<html lang="en" data-deck-motion-style="classic">');
+    const plain = await serve();
+    expect(await plain.get("/")).not.toContain("data-deck-motion-style");
+  });
   it("names the deck's own icon, its description and an absolute preview image", async () => {
     const app = await serve({
       "deck.config.ts": `export default ${JSON.stringify({ title: "Talk", info: 'Why "it" works', url: "https://talks.example.com/agents", vite: testVite })}`,
