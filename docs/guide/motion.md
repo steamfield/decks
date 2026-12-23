@@ -34,6 +34,7 @@ The count is static. It reads the source and never runs it, which sets these rul
 
 - `at`, `until` and `from` must be literal whole numbers: `at={2}`. An expression, a string or a negative number is an error.
 - `until` must be greater than `at`.
+- On `Camera`, `ShapeMorph` and `RouteMarker`, `at` is at least 1, because arrival shows their first stop.
 - No spread attributes on a counted element (`<Step {...props}>`).
 - No counted element inside a JavaScript expression (`{show && <Step at={1} />}`, a `.map()`).
 - Children of `Steps` must be JSX elements or a single markdown list.
@@ -55,7 +56,7 @@ When `clicks:` is present it wins, and none of the rules above raise an error.
 
 ## Step components
 
-Every step component takes `at`, the click at which it appears. The ones that can leave take `until`, the click at which they go.
+Every step component takes `at`, the click at which it appears, except `Steps`, which takes `from`, the click of its first child. The ones that can leave take `until`, the click at which they go.
 
 A step is always rendered, so it keeps its place in the layout while hidden. A hidden step is `aria-hidden` and `inert`. Going back a click plays the same transition in reverse.
 
@@ -165,7 +166,7 @@ Props: `at`, `until`. Set the color with the `--deck-highlight` CSS variable; th
 
 ### `CountUp`
 
-Shows `from` before click `at` and counts to `to` on it. Going back counts down again in 0.3 s.
+Shows `from` before click `at` and counts to `to` on it. Going back counts down again in 0.3 s (with `motion: "classic"`, at once).
 
 ```mdx demo="guide-demos/count-up"
 <CountUp at={1} from={0} to={8849} />
@@ -704,7 +705,7 @@ Motion is either `live` or `instant`. The mode is the `data-deck-motion` attribu
 - the system asks for reduced motion (`prefers-reduced-motion: reduce`);
 - the URL's search string has `motion=instant`, as in `http://localhost:3030/?motion=instant#/4`.
 
-In instant mode every state is shown at its end pose: steps do not transition, slide changes cut, `useTimeline` seeks, `CountUp` shows its final number.
+In instant mode every state is shown at its end pose: steps do not transition, slide changes cut, `useTimeline` seeks, `CountUp` shows the number for its click.
 
 In your own components, read the mode with `motionMode()`. It reads the DOM, so call it in an effect or a handler, never during render:
 

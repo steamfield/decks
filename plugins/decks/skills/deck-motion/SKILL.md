@@ -9,6 +9,14 @@ Load `decks:working-with-decks` first. Guide filenames below live in
 `node_modules/@steamfield/decks/docs/`. Read [motion.md](references/motion.md)
 for click counts, timing and lifecycle when you start writing.
 
+## Choose the slides
+
+Plan motion with the arc. Mark the three to six slides where the talk
+turns: the opening, the number it rests on, a belief it corrects, a
+process the speaker walks through, the close. Put the work there. Dense
+data and slides the speaker talks over stay quiet. Three big moves in a
+row cancel each other out.
+
 ## Choose the lead
 
 Write down what the audience should follow through the change. A new balance
@@ -17,9 +25,10 @@ a sentence while the rest stays readable. If the audience can read everything
 together and nothing needs explaining in sequence, leave it still.
 
 Sketch the resting poses first, including arrival. Give the speaker a click
-where they need to pause. Give each click one lead. Cover everything else
-in the sketch. Can you tell which way the lead should move and why? Find
-one action specific to this subject before choosing an effect.
+where they need to pause. Give each click one lead. Then find an action
+that belongs to this subject: a balance drops, a map unfolds, a card is
+pulled out of the last one. If the same move would suit any other slide,
+keep looking.
 
 ## Choose how to make it
 
@@ -58,6 +67,22 @@ one action specific to this subject before choosing an effect.
 5. Finish within 1.5 s including delays. Back gets 0.3 s. A second press
    in either direction continues from the visible pose. Keep the scene
    readable throughout, including the handoff between two slides.
+
+```ts
+// Canned: a short fade and slide. Nothing has weight, and any slide could use it.
+tl.fromTo(title, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3 });
+
+// The line comes out from behind an edge at full colour, and lands softly.
+tl.fromTo(
+  title,
+  { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+  { clipPath: "inset(-20% -10% -20% -10%)", yPercent: 0, duration: duration.slow, ease: ease.land },
+);
+```
+
+The helpers are a starting point. Everything they do is open to a file in
+the deck through public imports, so when one almost fits, copy it or write
+your own.
 
 ## Check the recording
 
