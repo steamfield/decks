@@ -51,6 +51,7 @@ export function useReturnTiming(
   if (state === "before" && exited) setExited(false);
   return exited && state !== "gone" && state !== "before"
     ? {
+        "--mask-floor": "calc(-1 * var(--mask-clear))",
         "--step-time": "calc(var(--deck-dur-base) * 0.7)",
         "--step-fade": "var(--deck-dur-quick)",
         "--step-spread": "calc(var(--deck-dur-base) * 0.3)",

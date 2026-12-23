@@ -1,0 +1,16 @@
+---
+title: Morning departures
+---
+
+<div style={{display:"flex",justifyContent:"space-between",color:"var(--gallery-muted)"}}>
+  <span>Harbor ferries</span><span>Gate 04</span>
+</div>
+<h1 style={{margin:"auto 0",fontSize:164}}>
+  <span style={{fontSize:58,display:"block",marginBottom:44,color:"var(--gallery-muted)",letterSpacing:0}}>Next sailing</span>
+  <div style={{display:"grid",color:"var(--gallery-accent)"}}>
+    <div style={{gridArea:"1/1"}}><Step at={0} until={1} exit="mask">Kingsbridge</Step></div>
+    <div style={{gridArea:"1/1"}}><Step at={1} enter="mask">Gull Island</Step></div>
+  </div>
+  <OwnMask />
+</h1>
+<p>Boarding closes five minutes before departure.</p>

@@ -1,0 +1,21 @@
+---
+title: Two ways across the harbor
+---
+
+<h1>Two ways across the harbor</h1>
+<div style={{display:"flex",justifyContent:"space-between",color:"var(--gallery-muted)"}}>
+  <span>Kingsbridge</span><span>Gull Island</span>
+</div>
+<svg className="scene" viewBox="0 0 1500 310" role="img" aria-label="Express ferry via North Pier">
+  <text x="90" y="54">Express</text>
+  <g transform="translate(90 220)" strokeWidth="12">
+    <path d="M0 0 C320 0 340 -140 660 -140 S1000 0 1320 0" fill="none" stroke="var(--gallery-panel)" />
+    <g stroke="var(--gallery-accent)">
+      <RouteMarker d="M0 0 C320 0 340 -140 660 -140 S1000 0 1320 0" at={1} stops={[0,0.5,1]}>
+        <circle r="22" stroke="var(--gallery-canvas)" strokeWidth="6" fill="var(--gallery-warm)" />
+      </RouteMarker>
+    </g>
+    <text x="660" y="-185" textAnchor="middle">North Pier</text>
+  </g>
+</svg>
+<PathFollow local />
