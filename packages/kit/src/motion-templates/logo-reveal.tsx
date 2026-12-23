@@ -68,29 +68,39 @@ function LogoEntrance({ figure, at }: { figure: RefObject<HTMLElement | null>; a
     const logo = card.querySelector("img");
     const rule = card.querySelector("hr");
     const tagline = card.querySelector("p");
-    // The mask opens from the centre while the mark settles to its printed size.
-    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.quick, ease: ease.snap });
+    const frame = 1 / 60;
+    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+
     if (logo)
       tl.fromTo(
         logo,
-        { clipPath: "inset(0% 50% 0% 50%)", scale: 1.06 },
-        { clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: duration.slow, ease: ease.snap },
+        {
+          rotationY: -90,
+          transformPerspective: 1400,
+          transformOrigin: "left center",
+          clipPath: "inset(0% 100% 0% 0%)",
+        },
+        { rotationY: 0, clipPath: "inset(0% 0% 0% 0%)", duration: duration.long, ease: ease.heavy },
         0,
       );
-    // The underline grows from its midpoint and the tagline comes up underneath.
     if (rule)
       tl.fromTo(
         rule,
         { scaleX: 0 },
-        { scaleX: 1, duration: duration.base, ease: ease.punch },
-        duration.quick,
+        { scaleX: 1, duration: duration.slow, ease: ease.land },
+        duration.base,
       );
     if (tagline)
       tl.fromTo(
         tagline,
-        { opacity: 0, yPercent: 24 },
-        { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
-        duration.base,
+        { yPercent: -60, clipPath: "inset(120% -10% -20% -10%)" },
+        {
+          yPercent: 0,
+          clipPath: "inset(-20% -10% -20% -10%)",
+          duration: duration.slow,
+          ease: ease.heavy,
+        },
+        logo ? duration.base + duration.quick : 0,
       );
   });
   return null;

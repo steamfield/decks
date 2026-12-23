@@ -49,9 +49,9 @@ it("the logo-reveal entrance in the live slide plays and settles within about 1.
   const poses = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.push(Number(getComputedStyle(text()).opacity));
-    if (frame === 1) {
-      expect(Number(gsap.getProperty(image(), "scaleX"))).toBeGreaterThan(1);
+    poses.push(getComputedStyle(text()).clipPath);
+    if (frame === 3) {
+      expect(Number(gsap.getProperty(image(), "rotationY"))).toBeLessThan(0);
       const ruleScale = Number(gsap.getProperty(screen.getByRole("separator"), "scaleX"));
       expect(ruleScale).toBeGreaterThan(0);
       expect(ruleScale).toBeLessThan(1);
@@ -64,12 +64,12 @@ it("the logo-reveal entrance in the live slide plays and settles within about 1.
       expect(top).toBe(0);
       expect(bottom).toBe(0);
       expect(right).toBeGreaterThan(0);
-      expect(left).toBe(right);
+      expect(left).toBe(0);
     }
   }
-  expect(poses.some((opacity) => opacity > 0 && opacity < 1)).toBe(true);
-  expect(poses.at(-1)).toBe(1);
-  expect(gsap.getProperty(image(), "scaleX")).toBe(1);
+  expect(new Set(poses).size).toBeGreaterThan(2);
+  expect(text()).toHaveStyle({ opacity: "1" });
+  expect(gsap.getProperty(image(), "rotationY")).toBe(0);
   expect(gsap.getProperty(screen.getByRole("separator"), "scaleX")).toBe(1);
   expect(image()).toBeVisible();
 });

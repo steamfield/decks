@@ -66,35 +66,44 @@ function PhotoEntrance({ figure, at }: { figure: RefObject<HTMLElement | null>; 
     const image = card.querySelector("img");
     const scrim = card.querySelector('[aria-hidden="true"]');
     const credit = card.querySelector("p");
-    // The near crop eases back to the full image as shade rises from the bottom edge.
-    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.base, ease: ease.snap });
-    if (image)
-      tl.fromTo(
-        image,
-        { scale: 1.08 },
-        { scale: 1, duration: duration.slow + duration.base, ease: ease.snap },
-        0,
-      );
+    const frame = 1 / 60;
+    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+
+    if (image) {
+      // The frame and crop share a curve so the moving frame always stays inside the picture.
+      const push = { duration: duration.long + duration.base, ease: ease.heavy };
+      tl.fromTo(card, { clipPath: "inset(50% 8%)" }, { clipPath: "inset(0% 0%)", ...push }, 0);
+      tl.fromTo(image, { scale: 0.9 }, { scale: 1, ...push }, 0);
+    }
     if (scrim)
       tl.fromTo(
         scrim,
         { yPercent: 100 },
-        { yPercent: 0, duration: duration.slow, ease: ease.slam },
-        0,
+        { yPercent: 0, duration: duration.slow, ease: ease.land },
+        duration.quick,
       );
-    // The caption reaches its baseline first, followed by the credit.
     tl.fromTo(
       card.querySelector("h2"),
-      { opacity: 0, yPercent: 32 },
-      { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
-      duration.quick,
+      { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+      {
+        clipPath: "inset(-20% -10% -20% -10%)",
+        yPercent: 0,
+        duration: duration.slow,
+        ease: ease.land,
+      },
+      image ? duration.base + duration.quick : 0,
     );
     if (credit)
       tl.fromTo(
         credit,
-        { opacity: 0, yPercent: 30 },
-        { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
-        duration.base,
+        { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+        {
+          clipPath: "inset(-20% -10% -20% -10%)",
+          yPercent: 0,
+          duration: duration.slow,
+          ease: ease.land,
+        },
+        duration.slow,
       );
   });
   return null;

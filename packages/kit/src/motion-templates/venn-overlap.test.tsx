@@ -35,10 +35,10 @@ it("the venn-overlap entrance in the live slide plays and settles within about 1
   if (!first) throw new Error("Missing first part");
   expect(first).not.toBeVisible();
   await tick(0.06);
-  const opacity = Number(getComputedStyle(first).opacity);
-  expect(opacity).toBeGreaterThan(0);
-  expect(opacity).toBeLessThan(1);
+  expect(first).toHaveStyle({ opacity: "1" });
+  const pose = getComputedStyle(first).transform;
   await tick(1.14);
+  expect(getComputedStyle(first).transform).not.toBe(pose);
   for (const part of parts()) expect(part).toHaveStyle({ opacity: "1" });
 });
 

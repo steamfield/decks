@@ -5,6 +5,7 @@ import { kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
 import { expectStableReload } from "./fixtures/motion-recorder";
+import { near } from "./fixtures/near";
 
 const examples = [
   ["device-mockup", "trail-desk.svg", "Both crews can read the handoff before they leave."],
@@ -245,19 +246,24 @@ test("the full-bleed photo settles as shade and credit rise from below", async (
   await motionClock.step(360);
   const middle = await top();
   expect(middle).toBeLessThan(start);
-  const opacity = Number(await credit.evaluate((el) => getComputedStyle(el).opacity));
-  expect(opacity).toBeGreaterThan(0);
-  expect(opacity).toBeLessThan(1);
-  const near = await img.boundingBox();
-  await motionClock.step(840);
+  const crop = await img.boundingBox();
+  const creditTop = () => credit.evaluate((el) => el.getBoundingClientRect().top);
+  const hidden = await creditTop();
+  await motionClock.step(380);
+  const rising = await creditTop();
+  expect(rising).toBeLessThan(hidden);
+  await expect(credit).toHaveCSS("opacity", "1");
+  await motionClock.step(460);
+  expect(await creditTop()).toBeLessThan(rising);
   expect(await top()).toBeLessThan(middle);
   const full = await slide.boundingBox();
-  expect(await img.boundingBox()).toEqual(full);
-  expect(near?.width).toBeGreaterThan(full?.width ?? Infinity);
+  if (!crop || !full) throw new Error("Missing photograph or slide");
+  expect(near(await img.boundingBox(), full)).toEqual(full);
+  expect(crop.width).toBeLessThan(full.width);
   await expect(credit).toHaveCSS("opacity", "1");
 });
 
-test("the logo settles to its natural scale as its mask opens", async ({ page, motionClock }) => {
+test("the logo unfolds to its natural width as its mask opens", async ({ page, motionClock }) => {
   const no = slideNo("mt-logo-reveal");
   await page.goto(`/#/${no}`);
   await position(page, no);
@@ -268,8 +274,9 @@ test("the logo settles to its natural scale as its mask opens", async ({ page, m
   await motionClock.pauseAt();
   await page.keyboard.press("ArrowRight");
   await motionClock.step(150);
-  const near = await logo.boundingBox();
+  const folded = await logo.boundingBox();
   await motionClock.step(1050);
   const end = await logo.boundingBox();
-  expect(near?.width).toBeGreaterThan(end?.width ?? Infinity);
+  if (!folded || !end) throw new Error("Missing logo");
+  expect(folded.width).toBeLessThan(end.width);
 });

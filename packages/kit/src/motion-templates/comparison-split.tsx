@@ -1,4 +1,4 @@
-import { duration, ease, type gsap, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./comparison-split.module.css";
@@ -53,43 +53,53 @@ export function ComparisonSplit({
     </div>
   );
 
-  const land = (tl: gsap.core.Timeline, side: HTMLDivElement, position?: string) => {
+  const frame = 1 / 60;
+  const land = (tl: gsap.core.Timeline, side: HTMLDivElement, start: number) => {
     const parts = side.querySelectorAll("h2, li");
-    tl.fromTo(
-      parts,
-      { autoAlpha: 0, y: 22 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: duration.base,
-        ease: ease.snap,
-        stagger: { amount: Math.min(duration.base, stagger * (parts.length - 1)) },
-      },
-      position,
-    );
+    parts.forEach((part, index) => {
+      const time = start + duration.base * Math.sqrt(index / (parts.length - 1));
+      tl.fromTo(part, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, time);
+      tl.fromTo(
+        part,
+        { clipPath: "inset(-20% -2em 120% -2em)", yPercent: 45 },
+        {
+          clipPath: "inset(-20% -2em -20% -2em)",
+          yPercent: 0,
+          duration: duration.slow,
+          ease: ease.heavy,
+        },
+        time,
+      );
+    });
   };
   useTemplateMotion(
     at,
     (tl) => {
-      // Beat 1: the first heading lands just ahead of its points.
-      if (before.current) land(tl, before.current);
+      if (before.current) land(tl, before.current, 0);
     },
     [
       (tl) => {
-        // Beat 2: the divider slides in, the first side recedes and the second takes focus.
-        if (!before.current || !divider.current || !after.current) return;
+        if (!after.current) return;
+        const start = tl.duration();
         tl.fromTo(
           divider.current,
-          { autoAlpha: 0, yPercent: 18 },
-          { autoAlpha: 1, yPercent: 0, duration: duration.base, ease: ease.punch },
+          { scaleY: 0 },
+          { scaleY: 1, duration: duration.slow, ease: ease.land },
+          start,
         );
         tl.fromTo(
           before.current,
-          { opacity: 1 },
-          { opacity: 0.65, duration: duration.base, ease: ease.leave },
-          "<",
+          { x: "0.75em", opacity: 1 },
+          { x: 0, opacity: 0.65, duration: duration.long, ease: ease.heavy },
+          start,
         );
-        land(tl, after.current, `<${duration.quick}`);
+        tl.fromTo(
+          after.current,
+          { x: "-0.75em" },
+          { x: 0, duration: duration.long, ease: ease.heavy },
+          start,
+        );
+        land(tl, after.current, start + duration.quick);
       },
     ],
   );
