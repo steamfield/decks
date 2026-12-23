@@ -57,13 +57,9 @@ export function WordSwap({
       tag: "span",
       aria: "none",
     });
-    const chars = Array.from(root.querySelectorAll(`.${styles.word}`), (word) =>
-      SplitText.create(word, { type: "chars", tag: "span", aria: "none" }),
-    );
     leadWords.current = parts;
     return () => {
       parts.revert();
-      for (const split of chars) split.revert();
       leadWords.current = null;
     };
   }, []);
@@ -76,6 +72,7 @@ export function WordSwap({
     index === last ? accent : tone === "palette" ? hues[index % hues.length] : undefined;
   const plates = () => Array.from(heading.current?.querySelectorAll(`.${styles.plate}`) ?? []);
 
+  const frame = 1 / 60;
   function swap(index: number) {
     return (tl: gsap.core.Timeline) => {
       const stack = plates();
@@ -84,18 +81,14 @@ export function WordSwap({
       if (!from || !to) return;
       const start = tl.duration();
       const push = { duration: duration.slow, ease: ease.heavy };
+      tl.fromTo(from, { yPercent: 0 }, { yPercent: -100, immediateRender: false, ...push }, start);
+      tl.fromTo(to, { yPercent: 100 }, { yPercent: 0, ...push }, start);
+      tl.fromTo(to, { opacity: 0 }, { opacity: 1, duration: frame }, start);
       tl.fromTo(
         from,
-        { yPercent: 0, opacity: 1 },
-        { yPercent: -100, opacity: 0, immediateRender: false, ...push },
-        start,
-      );
-      tl.fromTo(to, { yPercent: 100 }, { yPercent: 0, ...push }, start);
-      tl.fromTo(
-        to,
-        { opacity: 0 },
-        { opacity: 1, duration: duration.quick, ease: ease.draw },
-        start,
+        { opacity: 1 },
+        { opacity: 0, immediateRender: false, duration: frame },
+        start + push.duration - frame,
       );
     };
   }
@@ -104,11 +97,13 @@ export function WordSwap({
     at,
     (tl) => {
       riseWords(tl, leads.current, leadWords.current?.words ?? [], 0);
-      // The plate starts before the last lead word lands, so the sentence arrives in one move.
+      const first = plates()[0];
+      if (!first) return;
+      tl.fromTo(first.children, { opacity: 0 }, { opacity: 1, duration: frame }, duration.quick);
       tl.fromTo(
-        plates()[0]?.children ?? [],
-        { opacity: 0, clipPath: "inset(0% 100% 0% 0%)" },
-        { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.heavy },
+        first,
+        { clipPath: "inset(0% 100% 0% 0%)" },
+        { clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.heavy },
         duration.quick,
       );
     },

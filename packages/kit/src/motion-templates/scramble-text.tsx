@@ -45,14 +45,8 @@ export function ScrambleText({
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: the word decodes left to right from random glyphs while it settles onto its line,
-    // then the label rises under it.
-    tl.fromTo(
-      figure.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
-      0,
-    );
+    const frame = 1 / 60;
+    tl.fromTo(figure.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
     // The plugin writes the text node, not the element, so the text is never parsed as HTML. Its
     // start is the text the node holds when the tween is built, the real word, and at progress 1
     // it writes the real word, so a seek to either end of the beat shows it.
@@ -68,20 +62,25 @@ export function ScrambleText({
         },
         0,
       );
+    // A scrambled glyph can extend far beyond the final word. Clip vertically only.
     tl.fromTo(
       word.current,
-      { yPercent: 12, clipPath: "inset(0% 0% 100% 0%)" },
-      { yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.land },
+      { yPercent: 12, clipPath: "inset(0% -100vmax 100% -100vmax)" },
+      {
+        yPercent: 0,
+        clipPath: "inset(0% -100vmax 0% -100vmax)",
+        duration: duration.slow,
+        ease: ease.land,
+      },
       0,
     );
     if (caption.current)
       tl.fromTo(
         caption.current,
-        { opacity: 0, yPercent: 40, clipPath: "inset(0% 0% 100% 0%)" },
+        { yPercent: 40, clipPath: "inset(0% -100vmax 100% -100vmax)" },
         {
-          opacity: 1,
           yPercent: 0,
-          clipPath: "inset(0% 0% 0% 0%)",
+          clipPath: "inset(0% -100vmax 0% -100vmax)",
           duration: duration.slow,
           ease: ease.land,
         },

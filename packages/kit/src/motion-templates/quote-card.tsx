@@ -50,39 +50,48 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
       { strokeDashoffset: 1 },
       { strokeDashoffset: 0, duration: duration.slow, stagger, ease: ease.land },
     );
-    tl.fromTo(
-      heading.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
-      duration.quick,
-    );
-    // Leave a breath between groups of words, even in scripts without spaces.
-    const phrase = 3;
-    const weight = (i: number) => i + phrase * Math.floor(i / phrase);
+    const frame = 1 / 60;
+    tl.fromTo(heading.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, duration.quick);
+
+    // Punctuation lands with the preceding word. Only the next word takes the pause.
+    const run = 4;
+    const pause = 3;
+    let length = 0;
+    let time = 0;
+    let breathe = false;
+    const starts = words.map((word) => {
+      const text = word.textContent.trim();
+      if (!text) return time;
+      if (/^\p{P}+$/u.test(text)) {
+        breathe = true;
+        return time;
+      }
+      if (length) time += breathe ? 1 + pause : 1;
+      length = breathe ? 1 : length + 1;
+      breathe = length >= run && text.length > 3;
+      return time;
+    });
     const spread = duration.base + duration.quick;
+    const unit = spread / Math.max(1, time);
+    const delay = (index: number) => (starts[index] ?? 0) * unit;
     tl.fromTo(
       words,
-      { clipPath: "inset(0% 0% 100% 0%)", opacity: 0 },
+      { clipPath: "inset(0% -100% 100% -100%)" },
       {
-        clipPath: "inset(0% 0% 0% 0%)",
-        opacity: 1,
+        clipPath: "inset(0% -100% 0% -100%)",
         duration: duration.base,
         ease: ease.heavy,
-        stagger: (i) => (spread * weight(i)) / Math.max(1, weight(words.length - 1)),
+        stagger: delay,
       },
       duration.quick,
     );
+    const source = duration.quick + spread;
+    tl.fromTo(credit.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, source);
     tl.fromTo(
       credit.current,
-      { autoAlpha: 0, clipPath: "inset(0% 100% 0% 0%)", x: "-0.5em" },
-      {
-        autoAlpha: 1,
-        clipPath: "inset(0% 0% 0% 0%)",
-        x: 0,
-        duration: duration.slow,
-        ease: ease.land,
-      },
-      duration.quick + spread,
+      { clipPath: "inset(0% 100% 0% 0%)", x: "-0.5em" },
+      { clipPath: "inset(0% 0% 0% 0%)", x: 0, duration: duration.slow, ease: ease.land },
+      source,
     );
   });
   return layout;

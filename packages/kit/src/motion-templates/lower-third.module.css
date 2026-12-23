@@ -7,6 +7,7 @@
   max-width: 88%;
   padding: 0.35em 0.8em;
   background: var(--od-surface);
+  clip-path: inset(0 var(--edge) 0 0);
 }
 .figure h2 {
   margin: 0;
@@ -20,9 +21,18 @@
 .bar {
   position: absolute;
   inset: 0 auto 0 0;
+  width: 0.224em;
+  transform-origin: left;
+  background: currentColor;
+}
+.figure::before {
+  content: "";
+  position: absolute;
+  transform: scaleX(var(--slab));
+  inset: 0 var(--edge) 0 auto;
   width: 2.8em;
   background: currentColor;
-  transform-origin: left;
+  transform-origin: right;
   z-index: 1;
 }
 .mask {

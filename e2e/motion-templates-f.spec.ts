@@ -40,13 +40,13 @@ const readWordSwap = (page: Page) =>
     .evaluate((heading) => {
       const spans = Array.from(heading.querySelectorAll("span"));
       const seen = Reflect.get(window, "seen") as Seen;
-      const letters = spans
-        .filter((el) => !el.children.length && el.textContent?.length === 1)
+      const phrases = spans
+        .filter((el) => el.previousElementSibling?.textContent === "")
         .filter((el) => seen(el) === 1);
       return {
         name: heading.getAttribute("aria-label"),
-        plate: letters.map((el) => el.textContent).join(""),
-        ink: Array.from(new Set(letters.map((el) => getComputedStyle(el).color))),
+        plate: phrases.map((el) => el.textContent).join(""),
+        ink: Array.from(new Set(phrases.map((el) => getComputedStyle(el).color))),
         fills: spans
           .filter((el) => !el.textContent)
           .map((el) => getComputedStyle(el).backgroundColor),

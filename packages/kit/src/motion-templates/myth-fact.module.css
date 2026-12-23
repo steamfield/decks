@@ -15,7 +15,11 @@
     background-image: linear-gradient(var(--accent), var(--accent));
     background-repeat: no-repeat;
     background-position: left 54%;
-    box-decoration-break: clone;
+    /* One background runs through all line fragments in reading order. */
+    box-decoration-break: slice;
+  }
+  .strike:dir(rtl) {
+    background-position: right 54%;
   }
   .fact {
     color: var(--accent);

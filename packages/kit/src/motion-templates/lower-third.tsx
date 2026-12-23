@@ -1,4 +1,4 @@
-import { duration, ease, stagger } from "@react-decks/motion";
+import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./lower-third.module.css";
@@ -14,13 +14,12 @@ export function LowerThird({ name, role, at = 0, accent = "cyan" }: TemplateProp
     throw new Error(`lower-third role must contain text, got ${JSON.stringify(role)}`);
   const figure = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const nameLine = useRef<HTMLHeadingElement>(null);
   const roleLine = useRef<HTMLParagraphElement>(null);
   const layout = (
     <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
       <div ref={bar} className={styles.bar} aria-hidden="true" />
       <div className={styles.mask}>
-        <h2 ref={nameLine}>{name}</h2>
+        <h2>{name}</h2>
         <p className="od-body" ref={roleLine}>
           {role}
         </p>
@@ -28,28 +27,33 @@ export function LowerThird({ name, role, at = 0, accent = "cyan" }: TemplateProp
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    const pull = { duration: duration.slow, ease: ease.heavy };
-    const restingBar = 0.08;
+    const frame = 1 / 60;
+    tl.fromTo(figure.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+    // One edge controls the plate aperture and the solid block covering the name.
     tl.fromTo(
       figure.current,
-      { autoAlpha: 0, clipPath: "inset(0% 100% 0% 0%)" },
-      { autoAlpha: 1, clipPath: "inset(0% 0% 0% 0%)", ...pull },
+      { "--edge": "100%" },
+      { "--edge": "0%", duration: duration.slow, ease: ease.heavy },
       0,
+    );
+    tl.fromTo(
+      figure.current,
+      { "--slab": 1 },
+      { "--slab": 0, duration: duration.slow, ease: ease.draw },
+      duration.quick,
     );
     tl.fromTo(
       bar.current,
       { scaleX: 0 },
-      { scaleX: 0.5, duration: duration.base, ease: ease.heavy },
+      { scaleX: 1, duration: duration.slow, ease: ease.land },
       0,
     );
-    tl.fromTo(nameLine.current, { x: "1em" }, { x: 0, ...pull }, stagger);
     tl.fromTo(
       roleLine.current,
-      { x: "2em", clipPath: "inset(0% 100% 0% 0%)" },
-      { x: 0, clipPath: "inset(0% 0% 0% 0%)", ...pull },
-      duration.quick,
+      { yPercent: 100, clipPath: "inset(0% 0% 100% 0%)" },
+      { yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.land },
+      duration.base,
     );
-    tl.to(bar.current, { scaleX: restingBar, ...pull }, duration.base);
   });
   return layout;
 }

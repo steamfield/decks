@@ -31,12 +31,12 @@ it("the quote-card entrance in the live slide plays and settles within about 1.2
   expect(part()).not.toBeVisible();
   const element = part();
   if (!element) throw new Error("Missing entrance text");
-  const opacities = [];
+  const masks = new Set<string>();
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    opacities.push(Number(getComputedStyle(element).opacity));
+    masks.add(getComputedStyle(element).clipPath);
   }
-  expect(opacities.some((opacity) => opacity > 0 && opacity < 1)).toBe(true);
+  expect(masks.size).toBeGreaterThan(2);
   expect(part()).toHaveStyle({ opacity: "1" });
 });
 
@@ -73,10 +73,13 @@ it.each([
 it("reveals a Japanese quote word by word while keeping its original accessible name", async () => {
   const quote = "終電が駅に着いた。";
   await setup(() => <MotionTemplate {...props} quote={quote} />);
+  const first = screen.getByLabelText(quote).firstElementChild;
+  if (!first) throw new Error("Missing first word");
+  const closed = getComputedStyle(first).clipPath;
   await tick(0.25);
   const heading = screen.getByRole("heading", { name: quote });
   const visible = Array.from(heading.children)
-    .filter((part) => Number(getComputedStyle(part).opacity) > 0)
+    .filter((part) => getComputedStyle(part).clipPath !== closed)
     .map((part) => part.textContent)
     .join("");
   expect(visible.length).toBeGreaterThan(0);
@@ -84,4 +87,21 @@ it("reveals a Japanese quote word by word while keeping its original accessible 
   expect(quote.startsWith(visible)).toBe(true);
   await tick(0.95);
   expect(heading.textContent).toBe(quote);
+});
+
+it("pauses after a comma even when it follows a short word", async () => {
+  const quote = "We ran, then we boarded.";
+  await setup(() => <MotionTemplate {...props} quote={quote} />);
+  const closed = getComputedStyle(screen.getByText("We")).clipPath;
+  const starts = new Map<string, number>();
+  for (let step = 0; step < 65; step++) {
+    await tick(0.01);
+    for (const word of ["We", "ran", "then", "we"]) {
+      if (!starts.has(word) && getComputedStyle(screen.getByText(word)).clipPath !== closed)
+        starts.set(word, step);
+    }
+  }
+  const gap = (a: string, b: string) => Number(starts.get(b)) - Number(starts.get(a));
+  expect(gap("ran", "then")).toBeGreaterThan(2 * gap("We", "ran"));
+  expect(gap("ran", "then")).toBeGreaterThan(2 * gap("then", "we"));
 });

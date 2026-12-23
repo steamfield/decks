@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
-import { readableGlyphs, setup, tick } from "../kit.test-support";
+import { setup, tick } from "../kit.test-support";
 import { ink, installTheme, resolveTheme, theme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -13,8 +13,18 @@ function show(at: number, options?: Parameters<typeof setup>[1], words = content
     options,
   );
 }
-/** The plate letters a viewer can read. */
-const plate = () => readableGlyphs(screen.getByRole("heading"));
+/** Each phrase follows its decorative fill. */
+const plate = () =>
+  Array.from(screen.getByRole("heading").querySelectorAll("span"))
+    .filter(
+      (el) =>
+        el.previousElementSibling?.textContent === "" &&
+        el.parentElement &&
+        getComputedStyle(el.parentElement).opacity !== "0" &&
+        getComputedStyle(el).opacity !== "0",
+    )
+    .map((el) => el.textContent)
+    .join("");
 /** Each plate's fill colour, in order: a fill is a decorative box, the plate's only one without text. */
 const fills = () =>
   Array.from(screen.getByRole("heading").querySelectorAll("span"))
