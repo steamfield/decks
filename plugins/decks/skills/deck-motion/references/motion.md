@@ -133,6 +133,7 @@ Deck config `transition` supplies the fallback. Slide frontmatter overrides the 
 
 | Preset | When to use it |
 | --- | --- |
+| `carry` | The default. Headlines, bullets, charts and `Morph` objects move themselves; build slides from headings, paragraphs and lists so it has pieces to move. |
 | `fade` | Move between slides with a quiet cross-fade. |
 | `push` | Carry a horizontal sequence across slides. |
 | `zoom` | Move between a big picture and its detail. |
@@ -147,6 +148,6 @@ Deck config `transition` supplies the fallback. Slide frontmatter overrides the 
 | `cube` | Turn between distinct faces of one subject. |
 | `story` | Preserve headline and card positions across story stages. Provided by the kit stylesheet. |
 
-Use `Morph` for authored object hand-offs so the framework scopes their view-transition names.
+Use `Morph` for authored object hand-offs so the framework scopes their view-transition names. When no preset fits, write the slide change with `defineTransition` (see the guide's "Write a transition in JavaScript").
 
 `?motion=instant#/2?clicks=1` checks a settled state directly. `window.__deck.settled()` waits for registered motion; after a change in another window, wait for navigation to arrive before waiting for settlement. A custom canvas animation needs the public `registerSettleProbe` API and cleanup if capture must await it; prefer built-in primitives over adding such a loop.

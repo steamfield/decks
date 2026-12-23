@@ -4,6 +4,8 @@
 
 ### Package (`@steamfield/decks`)
 
+- A new default slide change, `carry`: the slide's own content moves instead of a picture of it. Headlines leave and arrive word by word, bullets follow, a chart starts drawing while the last lines land, and a `Morph` travels to its new place. Going back retraces it, also halfway. Decks that set no `transition` get this on upgrade; `transition: "fade"` or `motion: "classic"` keeps the fade.
+- `defineTransition` registers a slide change of your own, written with gsap, Web Animations or anything else, on the real elements of both slides. `useSlide()` gains `isLeaving`.
 - Steps move on spring curves: they pick up from rest and settle, where they used to leave at full speed. Existing decks get this on upgrade; `motion: "classic"` in `deck.config.ts` keeps the 1.4 feel.
 - Going back takes at most 0.3 s for steps and `useTimeline` beats, and pressing again mid-move carries on from the visible position at the speed it was moving. `CountUp` counts back down.
 - New motion tokens: `ease.soft`, `ease.land`, `ease.heavy` and `duration.long`, with matching CSS variables, and `spring({ bounce, duration })` for a curve of your own in gsap, CSS and Web Animations.
@@ -19,6 +21,7 @@
 - Moving to a slide whose code is still loading keeps the current slide on screen until it is ready, instead of showing an empty one.
 - `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
 - On `line-trend` and `column-growth`, the title leaves before the takeaway arrives, so the two never overlap.
+- In a deck shown in an embed, the caption during a slide change is the new slide's, and a command sent during one reports when it has settled.
 - `decks build` takes `og.png` at slide 1's last click, so a title revealed by a click is in it.
 - `--help` works on every command. `decks new --help` used to exit 1.
 

@@ -126,7 +126,7 @@ export interface DeckManifest {
   readonly name: string
   readonly title: string
   readonly canvas: CanvasSize
-  /** The deck's default slide transition; undefined means `fade`. */
+  /** The deck's default slide transition; undefined means `carry`, or `fade` (section 4.3). */
   readonly transition?: string
   readonly slides: readonly SlideMeta[]
 }
@@ -464,7 +464,10 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-deck-motion` | `<html>` | `live`, `instant` |
 | `data-deck-idle` | `<html>`, in the play view after 3 s without pointer movement | |
 | `data-deck-nav` | `<html>`, during a transition | `forward`, `backward` |
-| `data-deck-transition` | `<html>`, during a transition | a slide transition name, or `step` |
+| `data-deck-transition` | `<html>`, during a transition; under a live change, until the new slide's entrance may start | a slide transition name, or `step` |
+| `data-deck-live` | `<html>`, for the whole of a live change (section 4.3) | |
+| `inert` | the slide being left, during a live change | |
+| `data-deck-morph` | a `Morph`'s element | its name |
 | `#deck-root` | the React mount node | |
 | `#deck-frame` | the scaled canvas element of the main view | sets `--deck-w`, `--deck-h`, `--deck-scale`, `--deck-text-scale` |
 | `#deck-print` | the print container | |
@@ -536,14 +539,16 @@ slide's rendered output at compile time and collected into the notes module. Mor
   `replaceState`, slide changes with `pushState`. Sections 4.1 to 4.3 have the surface.
 - Hooks (`hooks.ts`): `useDeck()` returns `{ slide, total, clicks, clicksTotal, slides, view,
   isPrint, embedded, next, prev, nextSlide, prevSlide, go }`. `useSlide()` returns `{ no, id,
-  clicks, clicksTotal, isActive, renderContext, frontmatter }`. `useSlideScale()` returns the
+  clicks, clicksTotal, isActive, isLeaving, renderContext, frontmatter }`. `useSlideScale()` returns the
   canvas scale.
 - `SlideFrame` applies `fitCanvas`. `SlideHost` mounts one slide inside a slide context, so
   previews render a slide at any click without touching the URL; it also renders the slide's
   layers and credit (section 6.5).
-- `PlayView` mounts the current, previous and next slide. Inactive slides have the `hidden`
-  attribute. Every slide module is prefetched when the browser is idle, without mounting.
-- `transitions/transition.ts` owns view-transition state: `createPresenter(source)` (the `present`
+- `PlayView` mounts the current, previous and next slide, and the one a live change is leaving.
+  Inactive slides have the `hidden` attribute. Every slide module is prefetched when the browser is idle, without mounting.
+- `transitions/live/` plays live changes: the registry (`defineTransition`), the scene, the
+  clock and the host (section 4.3).
+- `transitions/transition.ts` picks the kind of change and owns view-transition state: `createPresenter(source)` (the `present`
   option `mountDeck` passes), `runTransition`, `transitionInFlight()`, `transitionName`.
   Slide changes transition; a click transitions only on a slide with `morphSteps`
   (section 4.3).
@@ -1013,12 +1018,14 @@ view). Only `getState` and `subscribe` expose the presented state. Two key press
 frame therefore advance two steps, a sync answer during a transition carries the new
 position, and Back during a transition is not ignored.
 
-`createDeckStore`'s options gain `present?: (change: { from: DeckState; to: DeckState }, apply: (options?: { keepPosition: boolean }) => void) => void`.
+`createDeckStore`'s options gain `present?: (change: { from: DeckState; to: DeckState }, apply: (options?: { keepPosition?: boolean; leaving?: NavState }) => void) => void`.
 The store calls it after every logical change, with the presented state at that moment and
 the new logical state. `apply()` sets the presented state to the logical state as it is when
 `apply` runs (not to `to`) and notifies if it differs, so a late `apply` can never put an
 older state on screen and a second `apply` is a no-op. With `apply({ keepPosition: true })` it
-keeps the presented navigation position and applies every other field. Without a presenter the
+keeps the presented navigation position and applies every other field. `leaving` is the position
+pinned on the slide a live change is leaving; it is set in the same commit as the new position
+and is absent otherwise. Without a presenter the
 store applies
 at once. `mountDeck` passes the runtime's presenter, below.
 
@@ -1037,19 +1044,24 @@ For each change the presenter decides, in this order:
    drops it. Ignore late completions. On failure apply directly so the target shows its load
    fallback. On success continue at step 2 with the held direction and latest state. Initial
    page load still uses Suspense.
-2. Skip any transition and apply immediately without `flushSync` if the browser lacks
-   `startViewTransition`, motion is instant, either view is outside play, the position did
-   not change or the name is absent or `cut`.
-3. If a transition callback is pending, let it apply the latest logical state. Otherwise
+2. Skip any transition and apply immediately without `flushSync` if motion is instant, either
+   view is outside play, the position did not change, the name is absent or `cut`, or the kind
+   of change is unavailable: a CSS transition without `startViewTransition`, a live change in
+   a hidden window.
+3. If the name was registered with `defineTransition`, start a live change (below).
+4. If a transition callback is pending, let it apply the latest logical state. Otherwise
    call `document.startViewTransition(() => flushSync(apply))`.
 
 | Change | Transition name |
 | --- | --- |
-| To the next slide (`n` to `n + 1`) | Slide `n`'s `transition`, else the manifest's, else `fade`. |
-| To the previous slide (`n + 1` to `n`) | The same boundary: slide `n`'s `transition`, else the manifest's, else `fade`. |
-| A jump of more than one slide | The manifest's `transition`, else `fade`. |
+| To the next slide (`n` to `n + 1`) | Slide `n`'s `transition`, else the manifest's, else `carry`. |
+| To the previous slide (`n + 1` to `n`) | The same boundary: slide `n`'s `transition`, else the manifest's, else `carry`. |
+| A jump of more than one slide | The manifest's `transition`, else `carry`. |
 | A click on a slide with `morphSteps` | `step`. |
 | A click on any other slide | None; applied at once. |
+
+`carry` becomes `fade` when it is not registered (a deck without the motion package) or the
+motion style is `classic`.
 
 The name and direction come from the presented state and the logical state at the moment the
 transition starts. The direction is `forward` or `backward` by slide number, then click,
@@ -1058,8 +1070,9 @@ forced direction once, on the next change it presents, and clears it whether or 
 change animates. The embed clears it again after dispatch, so a `go` to the current position,
 which never reaches the presenter, cannot leave it for a later move. The forced direction
 changes only `data-deck-nav`; the transition name still follows the table above, so a forced
-direction on a jump of more than one slide plays the manifest's `transition`, else `fade`.
-While a transition is in flight `<html>` has `data-deck-transition="<name>"` and
+direction on a jump of more than one slide plays the manifest's `transition`, else `carry`.
+While a live change waits to start, the direction holds until the destination changes.
+While a CSS transition is in flight `<html>` has `data-deck-transition="<name>"` and
 `data-deck-nav="forward"` or `"backward"`. Both are set before `startViewTransition` is
 called and removed when its `finished` promise settles, unless a newer transition has
 replaced them. A change that arrives after the callback ran starts its own transition; the
@@ -1071,6 +1084,81 @@ The presenter window never transitions (its view is not `play`).
 
 A pending or running transition belongs to the store that started it. `destroy()` skips it
 and drops its callback, so a deck mounted afterwards is not blocked by it.
+
+### Live changes
+
+```ts
+export interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+export interface Piece {
+  readonly el: HTMLElement | SVGElement;
+  readonly role: "heading" | "text" | "item" | "figure" | "shared";
+  /** Canvas units, measured before anything is written. */
+  readonly box: Box;
+}
+export interface Scene {
+  readonly root: HTMLElement;
+  /** The slide's own background, on a layer behind both slides. */
+  readonly ground: HTMLElement;
+  /** Reading order; no piece is inside another. */
+  readonly pieces: readonly Piece[];
+}
+export interface SlideChange {
+  readonly from: Scene;
+  readonly to: Scene;
+  readonly shared: ReadonlyMap<string, { readonly from: Piece; readonly to: Piece }>;
+  readonly direction: "forward" | "backward";
+  /** 1500 forward, 300 backward. */
+  readonly budgetMs: number;
+  /** Puts these inline properties of `el` back once the track is disposed. */
+  restore(el: Element, properties: readonly string[]): void;
+}
+export interface Track {
+  readonly durationMs: number;
+  /** When the new slide's own entrance may start; `durationMs` when absent. */
+  readonly entranceAtMs?: number;
+  seek(ms: number): void;
+  dispose(): void;
+}
+export type BuildTransition = (change: SlideChange) => Track;
+/** Registering a name again replaces it. Returns a function that removes it. */
+export function defineTransition(name: string, build: BuildTransition): () => void;
+```
+
+A CSS transition animates two snapshots. A live change moves the elements of both slides, so
+charts, video and canvases carry on, and it can turn round halfway. `carry`, the default, is
+registered by the motion package with nothing a deck cannot import.
+
+- The host owns the clock and calls `seek`; a track starts nothing by itself. A paused gsap
+  timeline, a Web Animation's `currentTime` or a canvas drawn at a time all fit.
+- Both slides are mounted and visible. The one being left keeps its context (`isActive`, its
+  click), so nothing in it resets in view; `useSlide().isLeaving` is true on it alone, and what
+  only one slide may have (sound, video keys, captions) goes by that. It loses
+  `data-deck-active`, is `inert`, and gives up focus.
+- Neither slide is a stacking context meanwhile. From the back: both grounds, the arriving
+  slide's below layer, both contents, the arriving slide's above layer and credit. The leaving
+  slide's own layers are hidden, and its ground fades over the first third unless the two are
+  the same.
+- Pieces: the root, each `[data-deck-layout]`, a list, an unpainted column and a lone wrapper
+  that fills the slide are opened. What is found in them is a heading, a paragraph, a list item,
+  or one `figure` for anything else. An element with text or paint of its own is one piece and is
+  never opened. Hidden steps and visually hidden text are left out. `shared` pairs `Morph`s with
+  the same name, once on each slide and not inside such a piece.
+- The host switches CSS transitions off on every piece until the change is over.
+- `data-deck-transition` and `data-deck-nav` go up with the change and come off at
+  `entranceAtMs`, so `afterTransition` runs then. A settle probe holds until the end.
+
+| Input during the change | What happens |
+| --- | --- |
+| Back to the slide being left, at the click it was left on | The same track turns round at the speed it has and is at 0 within 300 ms. Forward turns it again. |
+| Another slide, or another click of the slide being left | The change speeds up and ends within 160 ms; then the change to the latest position starts. Presses in between never queue. |
+| A click on the arriving slide | Applied at once; the change carries on. |
+| A `morphSteps` click, a view change, instant motion, a resize, a hot update, the window being hidden, `destroy()` | The change ends at once. |
+
+The URL, the store and other windows move at once in every case. When `build`, `seek` or
+`dispose` throws, the error goes to `reportError`, the host puts back its styles and every
+property given to `restore`, and the new slide shows. A `durationMs` that is not a finite number
+above 0 throws, naming the transition and the value; above 5 s the change is cut off at 5 s
+with a warning. `dispose` runs once.
 
 ### Presets
 
@@ -1123,6 +1211,8 @@ These waits affect only `settled()` and never appear in `busy()`.
 | Browser Back in the frame after ArrowRight across a boundary | The deck and the URL agree on the earlier slide. |
 | ArrowRight across a boundary, sampled when the update callback is done | The new slide's content is in the DOM and visible: the snapshot is not blank. |
 | A second window answers a newcomer during the first window's transition | The newcomer lands on the new position. |
+| ArrowRight then ArrowLeft halfway through a live change | The arriving slide goes back the way it came with no jump, and the first slide never reset. |
+| ArrowRight three times at once under a live change | Two changes play: the first, hurried, and one to the last target. |
 | ArrowRight, then ArrowRight again mid-transition | Ends on the second target; the first transition's attributes do not linger. |
 | A slide with `transition: cut` | No `data-deck-transition` attribute ever appears. |
 | `?motion=instant` or reduced motion | No transition; `data-deck-motion="instant"`. |
@@ -1172,6 +1262,9 @@ import type { DependencyList, ReactElement, ReactNode, RefObject } from "react";
 /** The one gsap instance, with the motion eases registered and `ease.settle` as default. */
 export { gsap };
 
+/** Section 4.3. Re-exported from runtime with its types, so a transition needs one import. */
+export { defineTransition } from "@react-decks/runtime";
+
 /** Seconds. */
 export const duration: { readonly quick: 0.14; readonly base: 0.3; readonly slow: 0.6; readonly long: 0.9 };
 /** gsap ease names. `soft`, `land` and `heavy` are sampled springs; the rest are CustomEase curves. */
@@ -1189,7 +1282,8 @@ export function spring(options: { bounce?: number; duration: number }): { ease: 
 /** `motionMode()` as React state. */
 export function useMotionMode(): "live" | "instant";
 
-/** Runs after the slide change in progress, or at once. Returns a cancel function. */
+/** Runs once the slide change in progress lets entrances start, or at once. Returns a cancel
+ *  function. */
 export function afterTransition(run: () => void): () => void;
 
 /** A built-in preset, or a name the deck's CSS styles through `data-step-enter`/`data-step-exit`. */
@@ -1351,6 +1445,16 @@ hidden neighbour slides, the element carries no name, so a name is never present
 one document. Two `Morph`s with the same name on one slide at the same time are an author
 error the browser reports by skipping the transition; the framework does not police it. A
 `Morph` inside a hidden step is still captured, as an invisible box.
+
+The element also carries `data-deck-morph` with the name, in every context. A live change pairs
+on that attribute, not on `view-transition-name`, which the kit also gives to things that are
+not the same object (every story headline).
+
+`carry` (`carry/`) is the default slide change, registered when the package is imported. Forward
+it takes 1.1 s, Back 0.3 s. Headings leave and arrive word by word through masks that stand still;
+paragraphs and items follow in reading order; a figure rises and never overshoots, and its own
+entrance starts at 0.24 s; a shared object travels on a slight curve. A heading with markup, a
+decoration of its own, or line breaks that splitting would change moves whole.
 
 The package registers one settle probe with the runtime when it is first imported: busy
 while a `useTween` notification is pending, or while any tween nested anywhere under gsap's
