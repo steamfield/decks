@@ -8,11 +8,13 @@ import { defineCommand } from "citty";
 import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
+import { type Progress, withDeadline } from "../../dev/film-deadline";
 import { layoutFindings } from "../../dev/layout-findings";
 import { type MotionFinding, motionFindings } from "../../dev/motion-findings";
 import { type StepTrace, traceStep } from "../../dev/motion-trace";
-import { installStepClock, type Step, startOf } from "../../dev/play-step";
+import { type Step, startOf } from "../../dev/play-step";
 import { build } from "../../dev/server";
+import { installStepClock } from "../../dev/step-clock";
 import { runSteps } from "../../dev/step-queue";
 import { type ScannedSlide, scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
@@ -107,18 +109,25 @@ async function inspectMotion(
   const reports: string[] = [];
   let printed = 0;
   async function trace(step: Step) {
+    const progress: Progress = { pass: "trace", time: 0, busy: "none" };
     let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
     try {
       capture = await openPreviewPage(browser, preview, startOf(step), viewport, installStepClock);
-      const trace = await traceStep(capture.page, step);
-      if (capture.errors.length) throw new DeckError(capture.errors.join("; "));
+      const { page, errors } = capture;
+      progress.page = page;
+      const trace = await withDeadline(stepName(step), progress, () =>
+        traceStep(page, step, () => progress.moved?.()),
+      );
+      if (errors.length) throw new DeckError(errors.join("; "));
       const findings = motionFindings(trace);
       if (findings.length) process.exitCode = 1;
       return json ? JSON.stringify({ ...trace, findings }) : describe(trace, findings);
     } catch (cause) {
       // One slide that cannot be traced should not cost the author the rest of the report.
       process.exitCode = 1;
-      const error = cause instanceof Error ? cause.message : String(cause);
+      const thrown = cause instanceof Error ? cause.message : String(cause);
+      // What the slide itself reported explains a trace that never settled.
+      const error = capture?.errors.length ? capture.errors.join("; ") : thrown;
       return json
         ? JSON.stringify({ ...step, error })
         : `${stepName(step)}: could not be traced. ${error}`;

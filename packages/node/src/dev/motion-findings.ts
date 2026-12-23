@@ -10,6 +10,9 @@ export interface MotionFinding {
   try: string;
 }
 
+// A span counts whole ticks, so motion that ends on its limit can read one tick over it.
+const tick = 17;
+
 function travel(a: Pose, b: Pose) {
   // A newly mounted or invisible mark has no previous visible position.
   if (!a.opacity || !b.opacity || a.text !== b.text) return 0;
@@ -46,7 +49,7 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
   const back = from.slide === to.slide && from.click > to.click;
   const findings: MotionFinding[] = [];
   const elements = tracks.map((t) => t.label);
-  if (span > (back ? 300 : 1500))
+  if (span > (back ? 300 : 1500) + tick)
     findings.push({
       kind: back ? "slow-back" : "long",
       elements,
@@ -75,7 +78,7 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
       stop: first,
       try: "Start a visible change within 200 ms.",
     });
-  if (tracks.length >= 3 && last - first <= 17 && (!trace.transition || first > 0))
+  if (tracks.length >= 3 && last - first <= tick && (!trace.transition || first > 0))
     findings.push({
       kind: "together",
       elements,
@@ -94,7 +97,7 @@ function collisions({ overlaps, span, from, to }: StepTrace): MotionFinding[] {
   for (const { elements, start, stop } of overlaps) {
     if (start < 0 || (opening && stop > span)) continue;
     const last = groups.at(-1);
-    if (last && start <= last.stop + 17) {
+    if (last && start <= last.stop + tick) {
       last.stop = Math.max(last.stop, stop);
       last.elements = [...new Set([...last.elements, ...elements])];
     } else {

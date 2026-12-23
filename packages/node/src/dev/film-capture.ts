@@ -33,7 +33,7 @@ export async function* captureFrames(
 ) {
   const last = times.at(-1);
   // The last frame is the settled deck, not the tick its time falls on.
-  const moments = playStep(page, step, times.slice(0, -1));
+  const moments = playStep(page, step, times.slice(0, -1), () => progress?.moved?.());
   let index = 0;
   let oldSlide: Buffer | undefined;
   let moment = await moments.next();
@@ -41,7 +41,6 @@ export async function* captureFrames(
     const { phase, time, transition } = moment.value;
     if (progress) {
       progress.time = time;
-      progress.moved?.();
       const busy = await page.evaluate<string[]>("window.__deck.busy()");
       if (busy.length) progress.busy = busy.join(", ");
       if (phase === "before" && last === 0) progress.before = await page.screenshot();

@@ -1,7 +1,6 @@
 /** Observes painted slide content independently of the engine driving it. */
 import type { Page } from "playwright-core";
-import { DeckError } from "./errors";
-import { playStep, type Step } from "./play-step";
+import { playOpening, playStep, type Step } from "./play-step";
 
 /** A painted pose in viewport pixels. A negative time denotes the predecessor. */
 export interface Pose {
@@ -167,58 +166,14 @@ type Sampling = {
   finish(): Pick<StepTrace, "tracks" | "surfaces" | "overlaps">;
 };
 
-/** Slide one has no key press. Advance its opening until the runtime confirms settle.
- * @throws {DeckError} If the opening does not settle.
- */
-async function* opening(page: Page) {
-  // Exclude Suspense module loading from the measured delay.
-  await page.evaluate("window.__deck.preload(1)");
-  for (let i = 0; await page.evaluate('window.__deck.busy().includes("slide load")'); i++) {
-    if (i >= 600) throw new DeckError("Slide 1 did not load. Check its module and imports.");
-    await page.clock.runFor(17);
-  }
-  const ready = await page.evaluateHandle<{ seek(t: number): boolean }>(`(() => {
-    const starts = new Map();
-    let done = false;
-    window.__deck.settled().then(()=>done=true);
-    return {seek(t) {
-      for (const a of document.getAnimations()) {
-        if (a.playState !== "running" || !Number.isFinite(a.effect?.getComputedTiming().endTime)) continue;
-        a.pause();
-        starts.set(a,t);
-      }
-      for (const [a,start] of starts) {
-        if (t-start >= a.effect.getComputedTiming().endTime) {
-          a.finish();
-          starts.delete(a);
-        } else a.currentTime = t-start;
-      }
-      return done && !starts.size && !window.__deck.busy().length;
-    }};
-  })()`);
-  let time = 0;
-  try {
-    for (let tick = 0; time < 10000; tick++) {
-      const next = Math.round((tick * 1000) / 60);
-      if (next > time) await page.clock.runFor(next - time);
-      time = next;
-      const done = await ready.evaluate((state, t) => state.seek(t), time);
-      yield { time, phase: "during", transition: false };
-      if (done) return time;
-    }
-    throw new DeckError("Slide 1 did not settle in 10 s. Check its opening animations.");
-  } finally {
-    await ready.dispose();
-  }
-}
-
 /** Samples each tick on a fresh clocked page. An equal start and end marks initial load.
+ * Calls `advanced` as `playStep` does.
  * @throws {DeckError} If navigation or settle fails.
  */
-export async function traceStep(page: Page, step: Step): Promise<StepTrace> {
+export async function traceStep(page: Page, step: Step, advanced?: () => void): Promise<StepTrace> {
   const sampler = await page.evaluateHandle<Sampling>(sample);
   const initial = step.from.slide === step.to.slide && step.from.click === step.to.click;
-  const moments = initial ? opening(page) : playStep(page, step);
+  const moments = initial ? playOpening(page, advanced) : playStep(page, step, [], advanced);
   let transition = false;
   try {
     let moment = await moments.next();
@@ -228,8 +183,7 @@ export async function traceStep(page: Page, step: Step): Promise<StepTrace> {
       await sampler.evaluate((s, t) => s.read(t), phase === "before" ? -1 : time);
     }
     const result = await sampler.evaluate((s) => s.finish());
-    const span = initial ? Math.max(0, ...result.tracks.map((t) => t.stop)) : moment.value;
-    return { ...step, ...result, span, transition };
+    return { ...step, ...result, span: moment.value, transition };
   } finally {
     await sampler.dispose();
   }

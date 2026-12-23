@@ -1,13 +1,15 @@
 /** Page observations on the same clock film uses. */
 import { join } from "node:path";
-import { expect, it, onTestFinished } from "vitest";
+import type { Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { resolveDeck } from "../cli/registry";
-import { launchBrowser, openBuiltPage } from "./browser";
+import { launchBrowser, openBuiltPage, openPreviewPage, startPreview } from "./browser";
 import { motionFindings } from "./motion-findings";
 import { traceStep } from "./motion-trace";
-import { installStepClock, startOf } from "./play-step";
+import { type Step, startOf } from "./play-step";
 import { build } from "./server";
-import { fixture, skipBrowserTests } from "./server.test-support";
+import { fixture, serveImage, skipBrowserTests } from "./server.test-support";
+import { installStepClock } from "./step-clock";
 
 it.skipIf(skipBrowserTests)(
   "samples vertical WAAPI travel, readable overlap and canvas while ignoring the credit",
@@ -77,3 +79,84 @@ it.skipIf(skipBrowserTests)(
     }
   },
 );
+
+describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
+  let browser: Browser;
+  let preview: Awaited<ReturnType<typeof startPreview>>;
+  const cleanups: (() => Promise<void>)[] = [];
+  beforeAll(async () => {
+    const { dir } = await fixture((cleanup) => cleanups.push(cleanup), {
+      "slides/01-first.mdx": "<Opening />",
+      "slides/02-beat.mdx": "---\nclicks: 1\n---\n<Beat />",
+      "components/Opening.tsx": `
+        import { useSlide } from "@steamfield/decks";
+        import { useLayoutEffect, useRef } from "react";
+        export function Opening() {
+          const { isActive } = useSlide();
+          const title = useRef(null);
+          useLayoutEffect(() => {
+            title.current.animate([{ transform: "translateY(90px)" }, { transform: "none" }], 10);
+          }, []);
+          return <><h1 ref={title}>Opening</h1>{isActive && <img alt="" src="/slow.svg" />}</>;
+        }`,
+      "components/Beat.tsx": `
+        import { useTimeline } from "@steamfield/decks/motion";
+        import { useRef } from "react";
+        export function Beat() {
+          const bar = useRef(null);
+          useTimeline((tl, beat) => {
+            beat(0);
+            tl.fromTo(bar.current, { x: 0 }, { x: 400, duration: 0.6 });
+            beat(1);
+          });
+          return <h1 ref={bar}>Beat</h1>;
+        }`,
+    });
+    const { deck } = await resolveDeck(dir);
+    const out = join(dir, "dist");
+    await build(deck, { outDir: out, base: "./", ogImage: false });
+    preview = await startPreview(out, "./");
+    cleanups.push(preview.close);
+    browser = await launchBrowser();
+    cleanups.push(() => browser.close());
+  }, 60_000);
+  afterAll(async () => {
+    for (const cleanup of cleanups.reverse()) await cleanup();
+  });
+
+  async function trace(step: Step, holdImage = false) {
+    const capture = await openPreviewPage(
+      browser,
+      preview,
+      startOf(step),
+      undefined,
+      async (page) => {
+        await serveImage(page, holdImage);
+        await installStepClock(page);
+      },
+    );
+    try {
+      return await traceStep(capture.page, step);
+    } finally {
+      await capture.close();
+    }
+  }
+
+  it.each([
+    ["at once", false],
+    ["late", true],
+  ])("sees an opening shorter than a frame when its image loads %s", async (_, hold) => {
+    const opening = { slide: 1, click: 0 };
+    const { span, tracks } = await trace({ from: opening, to: opening }, hold);
+    expect(span).toBe(10);
+    expect(tracks).toContainEqual(
+      expect.objectContaining({ label: expect.stringContaining("Opening"), start: 17, stop: 17 }),
+    );
+  });
+
+  it("accepts a timeline beat played back at the framework's own limit", async () => {
+    const back = await trace({ from: { slide: 2, click: 1 }, to: { slide: 2, click: 0 } });
+    expect(back.tracks).toHaveLength(1);
+    expect(motionFindings(back)).toEqual([]);
+  });
+});

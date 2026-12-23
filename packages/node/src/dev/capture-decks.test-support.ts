@@ -110,6 +110,30 @@ export function Panel() {return <div className={useSlide().clicks ? "ink" : "fie
     const value = { opacity: 0 };
     gsap.to(value, { opacity: 1, duration: 0.6, onUpdate: () => { ink.style.opacity = value.opacity; } });`,
   ),
+  "stopped-loop": sceneCase(
+    "StoppedLoop",
+    "saved.current.cancel();",
+    "saved.current = ink.animate([{opacity: 1}, {opacity: 1}], {duration: 400, iterations: Infinity});",
+  ),
+  "cancelled-fade": sceneCase(
+    "CancelledFade",
+    "const fade = reveal(600); setTimeout(() => fade.cancel(), 200);",
+  ),
+  "reversed-fade": {
+    slides: [oneClick("<ReversedFade />")],
+    component: `import { useLayoutEffect, useRef } from "react";
+import { useSlide } from "@react-decks/runtime";
+export function ReversedFade() {
+  const { clicks } = useSlide();
+  const ink = useRef(null);
+  const fade = useRef(null);
+  useLayoutEffect(() => {
+    if (clicks) fade.current = ink.current.animate([{opacity: 0}, {opacity: 1}], {duration: 300, fill: "both"});
+    else fade.current?.reverse();
+  }, [clicks]);
+  return <div className="field"><div ref={ink} className="ink" style={{opacity: 0}} /></div>;
+}`,
+  },
   "grey-reveal": sceneCase("GreyReveal", "reveal(300);", "", "rgb(75, 75, 75)"),
 } satisfies Record<string, { slides: string[]; component?: string }>;
 

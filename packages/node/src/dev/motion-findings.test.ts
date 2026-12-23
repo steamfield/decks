@@ -55,13 +55,13 @@ it("allows one third of travel per frame and flags a larger vertical jump", () =
     expect.objectContaining({ kind: "jump", elements: ["bar 1"], start: 0, stop: 17 }),
   ]);
 });
-it("allows 1500 ms forward and 300 ms Back", () => {
+it("allows 1500 ms forward and 300 ms Back, each measured to a tick", () => {
   const tracks = [track(1, 17)];
   const back = { from: step.to, to: step.from, tracks };
-  expect(kinds({ tracks, span: 1500 })).toEqual([]);
-  expect(kinds({ tracks, span: 1501 })).toEqual(["long"]);
-  expect(kinds(back)).toEqual([]);
-  expect(kinds({ ...back, span: 301 })).toEqual(["slow-back"]);
+  expect(kinds({ tracks, span: 1517 })).toEqual([]);
+  expect(kinds({ tracks, span: 1534 })).toEqual(["long"]);
+  expect(kinds({ ...back, span: 317 })).toEqual([]);
+  expect(kinds({ ...back, span: 334 })).toEqual(["slow-back"]);
 });
 it("reports three simultaneous starts after a blank lead-in", () => {
   const tracks = [track(1, 217), track(2, 217), track(3, 234)];

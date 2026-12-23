@@ -40,7 +40,7 @@ it.skipIf(skipBrowserTests)(
   },
 );
 it.skipIf(skipBrowserTests)(
-  "reports a slide that never settles and still traces the others",
+  "gives the slide's own error for one that never settles, and still traces the others",
   { timeout: 90000 },
   async () => {
     const { dir } = await fixture(onTestFinished, {
@@ -53,6 +53,7 @@ it.skipIf(skipBrowserTests)(
         export function Busy() {
           const { isActive } = useSlide();
           useEffect(() => isActive ? registerSettleProbe(() => true, "endless loop") : undefined, [isActive]);
+          if (isActive) console.error("No loop today");
           return <h1>Busy</h1>;
         }`,
     });
@@ -60,7 +61,7 @@ it.skipIf(skipBrowserTests)(
     const [code] = await command.exit;
     const { stdout } = command.output();
     expect(code).toBe(1);
-    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. .*endless loop/);
+    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. No loop today/);
     expect(stdout).toMatch(/slide 3 click 1: \d+ ms, 1 moved/);
   },
 );

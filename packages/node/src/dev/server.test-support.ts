@@ -237,3 +237,27 @@ export function captureFixture(deck: "film" | "layout") {
     beforeLoad?: (page: Page) => Promise<void>,
   ) => openPreviewPage(browser, preview, path, viewport, beforeLoad);
 }
+
+/** Resolves once the capture has stopped the page's clock, which only a wait for images does. */
+async function clockStopped(page: Page) {
+  let last: number | undefined;
+  for (let same = 0; same < 50; ) {
+    const [now, busy] = await page.evaluate<[number, boolean]>(
+      `[performance.now(), document.documentElement.hasAttribute("data-deck-transition") ||
+        window.__deck.busy().length > 0 || !window.__deck.loadingImages().length]`,
+    );
+    same = !busy && now === last ? same + 1 : 0;
+    last = now;
+  }
+}
+
+/** Answers the fixture's image at once, or only when the capture is waiting for nothing else. */
+export async function serveImage(page: Page, hold: boolean) {
+  await page.route("**/slow.svg", async (route) => {
+    if (hold) await clockStopped(page);
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    });
+  });
+}

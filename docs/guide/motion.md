@@ -334,7 +334,7 @@ express.
 
 | JavaScript | Use it for |
 | --- | --- |
-| `ease.snap` | Type arriving, and any tween that encodes a value (a bar's length, an arc's sweep, a line's progress, a rank, a counter's number): a fast attack, then a long soft settle |
+| `ease.snap` | Type arriving, and the values the templates draw: a fast attack, then a long soft settle. In a component of your own, use `land` for a value |
 | `ease.punch` | An accent that encodes nothing (a plate, a marker, a rule, a label's scale): it runs past its mark once, about 13%, then settles back |
 | `ease.leave` | Something leaving: a small gather, then away |
 | `ease.slam` | A plate or band crossing the canvas, at even speed through the middle |
@@ -375,7 +375,7 @@ tl.fromTo(
 );
 ```
 
-Never put `ease.punch` on a value. An overshooting bar shows a number it does not have while
+Never put `ease.punch`, or `soft`, on a value. An overshooting bar shows a number it does not have while
 the axis is on screen.
 
 `rise` holds the two constants masked type uses: `rise.clear` (135, how far a word travels to

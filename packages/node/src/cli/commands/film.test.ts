@@ -147,6 +147,11 @@ it("rejects video with sheet frame counts", () =>
     ["1", "1", "--video", "--frames", "6"],
     "Cannot combine --video and --frames. Remove --frames.",
   ));
+it("rejects a file name for a slide with several steps", () =>
+  rejection(
+    ["1", "--out", "arrival.png"],
+    'Invalid --out "arrival.png". 2 steps need a directory; name a click to film one.',
+  ));
 it("requires an mp4 extension for video", () =>
   rejection(
     ["1", "1", "--video", "--out", "x.png"],

@@ -8,7 +8,8 @@ import { FilmMismatchError, filmPass, writeStills } from "./film-capture";
 import { type Progress, withDeadline } from "./film-deadline";
 import { type Job, sampleTimes } from "./film-plan";
 import { encodeVideo } from "./film-video";
-import { installStepClock, startOf } from "./play-step";
+import { startOf } from "./play-step";
+import { installStepClock } from "./step-clock";
 
 /** What every step of one run shares. */
 export type Settings = {

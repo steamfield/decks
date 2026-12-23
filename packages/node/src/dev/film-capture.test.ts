@@ -1,11 +1,11 @@
-import type { Page } from "playwright-core";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 import { waitForCapture } from "./browser";
 import { type CaseName, slideOf } from "./capture-decks.test-support";
 import { captureStep } from "./film-capture";
-import { installStepClock, type Step, startOf } from "./play-step";
-import { captureFixture, skipBrowserTests } from "./server.test-support";
+import { type Step, startOf } from "./play-step";
+import { captureFixture, serveImage, skipBrowserTests } from "./server.test-support";
+import { installStepClock } from "./step-clock";
 
 const viewport = { width: 320, height: 180 };
 
@@ -151,30 +151,6 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
   });
 });
 
-/** Resolves once the capture has stopped the page's clock, which only a wait for images does. */
-async function clockStopped(page: Page) {
-  let last: number | undefined;
-  for (let same = 0; same < 50; ) {
-    const [now, busy] = await page.evaluate<[number, boolean]>(
-      `[performance.now(), document.documentElement.hasAttribute("data-deck-transition") ||
-        window.__deck.busy().length > 0 || !window.__deck.loadingImages().length]`,
-    );
-    same = !busy && now === last ? same + 1 : 0;
-    last = now;
-  }
-}
-
-/** Answers the fixture's image at once, or only when the capture is waiting for nothing else. */
-async function serveImage(page: Page, hold: boolean) {
-  await page.route("**/slow.svg", async (route) => {
-    if (hold) await clockStopped(page);
-    await route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
-    });
-  });
-}
-
 describe.skipIf(skipBrowserTests)("slide entrances", () => {
   const open = captureFixture("film");
 
@@ -217,7 +193,8 @@ describe.skipIf(skipBrowserTests)("slide entrances", () => {
       expect(span).toBeGreaterThan(transition === "cut" ? 500 : 700);
       expect(await pass(7, span)).toBe(span);
       expect(await pass(320, span)).toBe(span);
-    });
+      // Three passes, each painting every tick of a second or more of motion.
+    }, 20_000);
   }
 });
 

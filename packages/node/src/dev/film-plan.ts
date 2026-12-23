@@ -42,6 +42,10 @@ export function filmPlan(
   const batch = all || steps.length > 1;
   const ext = video ? ".mp4" : ".png";
   const out = resolve(output ?? (batch ? "film" : `film${ext}`));
+  if (batch && /\.(png|mp4)$/i.test(output ?? ""))
+    throw new DeckError(
+      `Invalid --out "${output}". ${steps.length} steps need a directory; name a click to film one.`,
+    );
   if (!batch && video && !out.endsWith(ext))
     throw new DeckError(`Invalid --out "${output}". Use a .mp4 path with --video.`);
   const jobs = steps.map((step) => {

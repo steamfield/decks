@@ -31,7 +31,7 @@ test("Stagger enters in order with different opacities partway through entry.", 
   });
 });
 
-test("CountUp shows zero, its final number, and an immediate reset.", async ({ page }) => {
+test("CountUp shows zero, its final number, and zero again after Back.", async ({ page }) => {
   await page.goto(`/#/${countUp}`);
   await position(page, countUp);
   const number = page.locator('[data-deck-active] span[aria-hidden="true"]');

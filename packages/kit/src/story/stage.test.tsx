@@ -1,5 +1,6 @@
 import { useTween } from "@react-decks/motion";
 import { act, screen } from "@testing-library/react";
+import { Activity, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useStage } from "../index";
 import { setup, tick } from "../kit.test-support";
@@ -31,6 +32,35 @@ function Stage() {
 function Empty() {
   useStage({ copy: [], beats: (_, beat) => beat(0) });
   return null;
+}
+function Beat({ to }: { to: number }) {
+  const state = useTween({ beat: 0 });
+  useStage({
+    copy: [{ lead: "First" }, { lead: "Second" }],
+    beats: (tl, beat) => {
+      beat(0);
+      tl.fromTo(state, { beat: 0 }, { beat: to, duration: 1, ease: "none" });
+      beat(1);
+    },
+  });
+  return <output aria-label="Pose">{state.beat}</output>;
+}
+// Hiding an Activity and showing it reruns its effects and keeps its refs, like Fast Refresh.
+function Edited() {
+  const [edit, setEdit] = useState({ to: 10, mode: "visible" as "visible" | "hidden" });
+  return (
+    <>
+      <button type="button" onClick={() => setEdit({ to: 30, mode: "hidden" })}>
+        Edit
+      </button>
+      <button type="button" onClick={() => setEdit({ to: 30, mode: "visible" })}>
+        Refresh
+      </button>
+      <Activity mode={edit.mode}>
+        <Beat to={edit.to} />
+      </Activity>
+    </>
+  );
 }
 describe("useStage", () => {
   it("selects clamped copy and derives beats while the real timeline follows clicks in both directions", async () => {
@@ -85,6 +115,15 @@ describe("useStage", () => {
     expect(screen.getByLabelText("Pose")).toHaveTextContent(/^0\/0$/);
     await tick(1);
     expect(screen.getByLabelText("Pose")).toHaveTextContent(/^1\/0$/);
+  });
+  it("rebuilds from the latest beats when its effects run again, as after a hot update", async () => {
+    const app = await setup(Edited, { click: 1 });
+    await tick(0);
+    expect(screen.getByLabelText("Pose")).toHaveTextContent(/^10$/);
+    await app.user.click(screen.getByRole("button", { name: "Edit" }));
+    await app.user.click(screen.getByRole("button", { name: "Refresh" }));
+    await tick(0);
+    expect(screen.getByLabelText("Pose")).toHaveTextContent(/^30$/);
   });
   it("rejects an empty copy array with an author-facing error", async () => {
     const broken = await setup(Empty, { error: true });

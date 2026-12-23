@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 
 const captures = [
   "packages/node/src/dev/film-capture.test.ts",
+  "packages/node/src/dev/step-clock.test.ts",
   "packages/node/src/dev/layout-findings.test.ts",
 ];
 const registry = "tests/recipes-reference.test.ts";

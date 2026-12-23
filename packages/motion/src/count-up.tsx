@@ -1,8 +1,9 @@
 /** Click-driven numeric interpolation. */
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
+import { shouldTweenStep } from "./stepped";
 import { useStepState } from "./steps";
-import { duration, ease, gsap, motionMode } from "./tokens";
+import { duration, ease, gsap } from "./tokens";
 import { useTween } from "./use-tween";
 
 const numberFormat = new Intl.NumberFormat();
@@ -21,31 +22,38 @@ export function CountUp({
   format?: (value: number) => string;
 }) {
   const state = useStepState(at);
-  const { isActive, renderContext } = useSlide();
-  const value = useTween({ number: state === "before" ? from : to });
-  const previous = useRef(state);
+  const { clicks, isActive, renderContext } = useSlide();
+  const shown = state !== "before";
+  const target = shown ? to : from;
+  const value = useTween({ number: target });
+  const previous = useRef({ clicks: -1, isActive: false, shown, target });
+  const count = useRef<gsap.core.Tween | null>(null);
   useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = { clicks, isActive, shown, target };
+    // One click on the slide being watched counts. Arriving on it, or jumping, shows the value.
+    const step = last.isActive && shouldTweenStep(last.clicks, clicks, isActive, renderContext);
+    if (step && last.target === target && count.current) return;
+    count.current?.kill();
+    count.current = null;
     const classic = document.documentElement.dataset.deckMotionStyle === "classic";
-    const back = state === "before" && previous.current !== "before";
-    const animate =
-      ((back && !classic) || (previous.current === "before" && state === "current")) &&
-      isActive &&
-      renderContext === "slide" &&
-      motionMode() === "live";
-    previous.current = state;
-    if (!animate) {
-      value.number = state === "before" ? from : to;
+    if (!step || last.shown === shown || (classic && !shown)) {
+      value.number = target;
       return;
     }
-    const tween = gsap.to(value, {
-      number: back ? from : to,
-      duration: back ? duration.base : duration.slow,
+    count.current = gsap.to(value, {
+      number: target,
+      duration: shown ? duration.slow : duration.base,
       ease: classic ? ease.settle : ease.land,
     });
-    return () => {
-      tween.kill();
-    };
-  }, [state, from, to, isActive, renderContext, value]);
+  }, [clicks, shown, target, isActive, renderContext, value]);
+  useLayoutEffect(
+    () => () => {
+      count.current?.kill();
+      count.current = null;
+    },
+    [],
+  );
   return (
     <span
       data-step-state={state}
@@ -53,7 +61,7 @@ export function CountUp({
       data-step-exit="fade"
       style={{ opacity: 1, visibility: "visible" }}
     >
-      <span className="rd-visually-hidden">{format(state === "before" ? from : to)}</span>
+      <span className="rd-visually-hidden">{format(target)}</span>
       <span aria-hidden="true">{format(value.number)}</span>
     </span>
   );

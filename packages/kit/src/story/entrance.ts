@@ -13,6 +13,11 @@ export function useStageEntrance(
   const builder = useRef(build);
   const beatBuilder = useRef(opts.beats);
   const wasActive = useRef(false);
+  // A hot update keeps the refs and runs the effects again, so they must find the edited builders.
+  useLayoutEffect(() => {
+    builder.current = build;
+    beatBuilder.current = opts.beats;
+  });
   useLayoutEffect(() => {
     const tl = gsap.timeline({ paused: true });
     try {
