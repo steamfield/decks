@@ -219,6 +219,7 @@ Depends on: phase 1
 Demo: `bun run decks dev motion`, bullets to bullets, bullets to chart, a shared object, and a custom gsap transition.
 Depends on: phase 2
 Scaffold: 912a6b2bd6d10ddede95754f755f2eef31970f5a
+Tag: motion-ops-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
