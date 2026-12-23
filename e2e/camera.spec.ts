@@ -1,5 +1,5 @@
 /** Compare an automatically framed station with its hand-measured twin. */
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
 import { templateTest } from "./fixtures/motion.fixture";
 
@@ -27,15 +27,20 @@ async function relativeBox(frame: Locator, child: Locator) {
   return { ...inner, x: inner.x - outer.x, y: inner.y - outer.y };
 }
 
+async function framed(page: Page) {
+  await page.goto("/#/1");
+  await expect(page.getByLabel("Reference")).toBeVisible();
+  await settled(page);
+  const reference = await relativeBox(page.getByLabel("Manual"), page.getByLabel("Reference"));
+  const station = () => relativeBox(page.getByLabel("Automatic"), page.getByLabel("Station"));
+  expect(await station()).toEqual(reference);
+  return { reference, station };
+}
+
 for (const width of [1920, 960]) {
   test(`a named stop matches a measured shot at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: (width * 9) / 16 });
-    await page.goto("/#/1");
-    await expect(page.getByLabel("Reference")).toBeVisible();
-    await settled(page);
-    const reference = await relativeBox(page.getByLabel("Manual"), page.getByLabel("Reference"));
-    const station = () => relativeBox(page.getByLabel("Automatic"), page.getByLabel("Station"));
-    expect(await station()).toEqual(reference);
+    const { reference, station } = await framed(page);
     await page.getByLabel("Line").evaluate((line) => {
       line.style.width = "750px";
       line.style.height = "350px";
@@ -43,3 +48,38 @@ for (const width of [1920, 960]) {
     await expect.poll(station).toEqual(reference);
   });
 }
+
+test("a stop keeps its shot while its element is gone and follows the one that replaces it", async ({
+  page,
+}) => {
+  const { reference, station } = await framed(page);
+  const line = page.getByLabel("Line");
+  const before = await relativeBox(page.getByLabel("Automatic"), line);
+  await line.evaluate(async (line) => {
+    line.querySelector(".station")?.remove();
+    line.style.paddingBottom = "50px";
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const without = await relativeBox(page.getByLabel("Automatic"), line);
+  expect({ x: without.x, y: without.y }).toEqual({ x: before.x, y: before.y });
+  await line.evaluate((line) => {
+    const next = document.createElement("div");
+    next.className = "station";
+    next.setAttribute("aria-label", "Station");
+    next.style.cssText = "width:200px;height:100px;margin-right:150px";
+    line.append(next);
+  });
+  await expect.poll(station).toEqual(reference);
+});
+
+test("a stop follows its element when a late image moves it", async ({ page }) => {
+  const { reference, station } = await framed(page);
+  await page.getByLabel("Line").evaluate((line) => {
+    line.style.justifyContent = "start";
+    const image = new Image();
+    image.src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="50"/>')}`;
+    image.style.cssText = "flex:none;align-self:start";
+    line.prepend(image);
+  });
+  await expect.poll(station).toEqual(reference);
+});

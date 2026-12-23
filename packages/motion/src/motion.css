@@ -4,6 +4,12 @@
   initial-value: 0%;
 }
 
+@property --rd-mask-open {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
 @layer react-decks {
   .rd-visually-hidden {
     position: absolute;
@@ -476,27 +482,35 @@
   :is([data-step-enter="mask"], [data-step-exit="mask"]) {
     /* rise.clear, with the same descender allowance as carry. */
     --mask-clear: 135%;
-    --mask-bleed: -15%;
+    --mask-bleed: calc(-15% - var(--rd-mask-open));
     --mask-floor: 0%;
     --mask-y: max(var(--mask-floor), var(--rd-mask-y));
     transform: translateY(var(--mask-y));
     clip-path: inset(
-      calc(var(--mask-bleed) - var(--mask-y)) -100% calc(var(--mask-bleed) + var(--mask-y)) -100%
+      calc(var(--mask-bleed) - var(--mask-y)) calc(-100% - var(--rd-mask-open))
+        calc(var(--mask-bleed) + var(--mask-y)) calc(-100% - var(--rd-mask-open))
     );
-    transition-property: opacity, transform, filter, clip-path, visibility, --rd-mask-y;
+    /* The clip follows its two custom properties. Its own transition would cut across them, so
+       only a step that also wipes has one. */
+    transition-property:
+      opacity, transform, filter, var(--mask-wipe, --rd-mask-y), visibility, --rd-mask-y,
+      --rd-mask-open;
     transition-duration:
       var(--step-fade), var(--step-time), var(--step-time), var(--step-time), var(--step-time),
-      var(--step-time);
+      var(--step-time), var(--step-time);
+    /* The last curve opens the mask once the line has all but landed: a little at first, so
+       accents and shadows grow in, then clear of anything the line paints. */
     transition-timing-function:
       var(--deck-ease-heavy), var(--step-curve), var(--step-curve), var(--step-curve), linear,
-      var(--step-curve);
+      var(--step-curve), linear(0, 0 50%, 0.03 85%, 1);
   }
   :is([data-step-state="before"], [data-step-state="gone"]):is(
     [data-step-enter="mask"],
     [data-step-exit="mask"]
   ) {
     transition-duration:
-      var(--step-time), var(--step-time), var(--step-time), var(--step-time), 0ms, var(--step-time);
+      var(--step-time), var(--step-time), var(--step-time), var(--step-time), 0ms, var(--step-time),
+      0ms;
   }
   [data-step-state="before"][data-step-enter="mask"] {
     --rd-mask-y: var(--mask-clear);
@@ -510,6 +524,7 @@
     [data-step-enter="mask"],
     [data-step-exit="mask"]
   ) {
+    --rd-mask-open: 1000%;
     transition-delay: max(
       calc(var(--deck-dur-base) * 0.3),
       calc(
@@ -521,6 +536,7 @@
 
   [data-step-enter="wipe"],
   [data-step-exit="wipe"] {
+    --mask-wipe: clip-path;
     clip-path: inset(0 0 0 0);
   }
 

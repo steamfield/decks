@@ -1308,7 +1308,7 @@ export function Step(props: {
 export function Steps(props: { from: number; enter?: StepPreset; as?: "div" | "ul" | "ol"; className?: string; children?: ReactNode }): ReactElement;
 
 /** One click for the whole group; the children enter one after another, `stagger` apart. */
-export function Stagger(props: { at: number; until?: number; enter?: StepPreset; as?: "div" | "ul" | "ol"; className?: string; children?: ReactNode }): ReactElement;
+export function Stagger(props: { at: number; until?: number; enter?: StepPreset; exit?: StepPreset; as?: "div" | "ul" | "ol"; className?: string; children?: ReactNode }): ReactElement;
 
 /** Reveals text piece by piece on one click. */
 export function TextReveal(props: { at: number; by?: "word" | "char"; enter?: StepPreset; children: string }): ReactElement;
@@ -1368,9 +1368,10 @@ its visible pose. A slide rendered at any click with motion `instant` shows that
 Start poses: `fade` opacity 0; `rise` opacity 0 and 52px down; `drop` opacity 0 and 24px up;
 `scale` opacity 0 and scale 0.92; `blur` opacity 0 and `blur(12px)`; `wipe`
 `clip-path: inset(0 100% 0 0)`; `mask` 135% down behind a clip that moves the other way, so its
-edge stands still on the page, and never past the resting line. At rest the clip sits 15% outside
-the line, which cuts nothing; `carry` treats that as no clip. Hidden states use `visibility: hidden`, delayed until the
-transition has run.
+edge stands still on the page, and never past the resting line. While the line moves the clip sits
+15% outside it. As it lands the clip opens far past it, so an accent, a descender or a shadow is
+never cut at rest; `carry` treats that as no clip. Hidden states use `visibility: hidden`, delayed
+until the transition has run.
 
 | Component | Behaviour |
 | --- | --- |

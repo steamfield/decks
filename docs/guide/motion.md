@@ -138,7 +138,7 @@ One click for the whole group. The children enter one after another, 60ms apart,
 </Stagger>
 ```
 
-Props: `at`, `until`, `enter`, `as` (`"div"`, `"ul"`, `"ol"`), `className`.
+Props: `at`, `until`, `enter`, `exit`, `as` (`"div"`, `"ul"`, `"ol"`), `className`.
 
 ### `TextReveal`
 
@@ -603,7 +603,7 @@ Most talks use one transition throughout and save a second for one moment (an `i
 </div>
 ```
 
-A stop can name what to look at instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector, filling 70% of the frame and never past 4 times its size. Add `zoom` to choose the size yourself. It is measured in the picture's own pixels, and again when the frame or the element changes size. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
+A stop can name what to look at instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector, filling 70% of the frame and never past 4 times its size. Add `zoom` to choose the size yourself. It is measured in the picture's own pixels, and again when the frame or the element changes size, an image inside the camera loads, or another element takes its place. If the element goes away, the camera holds its last shot. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
 
 The camera moves the way an operator would: a far stop pulls back, travels and pushes in, a near one glides across. The move takes 0.6 s to 1.2 s, longer for a longer trip.
 

@@ -164,6 +164,7 @@ export function Stagger({
   at,
   until,
   enter,
+  exit,
   as: Element = "div",
   className,
   children,
@@ -171,11 +172,12 @@ export function Stagger({
   at: number;
   until?: number;
   enter?: StepPreset;
+  exit?: StepPreset;
   as?: "div" | "ul" | "ol";
   className?: string;
   children?: ReactNode;
 }) {
-  const attrs = stepAttributes(useStepState(at, until), enter);
+  const attrs = stepAttributes(useStepState(at, until), enter, exit);
   const timing = useReturnTiming(attrs["data-step-state"]);
   const count = Children.count(children);
   const Item = Element === "div" ? "div" : "li";

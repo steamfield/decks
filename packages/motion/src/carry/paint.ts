@@ -38,6 +38,19 @@ function cuts(clip: string) {
   return clip !== "none" && !inset?.[1]?.split(" ").every((side) => Number.parseFloat(side) <= 0);
 }
 
+/**
+ * Insets composited onto a resting clip add to it, so a clip that cuts nothing steps aside for
+ * the change. Returns its restore.
+ */
+export function unclip(el: Piece["el"]) {
+  if (cuts(getComputedStyle(el).clipPath)) return () => {};
+  const inline = el.style.clipPath;
+  el.style.clipPath = "none";
+  return () => {
+    el.style.clipPath = inline;
+  };
+}
+
 /** Countertranslate the aperture. A line the author clips keeps that clip and fades instead. */
 export function typePose(
   piece: Piece | HTMLElement,

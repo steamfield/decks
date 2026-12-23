@@ -17,6 +17,7 @@ const test = templateTest([
   `<div style={{fontSize:32,width:620}}><TextReveal at={1} enter="mask">${words}</TextReveal></div>
 <div dir="rtl"><TextReveal at={1} enter="mask">موعد الرحلة القادمة</TextReveal></div>`,
   `<svg role="img" aria-label="Crossing" viewBox="0 0 500 300" stroke="red"><RouteMarker at={2} stops={[0,0.4,1]} d="M10 50 Q120 270 460 120"><circle r="10"/></RouteMarker></svg>`,
+  `<div style={{position:"absolute",left:400,top:400}}><Step at={1} enter="mask"><div style={{width:200,height:100,boxShadow:"0 0 0 40px lime"}} /></Step></div>`,
 ]);
 
 async function colors(page: Page, x: number, y: number, width: number, height: number) {
@@ -89,6 +90,15 @@ test("carry masks a previously revealed line on departure and arrival", async ({
   expect((await frame()).red.length).toBe(0);
   await motionClock.settle();
   expect((await frame()).lime.length).toBeGreaterThan(1000);
+});
+
+test("ink outside a masked line is whole at rest and hidden before it", async ({ page, deck }) => {
+  await deck.goto(6);
+  const rows = async () => (await colors(page, 500, 200, 1, 500)).lime.length;
+  expect(await rows()).toBe(0);
+  await deck.press("ArrowRight");
+  await deck.settled();
+  expect(await rows()).toBe(80);
 });
 
 test("a long wrapped reveal keeps Arabic words intact and lands within one beat", async ({

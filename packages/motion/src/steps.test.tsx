@@ -94,7 +94,7 @@ describe("step primitives", () => {
 
   it("gives a stagger group one state and an index per child", async () => {
     const view = await setupMotion(() => (
-      <Stagger at={1} until={2} as="ul">
+      <Stagger at={1} until={2} enter="mask" exit="mask" as="ul">
         <span>One</span>
         <span>Two</span>
       </Stagger>
@@ -104,6 +104,7 @@ describe("step primitives", () => {
     const items = within(list).getAllByRole("listitem", { hidden: true });
     items.forEach((item, index) => {
       expect(item.style.getPropertyValue("--step-index")).toBe(String(index));
+      expect(item).toHaveAttribute("data-step-exit", "mask");
     });
     await view.next();
     expect(list).toHaveAttribute("data-step-state", "current");
