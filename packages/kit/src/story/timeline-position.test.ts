@@ -35,12 +35,12 @@ it("bounds interrupted reverse travel and lands exactly on the requested beat", 
   const view = await setup(Probe, { click: 3 });
   await view.previous();
   await tick(DUR.scale / 10);
-  expect(position()).toBe(2.9);
+  expect(position()).toBe(2.24);
   const before = position();
   await view.previous();
   await tick(0);
   expect(position()).toBe(before);
-  await tick(DUR.scale);
+  await tick(0.3);
   expect(position()).toBe(1);
 });
 

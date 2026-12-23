@@ -302,3 +302,27 @@ html[data-deck-motion="instant"] .loop-mark {
 [data-deck-layout="image-side"] h1 {
   font-size: calc(76px * var(--deck-text-scale, 1));
 }
+
+.botany {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  margin: auto 0;
+  color: var(--gallery-accent);
+}
+.botany svg {
+  display: block;
+  width: 100%;
+}
+.botany [data-step-enter="bloom"] {
+  color: var(--gallery-warm);
+  transition: transform var(--deck-dur-slow) var(--deck-ease-settle);
+}
+.botany [data-step-enter="bloom"]:last-child {
+  color: var(--gallery-ink);
+}
+.botany [data-step-enter="bloom"][data-step-state="before"] {
+  transform: rotate(-118deg) scale(0);
+  visibility: visible;
+  transition: transform var(--deck-dur-base) var(--deck-ease-settle);
+}
