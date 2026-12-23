@@ -218,3 +218,25 @@ it.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
     expect((await readdir(temp)).filter((name) => name.startsWith("deck-remote-"))).toEqual([]);
   },
 );
+
+it.each(["new", "check", "lint", "hook", "export", "shot", "film", "inspect", "init", "mcp"])(
+  "prints %s usage without running the command",
+  async (command) => {
+    const { dir } = await fixture(onTestFinished);
+    const child = cli(dir, [command, "--help"]);
+    expect((await child.exit)[0]).toBe(0);
+    expect(child.output()).toEqual({
+      stdout: expect.stringContaining(`USAGE decks ${command}`),
+      stderr: "",
+    });
+  },
+);
+
+it("shows help without scaffolding a trailing alias", async () => {
+  const { dir } = await fixture(onTestFinished);
+  const before = await readdir(dir);
+  const child = cli(dir, ["new", "--help", "extra"]);
+  expect((await child.exit)[0]).toBe(0);
+  expect(child.output().stdout).toContain("USAGE decks new");
+  expect(await readdir(dir)).toEqual(before);
+});

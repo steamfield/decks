@@ -90,9 +90,10 @@ const tools = {
   init,
   mcp,
 };
+const subCommands = { ...commands, ...tools };
 const main = defineCommand({
   meta: { name: "decks", description: "Develop and build React slide decks" },
-  subCommands: { ...commands, ...tools },
+  subCommands,
 });
 
 /**
@@ -135,7 +136,14 @@ export async function runCli(rawArgs: string[] = process.argv.slice(2)): Promise
       rawArgs.slice(1).some((arg) => /^--(?:no-)?remote(?:-port)?(?:=|$)/.test(arg))
     )
       throw new DeckError("--remote is only available on decks dev.");
-    if (command !== undefined && Object.hasOwn(tools, command)) {
+    if (
+      command &&
+      Object.hasOwn(subCommands, command) &&
+      (rawArgs.includes("--help") || rawArgs.includes("-h"))
+    ) {
+      const { meta, args } = subCommands[command as keyof typeof subCommands];
+      await showUsage({ meta, args });
+    } else if (command !== undefined && Object.hasOwn(tools, command)) {
       try {
         await runCommand(main, { rawArgs });
       } catch (cause) {
@@ -151,9 +159,6 @@ export async function runCli(rawArgs: string[] = process.argv.slice(2)): Promise
           `unknown command ${JSON.stringify(command)}. Commands: ${Object.keys(main.subCommands ?? {}).join(", ")}.`,
         );
       }
-    } else if (rawArgs.includes("--help") || rawArgs.includes("-h")) {
-      if (command === "dev") await showUsage(commands.dev);
-      else await showUsage(commands.build);
     } else {
       const options: ParseArgsOptionsConfig =
         command === "build"
