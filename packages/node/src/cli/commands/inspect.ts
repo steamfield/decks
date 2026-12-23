@@ -1,3 +1,5 @@
+/** Reports layout and motion problems on a built deck. */
+
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -7,6 +9,9 @@ import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { layoutFindings } from "../../dev/layout-findings";
+import { motionFindings } from "../../dev/motion-findings";
+import { type StepTrace, traceStep } from "../../dev/motion-trace";
+import { installStepClock, type Step, startOf } from "../../dev/play-step";
 import { build } from "../../dev/server";
 import { type ScannedSlide, scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
@@ -52,13 +57,93 @@ function inspectedSlides(
   return [only];
 }
 
+function* steps(
+  slides: readonly ScannedSlide[],
+  selected: readonly ScannedSlide[],
+): Generator<Step> {
+  for (const {
+    meta: { no: slide, clicks },
+  } of selected) {
+    const previous = slides[slide - 2]?.meta;
+    yield {
+      from: { slide: previous?.no ?? 1, click: previous?.clicks ?? 0 },
+      to: { slide, click: 0 },
+    };
+    for (let click = 1; click <= clicks; click++) {
+      const from = { slide, click: click - 1 },
+        to = { slide, click };
+      yield { from, to };
+      yield { from: to, to: from };
+    }
+  }
+}
+
+function report(trace: StepTrace, json: boolean) {
+  const { from, to, span, tracks, surfaces } = trace;
+  const findings = motionFindings(trace);
+  if (findings.length) process.exitCode = 1;
+  if (json) return JSON.stringify({ ...trace, findings });
+  const action =
+    from.click > to.click && from.slide === to.slide
+      ? `Back to click ${to.click}`
+      : to.click
+        ? `click ${to.click}`
+        : "arrival";
+  console.log(`slide ${to.slide} ${action}: ${span} ms, ${tracks.length} moved`);
+  for (const label of surfaces) console.log(`  ${label}`);
+  for (const f of findings) {
+    const shown = f.elements.slice(0, 3).join(", ");
+    const more = f.elements.length > 3 ? ` and ${f.elements.length - 3} more` : "";
+    const subject = shown ? `${shown}${more}. ` : "";
+    console.log(`  ${f.kind} ${f.start}–${f.stop} ms: ${subject}${f.try}`);
+  }
+}
+
+async function inspectMotion(
+  browser: Awaited<ReturnType<typeof launchBrowser>>,
+  preview: Awaited<ReturnType<typeof startPreview>>,
+  plan: Iterable<Step>,
+  viewport: { width: number; height: number },
+  json: boolean,
+) {
+  const output: string[] = [];
+  for (const step of plan) {
+    const capture = await openPreviewPage(
+      browser,
+      preview,
+      startOf(step),
+      viewport,
+      installStepClock,
+    );
+    try {
+      const trace = await traceStep(capture.page, step);
+      if (capture.errors.length) throw new DeckError(capture.errors.join("; "));
+      const line = report(trace, json);
+      if (line) output.push(line);
+    } catch (cause) {
+      throw new DeckError(
+        `Cannot inspect slide ${step.to.slide} click ${step.to.click}: ${cause instanceof Error ? cause.message : String(cause)}`,
+        undefined,
+        undefined,
+        { cause },
+      );
+    } finally {
+      await capture.close();
+    }
+  }
+  if (json) console.log(`[${output.join(",")}]`);
+}
+
+/** Inspect one deck. @throws {DeckError} For invalid arguments or failed capture. */
 export const inspect = defineCommand({
   meta: {
     name: "decks inspect",
-    description: "Report content that overflows the canvas or its own box",
+    description: "Report layout overflow or inspect motion",
   },
   args: {
     deck: { type: "positional", required: true, description: "Deck alias or directory" },
+    motion: { type: "boolean", description: "Trace arrivals, clicks and Back" },
+    json: { type: "boolean", description: "Print motion traces as JSON" },
     width: { type: "string", default: "1920", description: "Viewport width" },
     height: { type: "string", default: "1080", description: "Viewport height" },
     "every-click": {
@@ -70,6 +155,8 @@ export const inspect = defineCommand({
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
+      motion: { type: "boolean" },
+      json: { type: "boolean" },
       width: { type: "string" },
       height: { type: "string" },
       "every-click": { type: "boolean" },
@@ -81,10 +168,14 @@ export const inspect = defineCommand({
       );
   },
   async run({ args }) {
+    if (args.motion && args["every-click"])
+      throw new DeckError("Use --motion without --every-click. Motion includes every click.");
+    if (args.json && !args.motion) throw new DeckError("Use --json with --motion.");
     const { deck } = await resolveDeck(args.deck);
     const width = wholeNumber(args.width, "width", 1);
     const height = wholeNumber(args.height, "height", 1);
-    const slides = await inspectedSlides(await scanSlides(deck), args.slide);
+    const all = await scanSlides(deck);
+    const slides = inspectedSlides(all, args.slide);
     const outDir = await mkdtemp(join(tmpdir(), "decks-inspect-"));
     let findingsCount = 0;
     let slidesWithFindings = 0;
@@ -95,6 +186,16 @@ export const inspect = defineCommand({
       try {
         const browser = await launchBrowser();
         try {
+          if (args.motion) {
+            await inspectMotion(
+              browser,
+              preview,
+              steps(all, slides),
+              { width, height },
+              args.json ?? false,
+            );
+            return;
+          }
           for (const { meta } of slides) {
             const clicks = args["every-click"]
               ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
