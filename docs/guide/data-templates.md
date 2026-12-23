@@ -272,9 +272,9 @@ import { ON_TIME, ON_TIME_SOURCE } from "../data/on-time";
 
 ### `takeaway`
 
-`takeaway` is the heading once the comparison is on screen, up to 70 characters. It crossfades
-in for `title` on the emphasis beat, in the same reserved space, so the plot does not move; Back
-restores the title. Without a `title` it fades into the empty heading space. With
+`takeaway` is the heading once the comparison is on screen, up to 70 characters. It rises
+and pushes `title` out on the emphasis beat, in the same reserved space, so the plot does not move;
+Back restores the title. Without a `title` it rises into the empty heading space. With
 `build="together"` it is the heading from the first beat and `title` never shows. The presenter
 window, print and PDF show whichever heading the click has. Keep `title` as the claim the
 evidence sets up and `takeaway` as the finding the speaker lands, and match the slide's

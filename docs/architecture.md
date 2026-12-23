@@ -1461,7 +1461,8 @@ not the same object (every story headline).
 `carry` (`carry/`) is the default slide change, registered when the package is imported. Forward
 it takes 1.1 s, Back 0.3 s. Headings leave and arrive word by word through masks that stand still;
 paragraphs and items follow in reading order; a figure rises and never overshoots, and its own
-entrance starts at 0.24 s; a shared object travels on a slight curve. A heading with markup, a
+entrance starts at 0.24 s, or at 0.14 s when both slides are a single figure, whose headline is
+inside it; a shared object travels on a slight curve. A heading with markup, a
 decoration of its own, or line breaks that splitting would change moves whole.
 
 The package registers one settle probe with the runtime when it is first imported: busy

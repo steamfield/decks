@@ -6,8 +6,9 @@ import { shared } from "./shared";
 import { delay, end, release } from "./timing";
 import { splitHeading } from "./words";
 
-function singleFigure({ pieces }: Scene) {
-  return pieces.length === 1 && pieces[0]?.role === "figure";
+/** Two slides that are each one figure, such as full-panel charts, carry their own headlines. */
+function figuresAlone({ from, to }: SlideChange) {
+  return [from, to].every(({ pieces }) => pieces.length === 1 && pieces[0]?.role === "figure");
 }
 
 function scene(
@@ -22,7 +23,7 @@ function scene(
   const lines = pieces.filter((p) => p.role === "item" || p.role === "text");
   const headings = change.to.pieces.filter((p) => p.role === "heading");
   const noHeading = !pieces.some((p) => p.role === "heading");
-  const alone = singleFigure(change.from) && singleFigure(change.to);
+  const alone = figuresAlone(change);
   let line = 0;
   for (const piece of pieces) {
     if (piece.role === "figure") {
@@ -90,7 +91,8 @@ export function carry(change: SlideChange): Track {
   }
   return {
     durationMs,
-    entranceAtMs: back ? 0 : release * 1000,
+    // With no line of type to lead, the new figure's own headline starts as the old one goes.
+    entranceAtMs: back ? 0 : (figuresAlone(change) ? duration.quick : release) * 1000,
     seek(ms) {
       for (const animation of animations) animation.currentTime = ms;
     },

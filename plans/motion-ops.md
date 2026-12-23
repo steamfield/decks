@@ -485,6 +485,8 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: the user allowed Opus subagents again. Phase reviews go back to Opus; the lanes stay with Codex.
 
+- 2026-12-23: 6/b round 1 merged (ce771bf): line-trend, column-growth, funnel, gantt and the frame. Filming it in a deck showed three faults outside the lane, fixed by the orchestrator: between two full-panel slides nothing was on screen for about 12 frames (the new figure now starts at 0.14 s, and its headline shows from its first frame); a click during an entrance jumped to its end (it now hurries); and the takeaway swap left no headline for 300 ms (now a push).
+
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.

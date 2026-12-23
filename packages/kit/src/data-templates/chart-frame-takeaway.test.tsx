@@ -59,7 +59,7 @@ it("shows the takeaway at once when the slide opens on the emphasis click", asyn
   expect([opacity(title), opacity(takeaway)]).toEqual(["0", "1"]);
 });
 
-it("fades the takeaway into an empty heading when there is no title", async () => {
+it("brings the takeaway into an empty heading when there is no title", async () => {
   const view = await setup(() => <Swapping withTitle={false} />, { clicks: 1 });
   await settle();
   expect(screen.getByRole("figure", { name: "Line chart" })).toBeInTheDocument();

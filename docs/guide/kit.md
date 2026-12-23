@@ -227,7 +227,7 @@ Drives a stage from the slide's click.
 | --- | --- |
 | `copy` | One `{ lead, body? }` entry per click state, click 0 first. Needs at least one. |
 | `beats` | Builds the click timeline, exactly as the motion package's `useTimeline`: call `beat(0)`, add tweens, `beat(1)`, and so on. |
-| `enter` | Optional. Builds a one-shot entrance timeline that plays when the slide is arrived at on click 0, after the slide transition has finished. |
+| `enter` | Optional. Builds a one-shot entrance timeline that plays when the slide is arrived at on click 0, once the slide change lets entrances start. The next click during it hurries what is left to 0.14 s. |
 
 It returns `{ copy, beats, clicks, isActive, playCount, shown }`: `copy` is the entry for the current click, `beats` is `copy.length`, and the rest is what `useScriptedDemo()` returns.
 

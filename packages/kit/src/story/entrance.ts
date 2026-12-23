@@ -1,4 +1,11 @@
-import { afterTransition, arrivedByBack, gsap, useTimeline } from "@react-decks/motion";
+import {
+  afterTransition,
+  arrivedByBack,
+  duration,
+  gsap,
+  motionMode,
+  useTimeline,
+} from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
 import { prefersReducedMotion } from "./timeline-position";
@@ -40,13 +47,16 @@ export function useStageEntrance(
     wasActive.current = isActive;
     if (renderContext !== "slide" || prefersReducedMotion()) tl.progress(1).pause();
     else if (!isActive) tl.pause(0);
-    else if (clicks > 0 || (arriving && arrivedByBack())) tl.progress(1).pause();
+    else if (clicks === 1 && tl.isActive() && motionMode() === "live") {
+      // A press during the entrance hurries what is left of it, beside the beat, with no jump.
+      tl.timeScale(Math.max(1, (tl.duration() - tl.time()) / duration.quick));
+    } else if (clicks > 0 || (arriving && arrivedByBack())) tl.progress(1).pause();
     else if (arriving) {
       wasActive.current = false;
       tl.pause(0);
       return afterTransition(() => {
         wasActive.current = true;
-        tl.play(0);
+        tl.timeScale(1).play(0);
       });
     }
   }, [clicks, isActive, isLeaving, renderContext]);

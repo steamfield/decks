@@ -1,4 +1,4 @@
-import { useTween } from "@react-decks/motion";
+import { duration, useTween } from "@react-decks/motion";
 import { createDeckStore, Deck, type DeckSource } from "@react-decks/runtime";
 import { act, render, screen } from "@testing-library/react";
 import { createElement, type Ref, StrictMode, useImperativeHandle, useRef } from "react";
@@ -39,11 +39,24 @@ it("reveals the first mark when advancing before the slide transition finishes w
   expect(screen.getByLabelText("Mark")).toHaveTextContent(/^1\/0$/);
 });
 
-it("finishes an entrance already playing when the next beat starts", async () => {
+it("hurries an entrance already playing to its end when the next beat starts", async () => {
+  const view = await setup(Stage);
+  const shown = () => Number(screen.getByLabelText("Mark").textContent?.split("/")[0]);
+  await tick(DUR.draw / 10);
+  expect(shown()).toBe(0.1);
+  await view.next();
+  expect(shown()).toBe(0.1);
+  await tick(duration.quick / 2);
+  expect(shown()).toBeGreaterThan(0.4);
+  expect(shown()).toBeLessThan(0.7);
+  await tick(duration.quick);
+  expect(shown()).toBe(1);
+});
+
+it("a jump past the next beat finishes a playing entrance at once", async () => {
   const view = await setup(Stage);
   await tick(DUR.draw / 10);
-  expect(screen.getByLabelText("Mark")).toHaveTextContent(/^0\.1\/0$/);
-  await view.next();
+  await act(async () => view.store.dispatch({ type: "go", slide: 1, click: 2 }));
   expect(screen.getByLabelText("Mark")).toHaveTextContent(/^1\//);
 });
 

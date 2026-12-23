@@ -23,7 +23,8 @@
 - After a `fade` or `blur`, the next slide's entrance starts when the fade ends, 300 ms sooner than before.
 - Moving to a slide whose code is still loading keeps the current slide on screen until it is ready, instead of showing an empty one.
 - `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
-- On `line-trend` and `column-growth`, the title leaves before the takeaway arrives, so the two never overlap.
+- On `line-trend` and `column-growth`, the takeaway pushes the title out, so the two never overlap and a headline is always showing.
+- A click during a stage's or template's entrance hurries the rest of it. Before, it jumped to the end.
 - In a deck shown in an embed, the caption during a slide change is the new slide's, and a command sent during one reports when it has settled.
 - `decks build` takes `og.png` at slide 1's last click, so a title revealed by a click is in it.
 - `--help` works on every command. `decks new --help` used to exit 1.

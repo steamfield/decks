@@ -97,6 +97,11 @@ export function ChartFrame({
   );
 }
 
+/** Percent of its own height that puts a heading line just past the edge of its cell. */
+const below = 105;
+/** Shorter than a frame: opacity only hides a line that is already outside its cell. */
+const instant = 0.01;
+
 /**
  * Keep the axes stationary while the heading rises and the first marks start.
  *
@@ -113,10 +118,11 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
     { opacity: 1, duration: duration.base, ease: ease.heavy },
     0,
   );
+  // The heading's cell clips at the line box, so it shows from the first frames of its rise.
   if (frame.heading.current)
     tl.fromTo(
       frame.heading.current,
-      { yPercent: rise.clear },
+      { yPercent: below },
       { yPercent: 0, duration: duration.slow, ease: ease.land },
       0,
     );
@@ -130,30 +136,25 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
 }
 
 /**
- * Adds the heading swap at `at` on a template's emphasis beat: the title lifts out and the
- * takeaway rises, in the same cell. Both tweens wait for the playhead, so seeking back before
- * `at` (Back, a jump, a reload) shows the title again. Does nothing without a takeaway.
+ * Adds the heading swap at `at` on a template's emphasis beat: the takeaway rises into the cell
+ * and pushes the title out through the top. Both lines share one move, so they never overlap and
+ * the cell always shows a headline. The tweens wait for the playhead, so seeking back before `at`
+ * (Back, a jump, a reload) shows the title again. Does nothing without a takeaway.
  */
 export function addTakeawaySwap(tl: gsap.core.Timeline, frame: ChartFrameParts, at: number): void {
   if (!frame.takeaway.current) return;
-  const exit = frame.heading.current ? duration.base : 0;
+  const push = { duration: duration.slow, ease: ease.heavy, immediateRender: false };
   if (frame.heading.current)
-    tl.fromTo(
+    tl.fromTo(frame.heading.current, { yPercent: 0 }, { yPercent: -below, ...push }, at).fromTo(
       frame.heading.current,
-      { opacity: 1, yPercent: 0 },
-      {
-        opacity: 0,
-        yPercent: -rise.clear,
-        duration: exit,
-        ease: ease.draw,
-        immediateRender: false,
-      },
-      at,
+      { opacity: 1 },
+      { opacity: 0, duration: instant, immediateRender: false },
+      at + duration.slow - instant,
     );
   tl.fromTo(
     frame.takeaway.current,
-    { opacity: 0, yPercent: rise.clear },
-    { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.heavy, immediateRender: false },
-    at + exit,
-  );
+    { opacity: 0 },
+    { opacity: 1, duration: instant, immediateRender: false },
+    at,
+  ).fromTo(frame.takeaway.current, { yPercent: below }, { yPercent: 0, ...push }, at);
 }
