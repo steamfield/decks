@@ -161,8 +161,8 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | pending | | |
-| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | pending | | |
+| a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, packages/motion/src/mark.css, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | pending | | |
+| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/motion/src/use-motion-mode.ts, packages/motion/src/use-motion-mode.test.tsx, packages/kit/src/ink/graph-3d.tsx, packages/kit/src/ink/scene-3d.tsx, packages/kit/src/term/live-term.tsx, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | pending | | |
 
 #### Lane 2a brief
 
@@ -194,7 +194,7 @@ Depends on: phase 1
   - The returned ref holds the current timeline after mount, the new one after a `deps` rebuild, and null after unmount.
   - Two beats at the same time on the timeline with different poses cannot be told apart by seeking. `useTimeline` throws, naming both labels, when a tween of zero duration sits between them; the message says to give it a duration or use `tl.set` with a gap. An empty hold stays legal.
   - `useStageEntrance` and `useStage` share one implementation of the arrival rule.
-  - `Graph3D`, `Scene3D` and `LiveTerm` use `useMotionMode()` (add their files to this lane's list when the scaffold is cut).
+  - `Graph3D`, `Scene3D` and `LiveTerm` use `useMotionMode()`.
   - `examples/motion` gains three slides written only with public imports: a custom step pose, a component animated by `element.animate` with `registerSettleProbe` where needed, and a canvas `requestAnimationFrame` loop that follows `useSlide().clicks`. Each goes forward, Back, jumps, and shows its end pose at instant motion and in print. They are the proof that any engine works, and they meet the bar.
 - Entry points: `useTimeline` directly, through `useStageEntrance`, `useStage`, `useTemplateMotion`, `ShapeMorph`, `Camera`, `Scene3D`; first position, rebuild, inactive, jump, clamp past the last beat, StrictMode replay.
 - Mutations: retarget at constant rate; seek on Back; keep the old timeline in the ref after a rebuild; run `afterTransition` immediately while a transition is on.
