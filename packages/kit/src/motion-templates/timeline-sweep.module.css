@@ -6,17 +6,17 @@
 }
 .line,
 .head {
-  left: calc(var(--first-date, 0%) + var(--travel, 0%));
+  left: 0;
   position: absolute;
   top: 0;
   background: currentColor;
 }
 .line {
-  width: 100%;
+  width: calc(var(--first-date, 0%) + var(--travel, 0%));
   height: 0.07em;
-  transform-origin: left;
 }
 .head {
+  left: calc(var(--first-date, 0%) + var(--travel, 0%));
   width: 0.46em;
   height: 0.46em;
   border-radius: 50%;

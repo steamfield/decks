@@ -31,12 +31,12 @@ it("the agenda entrance in the live slide plays and settles within about 1.2 s o
   expect(part()).not.toBeVisible();
   const element = part();
   if (!element) throw new Error("Missing entrance text");
-  const opacities = [];
+  const poses = new Set<string>();
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    opacities.push(Number(getComputedStyle(element).opacity));
+    poses.add(getComputedStyle(element).transform);
   }
-  expect(opacities.some((opacity) => opacity > 0 && opacity < 1)).toBe(true);
+  expect(poses.size).toBeGreaterThan(2);
   expect(part()).toHaveStyle({ opacity: "1" });
 });
 

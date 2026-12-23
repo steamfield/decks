@@ -36,12 +36,12 @@ it("the list-cascade entrance in the live slide plays and settles within about 1
   expect(part()).not.toBeVisible();
   const element = part();
   if (!element) throw new Error("Missing entrance text");
-  const opacities = [];
+  const poses = new Set<string>();
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    opacities.push(opacity(element));
+    poses.add(getComputedStyle(element).clipPath);
   }
-  expect(opacities.some((opacity) => opacity > 0 && opacity < 1)).toBe(true);
+  expect(poses.size).toBeGreaterThan(2);
   expect(opacity(part())).toBe(1);
 });
 

@@ -1,4 +1,4 @@
-import { duration, ease, type gsap, motionMode, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap, motionMode } from "@react-decks/motion";
 import { registerSettleProbe, useSlide } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { ink } from "../theme/theme";
@@ -137,12 +137,26 @@ function CardEntrance({
   useTemplateMotion(at, (tl) => {
     beat.current = tl;
     if (!cards.current) return;
-    // Each person rises into the row just after their neighbour.
-    tl.fromTo(
-      cards.current.children,
-      { autoAlpha: 0, yPercent: 12 },
-      { autoAlpha: 1, yPercent: 0, duration: duration.base, ease: ease.snap, stagger },
-    );
+
+    const people = Array.from(cards.current.children);
+    const frame = 1 / 60;
+    const spread = duration.base + duration.quick;
+    people.forEach((card, index) => {
+      const start = spread * Math.sqrt(index / (people.length - 1));
+      tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
+      tl.fromTo(
+        card,
+        { yPercent: 22, clipPath: "inset(78% 0 22% 0)" },
+        { yPercent: 0, clipPath: "inset(0% 0 0% 0)", duration: duration.slow, ease: ease.land },
+        start,
+      );
+      tl.fromTo(
+        card.firstElementChild,
+        { clipPath: "circle(0%)", scale: 1.2 },
+        { clipPath: "circle(55%)", scale: 1, duration: duration.slow, ease: ease.heavy },
+        start + duration.quick,
+      );
+    });
   });
   return null;
 }

@@ -16,9 +16,8 @@
   color: var(--od-text-secondary);
 }
 .tile {
-  border-top: 0.12em solid currentColor;
   background: var(--od-surface);
-  padding: 0.75em;
+  padding: 0.87em 0.75em 0.75em;
 }
 .tile h2 {
   overflow-wrap: anywhere;

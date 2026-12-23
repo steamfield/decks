@@ -33,26 +33,42 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
       const row = list.current?.children.item(index);
       if (!row) return;
       const start = tl.duration();
-      // Each click draws a marker beside the new line as the previous line recedes.
-      tl.fromTo(
-        row,
-        { autoAlpha: 0, x: "-0.45em" },
-        { autoAlpha: 1, x: 0, duration: duration.slow, ease: ease.snap },
-        start,
-      );
+
+      const frame = 1 / 60;
+      tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
       tl.fromTo(
         row.firstElementChild,
         { scaleX: 0 },
-        { scaleX: 1, duration: duration.base, ease: ease.punch },
+        { scaleX: 1, duration: duration.slow, ease: ease.land },
         start,
       );
-      if (row.previousElementSibling)
+      tl.fromTo(
+        row.lastElementChild,
+        { yPercent: 55, clipPath: "inset(-20% -10% 120% -10%)" },
+        {
+          yPercent: 0,
+          clipPath: "inset(-20% -10% -20% -10%)",
+          duration: duration.slow,
+          ease: ease.heavy,
+        },
+        start + duration.quick,
+      );
+      const previous = row.previousElementSibling;
+      if (previous) {
+        // The entrance owns the children’s transforms even if the next click comes early.
         tl.fromTo(
-          row.previousElementSibling.children,
-          { opacity: 1 },
-          { opacity: 0.64, immediateRender: false, duration: duration.base, ease: ease.leave },
+          previous,
+          { x: 0 },
+          { x: "-0.45em", duration: duration.slow, ease: ease.heavy, immediateRender: false },
           start,
         );
+        tl.fromTo(
+          previous.children,
+          { opacity: 1 },
+          { opacity: 0.64, duration: duration.slow, ease: ease.heavy, immediateRender: false },
+          start,
+        );
+      }
     };
   }
   useTemplateMotion(

@@ -42,30 +42,41 @@ export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"p
     const item = list.current?.children[index];
     const box = item?.lastElementChild;
     if (!box) return;
-    // Each new connection draws towards the next box before its label lights up.
+
+    const start = tl.duration();
+    const frame = 1 / 60;
     if (index > 0)
       tl.fromTo(
         item.firstElementChild,
         { scaleX: 0 },
-        { scaleX: 1, duration: duration.base, ease: ease.snap },
+        { scaleX: 1, duration: duration.base, ease: ease.heavy },
+        start,
       );
+    const pull = start + (index > 0 ? duration.quick : 0);
+    tl.fromTo(box, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, pull);
     tl.fromTo(
       box,
-      { autoAlpha: 0, y: 16 },
-      { autoAlpha: 1, y: 0, duration: duration.slow, ease: ease.snap },
-      index > 0 ? `<${duration.quick}` : ">",
+      { clipPath: "inset(0 100% 0 0)" },
+      { clipPath: "inset(0 0% 0 0)", duration: duration.slow, ease: ease.heavy },
+      pull,
+    );
+    tl.fromTo(
+      box.children,
+      { x: "0.8em" },
+      { x: 0, duration: duration.slow, ease: ease.land },
+      pull + duration.quick,
     );
     const previous = item.previousElementSibling?.lastElementChild;
     if (previous) {
-      const timing = { duration: duration.slow, ease: ease.snap, immediateRender: false };
-      tl.fromTo(previous, { color: lit }, { color: borders.axis, ...timing }, "<");
+      const timing = { duration: duration.slow, ease: ease.heavy, immediateRender: false };
+      tl.fromTo(previous, { color: lit }, { color: borders.axis, ...timing }, pull);
       tl.fromTo(
         previous.firstElementChild,
         { color: text.primary },
         { color: text.muted, ...timing },
         "<",
       );
-      tl.fromTo(previous.lastElementChild, { opacity: 1 }, { opacity: quiet, ...timing }, "<");
+      tl.fromTo(previous.lastElementChild, { opacity: 1 }, { opacity: quiet, ...timing }, pull);
     }
   };
   useTemplateMotion(
