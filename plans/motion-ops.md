@@ -169,6 +169,7 @@ Scaffold holds: `motion: "classic"` in config.ts and entry.ts with its tests, st
 
 Demo: `bun run decks dev motion`, the vocabulary slides; `examples/motion` slides driven by a custom step pose, WAAPI and a canvas loop, all filmed.
 Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
+Tag: motion-ops-phase-2
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -308,6 +309,7 @@ Two kinds of slide change. A CSS transition (`fade`, `push`, `story`, any author
 
 Demo: `bun run decks inspect data-templates --motion` names the planted faults in the stress deck; `bun run decks film motion-showcase --all` writes every step from one build.
 Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
+Tag: motion-ops-phase-4
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
