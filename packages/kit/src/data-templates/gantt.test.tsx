@@ -34,7 +34,7 @@ function show(props: Partial<DataProps<"gantt">> = {}, options?: Parameters<type
 
 const clear = () => tick(duration.base * 2 + duration.slow * 2);
 
-it("waits for the authored click, builds the time grid before the rows, and reverses to hidden", async () => {
+it("waits for the authored click, builds the time grid alongside the rows, and reverses to hidden", async () => {
   const view = await show({ at: 2 }, { clicks: 4 });
   expect(screen.queryByRole("figure")).toBeNull();
   expect(screen.getByText("Jan")).not.toBeVisible();
@@ -42,9 +42,10 @@ it("waits for the authored click, builds the time grid before the rows, and reve
   await clear();
   expect(screen.queryByRole("figure")).toBeNull();
   await view.next();
-  await tick(duration.base + duration.slow / 2);
+  await tick(duration.quick);
   expect(screen.getByText("Jan")).toBeVisible();
-  expect(screen.getByText(dock.label)).not.toBeVisible();
+  expect(screen.getByText(dock.label)).toBeVisible();
+  expect(screen.getByText(launch.label)).not.toBeVisible();
   await clear();
   expect(screen.getByRole("figure", { name: "Gantt chart, 3 tasks, Jan to Apr" })).toBeVisible();
   expect(screen.getByText(dock.label)).toBeVisible();
@@ -56,7 +57,7 @@ it("waits for the authored click, builds the time grid before the rows, and reve
   expect(screen.getByText(dock.label)).not.toBeVisible();
 });
 
-it("grows bars from their start in task order and never past their end", async () => {
+it("grows bars from their start in calendar order and never past their end", async () => {
   const view = await show({ at: 1 });
   await view.next();
   const dockBar = screen.getByRole("img", { name: "Dock work: Jan to Mar" });
@@ -64,11 +65,11 @@ it("grows bars from their start in task order and never past their end", async (
   const scale = (bar: HTMLElement) => Number(gsap.getProperty(bar, "scaleX"));
   expect(scale(dockBar)).toBe(0);
   expect(scale(trialsBar)).toBe(0);
-  await tick(duration.base + duration.slow + stagger / 2);
+  await tick(duration.quick);
   expect(scale(dockBar)).toBeGreaterThan(0);
   expect(scale(dockBar)).toBeLessThan(1);
   expect(scale(trialsBar)).toBe(0);
-  await tick(stagger);
+  await tick(stagger * 2);
   expect(scale(trialsBar)).toBeGreaterThan(0);
   expect(scale(trialsBar)).toBeLessThan(scale(dockBar));
   expect(trialsBar.style.transformOrigin).toBe("0% 50%");
@@ -78,6 +79,12 @@ it("grows bars from their start in task order and never past their end", async (
   await clear();
   expect(scale(dockBar)).toBe(1);
   expect(scale(trialsBar)).toBe(1);
+});
+
+it("finishes a full seven-task schedule within the beat", async () => {
+  await show({ ticks: maxTicks, tasks: maxTasks });
+  await tick(duration.long + duration.base);
+  for (const bar of screen.getAllByRole("img")) expect(gsap.getProperty(bar, "scaleX")).toBe(1);
 });
 
 it("announces every covered tick range in row order, including fractional and shared edges", async () => {

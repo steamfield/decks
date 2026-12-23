@@ -69,7 +69,6 @@ it("holds the stages until at, builds them on at, and hides them again stepping 
 
 it("grows and counts top to bottom in one spread and reveals each rate as its lower bar lands", async () => {
   await show({ prefix: "$" });
-  await tick(duration.base);
   expect(widths()).toEqual([0, 0, 0]);
   await tick(duration.quick / 2);
   const [first, ...waiting] = widths();
@@ -87,7 +86,7 @@ it("grows and counts top to bottom in one spread and reveals each rate as its lo
   expect(bottom).toBeGreaterThan(0);
   expect(screen.getByText("68%")).not.toBeVisible();
   expect(screen.getByText("44%")).not.toBeVisible();
-  await tick(duration.slow - duration.quick / 2 - duration.base / 4);
+  await tick(duration.long - duration.base + duration.quick / 4);
   expect(widths().slice(0, 2)).toEqual([100, 68]);
   expect(screen.getByText("68%")).toBeVisible();
   expect(screen.getByText("44%")).not.toBeVisible();
@@ -105,7 +104,9 @@ it("keeps every growing bar and counter within its final value", async () => {
     const counts = screen.getAllByText(/^\$\d+$/);
     for (const [index, observed] of observations.entries()) {
       observed.widths.push(growing[index] ?? Number.NaN);
-      observed.counts.push(Number(counts[index]?.textContent?.slice(1)));
+      const count = Number(counts[index]?.textContent?.slice(1));
+      observed.counts.push(count);
+      expect(count).toBe(Math.round((growing[index] ?? Number.NaN) * 2));
     }
   }
   expect(observations.map(({ widths }) => widths.at(-1))).toEqual([100, 68, 30]);
@@ -227,9 +228,9 @@ it.each([
 ] as const)("lands the last rate in the same build time for %j", async (stages, lastRate) => {
   await show({ stages });
   const rate = screen.getByText(lastRate);
-  await tick(duration.base * 2 + duration.slow - duration.quick / 4);
+  await tick(duration.long + duration.quick / 2);
   expect(rate).not.toBeVisible();
-  await tick(duration.quick * 1.25);
+  await tick(duration.base);
   expect(rate).toBeVisible();
   expect(rate).toHaveStyle({ opacity: 1 });
 });

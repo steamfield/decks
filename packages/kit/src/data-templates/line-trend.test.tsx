@@ -71,7 +71,7 @@ it("wipes the first line in and out and shows its end label as the tip lands", a
   await view.next();
   await tick(duration.base + duration.slow / 4);
   expect(screen.getByText("Harbour ferry")).not.toBeVisible();
-  await tick(duration.slow / 4);
+  await tick(duration.base);
   expect(wipe()).toBeGreaterThan(0);
   expect(wipe()).toBeLessThan(1);
   expect(screen.getByText("Jan")).toBeVisible();

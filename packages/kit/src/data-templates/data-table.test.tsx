@@ -70,7 +70,7 @@ it("hides the table before at, builds it on at, and hides it again stepping back
   expect(screen.getByText("042")).not.toBeVisible();
 });
 
-it("reveals the heading after the frame, then rises through seven rows in one spread", async () => {
+it("reveals the heading during the frame entrance, then rises through seven rows in one spread", async () => {
   await show({ columns, rows });
   const tableRows = screen.getAllByRole("row", { hidden: true });
   const first = tableRows[1];
@@ -79,7 +79,7 @@ it("reveals the heading after the frame, then rises through seven rows in one sp
   const position = () => Number(gsap.getProperty(first, "yPercent"));
   const start = position();
   expect(strengths()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
-  await tick(duration.base);
+  await tick(duration.quick);
   expect(strengths()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   const samples = [];
   for (let i = 0; i < 30; i++) {

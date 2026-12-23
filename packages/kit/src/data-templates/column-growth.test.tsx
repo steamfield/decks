@@ -68,10 +68,9 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
   for (const value of values()) expect(value).not.toBeVisible();
 });
 
-it("grows and counts from left to right after the frame while columns overlap", async () => {
+it("grows and counts from left to right alongside the heading while columns overlap", async () => {
   const columns = Array.from({ length: 8 }, (_, index) => ({ label: `202${index}`, value: 50 }));
   await show({ columns });
-  await tick(duration.base);
   expect(heights()).toEqual(columns.map(() => 0));
   await tick(duration.quick / 4);
   const [first, ...waiting] = heights();
@@ -104,7 +103,9 @@ it("grows each column and counts to its value without overshooting", async () =>
     const counts = values();
     seen.forEach((column, index) => {
       column.heights.push(pose[index] ?? Number.NaN);
-      column.values.push(Number(counts[index]?.textContent?.replaceAll(",", "")));
+      const count = Number(counts[index]?.textContent?.replaceAll(",", ""));
+      column.values.push(count);
+      expect(count).toBe(Math.round((pose[index] ?? Number.NaN) * 50));
     });
   }
   expect(seen.map((column) => column.heights.at(-1))).toEqual([40, 70, 100]);

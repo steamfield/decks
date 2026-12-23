@@ -1,4 +1,4 @@
-/** A task schedule that builds in row order, then shows today and the task to watch. */
+/** A task schedule that builds in time order, then shows today and the task to watch. */
 import { duration, ease, stagger } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useRef } from "react";
@@ -8,7 +8,7 @@ import { shownLabels } from "./axis-labels";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
 import styles from "./gantt.module.css";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireAmount, requireCount, requireIndex, requireText } from "./validate";
 
@@ -73,28 +73,38 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
   useTemplateMotion(
     at,
     (tl) => {
-      const start = addFrameEntrance(tl, frame);
-      const rowStart = addLineWipe(tl, rules, start);
-      const hidden = { opacity: 0, visibility: "hidden" };
-      const revealed = {
-        opacity: 1,
-        visibility: "visible",
-        duration: duration.quick,
-        ease: ease.snap,
-      };
-      tl.fromTo(heading.current, hidden, revealed, start);
+      addFrameEntrance(tl, frame);
+      const grid = { duration: duration.slow, ease: ease.land };
+      tl.fromTo(rules.current, { "--line-wipe": 0 }, { "--line-wipe": 1, ...grid }, 0);
+      tl.fromTo(
+        heading.current,
+        { autoAlpha: 0, clipPath: "inset(-10% 100% -10% -10%)" },
+        { autoAlpha: 1, clipPath: "inset(-10% -10% -10% -10%)", ...grid },
+        0,
+      );
       const taskLabels = Array.from(labels.current?.children ?? []);
       const bars = Array.from(marks.current?.children ?? []);
-      // Keep all rows in one spread after the time grid is in place.
-      const last = tasks.length - 1;
-      const spread = Math.min(duration.base, stagger * last);
-      bars.forEach((bar, index) => {
-        const when = rowStart + (spread * index) / last;
-        tl.fromTo(taskLabels[index] ?? null, hidden, revealed, when);
+      // Map calendar time, not row order, to one sweep. Give even a short task room to grow.
+      const first = Math.min(...tasks.map((task) => task.start));
+      const last = Math.max(...tasks.map((task) => task.end));
+      const spread = Math.min(duration.slow - stagger, stagger * 3 * (tasks.length - 1));
+      const time = (tick: number) => (spread * (tick - first)) / (last - first);
+      tasks.forEach((task, index) => {
+        const when = time(task.start);
         tl.fromTo(
-          bar,
+          taskLabels[index] ?? null,
+          { autoAlpha: 0, clipPath: "inset(-10% 0% -10% 100%)" },
+          { autoAlpha: 1, clipPath: "inset(-10% -10% -10% -10%)", ...grid },
+          when,
+        );
+        tl.fromTo(
+          bars[index] ?? null,
           { scaleX: 0, transformOrigin: "0% 50%" },
-          { scaleX: 1, duration: duration.slow, ease: ease.snap },
+          {
+            scaleX: 1,
+            duration: duration.slow + time(task.end) - time(task.start),
+            ease: ease.heavy,
+          },
           when,
         );
       });
@@ -104,7 +114,7 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
         const start = tl.duration();
         const bars = Array.from(marks.current?.children ?? []);
         const taskLabels = Array.from(labels.current?.children ?? []);
-        const timing = { duration: duration.base, ease: ease.snap };
+        const timing = { duration: duration.slow, ease: ease.heavy };
         tl.fromTo(
           bars[focus] ?? null,
           { backgroundColor: data.mark },
@@ -135,9 +145,14 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
           );
           tl.fromTo(
             todayCaption.current,
-            { opacity: 0, visibility: "hidden" },
-            { opacity: 1, visibility: "visible", ...timing },
-            start,
+            { autoAlpha: 0, clipPath: "inset(0% 0% 100% 0%)" },
+            {
+              autoAlpha: 1,
+              clipPath: "inset(-10% -10% -10% -10%)",
+              duration: duration.base,
+              ease: ease.heavy,
+            },
+            start + duration.base,
           );
         }
       },

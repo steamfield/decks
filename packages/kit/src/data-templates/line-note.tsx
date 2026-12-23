@@ -105,7 +105,7 @@ export function NoteMarker({
 
 /** Brings the leader in and raises the caption at `at`; seeking before `at` hides both. */
 export function addNoteEntrance(tl: gsap.core.Timeline, parts: LineNoteParts, at: number): void {
-  const appear = { autoAlpha: 1, duration: duration.base, ease: ease.snap };
+  const appear = { autoAlpha: 1, duration: duration.base, ease: ease.heavy };
   tl.fromTo(parts.marker.current, { autoAlpha: 0 }, appear, at);
   tl.fromTo(
     parts.text.current,

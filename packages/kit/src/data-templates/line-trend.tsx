@@ -3,7 +3,7 @@
  * then either focuses one series or compares two named points.
  */
 import { buildBeats } from "@react-decks/core";
-import { duration, ease, type gsap } from "@react-decks/motion";
+import { duration, ease, gsap, stagger } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { createRef, type ReactNode, useRef, useState } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -19,7 +19,7 @@ import { resolveComparison } from "./line-compare-text";
 import { addNoteEntrance, NoteCaption, NoteMarker, useLineNote } from "./line-note";
 import styles from "./line-trend.module.css";
 import { lineTrendLayout } from "./line-trend-layout";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import {
   invalid,
@@ -122,14 +122,40 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
       style: { affixes: { prefix, suffix }, locale },
     });
 
-  const labelTiming = { duration: duration.quick, ease: ease.snap };
+  const labelTiming = { duration: duration.base, ease: ease.heavy };
 
   /** Earlier labels make room only as the new label arrives. */
   function draw(tl: gsap.core.Timeline, line: (typeof lines)[number], start: number) {
-    const end = addLineWipe(tl, line.wipe, start);
-    // The snap ease has covered 97% of the plot at 30% of the wipe.
-    const landing = start + (end - start) * 0.3;
-    tl.fromTo(line.end.current, { autoAlpha: 0 }, { autoAlpha: 1, ...labelTiming }, landing);
+    // Travel by distance along the series so a steep climb gets more time than a plateau.
+    const width = line.row.current?.offsetWidth || 1;
+    const height = line.row.current?.offsetHeight || 1;
+    let distance = 0;
+    const stops = line.points.map(({ left, top }, index) => {
+      const previous = line.points[index - 1];
+      if (previous)
+        distance += Math.hypot((left - previous.left) * width, (top - previous.top) * height);
+      return { x: left / 100, distance };
+    });
+    const glide = gsap.parseEase(ease.heavy);
+    const pen = (t: number) => {
+      const travel = distance * glide(t);
+      const index = stops.findIndex((stop) => stop.distance >= travel);
+      const a = stops[index - 1];
+      const b = stops[index];
+      if (!b) return 1;
+      if (!a) return 0;
+      return a.x + ((b.x - a.x) * (travel - a.distance)) / (b.distance - a.distance);
+    };
+    const stroke = { duration: duration.long, ease: pen };
+    tl.fromTo(line.wipe.current, { "--line-wipe": 0 }, { "--line-wipe": 1, ...stroke }, start);
+    tl.fromTo(line.end.current, { x: -width }, { x: 0, ...stroke }, start);
+    const landing = start + duration.slow;
+    tl.fromTo(
+      line.end.current,
+      { autoAlpha: 0, clipPath: "inset(-10% 100% -10% 0%)" },
+      { autoAlpha: 1, clipPath: "inset(-10% -10% -10% -10%)", ...labelTiming },
+      landing,
+    );
     if (build !== "steps") return;
     for (const previous of lines.slice(0, line.index)) {
       const beat = line.index - previous.index;
@@ -146,7 +172,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   }
 
   function accentFocus(tl: gsap.core.Timeline, start: number) {
-    const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
+    const timing = { duration: duration.base + stagger, ease: ease.heavy, immediateRender: false };
     const focused = lines[focus];
     const color = { color: accentInk, ...timing };
     tl.fromTo(focused?.row.current ?? null, { color: data.mark }, color, start);
@@ -157,18 +183,24 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
       { strokeWidth: `${STROKE_WIDTH * 1.5}em`, ...timing },
       start,
     );
-    const appear = { autoAlpha: 1, duration: duration.base, ease: ease.snap };
-    tl.fromTo([valueRef.current, endpointRef.current], { autoAlpha: 0 }, appear, start);
+    const appear = { autoAlpha: 1, duration: duration.base + stagger, ease: ease.heavy };
+    tl.fromTo(endpointRef.current, { autoAlpha: 0, scale: 0 }, { ...appear, scale: 1 }, start);
+    tl.fromTo(
+      valueRef.current,
+      { autoAlpha: 0, clipPath: "inset(100% 0% 0% 0%)" },
+      { ...appear, clipPath: "inset(-10% -10% -10% -10%)" },
+      start,
+    );
   }
 
   function emphasize(tl: gsap.core.Timeline) {
-    const start = tl.duration();
+    const start = tl.duration() - (build === "together" ? stagger : 0);
     const others = lines.filter(({ index }) => !forward.includes(index));
     addStepBack(
       tl,
       { marks: others.map(({ row }) => row.current), texts: others.map(({ end }) => end.current) },
       start,
-      { duration: duration.base, ease: ease.snap },
+      { duration: duration.base + stagger, ease: ease.heavy },
     );
     if (comparing) addCompareEmphasis(tl, compareRef, start);
     else accentFocus(tl, start);
@@ -181,12 +213,12 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
   useTemplateMotion(
     at,
     (tl) => {
-      const start = addFrameEntrance(tl, frame);
+      addFrameEntrance(tl, frame);
       if (build === "steps") {
-        if (first) draw(tl, first, start);
+        if (first) draw(tl, first, 0);
         return;
       }
-      for (const line of lines) draw(tl, line, start);
+      for (const line of lines) draw(tl, line, 0);
       if (build === "together") emphasize(tl);
     },
     build === "steps"

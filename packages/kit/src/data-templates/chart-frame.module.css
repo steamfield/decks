@@ -22,6 +22,7 @@
 /* The finding leads the panel: the chart under it is the evidence. The title and the takeaway
    stack in one cell, which keeps the height of the taller. */
 .heading {
+  overflow: clip;
   display: grid;
   margin: 0 0 0.5em;
 }

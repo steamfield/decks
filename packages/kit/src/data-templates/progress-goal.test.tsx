@@ -78,10 +78,10 @@ it("reveals the goal before the fill and counts up with it without overshooting"
   await show();
   const caption = screen.getByText("Goal 100");
   const marker = goalTick();
-  await tick(duration.base / 2);
+  await tick(duration.quick / 2);
   expect(caption).not.toBeVisible();
   expect(marker).not.toBeVisible();
-  await tick((duration.base + duration.quick) / 2);
+  await tick(duration.quick);
   expect(caption).toBeVisible();
   expect(marker).toBeVisible();
   expect(fillPercent()).toBe(0);
@@ -127,7 +127,7 @@ it.each([
 it("uses the deck's accent for the fill on both sides of the goal", async () => {
   installTheme(resolveTheme({ data: { accent: "violet" } }));
   const view = await show({ value: 112 });
-  await tick(duration.base + duration.quick + duration.slow / 10);
+  await tick(duration.quick * 2 + duration.slow / 10);
   expect(fillPercent()).toBeGreaterThan(0);
   expect(fillPercent()).toBeLessThan((100 / 112) * 100);
   const namedResult = () => screen.getByRole("img", { name: "Trips: 112 of 100 goal, 112%" });

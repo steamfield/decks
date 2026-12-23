@@ -56,7 +56,7 @@ it("reveals the right values as the line sweep lands and reverses their reveal",
   const view = await show({ at: 1 });
   const rightValues = [screen.getByText("42"), screen.getByText("32")];
   await view.next();
-  await tick(duration.base + duration.quick / 2);
+  await tick(duration.quick + duration.quick / 2);
   expect(screen.getByText("30")).toBeVisible();
   for (const value of rightValues) expect(value).not.toBeVisible();
   await tick(duration.quick);
