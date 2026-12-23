@@ -334,13 +334,13 @@ card.animate({ transform: ["scale(0.8)", "none"] }, { duration: drop.duration * 
 
 A deck that prefers how steps moved in 1.4 sets `motion: "classic"` in `deck.config.ts`. The three spring curves then become the 1.4 ones, and the step components go back to their old timing.
 
-Four more curves are named by the role a tween plays, and are what the motion templates use.
-They exist only in JavaScript, because three of them are multi-segment curves CSS cannot
-express.
+Four more curves have a harder attack and are named by the role a tween plays. The templates used
+them before 1.5 and now move on `land`, `heavy` and `draw`. They exist only in JavaScript,
+because three of them are multi-segment curves CSS cannot express.
 
 | JavaScript | Use it for |
 | --- | --- |
-| `ease.snap` | Type arriving, and the values the templates draw: a fast attack, then a long soft settle. In a component of your own, use `land` for a value |
+| `ease.snap` | Type arriving: a fast attack, then a long soft settle. Use `land` for a value |
 | `ease.punch` | An accent that encodes nothing (a plate, a marker, a rule, a label's scale): it runs past its mark once, about 13%, then settles back |
 | `ease.leave` | Something leaving: a small gather, then away |
 | `ease.slam` | A plate or band crossing the canvas, at even speed through the middle |
@@ -388,16 +388,15 @@ the axis is on screen.
 clear its mask, as a percentage of its own height) and `rise.lean` (5, the degrees it arrives
 leaning before it settles upright).
 
-A deck that wants the plainer feel the templates had before 1.3 re-creates the role curves in
-its `setup.ts`; every template then moves on them:
+A deck that wants another feel in the templates re-creates their curves in its `setup.ts`; every
+template then moves on them:
 
 ```ts
 import { CustomEase, ease } from "@steamfield/decks/motion";
 
-CustomEase.create(ease.snap, "0.16,1,0.3,1");
-CustomEase.create(ease.punch, "0.16,1,0.3,1");
-CustomEase.create(ease.leave, "0.7,0,0.84,0");
-CustomEase.create(ease.slam, "0.32,0.72,0,1");
+CustomEase.create(ease.land, "0.16,1,0.3,1");
+CustomEase.create(ease.heavy, "0.32,0.72,0,1");
+CustomEase.create(ease.draw, "0.65,0,0.35,1");
 ```
 
 ```tsx

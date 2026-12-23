@@ -1,12 +1,12 @@
 /** A two-by-two chart that sets the context before placing its focus item. */
-import { duration, ease, type gsap, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type CSSProperties, type ReactNode, useRef } from "react";
 import { useTemplateMotion } from "../motion-templates/use-template-motion";
 import { ink, theme } from "../theme/theme";
 import { addFrameEntrance, ChartFrame, useChartFrame } from "./chart-frame";
 import type { DataProps } from "./data-template-props";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import styles from "./quadrant.module.css";
 import { addStepBack } from "./step-back";
 import { invalid, requireCount, requireIndex, requireText } from "./validate";
@@ -65,31 +65,64 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
     return Array.from(marks.current?.children ?? []).filter((_, index) => index !== focus);
   }
 
+  function throwPoint(
+    tl: gsap.core.Timeline,
+    item: Element,
+    start: number,
+    size: number,
+    flight: number,
+  ) {
+    tl.fromTo(item, { "--flight": 1 }, { "--flight": 0, duration: flight, ease: ease.draw }, start);
+    // The point is at its full size early, so the eye can follow it out of the crossing.
+    tl.fromTo(
+      item.firstElementChild,
+      { scale: 0 },
+      { scale: size, duration: duration.base, ease: ease.land },
+      start,
+    );
+    tl.fromTo(
+      item.lastElementChild,
+      { visibility: "hidden", clipPath: "inset(120% 0 -20%)" },
+      {
+        visibility: "visible",
+        clipPath: "inset(-20% 0 -20%)",
+        duration: duration.base,
+        ease: ease.draw,
+      },
+      // A long flight ends in a settle too small to see, which the name overlaps.
+      start + Math.min(flight, duration.base + duration.quick),
+    );
+  }
+
   function build(tl: gsap.core.Timeline) {
     const start = addFrameEntrance(tl, frame);
-    const axesDrawn = addLineWipe(tl, wipe, start);
-    const appear = { opacity: 1, duration: duration.quick, ease: ease.snap };
-    tl.fromTo(Array.from(axisEnds.current?.children ?? []), { opacity: 0 }, appear, start);
-    if (corners.current) tl.fromTo(corners.current, { opacity: 0 }, appear, axesDrawn);
-    // The axes and names orient the audience before the comparison items arrive.
+    tl.fromTo(
+      wipe.current,
+      { clipPath: "inset(50%)" },
+      { clipPath: "inset(-1%)", duration: duration.slow, ease: ease.land },
+      0,
+    );
+    const labels = [
+      ...Array.from(axisEnds.current?.children ?? []),
+      ...Array.from(corners.current?.children ?? []),
+    ];
+    tl.fromTo(
+      labels,
+      { clipPath: "inset(120% 0 -20%)" },
+      { clipPath: "inset(-20% 0 -20%)", duration: duration.base, ease: ease.draw },
+      start,
+    );
     const others = comparisons();
-    const amount = Math.min(duration.base, stagger * (others.length - 1));
-    tl.fromTo(others, { opacity: 0 }, { ...appear, stagger: { amount } }, tl.duration());
+    for (const [i, item] of others.entries())
+      throwPoint(tl, item, start + duration.base * Math.sqrt(i / others.length), 1, duration.base);
   }
 
   function land(tl: gsap.core.Timeline) {
     const start = tl.duration();
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.slow, ease: ease.land };
     const item = marks.current?.children[focus];
     const others = comparisons();
-    // Dim the competition as the focus arrives, leaving its neighbours' text readable.
-    tl.fromTo(
-      item?.firstElementChild ?? null,
-      { scale: 0.65, opacity: 0 },
-      { scale: 1.3, opacity: 1, ...timing },
-      start,
-    );
-    tl.fromTo(item?.lastElementChild ?? null, { opacity: 0 }, { opacity: 1, ...timing }, start);
+    if (item) throwPoint(tl, item, start, 1.3, duration.slow);
     addStepBack(
       tl,
       {
@@ -143,8 +176,14 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
               const xEnd = leftHalf ? x.low : x.high;
               const yEnd = lowerHalf ? y.low : y.high;
               const accessibleName = `${item.label}: ${xEnd}, ${yEnd}${corner ? ` (${corner})` : ""}`;
-              const position: CSSProperties & { "--point-y": number } = {
+              const position: CSSProperties & {
+                "--point-y": number;
+                "--dx": string;
+                "--dy": string;
+              } = {
                 "--point-y": down,
+                "--dx": `${(0.5 - item.x) * 100}cqw`,
+                "--dy": `${(item.y - 0.5) * 100}cqh`,
                 left: `${(labelBefore ? left : item.x) * 100}%`,
                 right: `${(1 - (labelBefore ? item.x : right)) * 100}%`,
                 top: `${top * 100}%`,

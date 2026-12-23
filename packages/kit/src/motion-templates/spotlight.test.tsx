@@ -16,10 +16,15 @@ const props: TemplateProps<"spotlight"> = {
 };
 const first = () => screen.getByAltText(props.alt);
 
+function load() {
+  Object.defineProperty(first(), "naturalWidth", { value: 640 });
+  fireEvent.load(first());
+}
 beforeEach(() => installTheme(resolveTheme()));
 
 it("spotlight hides its parts before click at and shows the finished pose from click at", async () => {
   const view = await setup(() => <MotionTemplate {...props} at={2} />);
+  load();
   expect(first()).not.toBeVisible();
   await view.next();
   await tick(1.2);
@@ -34,6 +39,9 @@ it("spotlight hides its parts before click at and shows the finished pose from c
 
 it("plays the first beat on arrival at click zero in the live slide", async () => {
   await setup(() => <MotionTemplate {...props} />);
+  await tick(2);
+  expect(first()).not.toBeVisible();
+  load();
   expect(first()).not.toBeVisible();
   await tick(1.2);
   expect(first()).toBeVisible();
@@ -41,6 +49,7 @@ it("plays the first beat on arrival at click zero in the live slide", async () =
 
 it("spotlight shows its finished pose for the click in print", async () => {
   await setup(() => <MotionTemplate {...props} />, { context: "print" });
+  load();
   expect(first()).toBeVisible();
 });
 

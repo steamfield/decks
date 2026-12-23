@@ -124,10 +124,11 @@ it("donut-build fades the previous marker with the new arc and softens the row c
   const marker = () => within(first).getByText("●");
   await view.next();
   expect(opacity(marker())).toBe(1);
-  await tick(duration.slow * 0.3);
-  expect(opacity(marker())).toBe(0.030306);
-  expect(getComputedStyle(first).color).toBe("rgb(209, 215, 225)");
-  await tick(duration.slow * 0.7);
+  await tick(duration.long * 0.3);
+  expect(opacity(marker())).toBeGreaterThan(0);
+  expect(opacity(marker())).toBeLessThan(1);
+  expect(getComputedStyle(first).color).not.toBe("rgb(208, 214, 224)");
+  await tick(duration.long * 0.7);
   expect(within(first).queryByText("●")).toBeNull();
   expect(getComputedStyle(first).color).toBe("rgb(208, 214, 224)");
 });

@@ -79,7 +79,7 @@ it("counts between running totals mid-click without passing the next one", async
   await tick(1.2);
   await view.next();
   const seen: number[] = [];
-  for (let step = 0; step < 15; step++) {
+  for (let step = 0; step < 20; step++) {
     await tick(0.05);
     seen.push(Number(centre().textContent?.replace(/\D/g, "")));
   }
@@ -186,4 +186,30 @@ it.each([
     { error: true },
   );
   expect(errors).toEqual([new Error(message)]);
+});
+
+it("keeps the drawn slice, legend and callout on the running total in both directions", async () => {
+  const view = await show(1);
+  await view.next();
+  await tick(1.2);
+  await view.next();
+  const row = screen.getByText("Desktop").parentElement;
+  const arc = screen.getByRole("figure").querySelectorAll("circle")[2];
+  if (!row || !arc) throw new Error("Missing second slice");
+  const check = () => {
+    const total = parseInt(centre().textContent, 10);
+    const value = total - 58;
+    expect(value).toBeGreaterThan(0);
+    expect(value).toBeLessThan(30);
+    expect(row).toHaveTextContent(`Desktop${value}%`);
+    expect(screen.getByText(`Desktop ${value}%`)).toBeVisible();
+    const painted = parseFloat(arc.getAttribute("stroke-dasharray") ?? "");
+    expect(Math.round((painted * 30) / 29.2)).toBe(value);
+  };
+  await tick(0.4);
+  check();
+  await tick(0.6);
+  await view.previous();
+  await tick(0.16);
+  check();
 });

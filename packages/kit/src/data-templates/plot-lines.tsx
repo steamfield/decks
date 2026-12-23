@@ -1,10 +1,9 @@
 /**
  * Lines drawn across a plot: an SVG stretched over the plot box, so a path written in a 0 to
- * 100 square lands on marks placed in percent, and the wipe that draws it in. A stretched
+ * 100 square lands on marks placed in percent. A stretched
  * stroke cannot be drawn with a dash offset (the dash paints at the wrong length), so a line
  * is revealed by uncovering it left to right.
  */
-import { duration, ease, type gsap } from "@react-decks/motion";
 import type { ReactNode, RefObject } from "react";
 import styles from "./plot-lines.module.css";
 
@@ -16,7 +15,7 @@ export function PlotLines({
   wipe,
   children,
 }: {
-  /** The element `addLineWipe` uncovers. */
+  /** The element a timeline uncovers, through `--line-wipe` from 0 to 1 or its clip. */
   wipe: RefObject<HTMLDivElement | null>;
   /** SVG paths and lines in a 0 to 100 square, y running down; stroke set by the template. */
   children: ReactNode;
@@ -29,24 +28,4 @@ export function PlotLines({
       </svg>
     </div>
   );
-}
-
-/**
- * Draws a layer of lines in from left to right.
- *
- * @param start - When the wipe starts, in seconds on `tl`.
- * @returns When the full wipe ends, in seconds on `tl`.
- */
-export function addLineWipe(
-  tl: gsap.core.Timeline,
-  wipe: RefObject<HTMLDivElement | null>,
-  start: number,
-): number {
-  tl.fromTo(
-    wipe.current,
-    { "--line-wipe": 0 },
-    { "--line-wipe": 1, duration: duration.slow, ease: ease.snap },
-    start,
-  );
-  return start + duration.slow;
 }

@@ -97,27 +97,24 @@ export function DonutBuild({
     return { from, to: end - Math.min(GAP, (end - from) / 2) };
   };
 
+  const frame = 1 / 60;
   function reveal(index: number) {
     return (tl: gsap.core.Timeline) => {
-      const start = tl.duration();
-      const { from, to } = sweep(index);
-      // An arc's sweep and the centre's number encode values, so both settle on snap.
-      tl.fromTo(
-        arcs()[index] ?? null,
-        { drawSVG: `${from}% ${from}%` },
-        { drawSVG: `${from}% ${to}%`, duration: duration.slow, ease: ease.snap },
-        start,
-      );
+      const start = index === 0 ? 0 : tl.duration();
+
       tl.fromTo(
         drawn,
         { [index]: 0 },
-        { [index]: 1, duration: duration.slow, ease: ease.snap },
+        { [index]: 1, duration: duration.long, ease: ease.heavy },
         start,
       );
+      const row = legend.current?.children.item(index);
+      if (!row) return;
+      tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start + duration.quick);
       tl.fromTo(
-        legend.current?.children.item(index) ?? null,
-        { autoAlpha: 0, x: "-0.4em" },
-        { autoAlpha: 1, x: 0, duration: duration.base, ease: ease.snap },
+        row,
+        { x: "-0.6em", clipPath: "inset(-20% 100% -20% -10%)" },
+        { x: 0, clipPath: "inset(-20% -10% -20% -10%)", duration: duration.slow, ease: ease.heavy },
         start + duration.quick,
       );
       // The newest segment holds the accent; the one before it steps back to the neutral.
@@ -125,7 +122,7 @@ export function DonutBuild({
         tl.fromTo(
           arcs()[index - 1] ?? null,
           { stroke: lit },
-          { stroke: text.muted, immediateRender: false, duration: duration.base, ease: ease.snap },
+          { stroke: text.muted, immediateRender: false, duration: duration.base, ease: ease.heavy },
           start,
         );
         tl.fromTo(
@@ -135,7 +132,7 @@ export function DonutBuild({
             color: text.secondary,
             immediateRender: false,
             duration: duration.slow,
-            ease: ease.snap,
+            ease: ease.heavy,
           },
           start,
         );
@@ -148,19 +145,29 @@ export function DonutBuild({
     (tl) => {
       tl.fromTo(
         dial.current,
-        { autoAlpha: 0, scale: 0.92 },
-        { autoAlpha: 1, scale: 1, duration: duration.base, ease: ease.snap },
+        { scale: 0 },
+        { scale: 1, duration: duration.slow, ease: ease.heavy },
         0,
       );
+      tl.fromTo(dial.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
       reveal(0)(tl);
     },
     segments.slice(1).map((_, index) => reveal(index + 1)),
   );
 
-  // Anchor the leader halfway along the painted arc, clear of both neighbouring gaps.
-  const active = segments[current];
-  const { from, to } = sweep(Math.max(0, current));
-  const angle = ((from + to) * Math.PI) / 100;
+  // On Back, the click changes before the slice has wound down. Keep its callout
+  // until the leader has retracted, then hand over to the preceding slice.
+  const handoff = 0.12;
+  const index = segments.findLastIndex((_, i) => (drawn[i] ?? 0) > handoff);
+  const active = segments[index];
+  const progress = drawn[index] ?? 0;
+  const opening = Math.max(0, (progress - handoff) / (1 - handoff));
+  const closing = (drawn[index + 1] ?? 0) / handoff;
+  const revealLabel = Math.min(1 - closing, 1 - (1 - opening) ** 3);
+  const { from, to } = sweep(Math.max(0, index));
+  // Start at the tip and ease into the midpoint, clear of the gap at rest.
+  const angle = ((from * 2 + (to - from) * progress * (2 - progress)) * Math.PI) / 100;
+  const above = -Math.cos(((from + to) * Math.PI) / 100) < 0;
   const x = Math.sin(angle);
   const y = -Math.cos(angle);
   const edge = 50 + x * 49;
@@ -177,15 +184,21 @@ export function DonutBuild({
               cx="50"
               cy="50"
               r="40"
+              pathLength="100"
+              strokeDasharray={`${(sweep(index).to - sweep(index).from) * (drawn[index] ?? 0)} 100`}
+              strokeDashoffset={-sweep(index).from}
               style={{ stroke: lit }}
               transform="rotate(-90 50 50)"
             />
           ))}
           {active && (
             <path
+              key={index}
               className={styles.leader}
-              style={{ opacity: drawn[current] }}
-              d={`M${50 + x * 40} ${50 + y * 40} L${edge} ${50 + y * 49} V${y < 0 ? -3 : 103}`}
+              pathLength="1"
+              strokeDasharray="1"
+              strokeDashoffset={1 - Math.min(opening, 1 - closing)}
+              d={`M${50 + x * 40} ${50 + y * 40} L${edge} ${50 + y * 49} V${above ? -3 : 103}`}
             />
           )}
         </svg>
@@ -194,13 +207,13 @@ export function DonutBuild({
             className={styles.callout}
             aria-hidden="true"
             style={{
-              opacity: drawn[current],
+              clipPath: `inset(-20% ${(1 - revealLabel) * 100}% -20% -10%)`,
               left: `${edge}%`,
-              top: y < 0 ? "-9%" : "109%",
+              top: above ? "-9%" : "109%",
               translate: `-${edge}% -50%`,
             }}
           >
-            {`${active.label} ${amount(current, active.value)}`}
+            {`${active.label} ${amount(index, active.value * progress)}`}
           </span>
         )}
         <p style={{ fontSize: `${counterSize}em` }}>
@@ -219,7 +232,9 @@ export function DonutBuild({
               aria-current={index === current ? "true" : undefined}
             >
               <span>{segment.label}</span>
-              <span className={styles.value}>{amount(index, segment.value)}</span>
+              <span className={styles.value}>
+                {amount(index, segment.value * (drawn[index] ?? 0))}
+              </span>
               {emphasis > 0 && (
                 <span className={styles.marker} aria-hidden="true" style={{ opacity: emphasis }}>
                   ●

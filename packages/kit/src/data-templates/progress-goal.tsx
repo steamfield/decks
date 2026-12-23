@@ -59,28 +59,60 @@ export function ProgressGoal({
   const goalText = formatValue(goal, goalFormat, affixes);
   const goalPosition = (goal / ceiling) * 100;
   const amount = value * progress.fraction;
+  // Rounding the counter up to the target would claim success before the fill gets there.
+  const rounded = formatValue(amount, valueFormat, affixes);
+  const counter =
+    amount < goal && rounded === goalText && value >= goal
+      ? formatValue(
+          amount,
+          new Intl.NumberFormat(locale, {
+            ...valueFormat.resolvedOptions(),
+            roundingMode: "trunc",
+          }),
+          affixes,
+        )
+      : rounded;
   const fillWidth = (amount / ceiling) * 100;
   const fillColor = ink(accent ?? theme().data.accent, 3);
 
   useTemplateMotion(at, (tl) => {
-    const start = addFrameEntrance(tl, frame);
-    const appear = { autoAlpha: 1, duration: duration.quick, ease: ease.snap };
+    const fillStart = addFrameEntrance(tl, frame);
+    const closed = { clipPath: "inset(120% 0 -20%)", visibility: "hidden" };
+    const open = {
+      clipPath: "inset(-20% 0 -20%)",
+      visibility: "visible",
+      duration: duration.base,
+      ease: ease.draw,
+    };
     tl.fromTo(
-      [bar.current, goalTick.current, goalCaption.current],
-      { autoAlpha: 0 },
-      appear,
-      start,
+      bar.current,
+      { scaleY: 0 },
+      { scaleY: 1, duration: duration.base, ease: ease.draw },
+      0,
     );
-    // Establish the target before drawing the amount against it.
-    const fillStart = start + appear.duration;
-    tl.fromTo(summary.current, { autoAlpha: 0 }, appear, fillStart);
-    // One tween keeps the fill and both counters in step in either direction.
+    tl.fromTo(
+      goalTick.current,
+      { scaleY: 0 },
+      { scaleY: 1, duration: duration.base, ease: ease.draw },
+      0,
+    );
+    tl.fromTo(goalCaption.current, closed, open, 0);
+    tl.fromTo(summary.current, closed, open, fillStart);
     tl.fromTo(
       progress,
       { fraction: 0 },
-      { fraction: 1, duration: duration.slow, ease: ease.snap },
+      { fraction: 1, duration: duration.long, ease: ease.heavy },
       fillStart,
     );
+    // Only the length of the tick reacts. Its position always means the same amount.
+    const reaction = value >= goal ? 1.22 : 0.88;
+    const approach = fillStart + (duration.slow * goal) / ceiling;
+    tl.to(
+      goalTick.current,
+      { scaleY: reaction, duration: duration.base, ease: ease.draw },
+      Math.max(duration.base, approach - duration.quick),
+    );
+    tl.to(goalTick.current, { scaleY: 1, duration: duration.base, ease: ease.draw }, ">");
   });
 
   return (
@@ -94,7 +126,9 @@ export function ProgressGoal({
       <div className={styles.chart}>
         <div className={styles.summary} ref={summary} aria-hidden="true">
           <div className={styles.amount}>
-            <span className={styles.value}>{formatValue(amount, valueFormat, affixes)}</span>
+            <span className={styles.value} data-value={formatValue(value, valueFormat, affixes)}>
+              <span>{counter}</span>
+            </span>
             <span>{label}</span>
           </div>
           <span className={styles.percent}>

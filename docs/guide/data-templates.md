@@ -59,12 +59,12 @@ mark is announced as current.
 | `data-table` | Exact values with one that matters | A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back. | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`; `column` from 1, since column 0 is the row label; leave it out to highlight the row) |
 | `slope` | Before and after across categories | Two columns of values joined by lines that draw from left to right. The next click turns one row to the accent and prints its change beside its right-hand value. | `from`, `to` (the two headings), `rows` (`{ label, from, to }[]`, 2 to 7), `focus?`, `prefix?`, `suffix?` |
 | `funnel` | Drop-off through stages | Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that kept the smallest share to the accent. | `stages` (`{ label, value }[]`, 2 to 6, never increasing), `prefix?`, `suffix?` |
-| `quadrant` | Position on two dimensions | Two midlines, the axis ends and the quadrant names, then every item but one. The next click lands the last item in the accent and steps the others back. | `x`, `y` (`{ low, high }`), `items` (`{ label, x, y }[]`, 2 to 8, `x` and `y` from 0 to 1), `focus?`, `quadrants?` (four names) |
-| `scatter` | Relationship between two measures | Two axes with their round ends printed, then the points. The next click draws the trend line and names up to five points in the accent while the rest step back. | `x`, `y` (the measures' names), `points` (`{ x, y, label? }[]`, 3 to 40, at most 5 labelled), `trend?` |
+| `quadrant` | Position on two dimensions | Two midlines cross, then every item but one flies out from the crossing to its place, where its name comes in. The next click sends out the last item in the accent and steps the others back. | `x`, `y` (`{ low, high }`), `items` (`{ label, x, y }[]`, 2 to 8, `x` and `y` from 0 to 1), `focus?`, `quadrants?` (four names) |
+| `scatter` | Relationship between two measures | Two axes with their round ends printed, then the points drop onto their values from left to right. The next click draws the trend line and names up to five points in the accent while the rest step back. | `x`, `y` (the measures' names), `points` (`{ x, y, label? }[]`, 3 to 40, at most 5 labelled), `trend?` |
 | `gantt` | Tasks over time | A row per task, its bar growing along a shared time axis in order. The next click drops a line at today and turns one task to the accent. | `ticks` (2 to 12 column labels), `tasks` (`{ label, start, end }[]`, 2 to 7, in tick units), `today?`, `focus?` |
-| `heat-grid` | A pattern across a grid | A table of cells that fill row by row, each tinted by its value from the lowest to the highest in the data. The next click rings one cell and lifts its row and column headings. | `columns` (2 to 8 headings), `rows` (`{ label, values }[]`, 2 to 7), `focus` (`{ row, column }`), `prefix?`, `suffix?` |
-| `progress-goal` | Actual against a target | The goal marker and its caption appear, then a bar fills toward it while the value and the share of the goal count up. | `label`, `value`, `goal`, `prefix?`, `suffix?` |
-| `market-size` | Orders of magnitude, nested | One circle per click, each inside the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent. | `markets` (`{ label, value }[]`, 2 or 3, largest first), `prefix?`, `suffix?` |
+| `heat-grid` | A pattern across a grid | A table of cells, each tinted by its value from the lowest to the highest in the data. They warm up outward from the hottest one. The next click rings one cell and lifts its row and column headings. | `columns` (2 to 8 headings), `rows` (`{ label, values }[]`, 2 to 7), `focus` (`{ row, column }`), `prefix?`, `suffix?` |
+| `progress-goal` | Actual against a target | A bar fills toward the goal marker while the value and the share of the goal count up with it. The marker stretches when the goal is met and draws in when it is not. | `label`, `value`, `goal`, `prefix?`, `suffix?` |
+| `market-size` | Orders of magnitude, nested | One circle per click, each growing out of the middle of the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent. | `markets` (`{ label, value }[]`, 2 or 3, largest first), `prefix?`, `suffix?` |
 | `mekko` | Size and mix together | Columns as wide as their share of the whole, each split into cells by its own mix. The next click turns one cell to the accent and prints its share of its column. | `segments` (2 to 4 names), `columns` (`{ label, values }[]`, 2 to 5), `focus` (`{ column, segment }`), `prefix?`, `suffix?` |
 
 The figures come from the deck's `data/*.ts`, with their query in `data-sources.md`, the same
@@ -461,7 +461,7 @@ Bars for each stage arrive in order, each centred under the last, with the share
 
 ### `quadrant`
 
-Two midlines, the axis ends and the quadrant names, then every item but one. The next click lands the last item in the accent and steps the others back.
+Two midlines cross, then every item but one flies out from the crossing to its place, where its name comes in. The next click sends out the last item in the accent and steps the others back.
 
 ```mdx demo="data-templates/quadrant"
 <DataTemplate
@@ -485,7 +485,7 @@ Two midlines, the axis ends and the quadrant names, then every item but one. The
 
 ### `scatter`
 
-Two axes with their round ends printed, then the points. The next click draws the trend line and names up to five points in the accent while the rest step back.
+Two axes with their round ends printed, then the points drop onto their values from left to right. The next click draws the trend line and names up to five points in the accent while the rest step back.
 
 ```mdx demo="data-templates/scatter"
 <DataTemplate
@@ -541,7 +541,7 @@ A row per task, its bar growing along a shared time axis in order. The next clic
 
 ### `heat-grid`
 
-A table of cells that fill row by row, each tinted by its value from the lowest to the highest in the data. The next click rings one cell and lifts its row and column headings.
+A table of cells, each tinted by its value from the lowest to the highest in the data. They warm up outward from the hottest one. The next click rings one cell and lifts its row and column headings.
 
 ```mdx demo="data-templates/heat-grid"
 <DataTemplate
@@ -563,7 +563,7 @@ A table of cells that fill row by row, each tinted by its value from the lowest 
 
 ### `progress-goal`
 
-The goal marker and its caption appear, then a bar fills toward it while the value and the share of the goal count up.
+A bar fills toward the goal marker while the value and the share of the goal count up with it. The marker stretches when the goal is met and draws in when it is not.
 
 ```mdx demo="data-templates/progress-goal"
 <DataTemplate
@@ -579,7 +579,7 @@ The goal marker and its caption appear, then a bar fills toward it while the val
 
 ### `market-size`
 
-One circle per click, each inside the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent.
+One circle per click, each growing out of the middle of the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent.
 
 ```mdx demo="data-templates/market-size"
 <DataTemplate

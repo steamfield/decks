@@ -393,8 +393,8 @@ Depends on: phase 3, phase 4
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/motion-templates/ | contracts | | astra | running | deliver/motion-ops-6a | |
-| b | M | packages/kit/src/data-templates/ | contracts | | astra | running | deliver/motion-ops-6b | |
+| a | M | packages/kit/src/motion-templates/ | contracts | | astra | merged | deliver/motion-ops-6a | |
+| b | M | packages/kit/src/data-templates/ | contracts | | astra | merged | deliver/motion-ops-6b | |
 
 What the films of all 26 motion templates show (2026-12-23, `examples/guide-demos` slides 10 to 35):
 
@@ -517,6 +517,10 @@ Depends on: phase 5, phase 6
 - 2026-12-23: the user approved Lists and grids (with both look changes) and 6/b round 2, and no longer needs to approve each look or motion change: the orchestrator judges the films and carries on. 6/a round 4 (Figures) and 6/b round 3 (quadrant, scatter, heat-grid, progress-goal, market-size) start.
 
 - 2026-12-23: the template-source guard, done by the orchestrator. The shipped sources of `word-swap`, `bar-board`, `line-trend` and `scatter` used four names nothing exported, and all of them needed their imports rewritten by hand. The package build now writes public imports into the shipped copies, the kit exports the four names, and `packages/decks/src/template-sources.test.ts` type-checks the copies in a deck.
+
+- 2026-12-23: 6/b round 3 (quadrant, scatter, heat-grid, progress-goal, market-size) merged (dbb119a). The orchestrator changed two after watching the films: `quadrant`'s thrown point is at full size early, since a speck cannot lead the emphasis click, and `scatter`'s points drop onto their values instead of growing in place. Lane 6/b is done.
+
+- 2026-12-23: 6/a round 4 (Figures) merged (89ae234), the best batch so far. The orchestrator brought `spotlight`'s light up over 0.3 s, where the picture had cut in within one frame. Both lanes are done; next, the gate and the phase review.
 
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.

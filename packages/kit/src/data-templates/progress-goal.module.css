@@ -23,13 +23,23 @@
   margin-inline-start: auto;
 }
 .value {
+  display: grid;
   font-size: 2.15em;
   line-height: 1;
   color: var(--od-data-value);
   font-weight: var(--od-data-value-weight);
 }
+/* The unit stays fixed when the counter gains a digit. */
+.value::before,
+.value > span {
+  grid-area: 1 / 1;
+}
+.value::before {
+  content: attr(data-value);
+  visibility: hidden;
+}
 .track {
-  /* The tick fades with its caption, so its line layer stays fully uncovered. */
+  /* The tick stretches vertically around the middle of the track. */
   --line-wipe: 1;
   position: relative;
   height: 1.343em;

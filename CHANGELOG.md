@@ -24,6 +24,9 @@
 - After a `fade` or `blur`, the next slide's entrance starts when the fade ends, 300 ms sooner than before.
 - Moving to a slide whose code is still loading keeps the current slide on screen until it is ready, instead of showing an empty one.
 - `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
+- All 40 motion and data templates are animated again. Type rises through a mask at full colour, cards and bars come from the edge they belong to, pieces overlap, a number and its mark are one value, and each template has a move of its own: `waterfall` starts each step from the level the last one left, `heat-grid` warms outward from its hottest cell, `device-mockup` tips upright and its screen wakes, `venn-overlap` lights where its circles meet. Every beat ends within 1.5 s, and Back within 0.3 s. Click counts and props are unchanged.
+- Templates move on `ease.land`, `ease.heavy` and `ease.draw`. A deck that re-created `ease.snap`, `punch`, `leave` or `slam` to change how templates feel re-creates those three instead.
+- In `stat-burst`, the ring around a percentage stops at the value.
 - On `line-trend` and `column-growth`, the takeaway pushes the title out, so the two never overlap and a headline is always showing.
 - In `metric-grid` the figures take the accent and the tiles lose their coloured top edge. In `timeline-sweep` the line ends at the current date instead of running to the right edge.
 - A click during a stage's or template's entrance hurries the rest of it. Before, it jumped to the end.

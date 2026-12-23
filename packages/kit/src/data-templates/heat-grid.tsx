@@ -1,5 +1,5 @@
 /** A table that reveals a pattern by shade and then calls out one cell. */
-import { duration, ease, type gsap, stagger } from "@react-decks/motion";
+import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -37,22 +37,36 @@ function validate({ template, columns, rows, focus }: DataProps<"heat-grid">): v
   requireIndex(template, "focus.column", focus.column, columns.length);
 }
 
-function addGridEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts, table: HTMLTableElement) {
+function addGridEntrance(
+  tl: gsap.core.Timeline,
+  frame: ChartFrameParts,
+  table: HTMLTableElement,
+  tints: number[][],
+) {
   const start = addFrameEntrance(tl, frame);
-  const reveal = { opacity: 1, duration: duration.quick, ease: ease.snap };
-  tl.fromTo(table.querySelectorAll("th"), { opacity: 0 }, reveal, start);
-  const cells = Array.from(table.tBodies).flatMap((body) =>
-    Array.from(body.querySelectorAll("td")),
+  const closed = { clipPath: "inset(120% 0 -20%)" };
+  const open = { clipPath: "inset(-20% 0 -20%)", duration: duration.base, ease: ease.draw };
+  tl.fromTo(table.querySelectorAll("th"), closed, open, 0);
+  const temperatures = tints.flat();
+  const hottest = temperatures.indexOf(Math.max(...temperatures));
+  const width = tints[0]?.length ?? 1;
+  const distances = temperatures.map((_, i) =>
+    Math.hypot(
+      (i % width) - (hottest % width),
+      Math.floor(i / width) - Math.floor(hottest / width),
+    ),
   );
-  const gap = Math.min(stagger / 2, duration.base / Math.max(1, cells.length - 1));
-  // DOM order carries the cascade across a row and then down, even at the largest grid size.
-  cells.forEach((cell, index) => {
+  const radius = Math.max(...distances);
+  table.querySelectorAll("tbody td").forEach((cell, i) => {
+    const reach = start + ((duration.slow - duration.quick) * (distances[i] ?? 0)) / radius;
+    // The wrapper carries the heat so an early focus can dim the ink independently.
     tl.fromTo(
-      cell.querySelectorAll(`.${styles.fill}, .${styles.value}`),
+      cell.firstElementChild,
       { opacity: 0 },
-      reveal,
-      start + duration.quick + index * gap,
+      { opacity: 1, duration: duration.slow, ease: ease.land },
+      reach,
     );
+    tl.fromTo(cell.querySelector(`.${styles.value}`), closed, open, reach + duration.quick);
   });
 }
 
@@ -62,12 +76,12 @@ function addGridFocus(
   focus: DataProps<"heat-grid">["focus"],
 ) {
   const time = tl.duration();
-  const timing = { duration: duration.base, ease: ease.snap };
+  const timing = { duration: duration.slow, ease: ease.land };
   const row = table.tBodies[0]?.rows[focus.row];
   const cell = row?.cells[focus.column + 1];
   const column = table.tHead?.rows[0]?.cells[focus.column + 1];
   const others = (selector: string) =>
-    Array.from(table.querySelectorAll(selector)).filter((part) => part.parentElement !== cell);
+    Array.from(table.querySelectorAll(selector)).filter((part) => !cell?.contains(part));
   const headings = Array.from(table.querySelectorAll("th")).filter(
     (heading) => heading !== row?.cells[0] && heading !== column,
   );
@@ -91,14 +105,14 @@ function addGridFocus(
   );
   tl.fromTo(
     cell?.querySelector(`.${styles.ring}`) ?? null,
-    { opacity: 0 },
-    { ...timing, opacity: 1 },
+    { clipPath: "inset(0 100% 0 0)" },
+    { ...timing, clipPath: "inset(0 0% 0 0)" },
     time,
   );
 }
 
 /**
- * Fills a heat grid row by row, then rings the focus cell and dims its surroundings.
+ * Fills a heat grid from its hottest cell, then rings the focus cell and dims its surroundings.
  *
  * @throws {Error} When a grid prop is outside the limits of the template.
  */
@@ -128,7 +142,7 @@ export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
   useTemplateMotion(
     at,
     (tl) => {
-      if (table.current) addGridEntrance(tl, frame, table.current);
+      if (table.current) addGridEntrance(tl, frame, table.current, tints);
     },
     [
       (tl) => {
@@ -170,15 +184,17 @@ export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
                 const isFocus = i === focus.row && j === focus.column;
                 return (
                   <td key={j} className={styles.cell}>
-                    <span
-                      className={styles.fill}
-                      role="img"
-                      aria-label={shown}
-                      aria-current={isFocus && clicks >= at + 1 ? "true" : undefined}
-                      style={{
-                        backgroundColor: `color-mix(in srgb, ${fill} ${tint}%, transparent)`,
-                      }}
-                    />
+                    <span>
+                      <span
+                        className={styles.fill}
+                        role="img"
+                        aria-label={shown}
+                        aria-current={isFocus && clicks >= at + 1 ? "true" : undefined}
+                        style={{
+                          backgroundColor: `color-mix(in srgb, ${fill} ${tint}%, transparent)`,
+                        }}
+                      />
+                    </span>
                     <span className={styles.value} aria-hidden="true">
                       {shown}
                     </span>
