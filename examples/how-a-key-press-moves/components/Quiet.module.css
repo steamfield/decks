@@ -1,0 +1,29 @@
+.quiet h1 {
+  top: 126px;
+  left: 130px;
+  font-size: calc(150px * var(--s));
+}
+.quiet :global(.conduit) {
+  clip-path: polygon(
+    0 -900%,
+    140px -900%,
+    140px 1000%,
+    1390px 1000%,
+    1390px -900%,
+    100% -900%,
+    100% 1000%,
+    0 1000%
+  );
+}
+.string {
+  position: absolute;
+  inset: 0;
+  font-size: calc(72px * var(--s));
+}
+.promise {
+  position: absolute;
+  top: 880px;
+  left: 137px;
+  color: var(--ice);
+  font-size: calc(58px * var(--s));
+}

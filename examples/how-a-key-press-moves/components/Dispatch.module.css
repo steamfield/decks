@@ -1,0 +1,46 @@
+.dispatch h1 {
+  font-size: calc(128px * var(--s));
+  top: 124px;
+}
+.stations {
+  position: absolute;
+  left: 0;
+  top: 532px;
+}
+.label {
+  position: absolute;
+  top: 920px;
+  transform: translateX(-50%);
+  font-size: calc(55px * var(--s));
+}
+.drum {
+  position: absolute;
+  left: 1180px;
+  width: 620px;
+  top: 85px;
+  height: 767px;
+  border-radius: 118px;
+  background: linear-gradient(
+    var(--steel),
+    var(--od-canvas) 29%,
+    var(--od-canvas) 70%,
+    var(--deep)
+  );
+  box-shadow:
+    inset 0 4px 3px var(--edge),
+    inset 0 -5px 2px var(--arc),
+    0 36px 90px var(--od-canvas);
+  overflow: clip;
+}
+.digits {
+  font-size: calc(610px * var(--s));
+  height: 767px;
+  text-align: center;
+  line-height: 767px;
+  font-weight: var(--od-data-title-weight);
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  text-shadow:
+    0 12px 0 var(--deep),
+    0 0 80px var(--haze);
+}

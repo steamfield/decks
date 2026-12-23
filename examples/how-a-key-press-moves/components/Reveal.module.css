@@ -1,0 +1,40 @@
+.reveal h1,
+.mini h1 {
+  font-size: calc(88px * var(--s));
+}
+.place,
+.copy,
+.below {
+  position: absolute;
+  font-size: calc(76px * var(--s));
+  letter-spacing: -0.04em;
+}
+.place {
+  top: 378px;
+  color: var(--ice);
+  font-size: calc(55px * var(--s));
+}
+.place svg {
+  position: absolute;
+  top: 196px;
+  left: 0;
+}
+.copy {
+  top: 560px;
+  left: 132px;
+  line-height: 1.35;
+  font-weight: var(--od-data-value-weight);
+}
+.below {
+  top: 933px;
+  left: 132px;
+  font-size: calc(52px * var(--s));
+}
+.mini {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  transform: scale(0.43);
+  transform-origin: top left;
+}

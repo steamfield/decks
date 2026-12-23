@@ -1,0 +1,38 @@
+.address h1 {
+  top: 130px;
+}
+.hash {
+  position: absolute;
+  top: 389px;
+  left: 139px;
+  display: flex;
+  font-size: calc(237px * var(--s));
+  line-height: 1.25;
+}
+.wheel {
+  height: 1.25em;
+  overflow: clip;
+  color: var(--ice);
+  text-shadow: 0 0 55px var(--haze);
+}
+.wheel span {
+  display: block;
+  height: 100%;
+}
+.caret {
+  position: absolute;
+  top: 423px;
+  width: 10px;
+  height: 309px;
+  background: var(--ice);
+  box-shadow: 0 0 30px var(--arc);
+}
+.caption {
+  position: absolute;
+  top: 820px;
+  left: 145px;
+  width: 1560px;
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(60px * var(--s));
+}
