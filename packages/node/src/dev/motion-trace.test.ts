@@ -107,6 +107,15 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
               next.style.clipPath=ms<192?"inset(80px 0 0)":"inset(40px 0 0)";
             }
           },dispose(){}};
+        });
+        defineTransition("filtered", ({from,to,restore})=>{
+          const old=from.pieces[0].el, next=to.pieces[0].el;
+          restore(old,["filter"]);
+          restore(next,["filter"]);
+          return {durationMs:400,seek(ms){
+            old.style.filter=ms<192?"opacity(0.5)":"opacity(0)";
+            next.style.filter=ms<192?"opacity(0)":"opacity(0.5)";
+          },dispose(){}};
         });`,
       ...Object.fromEntries(
         [5, 6, 7, 8].map((n) => [
@@ -116,6 +125,8 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
       ),
       "slides/03-left.mdx": "---\ntransition: overprint\n---\n# Leaving",
       "slides/04-right.mdx": "# Arriving",
+      "slides/09-out.mdx": "---\ntransition: filtered\n---\n# Outgoing",
+      "slides/10-in.mdx": "# Incoming",
       "slides/01-first.mdx": "<Opening />",
       "slides/02-beat.mdx": "---\nclicks: 1\n---\n<Beat />",
       "components/Opening.tsx": `
@@ -202,6 +213,13 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
       expect(word?.start).toBe(slide === 5 ? 200 : 0);
     },
   );
+
+  it("counts text hidden by an opacity filter as gone", async () => {
+    const result = await trace({ from: { slide: 9, click: 0 }, to: { slide: 10, click: 0 } });
+    expect(result.transition).toBe("live");
+    expect(result.overlaps).toEqual([]);
+    expect(result.tracks.find((t) => t.label.includes("Incoming"))?.start).toBe(200);
+  });
 
   it("accepts a timeline beat played back at the framework's own limit", async () => {
     const back = await trace({ from: { slide: 2, click: 1 }, to: { slide: 2, click: 0 } });
