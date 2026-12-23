@@ -1,10 +1,17 @@
-/** Inline poses owned by the live track. */
-import type { Piece, SlideChange } from "@react-decks/runtime";
+/** Sample the motion curves independently of the browser's playback clock. */
+import type { Piece } from "@react-decks/runtime";
 import { rise } from "../tokens";
-import { figurePose, flight } from "./timing";
+import { figurePose, typeOffset } from "./timing";
 
-/** A nested list or wrapped block should travel only as far as its first row. */
-export function lineFraction({ el, box }: Piece) {
+/** Convert a canvas displacement to local units without applying the SVG origin. */
+export function displacement(el: Element, scale: number) {
+  const matrix =
+    el instanceof SVGGraphicsElement && el.ownerSVGElement ? el.getScreenCTM()?.inverse() : null;
+  return (x: number, y: number) =>
+    matrix ? new DOMPoint(x * scale, y * scale, 0, 0).matrixTransform(matrix) : { x, y };
+}
+
+function lineFraction({ el, box }: Piece) {
   const style = getComputedStyle(el);
   const normalLeading = 1.2;
   const line =
@@ -13,56 +20,61 @@ export function lineFraction({ el, box }: Piece) {
   return box.height > line * multilineThreshold ? line / box.height : 1;
 }
 
-/** Countertranslate the clip so the aperture stays fixed on the page. */
-export function mask(el: Piece["el"], offset: number, fraction = 1, sign = 1) {
-  const y = rise.clear * fraction * offset;
-  el.style.translate = `0 ${y}%`;
+function mask(offset: number, fraction: number, sign: number, y: number) {
   if (fraction < 1 && y !== 0) {
     // Sweep the aperture across the remaining rows without moving them through each other.
     const closed = Math.min(1, Math.abs(offset)) * 100;
     const top = (sign < 0 ? closed : 0) - y;
     const bottom = (sign > 0 ? closed : 0) + y;
-    el.style.clipPath = `inset(${top}% -100% ${bottom}% -100%)`;
-    return;
+    return `inset(${top}% -100% ${bottom}% -100%)`;
   }
   const bleed = 15;
-  el.style.clipPath = y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
+  return y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
 }
 
-/** Preserve authored transparency and leave transforms available to the figure's own animation. */
+/** Countertranslate the aperture unless it would replace the author's own clip. */
+export function typePose(
+  piece: Piece | HTMLElement,
+  arriving: boolean,
+  early: boolean,
+  lag: number,
+  sign: number,
+) {
+  const word = piece instanceof HTMLElement;
+  const fraction = word ? 1 : lineFraction(piece);
+  const clipped = !word && getComputedStyle(piece.el).clipPath !== "none";
+  return (time: number) => {
+    const offset = sign * typeOffset(time, arriving, early, lag);
+    const y = rise.clear * fraction * offset;
+    const translate = `0 ${y}%`;
+    return clipped ? { translate } : { translate, clipPath: mask(offset, fraction, sign, y) };
+  };
+}
+
+/** A motion path leaves transform and translate untouched when GSAP first reads the figure. */
 export function figure(
-  change: SlideChange,
   piece: Piece,
   arriving: boolean,
   alone: boolean,
   sign: number,
+  scale: number,
 ) {
-  const { el, box } = piece;
-  const lift = Math.min(72, box.height * 0.12);
-  const opacity = Number(getComputedStyle(el).opacity || 1);
-  change.restore(el, ["translate", "opacity"]);
-  return (time: number) => {
+  const maxLift = 72;
+  const lift = Math.min(maxLift, piece.box.height * 0.12);
+  const local = displacement(piece.el, scale);
+  return (time: number): Keyframe => {
     const { offset, alpha } = figurePose(time, arriving, alone);
-    el.style.translate = `0 ${sign * lift * offset}px`;
-    el.style.opacity = String(opacity * alpha);
-  };
-}
-
-/** Travel with one copy, lifting perpendicular to the route. */
-export function shared(change: SlideChange, from: Piece, to: Piece) {
-  const { el, box } = from;
-  const dx = to.box.x - box.x;
-  const dy = to.box.y - box.y;
-  const bend = 0.08 * (dx < 0 ? -1 : 1);
-  change.restore(to.el, ["opacity"]);
-  change.restore(el, ["translate", "scale", "transform-origin", "transform-box"]);
-  to.el.style.opacity = "0";
-  el.style.transformBox = "fill-box";
-  el.style.transformOrigin = "0 0";
-  return (time: number) => {
-    const p = flight(time);
-    const arc = bend * Math.sin(Math.PI * p);
-    el.style.translate = `${dx * p + dy * arc}px ${dy * p - dx * arc}px`;
-    el.style.scale = `${1 + p * (to.box.width / (box.width || 1) - 1)} ${1 + p * (to.box.height / (box.height || 1) - 1)}`;
+    const { x, y } = local(0, sign * lift * offset);
+    const filter = `opacity(${alpha})`;
+    if (piece.el instanceof SVGElement && piece.el.ownerSVGElement)
+      return { translate: `${x}px ${y}px`, filter };
+    return {
+      offsetPosition: "auto",
+      offsetAnchor: "0px 0px",
+      offsetPath: "ray(180deg)",
+      offsetRotate: "0deg",
+      offsetDistance: `${y}px`,
+      filter,
+    };
   };
 }

@@ -29,9 +29,6 @@ export function StoryStage({
 }) {
   const { isActive, isLeaving, renderContext } = useSlide();
   const pending = useRef<(() => void) | null>(null);
-  useLayoutEffect(() => {
-    if (isLeaving) pending.current?.();
-  }, [isLeaving]);
   const root = useRef<HTMLDivElement>(null);
   const prefix = useId();
   const currentClick = useRef(click);
@@ -85,7 +82,7 @@ export function StoryStage({
         )
       : groups;
     if (transitioning) gsap.set(held.flat(), { opacity: 0 });
-    const cancel = afterTransition(() => {
+    pending.current = () => {
       if (currentClick.current > 0) {
         rest();
         return;
@@ -103,15 +100,21 @@ export function StoryStage({
         );
         at += DUR.opacity;
       }
-    });
-    pending.current = cancel;
+    };
     return () => {
       pending.current = null;
-      cancel();
       entry.current?.kill();
       rest();
     };
   }, [isActive, renderContext, enterAfterTransition]);
+  useLayoutEffect(() => {
+    if (isLeaving || !pending.current) return;
+    return afterTransition(() => {
+      const start = pending.current;
+      pending.current = null;
+      start?.();
+    });
+  });
   useLayoutEffect(() => {
     if (click <= 0 || !root.current) return;
     entry.current?.progress(1).pause();

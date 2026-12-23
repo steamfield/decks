@@ -42,13 +42,16 @@ export function useStageEntrance(
     else if (!isActive) tl.pause(0);
     else if (
       clicks > 0 ||
-      (document.documentElement.hasAttribute("data-deck-live") &&
+      (arriving &&
+        document.documentElement.hasAttribute("data-deck-live") &&
         document.documentElement.dataset.deckNav === "backward")
     )
       tl.progress(1).pause();
     else if (arriving) {
+      wasActive.current = false;
       tl.pause(0);
       return afterTransition(() => {
+        wasActive.current = true;
         tl.play(0);
       });
     }

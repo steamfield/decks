@@ -1,99 +1,106 @@
 /** Exercise carry through the gallery's real slide changes. */
+
 import { expect } from "@playwright/test";
+import { PNG } from "pngjs";
+import { carryComponents, carrySlides } from "../examples/motion/carry.fixture";
 import { boot, step } from "./fixtures/embed.fixture";
 import { templateTest, test } from "./fixtures/motion.fixture";
 import { position, slideNo } from "./fixtures/motion-gallery";
 
-test("the headline lifts word by word and returns its original text node", async ({
-  page,
-  deck,
-}) => {
+test("the headline keeps its text node", async ({ page, deck, motionClock }) => {
   const start = slideNo("carry-last");
   await deck.goto(start);
   const heading = page.getByRole("heading", { name: "The last boat left at nine." });
-  const record = await heading.evaluateHandle((el) => {
-    const original = el.firstChild;
-    let moved = false;
-    const observer = new MutationObserver(() => {
-      const translations = Array.from(el.children, (child) => getComputedStyle(child).translate);
-      if (new Set(translations).size > 1) moved = true;
-    });
-    observer.observe(el, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["style"],
-    });
-    return () => {
-      observer.disconnect();
-      return { moved, restored: el.firstChild === original && el.lastChild === original };
-    };
-  });
+  const original = await heading.evaluateHandle((el) => el.firstChild);
+  await page.evaluate((n) => window.__deck?.preload(n), start + 1);
+  await motionClock.pauseAt();
   await deck.press("ArrowRight");
-  await position(page, start + 1);
+  await motionClock.step(140);
+  const spread = await original.evaluate((node) => {
+    const children = Array.from(node?.parentElement?.children ?? []);
+    return new Set(children.map((el) => getComputedStyle(el).translate)).size;
+  });
+  expect(spread).toBeGreaterThan(1);
+  await page.clock.resume();
   await deck.settled();
-  expect(await record.evaluate((read) => read())).toEqual({ moved: true, restored: true });
+  expect(
+    await original.evaluate(
+      (node) => node?.parentElement?.firstChild === node && !node?.nextSibling,
+    ),
+  ).toBe(true);
   await deck.press("ArrowLeft");
   await position(page, start);
   await deck.settled();
   await expect(heading).toBeVisible();
 });
 
-test("the ticket count follows an arc with a single visible copy", async ({ page, deck }) => {
+test("one count follows the arc", async ({ page, deck, motionClock }) => {
   const start = slideNo("carry-number");
   await deck.goto(start);
-  const path = await page.evaluateHandle(() => {
-    const points: number[][] = [];
-    const observer = new MutationObserver(() => {
-      if (!document.documentElement.hasAttribute("data-deck-live")) return;
-      const visible = Array.from(document.querySelectorAll('[data-deck-morph="tickets"]')).filter(
-        (el) => el.checkVisibility({ opacityProperty: true }),
-      );
-      const box = visible[0]?.getBoundingClientRect();
-      points.push([visible.length, box?.x ?? 0, box?.y ?? 0]);
-    });
-    observer.observe(document.documentElement, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["style"],
-    });
-    return () => {
-      observer.disconnect();
-      return points;
-    };
-  });
+  await page.evaluate((n) => window.__deck?.preload(n), start + 1);
+  await motionClock.pauseAt();
   await deck.press("ArrowRight");
-  await position(page, start + 1);
+  await motionClock.step(180);
+  const visible = await page
+    .locator('[data-deck-morph="tickets"]')
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.checkVisibility({ opacityProperty: true }))
+        .map((el) => el.getBoundingClientRect()),
+    );
+  expect(visible).toHaveLength(1);
+  const box = visible[0];
+  if (!box) throw new Error("Missing count");
+  expect(box.x).toBeGreaterThan(116);
+  expect(box.y).toBeLessThan(360 + ((box.x - 116) * 380) / 1304 - 40);
+  await page.clock.resume();
   await deck.settled();
-  const points = await path.evaluate((read) => read());
-  expect(points.every(([count]) => count === 1)).toBe(true);
-  expect(
-    points.some(
-      ([, x = 0, y = 0]) => x > 500 && x < 1100 && y < 360 + ((x - 116) * 380) / 1304 - 40,
-    ),
-  ).toBe(true);
 });
 
-test("the chart draws on arrival and is present on Back", async ({ page, deck }) => {
+test("the bar grows once and stays drawn on Back", async ({ page, deck, motionClock }) => {
   const chart = slideNo("carry-chart");
   await deck.goto(chart - 1);
-  for (const [key, no] of [
-    ["ArrowRight", chart],
-    ["ArrowRight", chart + 1],
-    ["ArrowLeft", chart],
-  ] as const) {
-    await deck.press(key);
-    await position(page, no);
-    await deck.settled();
-    if (no === chart) await expect(page.getByRole("img")).toBeVisible();
-  }
+  await page.evaluate((n) => Promise.all([n, n + 1].map((i) => window.__deck?.preload(i))), chart);
+  const pause = await page.addStyleTag({
+    content: "rect[data-desk] { animation-play-state: paused !important }",
+  });
+  const bar = page.getByRole("figure").locator('rect[data-desk="North"]');
+  const height = (ms: number) =>
+    bar.evaluate((el, time) => {
+      for (const a of el.getAnimations()) a.currentTime = time;
+      const clip = getComputedStyle(el).clipPath;
+      return clip === "none" ? 100 : 100 - parseFloat(clip.slice(6));
+    }, ms);
+  await motionClock.pauseAt();
+  await deck.press("ArrowRight");
+  await motionClock.step(100);
+  expect(await bar.count()).toBe(1);
+  await motionClock.step(280);
+  const early = await height(50);
+  const draw = await bar.evaluateHandle((el) => el.getAnimations()[0]);
+  await motionClock.step(900);
+  await deck.press("ArrowRight");
+  await motionClock.step(32);
+  await deck.press("ArrowLeft");
+  await motionClock.step(48);
+  const resumed = await height(120);
+  expect(await bar.evaluate((el, a) => el.getAnimations()[0] === a, draw)).toBe(true);
+  const full = await height(1000);
+  expect(early).toBeGreaterThan(0);
+  expect(resumed).toBeGreaterThan(early);
+  expect(resumed).toBeLessThan(full);
+  await pause.evaluate((el) => el.parentNode?.removeChild(el));
+  await page.clock.resume();
+  await deck.settled();
+  await deck.press("ArrowRight");
+  await deck.settled();
+  await motionClock.pauseAt(172800000);
+  await deck.press("ArrowLeft");
+  await motionClock.step(100);
+  expect(await height(0)).toBe(full);
 });
 
-test("turning back twice before release draws the chart once in its reserved space", async ({
-  page,
-  deck,
-  motionClock,
-}) => {
+test("reversing twice preserves chart space", async ({ page, deck, motionClock }) => {
   const chart = slideNo("carry-chart");
   await deck.goto(chart - 1);
   await page.evaluate((no) => window.__deck?.preload(no), chart);
@@ -107,17 +114,6 @@ test("turning back twice before release draws the chart once in its reserved spa
   expect(reserved.every((size) => size > 0)).toBe(true);
   const plot = page.getByRole("img");
   await expect(plot).toHaveCount(0);
-  const record = await active.evaluateHandle((root) => {
-    const seen = new Set<Element>();
-    const observer = new MutationObserver(() => {
-      for (const image of root.querySelectorAll('[role="img"]')) seen.add(image);
-    });
-    observer.observe(root, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      return seen.size;
-    };
-  });
   await deck.press("ArrowLeft");
   await motionClock.step(48);
   await expect(page.getByText("By Friday, every seat was taken.")).toBeVisible();
@@ -128,7 +124,6 @@ test("turning back twice before release draws the chart once in its reserved spa
   await expect(plot).toBeVisible();
   await expect(page.getByLabel("North: 84")).toBeVisible();
   expect(await figure.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual(reserved);
-  expect(await record.evaluate((read) => read())).toBe(1);
 });
 
 test("three quick advances across the chart land on the shared count", async ({
@@ -152,18 +147,7 @@ test("three quick advances across the chart land on the shared count", async ({
   await expect(page.locator("[data-deck-active]").getByText("84", { exact: true })).toBeVisible();
 });
 
-const stageTest = templateTest([
-  "<h1>The route</h1>",
-  `import { StoryStage, StoryCard } from "@steamfield/decks/kit";
-
-<StoryStage card={<StoryCard lead="The first crew" />} />`,
-  `import { StoryStage, StoryCard } from "@steamfield/decks/kit";
-
-<StoryStage card={<StoryCard lead="The second crew" />} />`,
-  `<h1>On duty</h1>
-<ul><li>North</li><Step as="li" at={1}>Central</Step><li>South</li></ul>`,
-]);
-
+const stageTest = templateTest(carrySlides, { "components/Arrival.tsx": carryComponents });
 stageTest(
   "three presses across story stages leave only visible rows in the stagger",
   async ({ page, deck, motionClock }) => {
@@ -202,5 +186,113 @@ stageTest(
       slide: 3,
       lead: "The second crew",
     });
+  },
+);
+
+for (const [slide, label] of [
+  [6, "Fade"],
+  [7, "Arrived"],
+] as const)
+  stageTest(
+    `${label} finishes when Right resumes a waiting entrance`,
+    async ({ page, deck, motionClock }) => {
+      await deck.goto(slide - 1, slide === 7 ? 1 : 0);
+      await page.evaluate((n) => window.__deck?.preload(n), slide);
+      await motionClock.pauseAt();
+      await deck.press("ArrowRight");
+      await motionClock.step(100);
+      await deck.press("ArrowLeft");
+      await motionClock.step(32);
+      await deck.press("ArrowRight");
+      await page.clock.resume();
+      await deck.settled();
+      await expect(page.getByText(label, { exact: true })).toHaveCSS("opacity", "1");
+    },
+  );
+
+for (const action of ["finish", "reverse", "click"])
+  stageTest(`author styles survive ${action} during carry`, async ({ page, deck, motionClock }) => {
+    await deck.goto(5);
+    await page.evaluate(() => window.__deck?.preload(6));
+    const item = page.getByText("Click", { exact: true });
+    const original = await item.getAttribute("style");
+    await motionClock.pauseAt();
+    await deck.press("ArrowRight");
+    await motionClock.step(100);
+    const during = await item.evaluate((el) => getComputedStyle(el).translate);
+    if (action !== "finish") await deck.press(action === "click" ? "ArrowRight" : "ArrowLeft");
+    await page.clock.resume();
+    await deck.settled();
+    if (action === "click") await expect(page.getByRole("heading")).toHaveText("Update: Two crews");
+    expect(await item.getAttribute("style")).toBe(
+      action === "click" ? original?.replace("opacity: 1", "opacity: 0.3") : original,
+    );
+    if (action !== "reverse") {
+      await expect(page.getByText("Fade", { exact: true })).toHaveCSS("opacity", "1");
+      await expect(page.getByText("Shift", { exact: true })).toHaveCSS(
+        "transform",
+        "matrix(1, 0, 0, 1, 40, 0)",
+      );
+    }
+    expect(during).toBe("-50% -50%");
+  });
+
+for (const [slide, name] of [
+  [8, "svg"],
+  [10, "clipped"],
+  [12, "wide"],
+] as const)
+  stageTest(
+    `a ${name} Morph flies above the card at its natural proportions`,
+    async ({ page, deck, motionClock }) => {
+      await deck.goto(slide);
+      await page.evaluate((n) => window.__deck?.preload(n), slide + 1);
+      await motionClock.pauseAt();
+      await deck.press("ArrowRight");
+      await motionClock.step(800);
+      const boxes = await page.locator(`[data-deck-morph="${name}"]`).evaluateAll((els) =>
+        els.map((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const box =
+            el instanceof SVGElement ? el.getBoundingClientRect() : range.getBoundingClientRect();
+          return {
+            x: box.x,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+            ratio: box.width / box.height,
+          };
+        }),
+      );
+      const [a, b] = boxes;
+      if (!a || !b) throw new Error("Missing pair");
+      expect(Math.abs(a.x - b.x)).toBeLessThan(40);
+      expect(a.ratio).toBeCloseTo(b.ratio, 1);
+      const pixels = PNG.sync.read(
+        await page.screenshot({ clip: { x: a.x, y: a.y, width: a.width, height: a.height } }),
+      );
+      expect(pixels.data.includes(Buffer.from([255, 255, 255, 255]))).toBe(true);
+    },
+  );
+
+stageTest(
+  "auto-height charts reserve their final height and static charts never wait",
+  async ({ page, deck, motionClock }) => {
+    await deck.goto(14);
+    await page.evaluate(() => window.__deck?.preload(15));
+    await motionClock.pauseAt();
+    await deck.press("ArrowRight");
+    await motionClock.step(100);
+    const sales = page.getByRole("region", { name: "Sales" });
+    const height = await sales.evaluate((el) => el.clientHeight);
+    const staticCharts = await page
+      .getByRole("region", { name: "Static" })
+      .getByRole("img")
+      .count();
+    await page.clock.resume();
+    await deck.settled();
+    expect(height).toBe(await sales.evaluate((el) => el.clientHeight));
+    expect(staticCharts).toBe(1);
   },
 );

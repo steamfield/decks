@@ -44,19 +44,24 @@ export function OpenChart({
   useLayoutEffect(() => {
     setMode(motionMode());
   });
-  // Mount on release so OpenChart starts its own clock with the other entrances.
+  // Keep a hidden static chart in flow until the animated visit can mount.
+  const canEnter =
+    step !== false &&
+    spec.animation !== false &&
+    !(typeof spec.animation === "object" && spec.animation.enter === false) &&
+    clicks === 0;
   const [ready, setReady] = useState(0);
   const [back, setBack] = useState(false);
   useLayoutEffect(() => {
-    if (!isActive || isLeaving || renderContext !== "slide") return;
+    if (!isActive || isLeaving || renderContext !== "slide" || ready === playCount) return;
     const html = document.documentElement;
     const backward = html.hasAttribute("data-deck-live") && html.dataset.deckNav === "backward";
     setBack(backward);
-    if (!backward && html.hasAttribute("data-deck-live") && motionMode() === "live")
+    if (canEnter && !backward && html.hasAttribute("data-deck-live") && motionMode() === "live")
       return afterTransition(() => setReady(playCount));
     setReady(playCount);
-  }, [isActive, isLeaving, playCount, renderContext]);
-  const waiting = isActive && renderContext === "slide" && ready !== playCount;
+  }, [isActive, isLeaving, playCount, renderContext, canEnter, ready]);
+  const waiting = canEnter && isActive && renderContext === "slide" && ready !== playCount;
   const entryClick = useRef(clicks);
   const visit = useRef(playCount);
   useLayoutEffect(() => {
@@ -87,16 +92,18 @@ export function OpenChart({
   return (
     <div
       className="oc-slide-chart"
+      aria-hidden={waiting || undefined}
       style={{
         width: `${scale * 100}%`,
         height: `${scale * 100}%`,
         transform: `scale(${1 / scale})`,
+        opacity: waiting ? 0 : undefined,
         transformOrigin: "top left",
       }}
     >
-      {mode !== null && !waiting && (
+      {mode !== null && (
         <Chart
-          key={playCount}
+          key={waiting ? ready : playCount}
           ref={chart}
           spec={animatedSpec}
           darkMode="force"
