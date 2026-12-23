@@ -93,7 +93,7 @@ Every slide can use these names with no import.
 | Source | Names |
 | --- | --- |
 | The deck's `components/*.tsx` | Every named export under its own name; a default export under the file's basename. |
-| Motion (`@steamfield/decks/motion`) | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Mark`, `Camera`, `ShapeMorph` |
+| Motion (`@steamfield/decks/motion`) | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Mark`, `Camera`, `RouteMarker`, `ShapeMorph` |
 | Layouts (`@steamfield/decks`) | `Center`, `Cover`, `Section`, `TwoCol`, `ImageSide` |
 | Navigation (`@steamfield/decks`) | `Toc`, `Link` |
 | Media (`@steamfield/decks`) | `Video` |

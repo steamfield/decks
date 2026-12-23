@@ -1230,7 +1230,7 @@ These waits affect only `settled()` and never appear in `busy()`.
   motion zeroes them.
 - Step primitives on `stepState` (`steps.tsx`, `count-up.tsx`): `Step`, `Steps`, `Stagger`,
   `TextReveal`, `Draw`, `CountUp`, `Highlight`, and `useStepState`, with a closed preset set
-  (`fade`, `rise`, `drop`, `scale`, `blur`, `wipe`).
+  (`fade`, `rise`, `drop`, `scale`, `blur`, `wipe`, `mask`).
 - `Morph`: assigns a `view-transition-name` while its slide is active (section 5.2).
 - `CodeBlock`: what a fenced code block renders as (section 6.3).
 - `useTimeline((tl, beat) => void, deps?)`: a gsap timeline with one label per click; plays
@@ -1367,7 +1367,9 @@ from `gone` from one entering, since both land on `current`. An interrupted step
 its visible pose. A slide rendered at any click with motion `instant` shows that click's poses.
 Start poses: `fade` opacity 0; `rise` opacity 0 and 52px down; `drop` opacity 0 and 24px up;
 `scale` opacity 0 and scale 0.92; `blur` opacity 0 and `blur(12px)`; `wipe`
-`clip-path: inset(0 100% 0 0)`. Hidden states use `visibility: hidden`, delayed until the
+`clip-path: inset(0 100% 0 0)`; `mask` 135% down behind a clip that moves the other way, so its
+edge stands still on the page, and never past the resting line. At rest the clip sits 15% outside
+the line, which cuts nothing; `carry` treats that as no clip. Hidden states use `visibility: hidden`, delayed until the
 transition has run.
 
 | Component | Behaviour |
