@@ -64,7 +64,10 @@ export function createDeckStore(
   manifest: DeckManifest,
   options?: {
     transport?: Transport;
-    present?: (change: { from: DeckState; to: DeckState }, apply: () => void) => void;
+    present?: (
+      change: { from: DeckState; to: DeckState },
+      apply: (options?: { keepPosition: boolean }) => void,
+    ) => void;
   },
 ): DeckStore {
   const identity: SyncStamp = {
@@ -105,17 +108,17 @@ export function createDeckStore(
   writeLocation(initial, false);
   const store = createStore<DeckState>(() => initial);
   let logical = initial;
-  function apply() {
+  function apply(options?: { keepPosition: boolean }) {
     const presented = store.getState();
     if (
-      positionChanged(presented.nav, logical.nav) ||
+      (!options?.keepPosition && positionChanged(presented.nav, logical.nav)) ||
       presented.view !== logical.view ||
       presented.embedded !== logical.embedded ||
       presented.bridge !== logical.bridge ||
       presented.audienceAspect !== logical.audienceAspect ||
       presented.screen !== logical.screen
     )
-      store.setState(logical, true);
+      store.setState(options?.keepPosition ? { ...logical, nav: presented.nav } : logical, true);
   }
   function present(next: DeckState) {
     logical = next;

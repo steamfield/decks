@@ -13,6 +13,7 @@ import {
 import { ErrorBoundary } from "react-error-boundary";
 import { type RenderContext, SlideContext, useDeckContext, useDeckSelector } from "../hooks";
 import { registerSettleProbe } from "../settle/settle";
+import { failedImports } from "../transitions/failed-imports";
 import { DeckCredit } from "./deck-credit";
 import "./layers.css";
 
@@ -48,12 +49,14 @@ export function SlideHost({
     return {
       Component:
         loaded ??
-        lazy(() =>
-          module.load().catch((cause: unknown) => {
+        lazy(() => {
+          const failure = failedImports.get(module);
+          failedImports.delete(module);
+          return (failure ?? module.load()).catch((cause: unknown) => {
             loadState.failed = true;
             throw cause;
-          }),
-        ),
+          });
+        }),
       startedPending: loaded === undefined,
       loadState,
     };

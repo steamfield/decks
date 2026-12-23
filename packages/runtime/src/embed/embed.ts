@@ -56,6 +56,12 @@ export function installEmbed(manifest: DeckManifest, store: DeckStore) {
       void settled()
         .then(() => {
           if (disposed || token !== move) return;
+          // Returning to the presented slide cancels a hold without notifying subscribers.
+          const current = store.getState().nav;
+          if (navDirection(nav, current) !== "none") {
+            reportViewerMove(current);
+            return;
+          }
           // A show's instant motion lasts until its own move settles, after entrances ran.
           setInstantMove(false);
           state(true);
@@ -75,13 +81,16 @@ export function installEmbed(manifest: DeckManifest, store: DeckStore) {
       (nav.slide === previous.slide && nav.click === previous.click)
     )
       return;
+    reportViewerMove(nav);
+  });
+  function reportViewerMove(nav: NavState) {
     const direction = navDirection(previous, nav);
     requestId = undefined;
     // A move the show did not command (a viewer's key, a URL change) is not part of it; release
     // before React commits it so its entrances play live.
     setInstantMove(false);
     report(direction === "none" ? null : direction, nav);
-  });
+  }
   const unsubscribeCaptions = subscribeCaptions(() => {
     // A commit can replace one provider with another; read only its final visible copy.
     queueMicrotask(() => {
