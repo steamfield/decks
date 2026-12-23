@@ -7,8 +7,9 @@ import type { Browser } from "playwright-core";
 import { launchBrowser, openBuiltDeck, openBuiltPage } from "../../dev/browser";
 import { contactSheet } from "../../dev/contact-sheet";
 import { DeckError } from "../../dev/errors";
-import { captureFrames, FilmMismatchError, installFilmClock } from "../../dev/film-capture";
+import { captureFrames, FilmMismatchError } from "../../dev/film-capture";
 import { encodeVideo } from "../../dev/film-video";
+import { installStepClock, type Step, startOf } from "../../dev/play-step";
 import { build } from "../../dev/server";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
@@ -68,8 +69,9 @@ export const film = defineCommand({
     if (slide === 1 && click === 0)
       throw new DeckError("nothing precedes slide 1 click 0; film a later step");
     const previous = click ? slide : slide - 1;
-    const previousClick = click ? click - 1 : slides[previous - 1]?.meta.clicks;
-    const path = `#/${previous}?clicks=${previousClick}`;
+    const previousClick = click ? click - 1 : (slides[previous - 1]?.meta.clicks ?? 0);
+    const step = { from: { slide: previous, click: previousClick }, to: { slide, click } };
+    const path = startOf(step);
 
     const browser = await launchBrowser();
     let outDir: string | undefined;
@@ -78,8 +80,8 @@ export const film = defineCommand({
       await build(deck, { outDir, base: "./", ogImage: false });
       const built = outDir;
       const viewport = { width, height };
-      const open = () => openBuiltPage(browser, built, "./", path, viewport, installFilmClock);
-      const pass = (times?: number[]) => filmPass(open, deck.dir, slide, click, times);
+      const open = () => openBuiltPage(browser, built, "./", path, viewport, installStepClock);
+      const pass = (times?: number[]) => filmPass(open, deck.dir, step, times);
       try {
         await writeFilm(browser, pass, viewport, out, count, args.video ?? false);
       } catch (cause) {
@@ -160,8 +162,7 @@ async function* videoFrames(source: AsyncIterable<Buffer>) {
 async function* filmPass(
   open: () => ReturnType<typeof openBuiltPage>,
   dir: string,
-  slide: number,
-  click: number,
+  step: Step,
   times?: number[],
 ) {
   const capture = await open();
@@ -172,7 +173,7 @@ async function* filmPass(
   try {
     let span: number;
     try {
-      span = yield* captureFrames(capture.page, slide, click, times);
+      span = yield* captureFrames(capture.page, step, times);
     } catch (cause) {
       throw capture.errors.length ? pageErrors(cause) : cause;
     }

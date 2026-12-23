@@ -1,10 +1,7 @@
-/** Drives browser animations and the deck clock on one film timeline. */
-import { parseLocation } from "@react-decks/core";
-import { errors, type Page } from "playwright-core";
+/** Screenshots one step at chosen times. */
+import type { Page } from "playwright-core";
 import { DeckError } from "./errors";
-
-const limit = 10_000;
-const imageTimeout = 30_000;
+import { playStep, type Step } from "./play-step";
 
 /** The two passes of one step measured different spans, so no sheet can be labelled. */
 export class FilmMismatchError extends DeckError {
@@ -20,238 +17,46 @@ export class FilmMismatchError extends DeckError {
   }
 }
 
-/** Pauses page time before navigation. */
-export async function installFilmClock(page: Page): Promise<void> {
-  await page.clock.install({ time: 0 });
-  // Pause at a fixed future point before navigation, as in the motion-clock fixture.
-  await page.clock.pauseAt(86_400_000);
-  await page.clock.setSystemTime(0);
-}
-
-async function animationClock(page: Page, slide: number) {
-  return page.evaluateHandle<{
-    seek(
-      t: number,
-      grid: number,
-    ): {
-      release: boolean;
-      end: number;
-      probes: string[];
-      pending: string[];
-      images: boolean;
-      settled: boolean;
-    };
-    restart(): void;
-  }>(`(() => {
-    const starts = new Map();
-    const paused = new Map();
-    let loading = true;
-    let failure;
-    window.__deck.preload(${slide}).then(
-      () => { loading = false; },
-      error => { failure = error; }
-    );
-    let end = 0;
-    let quiet;
-    return {
-      restart() { end = 0; quiet = undefined; },
-      seek(t, grid) {
-        if (failure) throw failure;
-        for (const a of document.getAnimations()) {
-          if (starts.has(a)) continue;
-          if (a.playState === "paused") {
-            paused.set(a, a.currentTime);
-          } else if (a.playState === "running") {
-            a.pause();
-            starts.set(a, grid - (paused.get(a) ?? 0));
-            paused.delete(a);
-          }
-        }
-        const pending = [];
-        for (const [a, start] of starts) {
-          const duration = a.effect?.getComputedTiming().endTime;
-          if (!Number.isFinite(duration)) { a.currentTime = 0; continue; }
-          end = Math.max(end, start + duration);
-          if (t === grid && t >= start + duration) {
-            a.finish();
-            starts.delete(a);
-          } else {
-            a.currentTime = Math.min(duration, Math.max(0, t - start));
-            pending.push(a.animationName || a.transitionProperty || a.id || "animation");
-          }
-        }
-        const probes = window.__deck.busy();
-        if (loading) probes.push("preloading slides");
-        if (t === grid) {
-          if (probes.length || pending.length) quiet = undefined;
-          else if (!quiet) {
-            const ticket = quiet = { done: false };
-            window.__deck.settled().then(() => { ticket.done = true; });
-          }
-        }
-        // Images load in real time, so only a slide with no motion left may wait for them.
-        const images = !!quiet && !quiet.done && window.__deck.loadingImages().length > 0;
-        // Finished snapshots remain enumerable until Chromium commits the next paint.
-        const release = document.documentElement.hasAttribute("data-deck-transition") &&
-          !Array.from(starts.keys()).some(a => a.effect?.pseudoElement?.startsWith("::view-transition"));
-        return { release, end, pending, probes, images, settled: quiet?.done ?? false };
-      }
-    };
-  })()`);
-}
-
-function checkDeadline(position: string, time: number, busy: string[]) {
-  // An effect ending on the limit is allowed the two quiet frames that certify it.
-  if ((time >= limit && busy.length) || time > limit + 34)
-    throw new DeckError(
-      `${position} did not settle within 10 s of motion; still busy: ${busy.join(", ") || "settled() has not resolved"}`,
-    );
-}
-
-/** Holds the paused clock while images load, so a slow request adds no time to the film. */
-async function waitForImages(page: Page, position: string) {
-  try {
-    await page.waitForFunction("!window.__deck.loadingImages().length", undefined, {
-      timeout: imageTimeout,
-    });
-  } catch (cause) {
-    if (!(cause instanceof errors.TimeoutError)) throw cause;
-    const images = await page.evaluate<string[]>("window.__deck.loadingImages()");
-    throw new DeckError(
-      `${position} is still loading images after ${imageTimeout / 1000} s: ${images.join(", ")}`,
-      undefined,
-      undefined,
-      { cause },
-    );
-  }
-}
-
-async function prepare(
-  page: Page,
-  position: string,
-  clock: Awaited<ReturnType<typeof animationClock>>,
-) {
-  const seek = (time: number) => clock.evaluate((clock, t) => clock.seek(t, t), time);
-  let preroll = await page.evaluate<number>("performance.now()");
-  const settlePredecessor = async () => {
-    for (;;) {
-      const state = await seek(preroll);
-      if (state.settled) return;
-      if (state.images) await waitForImages(page, position);
-      checkDeadline(position, preroll, [...state.probes, ...state.pending]);
-      await page.clock.runFor(1);
-      preroll++;
-    }
-  };
-  await settlePredecessor();
-  // Suspense can settle on different frames. Advance both pages to the same
-  // clock origin so gsap's idle ticker has gone to sleep before the keypress.
-  if (preroll < limit) {
-    while (preroll < limit) {
-      const chunk = Math.min(250, limit - preroll);
-      await page.clock.runFor(chunk);
-      preroll += chunk;
-      await seek(preroll);
-    }
-    await clock.evaluate((clock) => clock.restart());
-    await settlePredecessor();
-  }
-  await clock.evaluate((clock) => clock.restart());
-  await page.evaluate("document.activeElement?.blur?.()");
-}
-
-async function advance(page: Page, position: string, slide: number, click: number) {
-  await page.keyboard.press("ArrowRight");
-  const url = new URL(page.url());
-  const arrived = parseLocation(url.hash, url.search);
-  if (arrived.slide !== slide || arrived.click !== click)
-    throw new DeckError(
-      `Could not film ${position}: ArrowRight reached slide ${arrived.slide} click ${arrived.click}.`,
-    );
-  const transition = await page.evaluate<boolean>(
-    'document.documentElement.hasAttribute("data-deck-transition")',
-  );
-  if (transition) {
-    // Chromium takes its snapshots independently of the virtual clock.
-    await page.waitForFunction(`!document.documentElement.hasAttribute("data-deck-transition") ||
-        document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith("::view-transition"))`);
-  }
-
-  return transition;
-}
-
 /**
- * Streams each sampled PNG before checking the final span.
+ * Streams a PNG for each of `times`, which ends at the span an earlier pass measured, and returns
+ * the span of this pass. Without `times` it only measures.
  * @throws {DeckError} If navigation fails, motion times out or the passes disagree.
  */
-export async function* captureFrames(page: Page, slide: number, click: number, times?: number[]) {
-  const position = `slide ${slide} click ${click}`;
-  const clock = await animationClock(page, slide);
-  const seek = (time: number, grid = time) =>
-    clock.evaluate((clock, { time, grid }) => clock.seek(time, grid), { time, grid });
-  try {
-    await prepare(page, position, clock);
-    const lastSample = times?.at(-1);
-    const oldSlide = lastSample ? await page.screenshot() : undefined;
-    const transition = await advance(page, position, slide, click);
-    let index = 0;
-    if (transition && oldSlide) {
+export async function* captureFrames(page: Page, step: Step, times: readonly number[] = []) {
+  const last = times.at(-1);
+  // The last frame is the settled deck, not the tick its time falls on.
+  const moments = playStep(page, step, times.slice(0, -1));
+  let index = 0;
+  let oldSlide: Buffer | undefined;
+  let moment = await moments.next();
+  for (; !moment.done; moment = await moments.next()) {
+    const { phase, time, transition } = moment.value;
+    if (phase === "before") {
+      if (last) oldSlide = await page.screenshot();
+      continue;
+    }
+    if (time === 0 && transition && oldSlide) {
       yield oldSlide;
       index++;
     }
-    let span = 0;
-    let t = 0;
-    let previouslyBusy = false;
-    for (let tick = 0; ; tick++) {
-      const grid = Math.round((tick * 1000) / 60);
-      let sample = times?.[index];
-      // A sample between ticks can paint an effect, but cannot move its birth
-      // earlier than the tick at which the measurement pass would discover it.
-      while (sample !== undefined && sample < grid && sample !== lastSample) {
-        await page.clock.runFor(sample - t);
-        t = sample;
-        await seek(t, grid);
-        yield await page.screenshot();
-        index++;
-        sample = times?.[index];
-      }
-      if (grid > t) await page.clock.runFor(grid - t);
-      t = grid;
-      let state = await seek(t);
-      if (state.release) {
-        await page.waitForFunction(
-          '!document.documentElement.hasAttribute("data-deck-transition")',
-        );
-        state = await seek(t);
-      }
-      span = Math.max(span, Math.ceil(state.end), previouslyBusy ? t : 0);
-      previouslyBusy = state.probes.length > 0;
-      while (times?.[index] === t && t !== lastSample) {
-        yield await page.screenshot();
-        index++;
-      }
-      checkDeadline(position, t, [...state.probes, ...state.pending]);
-      if (state.settled) break;
-      if (state.images) await waitForImages(page, position);
-    }
-    if (times && index < times.length) {
-      const last = await page.screenshot();
-      while (index++ < times.length) yield last;
-    }
-    if (lastSample !== undefined && span !== lastSample)
-      throw new FilmMismatchError(position, lastSample, span);
-    return span;
-  } finally {
-    await clock.dispose();
+    for (; times[index] === time && time !== last; index++) yield await page.screenshot();
   }
+  const span = moment.value;
+  if (index < times.length) {
+    const settled = await page.screenshot();
+    for (; index < times.length; index++) yield settled;
+  }
+  if (last !== undefined && span !== last)
+    throw new FilmMismatchError(`slide ${step.to.slide} click ${step.to.click}`, last, span);
+  return span;
 }
 
 /**
  * Measures a step or collects the bounded set of frames for a sheet.
  * @throws {DeckError} If the step cannot be filmed consistently.
  */
-export async function captureStep(page: Page, slide: number, click: number, times?: number[]) {
-  const source = captureFrames(page, slide, click, times);
+export async function captureStep(page: Page, step: Step, times?: readonly number[]) {
+  const source = captureFrames(page, step, times);
   const frames: Buffer[] = [];
   for (;;) {
     const next = await source.next();

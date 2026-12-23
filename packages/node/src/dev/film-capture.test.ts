@@ -3,7 +3,8 @@ import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 import { waitForCapture } from "./browser";
 import { type CaseName, slideOf } from "./capture-decks.test-support";
-import { captureStep, installFilmClock } from "./film-capture";
+import { captureStep } from "./film-capture";
+import { installStepClock, type Step, startOf } from "./play-step";
 import { captureFixture, skipBrowserTests } from "./server.test-support";
 
 const viewport = { width: 320, height: 180 };
@@ -30,16 +31,16 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
   /** Measures a case's step once; `pass` replays it on a fresh page. */
   async function film(name: CaseName) {
     const no = slideOf(name);
-    const { from, slide, click } =
-      name === "focused-cut"
-        ? { from: `#/${no}?clicks=0`, slide: no + 1, click: 0 }
-        : { from: `#/${no}`, slide: no, click: 1 };
+    const step: Step = {
+      from: { slide: no, click: 0 },
+      to: name === "focused-cut" ? { slide: no + 1, click: 0 } : { slide: no, click: 1 },
+    };
     /** Films the step on a fresh page after `offset` ms of extra startup time. */
     const pass = async (times?: number[], offset = 0) => {
-      const capture = await open(from, viewport, installFilmClock);
+      const capture = await open(startOf(step), viewport, installStepClock);
       try {
         await capture.page.clock.runFor(offset);
-        return await captureStep(capture.page, slide, click, times);
+        return await captureStep(capture.page, step, times);
       } finally {
         await capture.close();
       }
@@ -169,11 +170,16 @@ describe.skipIf(skipBrowserTests)("slide entrances", () => {
   it("waits for a slow image on the slide before the filmed step", async () => {
     const slide = slideOf("cut") + 1;
     async function pass(hold: boolean) {
-      const { page, close } = await open(`#/${slide - 1}`, viewport, installFilmClock);
+      const { page, close } = await open(`#/${slide - 1}`, viewport, installStepClock);
       try {
         await serveImage(page, hold);
         await page.evaluate(`location.hash = "#/${slide}"`);
-        return (await captureStep(page, slide + 1, 0)).span;
+        return (
+          await captureStep(page, {
+            from: { slide, click: 0 },
+            to: { slide: slide + 1, click: 0 },
+          })
+        ).span;
       } finally {
         await close();
       }
@@ -184,14 +190,14 @@ describe.skipIf(skipBrowserTests)("slide entrances", () => {
   for (const transition of ["push", "fade", "cut"] as const) {
     it(`films the same span across startup offsets and slow images with ${transition}`, async () => {
       const from = slideOf(transition);
+      const step = { from: { slide: from, click: 0 }, to: { slide: from + 1, click: 0 } };
       async function pass(offset: number, span?: number) {
-        const capture = await open(`#/${from}`, { width: 320, height: 180 }, installFilmClock);
+        const capture = await open(startOf(step), viewport, installStepClock);
         const { page } = capture;
         try {
           await serveImage(page, offset > 0);
           await page.clock.runFor(offset);
-          return (await captureStep(page, from + 1, 0, span === undefined ? undefined : [0, span]))
-            .span;
+          return (await captureStep(page, step, span === undefined ? undefined : [0, span])).span;
         } finally {
           await capture.close();
         }
