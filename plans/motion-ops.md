@@ -174,7 +174,7 @@ Depends on: phase 1
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/motion/src/tokens.ts, packages/motion/src/tokens.test.ts, packages/motion/src/spring.ts, packages/motion/src/spring.test.ts, packages/motion/src/motion.css, packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/count-up.tsx, packages/motion/src/mark.css, tests/motion-tokens.test.ts, e2e/motion-presets.spec.ts, e2e/motion-back.spec.ts | contracts | | astra | running | deliver/motion-ops-2a | |
-| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/motion/src/use-motion-mode.ts, packages/motion/src/use-motion-mode.test.tsx, packages/kit/src/ink/graph-3d.tsx, packages/kit/src/ink/scene-3d.tsx, packages/kit/src/term/live-term.tsx, packages/kit/src/story/, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | running | deliver/motion-ops-2b | |
+| b | M | packages/motion/src/use-timeline.ts, packages/motion/src/use-timeline.test.tsx, packages/motion/src/use-timeline-retarget.test.tsx, packages/motion/src/after-transition.ts, packages/motion/src/after-transition.test.ts, packages/motion/src/use-motion-mode.ts, packages/motion/src/use-motion-mode.test.tsx, packages/kit/src/ink/graph-3d.tsx, packages/kit/src/ink/scene-3d.tsx, packages/kit/src/term/live-term.tsx, packages/kit/src/story/, packages/kit/src/ink/ink-timeline.test.tsx, packages/kit/src/data-templates/progress-goal.test.tsx, e2e/motion-timeline.spec.ts, e2e/motion-custom.spec.ts, examples/motion/ | contracts | | astra | running | deliver/motion-ops-2b | |
 
 #### Lane 2a brief
 
@@ -208,7 +208,7 @@ Depends on: phase 1
   - `useStageEntrance` and `useStage` share one implementation of the arrival rule.
   - `Graph3D`, `Scene3D` and `LiveTerm` use `useMotionMode()`.
   - `examples/motion` gains three slides written only with public imports: a custom step pose, a component animated by `element.animate` with `registerSettleProbe` where needed, and a canvas `requestAnimationFrame` loop that follows `useSlide().clicks`. Each goes forward, Back, jumps, and shows its end pose at instant motion and in print. They are the proof that any engine works, and they meet the bar.
-- Entry points: `useTimeline` directly, through `useStageEntrance`, `useStage`, `useTemplateMotion`, `ShapeMorph`, `Camera`, `Scene3D`; first position, rebuild, inactive, jump, clamp past the last beat, StrictMode replay.
+- Entry points: `useTimeline` directly, through `useStageEntrance`, `useStage`, `useTemplateMotion`, `Scene3D`; first position, rebuild, inactive, jump, clamp past the last beat, StrictMode replay.
 - Mutations: retarget at constant rate; seek on Back; keep the old timeline in the ref after a rebuild; run `afterTransition` immediately while a transition is on.
 - Out of scope: `defineTransition` (phase 3), the look of any template.
 - Review: `lane`. Public API.
@@ -344,7 +344,7 @@ Depends on: phase 2, phase 3
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/motion/src/masked-text.tsx, packages/motion/src/masked-text.test.tsx, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx | contracts | | astra | pending | | |
-| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/morph.tsx, packages/motion/src/morph.test.tsx | contracts | | astra | pending | | |
+| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/morph.tsx, packages/motion/src/morph.test.tsx, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx | contracts | | astra | pending | | |
 
 ### Phase 6: templates retuned
 
@@ -375,6 +375,7 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: 1/a accepted: odd video sizes are padded by one pixel; determinism cases live in `film-capture.test.ts`. The mismatch's cause was Chromium keeping finished snapshots until its next real paint, so the entrance started on a varying virtual frame. The orchestrator added BT.709 tags and a higher quality setting to the encoder.
 - 2026-12-23: baseline gate on 356d9ad passes. 1/b lane review: five findings, all accepted and sent back (stale failed import, print images, an untested hold rule, the embed's report after a dropped move, clipped lazy images). The embed one regressed because of the hold, so `embed.ts` joined the lane.
+- 2026-12-23: 2/b lane review: five findings, all accepted and sent back (a jump when the pressed beat has no length, reversal crossing a beat, the Web Animations slide snapping on a second press, an end-pose test that could not fail). The brief was wrong that `Camera` and `ShapeMorph` use `useTimeline`: each runs its own 0.6 s tween both ways, so their Back limit and interruption move to 5/b.
 - 2026-12-23: phase 3 critique, eight findings, all accepted: pieces open layout wrappers; `isLeaving` for what only one slide may own; a waiting entrance is cancelled when its slide leaves; the resolved module renders without `lazy`; reverse needs the same click; `restore()` instead of saved styles; stacking contexts dropped during a change; pairs come from `data-deck-morph`.
 - 2026-12-23: phase 3 designed from the spike, with three departures. The slide being left keeps its context instead of getting an outgoing lifecycle, so no component needs a new state. A press on to a third slide hurries the running change to its end (160 ms) instead of blending three slides. Entrances play on their own clock from `entranceAtMs` instead of being seeked by the host.
 - 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
