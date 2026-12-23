@@ -105,7 +105,7 @@ Phase 4 (in the phase 2 scaffold, so both phases start together):
     // Hands over at the pose before the key, then every 60 Hz tick (and each `between` time) with the
     // page paused, until the deck settles. Film screenshots at a moment; the motion report samples there.
 
-Phase 3 waits for the spike (`spike/slide-change`) and the user's yes to its video.
+Phase 3 follows the spike (`spike/slide-change`, never merged): the user approved the feel of its video, and it becomes the transition for decks that set none. `motion: "classic"` keeps the 1.4 default.
 
 ## Phases
 
@@ -294,6 +294,7 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: 1/a accepted: odd video sizes are padded by one pixel; determinism cases live in `film-capture.test.ts`. The mismatch's cause was Chromium keeping finished snapshots until its next real paint, so the entrance started on a varying virtual frame. The orchestrator added BT.709 tags and a higher quality setting to the encoder.
 - 2026-12-23: baseline gate on 356d9ad passes. 1/b lane review: five findings, all accepted and sent back (stale failed import, print images, an untested hold rule, the embed's report after a dropped move, clipped lazy images). The embed one regressed because of the hold, so `embed.ts` joined the lane.
+- 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
 - 2026-12-23: phase 1 review, four findings, all fixed by the orchestrator. Film stops its clock and waits in real time (30 s) for images once nothing moves, because `settled()` now waits for them; `window.__deck.loadingImages()` names them, in film's and the captures' timeout messages. The slow-image test now holds the image until the clock stops, and a test reads the ffmpeg arguments.
 
 ## Follow-ups
