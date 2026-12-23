@@ -182,7 +182,7 @@ title: What this talk covers.
 
 ## Built-in layouts
 
-Layouts arrange their children and nothing else. They set no fonts, colors or sizes. Each fills the slide and pads its content with `--deck-pad-x` (120px) and `--deck-pad-y` (96px); the gap between children is `--deck-gap` (80px). Override the variables in your CSS.
+Layouts arrange their children and nothing else. They set no fonts, colors or sizes. Each fills the slide and pads its content with `--deck-pad-x` (120px) and `--deck-pad-y` (96px); the gap between children is `--deck-gap` (80px). Override the variables in your CSS. The kit's stylesheet sizes a slide's `h1`, so a deck's own heading class needs the slide in its selector to win: `[data-deck-slide] h1.cover`.
 
 | Layout | Arrangement | Props |
 | --- | --- | --- |

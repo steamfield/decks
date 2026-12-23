@@ -62,7 +62,7 @@ A step is always rendered, so it keeps its place in the layout while hidden. A h
 
 Going back is quicker than going forward: a step that took 0.6 s to arrive is gone in 0.3 s or less. Pressing again mid-move continues from the visible position.
 
-Presets, used by `enter` and `exit` (both default to `fade`):
+Presets, used by `enter` and `exit`. Both default to `fade`; for a line of type the audience should watch arrive, `enter="mask"` keeps it at full colour:
 
 | Preset | Start pose |
 | --- | --- |
@@ -278,7 +278,7 @@ export function TimelineScene() {
 - One click forward on the active slide plays to the label. One click back plays the same motion in reverse in at most 0.3 s.
 - A second press mid-tween continues from the visible position at the speed it was moving, forward or back.
 - Everything else seeks with no animation: the first positioning, a jump of more than one click, an inactive slide, a context other than `slide`, and instant motion.
-- The timeline is rebuilt when `deps` change. A rebuilt timeline of `.to()` tweens starts from whatever the last one left, so a timeline whose `deps` change uses `fromTo`.
+- The timeline is rebuilt when `deps` change. A rebuilt timeline of `.to()` tweens starts from whatever the last one left, so a timeline whose `deps` change uses `fromTo`. The new timeline is placed at the current click with no animation, so a click that also changes a dep cuts to its pose instead of playing.
 - The slide must set `clicks:` to the number of the last beat.
 - It returns a ref to the gsap timeline, for anything the click position does not cover: `timeline.current?.time()`, a callback, a nested timeline. The ref is `null` before the first build and after unmount.
 
@@ -525,7 +525,7 @@ transition: cut
 
 A change is applied with no animation when motion is instant, the window is hidden, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
 
-`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide, and cut in a browser without it. With `motion: "classic"` the default is `fade`.
+`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide, and cut in a browser without it. Going back through any of them takes at most `--deck-dur-base` (0.3 s), and so does a `morphSteps` click. With `motion: "classic"` the default is `fade`.
 
 Slides built from the [layout components](slides.md), headings, paragraphs and lists give `carry` the most to work with: each is a piece it can move. Anything else at the top level of a slide, such as a chart, a card or a `div` around several things, moves as one piece.
 
@@ -569,6 +569,29 @@ It receives:
 | `shared` | A map from `Morph` name to its `from` and `to` pieces, for the names on both slides. These are not in `pieces`. |
 | `direction`, `budgetMs` | `"forward"` with 1500 or `"backward"` with 300: the longest the change should take. |
 | `restore(el, properties)` | Call it before writing inline styles. The deck puts those properties back when the change is over. |
+
+An object on both slides is two elements, one per slide. Hide the old one and bring the new one in from the old one's box. This goes in `harbor` before the `return`, with `shared` added to what it receives, in a change that does not also move the two roots:
+
+```ts
+for (const { from: old, to: next } of shared.values()) {
+  restore(old.el, ["visibility"]);
+  restore(next.el, ["transform", "translate", "rotate", "scale", "transform-origin", "z-index"]);
+  gsap.set(old.el, { visibility: "hidden" });
+  tl.fromTo(
+    next.el,
+    {
+      x: old.box.x - next.box.x,
+      y: old.box.y - next.box.y,
+      scaleX: old.box.width / next.box.width,
+      scaleY: old.box.height / next.box.height,
+      transformOrigin: "0 0",
+      zIndex: 1,
+    },
+    { x: 0, y: 0, scaleX: 1, scaleY: 1 },
+    0,
+  );
+}
+```
 
 Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. If the function or its track throws, the error is reported and the new slide shows at once.
 

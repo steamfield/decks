@@ -58,8 +58,9 @@ keep looking.
    `easedStagger` with a fixed spread of `duration.base`. Four items and
    eight then take the same time from first start to last start.
 3. Move type behind a fixed edge. Open a custom mask 20% past the line box
-   above and below so accents and the tail of a g survive. Grow bars from
-   their baseline and let the leading edge of a plate uncover its contents.
+   above and below so accents and the tail of a g survive. Mask a rolling
+   counter with `overflow: clip`; `decks inspect` reports `hidden`. Grow bars
+   from their baseline and let the leading edge of a plate uncover its contents.
    Keep the lead at full opacity. Keep a headline in view through a swap.
 4. Draw a mark and print its number from one changing value. At 60% the
    ring covers 60% of a turn. Give a custom count `duration.long` so the
