@@ -90,7 +90,13 @@ export function SlideHost({
     >
       <SlideContext value={value}>
         <ErrorBoundary
-          resetKeys={[module, module.resolved, Loader, renderedClick]}
+          // A failed import that has since loaded retries; a slide that throws reports once.
+          resetKeys={[
+            module,
+            loadState.failed && module.resolved !== undefined,
+            Loader,
+            renderedClick,
+          ]}
           onReset={() => setComponentStack(undefined)}
           onError={(_error, info) => setComponentStack(info.componentStack)}
           fallbackRender={({ error }) => (

@@ -55,7 +55,7 @@ export const month = new Date(`${BYLINE.month}-01`).toLocaleDateString('en-US', 
 | `title` | string | the slide's id | Shown in the overview and used as the tile's accessible name. |
 | `clicks` | whole number, 0 or greater | counted from the slide | Number of clicks after the initial state. Set it when a component paces itself from the click, or when the count cannot be read from the MDX. See [motion.md](motion.md). |
 | `hide` | `true`, `false` | `false` | A hidden slide is dropped before numbering and never compiled. |
-| `transition` | non-empty string | the deck's `transition`, else `fade` | Transition between this slide and the next one, in both directions. Built in: `cut`, `fade`, `push`, `zoom`, `rise`, `cover`, `reveal`, `wipe`, `iris`, `blur`, `flip`, `cube` (see [motion.md](motion.md#slide-transitions)). |
+| `transition` | non-empty string | the deck's `transition`, else `carry` | Transition between this slide and the next one, in both directions. Built in: `carry`, `cut`, `fade`, `push`, `zoom`, `rise`, `cover`, `reveal`, `wipe`, `iris`, `blur`, `flip`, `cube` (see [motion.md](motion.md#slide-transitions)). |
 | `morphSteps` | `true`, `false` | `false` | Clicks on this slide run through a view transition, so a `Morph` can move between clicks. |
 | `time` | positive number of minutes | an even share of the talk length | The slide's share of the deck's `duration`, for the presenter's pace. See [presenting.md](presenting.md#presenter-window). |
 | `layers` | `false`, `"above"`, `"below"` | both layers | Which of the deck's layers this slide shows. `false` shows neither. It does not affect the credit. |
@@ -283,7 +283,8 @@ export function SlideStatus() {
 | `no`, `id` | This slide's number and id. |
 | `clicks` | The click this instance renders at. Not always the deck's click: see below. |
 | `clicksTotal` | This slide's click total. |
-| `isActive` | True only for the current slide in the play view. |
+| `isActive` | True for the current slide in the play view, and for the one being left until the slide change is over. |
+| `isLeaving` | True only for the slide being left while the change to the next one plays. Use it for what one slide at a time may have, such as sound. |
 | `renderContext` | Which of the five contexts this instance is in. |
 | `frontmatter` | The slide's frontmatter as written, custom keys included. |
 

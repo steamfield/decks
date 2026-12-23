@@ -26,7 +26,7 @@ export interface DeckManifest {
   readonly name: string;
   readonly title: string;
   readonly canvas: CanvasSize;
-  /** The deck's default slide transition; undefined means fade. */
+  /** The deck's default slide transition; undefined means carry, or fade without the motion package. */
   readonly transition?: string;
   /** Planned talk length in minutes; the presenter timer counts down from it. */
   readonly duration?: number;

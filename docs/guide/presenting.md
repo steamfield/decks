@@ -42,7 +42,7 @@ Move the pointer to the bottom-left corner of the play view and a row of control
 
 Moving the pointer away also releases a clicked tray button's focus, so `Space` advances the talk again rather than pressing the button. The tray is not shown in the presenter window, the overview, print, or a deck running `?embedded`.
 
-During a slide transition the browser routes clicks to the transition's snapshot, so a tray click in that moment is dropped. Keys still work; wait for the transition to finish or use the keyboard.
+Keys always work during a slide change. Under a transition other than `carry` the browser routes pointer clicks to a snapshot of the slide, so a tray click in that moment is dropped.
 
 ## Go to a slide
 

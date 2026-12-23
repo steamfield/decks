@@ -284,7 +284,7 @@ Returns `"live"` or `"instant"` and renders the component again when it changes.
 
 ### `afterTransition(run)`
 
-Calls `run` when the slide change in progress has finished, or at once when there is none, and returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
+Calls `run` when the slide change in progress lets entrances start, or at once when there is none. Under `carry` that is while the last type is still landing; under the other transitions it is when they finish. It and returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
 
 ```tsx
 useLayoutEffect(() => {
@@ -423,11 +423,12 @@ transition: push
 ---
 ```
 
-A slide's `transition` applies to the boundary between it and the next slide, in both directions. Going from slide 4 to 5, or back from 5 to 4, uses slide 4's `transition`, then the deck's, then `fade`. A jump of more than one slide uses the deck's, then `fade`.
+A slide's `transition` applies to the boundary between it and the next slide, in both directions. Going from slide 4 to 5, or back from 5 to 4, uses slide 4's `transition`, then the deck's, then `carry`. A jump of more than one slide uses the deck's, then `carry`.
 
 | Name | What happens |
 | --- | --- |
-| `fade` | Cross-fade over `--deck-dur-base`. The default. |
+| `carry` | The default. The slide's own content moves: headlines leave and arrive word by word, bullets follow in reading order, a chart starts drawing while the last lines land, and an object named with [`Morph`](#morph) travels to its new place. 1.1 s forward, 0.3 s back. |
+| `fade` | Cross-fade over `--deck-dur-base`. |
 | `push` | The old slide slides out and the new one in, horizontally, over `--deck-dur-slow`. The direction follows the navigation. |
 | `zoom` | The old slide scales up and fades while the new one scales in, reversed going back, over `--deck-dur-slow`. |
 | `rise` | Pushes both slides up, or down when going backward, over `--deck-dur-slow`. |
@@ -516,9 +517,58 @@ transition: cut
 ---
 ```
 
-Transitions use the browser's View Transitions API. A change is applied with no animation when the browser lacks the API, motion is instant, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
+A change is applied with no animation when motion is instant, the window is hidden, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
 
-To define your own, pick a name, use it in `transition`, and style the root snapshots. While a transition runs, `<html>` has `data-deck-transition="<name>"` and `data-deck-nav="forward"` or `"backward"`.
+`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide, and cut in a browser without it. With `motion: "classic"` the default is `fade`.
+
+Slides built from the [layout components](slides.md), headings, paragraphs and lists give `carry` the most to work with: each is a piece it can move. Anything else at the top level of a slide, such as a chart, a card or a `div` around several things, moves as one piece.
+
+### Write a transition in JavaScript
+
+`defineTransition` registers a slide change under a name, with any animation engine. `carry` is made this way and has no access a deck does not have. Call it in `setup.ts`:
+
+```ts
+import { defineTransition, duration, ease, gsap } from "@steamfield/decks/motion";
+
+defineTransition("harbor", ({ from, to, direction, restore }) => {
+  const back = direction === "backward";
+  const seconds = back ? duration.base : duration.slow;
+  for (const scene of [from, to]) restore(scene.root, ["transform", "translate", "rotate", "scale"]);
+  const tl = gsap.timeline({ paused: true, defaults: { duration: seconds, ease: ease.heavy } });
+  tl.fromTo(from.root, { xPercent: 0 }, { xPercent: back ? 100 : -100 }, 0);
+  tl.fromTo(to.root, { xPercent: back ? -100 : 100 }, { xPercent: 0 }, 0);
+  return {
+    durationMs: seconds * 1000,
+    seek: (ms) => tl.time(ms / 1000),
+    dispose: () => tl.kill(),
+  };
+});
+```
+
+Then use the name in `transition`. The function runs once per change with both slides in the page, and returns a track:
+
+| Field | Meaning |
+| --- | --- |
+| `durationMs` | How long the change takes. More than 5 s is cut off. |
+| `seek(ms)` | Show the change at this time. The deck calls it every frame, and backwards when the viewer goes back. Build animations paused and set their time here; do not start them. |
+| `dispose()` | Undo what the change made: kill tweens, remove elements. |
+| `entranceAtMs` | Optional. When the new slide's own entrance and charts may start. Without it they wait for the end. |
+
+It receives:
+
+| Field | Meaning |
+| --- | --- |
+| `from`, `to` | The two slides: `root` (the slide's element), `ground` (its background, on a layer behind both slides) and `pieces`. |
+| `pieces` | What the slide is made of, in reading order. Each has its element `el`, a `role` (`"heading"`, `"text"`, `"item"` or `"figure"`) and its `box` in canvas pixels, measured before anything moved. Steps not revealed yet are left out. |
+| `shared` | A map from `Morph` name to its `from` and `to` pieces, for the names on both slides. These are not in `pieces`. |
+| `direction`, `budgetMs` | `"forward"` with 1500 or `"backward"` with 300: the longest the change should take. |
+| `restore(el, properties)` | Call it before writing inline styles. The deck puts those properties back when the change is over. |
+
+Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. If the function or its track throws, the error is reported and the new slide shows at once.
+
+### Write a transition in CSS
+
+Pick a name, use it in `transition`, and style the root snapshots. While a transition runs, `<html>` has `data-deck-transition="<name>"` and `data-deck-nav="forward"` or `"backward"`.
 
 ```css
 html[data-deck-transition="lift"]::view-transition-old(root) {
@@ -599,7 +649,7 @@ Props: `name`, `as` (`"div"` by default; also `"span"`, `"h1"`, `"h2"`, `"h3"`, 
 
 - `name` must be a CSS identifier starting with a letter or underscore. CSS keywords (`none`, `auto`, `root`, `inherit` and the like) and `deck-layer-above` are reserved. A bad name throws.
 - Use each name once per slide.
-- The morph works under any transition preset except `cut`.
+- The morph works under any transition except `cut`. Under `carry` it travels on a slight curve above both slides. Give the `Morph` nothing but the object: under `carry` a `Morph` inside a card, or in a line with other text, moves with that card or line.
 
 To morph between clicks of one slide, set `morphSteps: true` in its frontmatter. Each click then runs through a view transition in which only named elements move. The slide, and its component in outline:
 
