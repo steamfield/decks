@@ -9,11 +9,15 @@ Load `decks:working-with-decks` for the installed canvas and kit guides. Read [l
 
 Decide what each slide needs the audience to see first. Give that thing the space and contrast. A theme makes styling consistent; it cannot decide which evidence matters.
 
-## Two tests
+## Three tests
 
 **Deletion test:** remove an eyebrow, subtitle, icon, badge, border or card. If the audience loses no information or grouping, leave it out.
 
 **25% zoom test:** inspect a contact sheet or thumbnails small enough that text cannot be read. For the deck, can you see changes in emphasis and pacing? For a slide, can you identify its dominant content? Uniform boxes and header stacks fail. Use thumbnail images for this test; browser text-size controls change type, not the whole composition.
+
+**Cover test**, for a deck with a recurring object: cover the headline and remove the object. If the slide explains the same thing without it, the object is decoration. Give it a job (it measures, points, carries or causes something) or drop it.
+
+Before building a designed deck, sketch every slide as a thumbnail silhouette and vary how close each one stands to its subject. Choose the surface, where the light comes from and what casts a shadow before choosing effects.
 
 ## Stop the default shapes
 

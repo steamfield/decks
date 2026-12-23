@@ -277,6 +277,7 @@ export function TimelineScene() {
 - A click past the last beat stays on the last beat.
 - One click forward on the active slide plays to the label. One click back plays the same motion in reverse in at most 0.3 s.
 - A second press mid-tween continues from the visible position at the speed it was moving, forward or back.
+- Back is always the forward motion in reverse. A way back of its own (a weight that falls forward and is lifted going back) needs gsap in your own effect, as in [Your own motion](#your-own-motion).
 - Everything else seeks with no animation: the first positioning, a jump of more than one click, an inactive slide, a context other than `slide`, and instant motion.
 - The timeline is rebuilt when `deps` change. A rebuilt timeline of `.to()` tweens starts from whatever the last one left, so a timeline whose `deps` change uses `fromTo`. The new timeline is placed at the current click with no animation, so a click that also changes a dep cuts to its pose instead of playing.
 - The slide must set `clicks:` to the number of the last beat.
@@ -594,6 +595,8 @@ for (const { from: old, to: next } of shared.values()) {
 ```
 
 Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. If the function or its track throws, the error is reported and the new slide shows at once.
+
+An object that crosses from one slide to the other while both slides move, such as a line that runs through a pan, is still two elements, each inside a slide that is itself moving. Work out one position on the canvas for each moment, then subtract from each copy the offset of the slide it sits in, so the two copies meet at the seam. Measure everything before returning the track: inside `seek`, the boxes have already moved. At 0 and at `durationMs` each copy has to be where its slide rests it. `examples/how-a-key-press-moves/setup.ts` in the repository carries one light through a whole talk this way.
 
 ### Write a transition in CSS
 

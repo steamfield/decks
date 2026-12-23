@@ -30,6 +30,11 @@ that belongs to this subject: a balance drops, a map unfolds, a card is
 pulled out of the last one. If the same move would suit any other slide,
 keep looking.
 
+For a talk with its own visual thread, draw the middle of every slide change
+beside the two resting poses. Mark where the eye enters and leaves, and what
+causes the next event: a light reaches the wheel, so the wheel turns. Build
+and film the two neighbouring slides you expect to be hardest before the rest.
+
 ## Choose how to make it
 
 - For a phrase already in view, use `Mark` or `Highlight`. For new material,
@@ -45,7 +50,8 @@ keep looking.
   Start from geometry, a copied template, a gsap timeline, Web Animations or
   your own engine. You can also write the whole slide change with `defineTransition`.
 - Across slides, start with the default `carry`. Keep the same object in
-  view with `Morph`. Film the boundary before adding another entrance.
+  view with `Morph`. Film the boundary before adding another entrance, and
+  look at whether both headlines stay readable while they pass.
 
 ## Choreograph one beat
 

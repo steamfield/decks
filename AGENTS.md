@@ -13,7 +13,8 @@ one npm package, `@steamfield/decks` (bin `decks`). It replaced a Slidev addon
 packages/{core,runtime,motion,node,kit}   the framework, private workspaces (@react-decks/*)
 packages/decks/                           the published package: bundles the five, subpath exports
 examples/                                 decks: building-for-agents, opendata-pitch, aisd-showcase,
-                                          texas-2026, and the basic, motion and tides-slide fixtures
+                                          texas-2026, how-a-key-press-moves (the motion bar), and
+                                          the basic, motion, motion-stress and tides-slide fixtures
 plugins/decks/                            the Claude Code plugin (skills, agent, hooks); marketplace
                                           at .claude-plugin/marketplace.json
 site/                                     decks.steamfield.io (Astro); its own AGENTS.md

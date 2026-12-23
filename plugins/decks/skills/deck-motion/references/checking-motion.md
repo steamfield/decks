@@ -22,7 +22,9 @@ reported time and compare its box, opacity, text and colours on either side.
 The clock samples whole frames. A 300 ms Back can read 317 ms. Findings
 give exit 1. Record why you kept any intentional one. An error in place of
 a trace leaves that step unchecked. A canvas marked “drawn surface, motion
-not measured” needs visual review.
+not measured” needs visual review. A counter rolling behind a mask can be
+reported as a `delay` while it moves, so look at the digits at 50 ms and
+halfway, both ways.
 
 ## Film the step
 
@@ -59,6 +61,10 @@ about a quarter of the way through the first move. Repeat with Left as
 the second press. Try both during the slide change and during the entrance.
 Watch the leading edge. It should continue or turn from where you saw it,
 without snapping to either endpoint. Check the resulting click in the URL.
+To keep a take of it, record the page with Playwright (`recordVideo`) and
+press the second key from the script. Slow the CPU four times through a CDP
+session (`Emulation.setCPUThrottlingRate`) for one take: film steps a virtual
+clock, so it never shows what a slow laptop does.
 
 Reload there. Compare with `?motion=instant#/2?clicks=1` for slide 2 click 1,
 reduced motion, presenter, preview, overview and print at their respective

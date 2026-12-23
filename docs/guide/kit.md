@@ -140,7 +140,7 @@ Groups and the CSS variables they become:
 
 In deck CSS use the variables, and in components use `ink()` and `theme()`. Do not write hex colors in either. An accent key you add (`screen-black` above) becomes `--od-screen-black`.
 
-Fonts are not loaded by the theme, except Inter, which the stylesheet ships. A deck that names another font imports it itself, from its stylesheet or `setup.ts`.
+Fonts are not loaded by the theme, except Inter, which the stylesheet ships. A deck that names another font imports it itself, from its stylesheet or `setup.ts`. That includes `mono`, which is Inter by default: for fixed-width text, ship a font in `public/fonts/`, load it with `@font-face` and set `fonts.mono`.
 
 ## Story stages
 

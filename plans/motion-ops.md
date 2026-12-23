@@ -451,8 +451,8 @@ Depends on: phase 5, phase 6
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | plugins/decks/skills/deck-motion/ | contracts | | astra | pending | | |
-| b | M | examples/how-a-key-press-moves/, examples/motion-stress/ | contracts | | astra | pending | | |
+| a | M | plugins/decks/skills/deck-motion/ | contracts | | astra | merged | deliver/motion-ops-7a | |
+| b | M | examples/how-a-key-press-moves/, examples/motion-stress/ | contracts | | astra | merged | deliver/motion-ops-7b | |
 
 #### Lane 7a brief
 
@@ -524,6 +524,8 @@ Depends on: phase 5, phase 6
 - 2026-12-23: 6/a round 4 (Figures) merged (89ae234), the best batch so far. The orchestrator brought `spotlight`'s light up over 0.3 s, where the picture had cut in within one frame. Both lanes are done; next, the gate and the phase review.
 
 - 2026-12-23: phase 6 gate passed on b986d3b (4,756 unit, 734 browser). The Opus phase review returned seven findings, all accepted and fixed in 2cc0383: `waterfall`'s value rested faded on a direct open, a press during a chart's entrance made its title jump, `bar-board`, `stat-burst` and `line-trend` cut ink at rest, "N distinct poses" tests that proved nothing, and one wrong path in the guide. Building the title fix, the browser spec caught a title shorter than its takeaway opening a gap in the push. After the gate: chart axis labels readable, and Back within 0.3 s for charts and built-in slide changes (e60702b). Both commits ran the kit suites and the related browser specs; the phase 7 gate covers them in full.
+
+- 2026-12-23: 7/a and 7/b merged. 7/b built both decks from the 7/a skill and the guide alone; its ten doc findings went into the guide and the skills (most by 7/a, the last by the orchestrator). The orchestrator sent the talk back twice from its films: first for an idea of its own, then for eight faults at the seams. Next: the gate, a fresh agent building a slide from the packed skill (the phase's demo), and the final review.
 
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.

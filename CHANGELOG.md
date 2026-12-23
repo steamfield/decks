@@ -35,6 +35,15 @@
 - `decks build` takes `og.png` at slide 1's last click, so a title revealed by a click is in it.
 - `--help` works on every command. `decks new --help` used to exit 1.
 
+### Agent setup
+
+- The deck-motion skill is rewritten around making motion for one slide: which slides to spend it on, what leads each click, and when to write your own instead of using a template. A new reference, `checking-motion.md`, says how to read `decks inspect --motion` and a film, and how to test a second press and Back.
+- The deck-design skill adds the cover test: a recurring object that explains nothing once the headline is covered is decoration.
+
+### Repo
+
+- `examples/how-a-key-press-moves` is a talk with a slide change and every figure written for it on the public imports. `examples/motion-stress` holds the cases that broke during this work, with a browser test over them.
+
 ## 1.4.0
 
 ### Package (`@steamfield/decks`)
