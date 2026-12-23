@@ -453,6 +453,25 @@ Depends on: phase 5, phase 6
 | a | M | plugins/decks/skills/deck-motion/ | contracts | | astra | pending | | |
 | b | M | examples/how-a-key-press-moves/, examples/motion-stress/ | contracts | | astra | pending | | |
 
+#### Lane 7a brief
+
+- Goal: an agent that has read only the `deck-motion` skill and the installed guide makes motion that meets the Spec's bar, checks it with the tools, and writes its own when no helper fits.
+- `SKILL.md`: how to decide what moves, how to make it feel made for this slide, and the loop to work in. Its craft section says what this branch learned (below). It names the built-ins as a starting point and custom code as an equal way in.
+- `references/motion.md`: facts an agent needs while writing; what it copies from the guide goes, with a pointer in its place. New since it was written: the spring curves and `spring()`, `enter="mask"`, `Stagger`'s `exit`, `Camera` targets, `RouteMarker`, `useMotionMode`, `afterTransition`, `arrivedByBack`, the ref `useTimeline` returns, `defineTransition` with `isLeaving`, `carry`, `motion: "classic"`.
+- `references/motion-graphics.md`: a worked custom piece from idea to film, on public imports, that passes `inspect --motion`; copying a template's source; WAAPI or a canvas loop instead of gsap.
+- New `references/checking-motion.md`: `inspect --motion` (what each finding means, how to fix it, when it is intended), `film` with `--back`, `--all` and `--video`, how to read a sheet, and an early second press.
+- `references/motion-templates.md` belongs to the orchestrator, who updates it when phase 6 ends.
+- Craft: weight (picks up from rest, visible middle, soft landing; nothing covers half its way in under 100 ms); one lead per beat, support overlapping it, one small detail last; type through a mask opened 20% past the line box, objects from the edge they belong to and led by that edge, no opacity ramp on anything the audience should look at; uneven, capped spacing in a group; a mark and its number are one value and never pass it; one idea per piece that could not be swapped onto another; something visible within 50 ms; 1.5 s a beat, Back 0.3 s; never a moment with nothing or no headline on screen; Back and a second press start from the visible pose.
+- Every code example is compiled and played before it is written down. Every claim about the API is read from the source or the guide.
+- Out of scope: docs/, package code, other skills beyond a link that breaks.
+- Review: phase.
+
+#### Lane 7b brief
+
+- Goal: `how-a-key-press-moves`, a talk about how Decks turns a key press into motion, remade as the deck that shows the bar; and `motion-stress`, a fixture that holds the hard cases, with a browser test over it. The drafts in `.tmp/` are raw material.
+- Built with the 7a skill and the guide alone, as a test of them. The hand-off lists every place where either was wrong, missing or slow to find.
+- Review: phase.
+
 ## Log
 
 - 2026-12-23: phase 2 review, four findings, and phase 4 review, six, all accepted and fixed by the orchestrator, except that naming a live change in a trace moves to 3/a, which gains the trace files. Phase 2: CountUp counted down on arrival and snapped on a second press; `useStageEntrance` kept stale builders on a hot update; the guide named two curves for a value. Phase 4: film revived cancelled animations and played reversed ones forwards; `slow-back` fired on motion at the limit; slide 1's opening had its own clock; `inspect --motion` had no deadline and hid page errors; a batch took a file name for its directory.
