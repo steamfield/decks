@@ -11,7 +11,7 @@ const stops = [180, 960, 1740];
 const graph = Array.from(
   { length: 201 },
   (_, i) => `${180 + 7.8 * i},${732 - 235 * position(i / 100)}`,
-).join(" ");
+);
 
 export function Labels() {
   const p = useTween({ time: 0 });
@@ -39,13 +39,15 @@ export function Labels() {
         role="img"
         aria-label="Position over time. The first leg is linear. The second gathers speed and slows down."
       >
-        <polyline points={graph} stroke="var(--steel)" strokeWidth="12" fill="none" />
+        <polyline points={graph.join(" ")} stroke="var(--steel)" strokeWidth="12" fill="none" />
         <polyline
-          points={graph}
+          points={graph
+            .slice(0, Math.ceil(p.time * 100))
+            .concat(`${x},${y}`)
+            .join(" ")}
           stroke="var(--ice)"
           strokeWidth="12"
           fill="none"
-          style={{ clipPath: `inset(0 ${1920 - x}px 0 0)` }}
         />
         <path d={`M${x} 732V${y}`} stroke="var(--ice)" strokeWidth="5" />
         {stops.map((stop, i) => (
@@ -60,7 +62,7 @@ export function Labels() {
         <text x="175" y="375">
           Position
         </text>
-        <text x="1630" y="670" textAnchor="end">
+        <text x="1780" y="682">
           Time
         </text>
         <text x="408" y="520">

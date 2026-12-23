@@ -4,6 +4,30 @@
   font-size: calc(150px * var(--s));
 }
 .quiet :global(.conduit) {
+  & > div {
+    position: relative;
+    box-shadow: none;
+  }
+  & > div::before {
+    content: "";
+    position: absolute;
+    inset: -72px 0;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--haze) 40%,
+      var(--arc) 50%,
+      var(--haze) 60%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      var(--ice),
+      transparent 140px,
+      transparent 1390px,
+      var(--ice) 1530px
+    );
+  }
   clip-path: polygon(
     0 -900%,
     140px -900%,

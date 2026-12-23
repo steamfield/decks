@@ -37,7 +37,10 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
         cross * 0.48,
       );
     }
-    if (flash) flight.fromTo(flash, { x: 0 }, { x: 634.5, duration: cross, ease: ease.draw }, 0);
+    if (flash) {
+      flight.fromTo(flash, { x: 0 }, { x: 634.5, duration: cross, ease: ease.draw }, 0);
+      flight.fromTo(flash, { scale: 1 }, { scale: 0.43, duration: cross, ease: ease.heavy }, 0);
+    }
     if (beam)
       flight.fromTo(beam, { width: 450 }, { width: 1084.5, duration: cross, ease: ease.draw }, 0);
     flight.fromTo(
@@ -48,13 +51,18 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
     );
     flight.fromTo(
       next,
-      { x: 1020, y: 417, scale: 0.43, transformOrigin: "0 0", zIndex: 3, visibility: "hidden" },
-      { x: 0, y: 0, scale: 1, visibility: "visible", ...focus },
+      { x: 1020, y: 417, scale: 0.43, transformOrigin: "0 0", zIndex: 3 },
+      { x: 0, y: 0, scale: 1, ...focus },
       cross,
     );
     return {
       durationMs: seconds * 1000,
-      seek: (ms) => flight.time(sign === 1 ? ms / 1000 : seconds - ms / 1000),
+      seek: (ms) => {
+        const time = sign === 1 ? ms / 1000 : seconds - ms / 1000;
+        flight.time(time);
+        next.style.visibility = time < cross ? "hidden" : "visible";
+        if (flash) flash.style.visibility = time < cross ? "visible" : "hidden";
+      },
       dispose: () => flight.kill(),
     };
   }

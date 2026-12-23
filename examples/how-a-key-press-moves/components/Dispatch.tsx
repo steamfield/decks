@@ -1,20 +1,61 @@
-import { duration, ease, useTimeline, useTween } from "@steamfield/decks/motion";
+import { useSlide } from "@steamfield/decks";
+import {
+  duration,
+  ease,
+  gsap,
+  shouldTweenStep,
+  useMotionMode,
+  useTimeline,
+  useTween,
+} from "@steamfield/decks/motion";
+import { useLayoutEffect, useRef } from "react";
 import styles from "./Dispatch.module.css";
 import { Signal } from "./Signal";
 
+function useRotor() {
+  const { clicks, isActive, renderContext } = useSlide();
+  const mode = useMotionMode();
+  const previous = useRef(-1);
+  const rotor = useTween({ angle: 0 });
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = clicks;
+    const rest = 30 * clicks;
+    if (mode === "instant" || !shouldTweenStep(from, clicks, isActive, renderContext)) {
+      rotor.angle = rest;
+      return;
+    }
+    // The three identical vanes give us an equivalent pose every 120 degrees.
+    const nearest = rest + 120 * Math.round((rotor.angle - rest) / 120);
+    const back = clicks < from;
+    const spin = gsap.to(rotor, {
+      angle: back ? nearest : nearest + 120,
+      delay: !back && clicks === 1 ? duration.base : 0,
+      duration: back ? duration.base : duration.slow,
+      ease: ease.draw,
+    });
+    return () => {
+      spin.kill();
+    };
+  }, [clicks, isActive, renderContext, mode, rotor]);
+  return rotor.angle;
+}
+
 export function Dispatch() {
-  const p = useTween({ x: 300, caught: 0, turn: 0, count: 0 });
+  const angle = useRotor();
+  const p = useTween({ x: 300, caught: 0, count: 0 });
   useTimeline(
     (tl, beat) => {
       beat(0);
       tl.to(p, { caught: 1, duration: duration.quick, ease: ease.land })
         .to(p, { x: 825, duration: duration.long, ease: ease.heavy }, 0)
-        .to(p, { caught: 0, duration: duration.slow, ease: ease.soft }, duration.quick)
-        .to(p, { turn: 1, duration: duration.slow, ease: ease.soft }, duration.base);
+        .to(p, { caught: 0, duration: duration.slow, ease: ease.soft }, duration.quick);
       beat(1);
-      tl.to(p, { turn: 2, duration: duration.slow, ease: ease.soft })
-        .to(p, { x: 1490, duration: duration.long, ease: ease.heavy }, "<")
-        .to(p, { count: 1, duration: duration.slow, ease: ease.land }, `>-${duration.base}`);
+      tl.to(p, { x: 1490, duration: duration.long, ease: ease.heavy }).to(
+        p,
+        { count: 1, duration: duration.slow, ease: ease.land },
+        `>-${duration.base}`,
+      );
       beat(2);
     },
     [p],
@@ -59,7 +100,7 @@ export function Dispatch() {
             </g>
           ))}
         </g>
-        <g transform={`translate(825 200) rotate(${p.turn * 120})`}>
+        <g transform={`translate(825 200) rotate(${angle})`}>
           {[0, 120, 240].map((angle) => (
             <g key={angle} transform={`rotate(${angle})`}>
               <path

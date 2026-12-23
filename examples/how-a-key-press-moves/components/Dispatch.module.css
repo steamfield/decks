@@ -14,6 +14,7 @@
   font-size: calc(55px * var(--s));
 }
 .drum {
+  z-index: 4;
   position: absolute;
   left: 1180px;
   width: 620px;

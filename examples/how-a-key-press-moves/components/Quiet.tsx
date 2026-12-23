@@ -1,28 +1,53 @@
-import { duration, ease, useTimeline, useTween } from "@steamfield/decks/motion";
+import { useSlide } from "@steamfield/decks";
+import {
+  duration,
+  ease,
+  gsap,
+  shouldTweenStep,
+  useMotionMode,
+  useTween,
+} from "@steamfield/decks/motion";
+import { useLayoutEffect, useRef } from "react";
 import styles from "./Quiet.module.css";
 import { Signal } from "./Signal";
 
+function ring(t: number) {
+  return 1 - (1 - t) ** 1.35 * Math.cos(10 * Math.PI * t * (0.55 + 0.45 * t));
+}
+
 export function Quiet() {
-  const p = useTween({ time: 0, frames: 0 });
-  useTimeline(
-    (tl, beat) => {
-      beat(0);
-      tl.to(p, { time: 1, duration: duration.long, ease: "none" }).to(p, {
-        frames: 2,
-        duration: duration.slow - duration.quick,
-        ease: ease.draw,
-      });
-      beat(1);
-    },
-    [p],
-  );
-  const amplitude = 183 * Math.exp(-4 * p.time) * (1 - p.time);
+  const { clicks, isActive, renderContext } = useSlide();
+  const mode = useMotionMode();
+  const previous = useRef(-1);
+  const p = useTween({ height: 1, frames: 0 });
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = clicks;
+    if (mode === "instant" || !shouldTweenStep(from, clicks, isActive, renderContext)) {
+      p.height = 1 - clicks;
+      p.frames = 2 * clicks;
+      return;
+    }
+    const motion = gsap.timeline();
+    if (clicks === 0) {
+      motion.to(p, { height: 1, frames: 0, duration: duration.base, ease: ease.draw });
+    } else {
+      motion
+        .to(p, { height: 0, duration: duration.long + duration.base, ease: ring })
+        .to(
+          p,
+          { frames: 2, duration: duration.slow - duration.quick / 2, ease: ease.draw },
+          duration.long,
+        );
+    }
+    return () => {
+      motion.kill();
+    };
+  }, [clicks, isActive, renderContext, mode, p]);
   const string = Array.from({ length: 241 }, (_, i) => {
     const u = i / 240;
-    const wave =
-      Math.sin(Math.PI * u) * Math.cos(8 * Math.PI * p.time) +
-      0.12 * Math.sin(3 * Math.PI * u) * Math.cos(24 * Math.PI * p.time);
-    return `${140 + u * 1250},${732 - amplitude * wave}`;
+    const wave = Math.sin(Math.PI * u) - 0.12 * Math.sin(3 * Math.PI * u);
+    return `${140 + u * 1250},${732 - 150 * p.height * wave}`;
   }).join(" ");
   return (
     <div className={`circuit ${styles.quiet}`}>

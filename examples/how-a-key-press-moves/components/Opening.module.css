@@ -26,3 +26,13 @@
   bottom: 0;
   left: 0;
 }
+.sweep {
+  position: absolute;
+  bottom: 348px;
+  width: 6px;
+  height: 213px;
+  translate: -50%;
+  transform-origin: bottom;
+  background: linear-gradient(transparent, var(--light) 25%, var(--light));
+  filter: drop-shadow(0 0 12px var(--arc));
+}
