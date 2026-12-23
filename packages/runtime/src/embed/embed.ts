@@ -19,6 +19,7 @@ export function installEmbed(manifest: DeckManifest, store: DeckStore) {
   let move = 0;
   let requestId: number | undefined;
   let previous = store.getState().nav;
+  let presented = previous;
   let started = false;
   let disposed = false;
   let commanding = false;
@@ -74,6 +75,10 @@ export function installEmbed(manifest: DeckManifest, store: DeckStore) {
   }
   const unsubscribe = store.subscribe(() => {
     const { nav, view } = store.getState();
+    // A queued command already reported its logical target. Retiring the old
+    // slide can publish the unchanged presented position before the target mounts.
+    if (navDirection(presented, nav) === "none") return;
+    presented = nav;
     if (
       !started ||
       commanding ||

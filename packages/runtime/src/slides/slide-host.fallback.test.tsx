@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, onTestFinished } from "vitest";
 import { makeSource } from "../deck.test-support";
 import { createDeckStore, Deck, useSlide } from "../index";
+import { createPresenter } from "../transitions/transition";
 
 function BrokenAtZero() {
   if (useSlide().clicks === 0) throw new Error("Choose the next click");
@@ -110,4 +111,30 @@ it("does not commit a previous component stack during a later failure", async ()
   const later = committed.filter((text) => text.includes("failed to render: Later failure"));
   expect(later.length).toBeGreaterThan(0);
   expect(later.join("\n")).not.toContain("FirstFailure");
+});
+
+it("a failed neighbour renders on arrival after a successful retry", async () => {
+  const base = makeSource();
+  let unavailable = true;
+  const source = {
+    ...base,
+    slides: {
+      ...base.slides,
+      "slide-2": async () => {
+        if (unavailable) throw new Error("Unavailable");
+        return { default: () => <h1>Recovered neighbour</h1> };
+      },
+    },
+  };
+  window.history.replaceState(null, "", "/#/1");
+  const store = createDeckStore(source.manifest, { present: createPresenter(source) });
+  onTestFinished(() => {
+    store.destroy();
+    window.history.replaceState(null, "", "/");
+  });
+  render(<Deck source={source} store={store} />, { onCaughtError: () => {} });
+  await screen.findByText(/slide-2 failed to load/);
+  unavailable = false;
+  act(() => store.dispatch({ type: "nextSlide" }));
+  expect(await screen.findByRole("heading", { name: "Recovered neighbour" })).toBeVisible();
 });

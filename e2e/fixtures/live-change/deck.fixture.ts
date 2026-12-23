@@ -25,7 +25,7 @@ export const test = base.extend<
       await page.goto(`/?mode=${mode}#/${slide}`);
       await page.waitForFunction(() => !!window.__deck);
       await page.evaluate(async () => {
-        await Promise.all([2, 5, 8].map((n) => window.__deck?.preload(n)));
+        await Promise.all([2, 5, 8, 10].map((n) => window.__deck?.preload(n)));
         await window.__deck?.settled();
       });
       await motionClock.pauseAt();

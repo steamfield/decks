@@ -39,8 +39,7 @@ function blurLeaving() {
 
 function root(no: number) {
   const el = document.querySelector<HTMLElement>(`#deck-frame > [data-deck-slide="${no}"]`);
-  if (!el) throw new Error(`Missing play slide ${no}`);
-  return el;
+  return el?.hidden ? null : el;
 }
 
 function watch(stop: () => void) {
@@ -49,11 +48,16 @@ function watch(stop: () => void) {
     if (document.documentElement.dataset.deckMotion === "instant") stop();
   });
   observer.observe(document.documentElement, { attributeFilter: ["data-deck-motion"] });
+  const visibility = () => {
+    if (document.hidden) stop();
+  };
+  document.addEventListener("visibilitychange", visibility);
   window.addEventListener("resize", stop);
   import.meta.hot?.on("vite:beforeUpdate", stop);
   return () => {
     release();
     observer.disconnect();
+    document.removeEventListener("visibilitychange", visibility);
     window.removeEventListener("resize", stop);
     import.meta.hot?.off("vite:beforeUpdate", stop);
   };
@@ -68,10 +72,12 @@ export function startLive(
 ) {
   const html = document.documentElement;
   const styles = styleJournal();
+  const transitions = styleJournal();
   let track: Track | undefined;
   let clock: ReturnType<typeof playClock> | undefined;
   let scenes: ReturnType<typeof measureScenes> | undefined;
   let queued: (() => void) | undefined;
+  let reversed = false;
   let fade = false;
   let disposed = false;
   const unwatch = watch(() => stop());
@@ -89,7 +95,18 @@ export function startLive(
   function prepare() {
     blurLeaving();
     flushSync(() => apply({ leaving: from.nav }));
-    scenes = measureScenes(root(from.nav.slide), root(to.nav.slide));
+    // React cannot flush a move dispatched by an effect until that commit returns.
+    const old = root(from.nav.slide);
+    const arriving = root(to.nav.slide);
+    if (disposed || !old || !arriving) return finish();
+    scenes = measureScenes(old, arriving);
+    for (const scene of [scenes.from.scene, scenes.to.scene]) {
+      for (const piece of scene.pieces) suspend(piece.el);
+    }
+    for (const pair of scenes.shared.values()) {
+      suspend(pair.from.el);
+      suspend(pair.to.el);
+    }
     fade = paintGrounds(scenes, styles.restore);
     track = build({
       from: scenes.from.scene,
@@ -109,12 +126,29 @@ export function startLive(
         `Transition "${name}" duration ${duration} ms exceeds 5000 ms. Cutting off at 5000 ms.`,
       );
     clock = playClock(Math.min(duration, 5000), seek, finish);
+    if (reversed) clock.reverse();
+    if (queued) clock.hurry();
     seek(0);
+  }
+
+  function suspend(el: HTMLElement | SVGElement) {
+    transitions.restore(el, [
+      "transition-property",
+      "transition-duration",
+      "transition-delay",
+      "transition-timing-function",
+      "transition-behavior",
+    ]);
+    el.style.setProperty("transition", "none", "important");
   }
 
   function interrupt({ from, to, direction }: Move, resume: () => void) {
     const leaving = from.leaving;
     if (!leaving) return;
+    if (disposed) {
+      queued = resume;
+      return;
+    }
     if (to.nav.slide === from.nav.slide) {
       queued = undefined;
       apply({ leaving });
@@ -123,6 +157,7 @@ export function startLive(
       blurLeaving();
       if (html.hasAttribute("data-deck-transition")) html.dataset.deckNav = direction;
       flushSync(() => apply({ leaving: from.nav }));
+      reversed = !reversed;
       clock?.reverse();
     } else {
       if (!queued) clock?.hurry();
@@ -142,7 +177,7 @@ export function startLive(
           Math.max(0, 1 - (3 * ms) / track.durationMs),
         );
       track.seek(ms);
-      if (ms >= (track.entranceAtMs ?? track.durationMs)) releaseEntrance();
+      if (!disposed && ms >= (track.entranceAtMs ?? track.durationMs)) releaseEntrance();
     } catch (error) {
       reportError(error);
       finish();
@@ -155,7 +190,6 @@ export function startLive(
   function finish(keepPosition = false) {
     if (disposed) return;
     disposed = true;
-    current = undefined;
     clock?.cancel();
     unwatch();
     try {
@@ -164,10 +198,14 @@ export function startLive(
       reportError(error);
     }
     styles.reset();
+    // Commit the restored poses before re-enabling the deck's CSS transitions.
+    if (scenes) scenes.to.scene.root.getBoundingClientRect();
+    transitions.reset();
     scenes?.from.scene.ground.remove();
     scenes?.to.scene.ground.remove();
     releaseEntrance();
     delete html.dataset.deckLive;
+    current = undefined;
     if (queued) {
       flushSync(() => apply({ keepPosition: true }));
       queued();

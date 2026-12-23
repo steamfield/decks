@@ -127,3 +127,44 @@ test("an arriving click keeps the old click pinned and a different return click 
     "token shared shared",
   ]);
 });
+
+test("Back during a hurry reuses the leaving tree and its local state", async ({
+  page,
+  openChange,
+  motionClock,
+}) => {
+  await openChange(9);
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await page.keyboard.press("Home");
+  await motionClock.step(240);
+  await page.keyboard.press("ArrowRight");
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator("[data-deck-active]")).toHaveAttribute("data-deck-slide", "9");
+  await motionClock.settle();
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.disposals)).toBe(1);
+});
+test("a queued embed jump acknowledges the latest command after the hurry", async ({
+  page,
+  motionClock,
+}) => {
+  await page.route("**/embed-host.html", (route) =>
+    route.fulfill({ path: "e2e/fixtures/embed-host.html" }),
+  );
+  await page.goto("/embed-host.html");
+  await page.waitForFunction(() => window.embedMessages.some((m) => m.settled === true));
+  const frame = page.frames()[1];
+  if (!frame) throw new Error("Missing deck frame");
+  await frame.evaluate(() => window.__deck?.preload(4));
+  await motionClock.pauseAt();
+  await page.evaluate(() => {
+    window.sendEmbed({ type: "decks:cmd", cmd: "go", slide: 1, requestId: 1 });
+    window.sendEmbed({ type: "decks:cmd", cmd: "go", slide: 4, requestId: 2 });
+  });
+  await expect.poll(() => frame.url()).toMatch(/#\/4$/);
+  await motionClock.step(1300);
+  await expect
+    .poll(() => page.evaluate(() => window.embedMessages.filter((m) => m.settled)))
+    .toContainEqual(expect.objectContaining({ requestId: 2, slide: 4 }));
+});

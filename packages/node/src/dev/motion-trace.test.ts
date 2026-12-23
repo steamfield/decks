@@ -96,7 +96,24 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
             old.style.opacity=1-ms/400;
             next.style.opacity=ms/400;
           },dispose(){}};
+        });
+        defineTransition("swap", ({from,to,restore})=>{
+          const old=from.pieces[0].el, next=to.pieces[0].el;
+          restore(old,["clip-path"]);
+          restore(next,["clip-path"]);
+          return {durationMs:400,seek(ms){
+            if(from.root.dataset.deckSlide==="5"){
+              old.style.clipPath=ms<192?"inset(0 0 50%)":"inset(0 0 100%)";
+              next.style.clipPath=ms<192?"inset(80px 0 0)":"inset(40px 0 0)";
+            }
+          },dispose(){}};
         });`,
+      ...Object.fromEntries(
+        [5, 6, 7, 8].map((n) => [
+          `slides/0${n}-mask.mdx`,
+          `---\ntransition: swap\n---\n<div style={{height:80,transform:'scale(0.5)',transformOrigin:'top left',fontSize:60,lineHeight:'80px'}}><span>${n % 2 ? "Exit" : "Entry"}</span></div>`,
+        ]),
+      ),
       "slides/03-left.mdx": "---\ntransition: overprint\n---\n# Leaving",
       "slides/04-right.mdx": "# Arriving",
       "slides/01-first.mdx": "<Opening />",
@@ -175,6 +192,16 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
     expect(result.tracks.find((t) => t.label.includes("Leaving"))?.stop).toBe(400);
     expect(motionFindings(result)).toContainEqual(expect.objectContaining({ kind: "overlap" }));
   }, 15000);
+
+  it.each([5, 7])(
+    "counts only the visible part of scaled lines swapping from slide %i",
+    async (slide) => {
+      const result = await trace({ from: { slide, click: 0 }, to: { slide: slide + 1, click: 0 } });
+      expect(result.overlaps.length).toBe(slide === 5 ? 0 : 1);
+      const word = result.tracks.find((track) => track.label.includes("Entry"));
+      expect(word?.start).toBe(slide === 5 ? 200 : 0);
+    },
+  );
 
   it("accepts a timeline beat played back at the framework's own limit", async () => {
     const back = await trace({ from: { slide: 2, click: 1 }, to: { slide: 2, click: 0 } });

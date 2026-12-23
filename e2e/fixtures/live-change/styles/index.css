@@ -6,3 +6,6 @@
 [data-deck-slide="2"] .od-slide {
   background: maroon;
 }
+[data-deck-morph="outer"] {
+  transition: opacity 1s;
+}
