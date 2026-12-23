@@ -74,7 +74,6 @@ export async function settled(page: Page, no: number, click: number) {
  */
 export async function poses(page: Page, except?: string) {
   const content = await page.locator("[data-deck-active]").evaluate((slide, except) => {
-    const round = (value: number) => Math.round(value * 10) / 10;
     const identity = /^matrix\(1, ?0, ?0, ?1, ?0, ?0\)$/;
     const same = (value: string | null) =>
       value === null || identity.test(value) ? null : value.replace(/url\([^)]*\)/g, "url()");
@@ -124,12 +123,41 @@ export async function poses(page: Page, except?: string) {
                   return same(element.getAttribute(name));
                 })
               : null,
-          box: [round(box.x), round(box.y), round(box.width), round(box.height)],
+          box: [box.x, box.y, box.width, box.height],
         };
       });
   }, except);
   expect(content, "the active slide has comparable content").not.toHaveLength(0);
   return content;
+}
+
+type Poses = Awaited<ReturnType<typeof poses>>;
+
+/** `actual` with every number within a twentieth of a pixel of `expected`'s replaced by it. */
+function near<T>(actual: T, expected: unknown): T {
+  const number = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
+  const wanted = JSON.stringify(expected ?? null).match(number) ?? [];
+  let next = 0;
+  return JSON.parse(
+    JSON.stringify(actual).replace(number, (found) => {
+      const want = wanted[next++];
+      return want && Math.abs(Number(found) - Number(want)) <= 0.05 ? want : found;
+    }),
+  );
+}
+
+/**
+ * Compares two poses. A chart that measures itself while its figure still moves reads its size
+ * with float noise, which the browser's 1/64px layout grid can turn into 0.04px. Rounding both
+ * sides would leave that noise on the rounding edge, so boxes and SVG lengths get a tolerance.
+ */
+export function expectSamePose(actual: Poses, expected: Poses = []) {
+  const same = actual.map((element, i) => ({
+    ...element,
+    box: near(element.box, expected[i]?.box),
+    svg: near(element.svg, expected[i]?.svg),
+  }));
+  expect(same).toEqual(expected);
 }
 
 /**

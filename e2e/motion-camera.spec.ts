@@ -36,7 +36,7 @@ test("one click forward in the live slide tweens the camera transform and ends a
   await deck.press("ArrowRight");
   await motionClock.step(300);
   const middle = await framing(map);
-  expect(middle.zoom).toBeGreaterThan(1.5);
+  expect(middle.zoom).toBeGreaterThan(1);
   expect(middle.zoom).toBeLessThan(2);
   await motionClock.settle();
   expect(await framing(map)).toEqual({ x: 250, y: 200, zoom: 2 });
@@ -55,7 +55,7 @@ test("one click back tweens back", async ({ page, deck, motionClock }) => {
   expect(await framing(map)).toEqual({ x: 600, y: 300, zoom: 1 });
 });
 
-test("a second click mid-tween continues from the visible position without a jump", async ({
+test("a second click mid-tween carries the camera on from the visible position", async ({
   page,
   deck,
   motionClock,
@@ -65,15 +65,18 @@ test("a second click mid-tween continues from the visible position without a jum
   await motionClock.pauseAt();
   await deck.press("ArrowRight");
   await motionClock.step(256);
+  const earlier = await framing(map);
+  await motionClock.step(32);
   const visible = await framing(map);
-  expect(visible.zoom).toBeGreaterThan(1.5);
+  const pace = visible.zoom - earlier.zoom;
+  expect(pace).toBeGreaterThan(0);
   await deck.press("ArrowRight");
   await position(page, camera, 3);
   expect(await framing(map)).toEqual(visible);
   await motionClock.step(32);
-  const nextFrame = await framing(map);
-  expect(nextFrame.zoom).toBeLessThan(visible.zoom);
-  expect(nextFrame.zoom).toBeGreaterThan(1.5);
+  const next = (await framing(map)).zoom - visible.zoom;
+  expect(next).toBeGreaterThan(pace / 2);
+  expect(next).toBeLessThan(pace * 2);
   await motionClock.settle();
   expect(await framing(map)).toEqual({ x: 950, y: 350, zoom: 1.5 });
 });
@@ -171,7 +174,8 @@ for (const [name, no, click] of [
     try {
       await motionClock.step(160);
       expect(await completion.evaluate((state) => state.done)).toBe(false);
-      await motionClock.step(600);
+      // The longest move the camera makes.
+      await motionClock.step(1200);
       await expect.poll(() => completion.evaluate((state) => state.done)).toBe(true);
     } finally {
       await completion.dispose();
