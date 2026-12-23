@@ -1,4 +1,4 @@
-import { duration, ease, stagger, useTween } from "@react-decks/motion";
+import { duration, ease, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
 import { ink } from "../theme/theme";
 import { numberFormat, useNumberLocale } from "./format-number";
@@ -28,7 +28,7 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
     [metrics, locale],
   );
   const layout = (
-    <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
+    <figure className={styles.figure} ref={figure}>
       {formatted.map(({ value, suffix = "", label, formatter }, index) => (
         <div
           key={JSON.stringify([
@@ -41,7 +41,7 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
           className={styles.tile}
         >
           <h2 aria-label={formatter.format(value) + suffix}>
-            <span aria-hidden="true">
+            <span aria-hidden="true" style={{ color: ink(accent, 3) }}>
               {formatter.format(value * (counts[index] ?? 0)) + suffix}
             </span>
           </h2>
@@ -51,26 +51,21 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: tiles lift in reading order. Each count starts as its tile rises.
-    tl.fromTo(
-      figure.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-      0,
-    );
+    const frame = 1 / 60;
+    tl.fromTo(figure.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
     tiles.current.forEach((tile, index) => {
       if (!tile) return;
-      const start = index * stagger;
+      const start = duration.base * Math.sqrt(index / (metrics.length - 1));
       tl.fromTo(
         tile,
-        { yPercent: 18, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: duration.base, ease: ease.snap },
+        { xPercent: -22, clipPath: "inset(0 78% 0 22%)" },
+        { xPercent: 0, clipPath: "inset(0 0% 0 0%)", duration: duration.slow, ease: ease.land },
         start,
       );
       tl.fromTo(
         counts,
         { [index]: 0 },
-        { [index]: 1, duration: duration.slow, ease: ease.snap },
+        { [index]: 1, duration: duration.long, ease: ease.heavy },
         start,
       );
     });

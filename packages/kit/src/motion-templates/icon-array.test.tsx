@@ -33,12 +33,14 @@ it("the icon-array entrance in the live slide plays and settles within about 1.2
   if (!first) throw new Error("Missing first part");
   expect(first).not.toBeVisible();
   await tick(0.06);
-  const opacity = Number(getComputedStyle(first).opacity);
-  expect(opacity).toBeGreaterThan(0);
-  expect(opacity).toBeLessThan(1);
+  expect(first).toHaveStyle({ opacity: "1" });
+  const moving = first.firstElementChild;
+  if (!moving) throw new Error("Missing entrance");
+  const pose = getComputedStyle(moving).transform;
   await tick(0.25);
   expect(screen.getByText(props.label)).not.toBeVisible();
   await tick(0.89);
+  expect(getComputedStyle(moving).transform).not.toBe(pose);
   for (const part of parts()) expect(part).toHaveStyle({ opacity: "1" });
 });
 

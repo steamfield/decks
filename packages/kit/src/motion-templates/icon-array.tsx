@@ -48,31 +48,54 @@ export function IconArray({
   );
   useTemplateMotion(at, (tl) => {
     if (!grid.current) return;
-    // The whole group appears first, giving the highlighted people a denominator.
+
+    const frame = 1 / 60;
+    const people = Array.from(grid.current.children);
+    tl.fromTo(grid.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
     tl.fromTo(
-      grid.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.base, ease: ease.snap },
+      people,
+      { scale: 0, transformOrigin: "50% 100%" },
+      {
+        scale: 1,
+        duration: duration.slow,
+        ease: ease.land,
+        stagger: { amount: duration.base, ease: ease.heavy },
+      },
+      0,
     );
-    // Colour travels across each row. Even a hundred people take the same sweep.
-    if (filled)
+    if (filled) {
+      const wave = people.slice(0, filled);
+      const sweep = { amount: duration.slow, ease: ease.heavy };
       tl.fromTo(
-        Array.from(grid.current.children).slice(0, filled),
+        wave,
         { attr: { fill: muted } },
-        {
-          attr: { fill: highlight },
-          duration: duration.quick,
-          ease: ease.snap,
-          stagger: { amount: duration.base },
-        },
-        duration.quick,
+        { attr: { fill: highlight }, duration: duration.base, ease: ease.draw, stagger: sweep },
+        duration.base,
       );
-    // The caption lands beside the last row as the colour settles.
+      tl.fromTo(
+        wave,
+        { yPercent: 0 },
+        {
+          yPercent: -8,
+          duration: duration.quick,
+          ease: ease.draw,
+          stagger: { ...sweep, repeat: 1, yoyo: true },
+        },
+        duration.base,
+      );
+    }
+    const caption = filled ? duration.slow : duration.base;
+    tl.fromTo(heading.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, caption);
     tl.fromTo(
       heading.current,
-      { autoAlpha: 0, xPercent: 4 },
-      { autoAlpha: 1, xPercent: 0, duration: duration.base, ease: ease.snap },
-      filled ? duration.quick + duration.base : duration.quick,
+      { xPercent: 6, clipPath: "inset(-20% 100% -20% -10%)" },
+      {
+        xPercent: 0,
+        clipPath: "inset(-20% -10% -20% -10%)",
+        duration: duration.slow,
+        ease: ease.land,
+      },
+      caption,
     );
   });
   return layout;

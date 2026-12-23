@@ -142,3 +142,15 @@ it.each([
   );
   expect(view.errors).toEqual([new Error(message)]);
 });
+
+it("counts to each tile's value without going past it", async () => {
+  await show(0);
+  const first = screen.getByLabelText("1,350");
+  const last = screen.getByLabelText("12.5 km");
+  for (let i = 0; i < 72; i++) {
+    await tick(1 / 60);
+    expect(Number(first.textContent.replace(",", ""))).toBeLessThanOrEqual(1350);
+    expect(parseFloat(last.textContent)).toBeLessThanOrEqual(12.5);
+  }
+  finished();
+});

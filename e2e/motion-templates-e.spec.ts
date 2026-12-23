@@ -243,7 +243,7 @@ import { MotionTemplate } from "@steamfield/decks/kit";
       const startY = await top();
       await motionClock.step(80);
       const midY = await top();
-      await motionClock.step(1000);
+      await motionClock.step(1500);
       expect(midY).toBeLessThan(startY);
       expect(await top()).toBeLessThan(midY);
       await capture.evaluate((state) => state.promise);

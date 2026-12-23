@@ -1,4 +1,4 @@
-import { duration, ease, stagger } from "@react-decks/motion";
+import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./agenda.module.css";
@@ -37,20 +37,45 @@ export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProp
   );
   useTemplateMotion(at, (tl) => {
     if (!list.current) return;
-    // The route appears in order; the current section steps out of the column as it appears.
-    const rows = list.current.children;
-    const each = Math.min(stagger, duration.base / Math.max(1, rows.length - 1));
-    tl.fromTo(
-      rows,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.base, stagger: each, ease: ease.snap },
-    );
-    tl.fromTo(
-      rows.item(current - 1),
-      { x: 0 },
-      { x: "0.75em", duration: duration.slow, ease: ease.punch },
-      each * (current - 1),
-    );
+
+    const rows = Array.from(list.current.children);
+    const frame = 1 / 60;
+    const spread = duration.base + duration.quick;
+    const rowHeight = 100;
+    rows.forEach((row, index) => {
+      const selected = index === current - 1;
+      const start = spread * Math.sqrt(index / Math.max(1, rows.length - 1));
+      tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, selected ? 0 : start);
+      tl.fromTo(
+        row.lastElementChild,
+        { clipPath: "inset(-20% 100% -20% -10%)", x: "-0.45em" },
+        { clipPath: "inset(-20% -10% -20% -10%)", x: 0, duration: duration.slow, ease: ease.heavy },
+        start,
+      );
+      if (selected) {
+        // Keep the moving number in its own lane until it meets the selected row.
+        tl.fromTo(
+          row.firstElementChild,
+          { yPercent: -rowHeight * index, scale: 0 },
+          { yPercent: 0, scale: 1, duration: duration.slow, ease: ease.heavy },
+          0,
+        );
+        tl.fromTo(
+          row.firstElementChild,
+          { x: "-1.6em" },
+          { x: 0, duration: duration.slow, ease: ease.land },
+          index ? spread : 0,
+        );
+        tl.fromTo(row, { x: 0 }, { x: "0.75em", duration: duration.slow, ease: ease.land }, start);
+      } else {
+        tl.fromTo(
+          row.firstElementChild,
+          { clipPath: "inset(-20% -20% 120% -20%)" },
+          { clipPath: "inset(-20% -20% -20% -20%)", duration: duration.slow, ease: ease.land },
+          start,
+        );
+      }
+    });
   });
   return layout;
 }

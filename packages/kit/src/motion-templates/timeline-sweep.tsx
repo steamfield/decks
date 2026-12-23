@@ -42,31 +42,48 @@ export function TimelineSweep({
   const arrive = (index: number) => (tl: gsap.core.Timeline) => {
     const item = list.current?.children[index];
     if (!item || !line.current || !head.current) return;
-    const timing = { duration: duration.slow, ease: ease.snap };
-    // The track draws on the first click. The playhead travels to each date in turn.
+
+    const track = line.current.parentElement;
+    if (!track) return;
+    const start = tl.duration();
+    const frame = 1 / 60;
     const column = 100 / events.length;
+    const timing = { duration: duration.slow, ease: ease.heavy };
+    // The entrance can still be running when the first step adds its distance.
     if (index === 0) {
-      tl.fromTo(line.current, { scaleX: 0 }, { scaleX: 1, ...timing });
+      tl.fromTo(
+        track,
+        { "--first-date": "0%" },
+        { "--first-date": `${column / 2}%`, ...timing },
+        start,
+      );
       tl.fromTo(
         head.current,
-        { "--first-date": "0%", autoAlpha: 0 },
-        { "--first-date": `${column / 2}%`, autoAlpha: 1, ...timing },
-        "<",
+        { scale: 0 },
+        { scale: 1, duration: duration.base, ease: ease.heavy },
+        start,
       );
     } else {
-      // Replaying the arrival on a revisit must preserve the distance covered by later clicks.
       tl.fromTo(
-        head.current,
+        track,
         { "--travel": `${(index - 1) * column}%` },
         { "--travel": `${index * column}%`, immediateRender: index === 1, ...timing },
+        start,
       );
     }
-    // The tick rises with its date and caption as the playhead approaches.
+    const drop = start + duration.base;
+    tl.fromTo(item, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, drop);
     tl.fromTo(
       item,
-      { autoAlpha: 0, y: 16 },
-      { autoAlpha: 1, y: 0, ...timing },
-      `<${duration.quick}`,
+      { clipPath: "inset(-20% -10% 120% -10%)" },
+      { clipPath: "inset(-20% -10% -20% -10%)", ...timing },
+      drop,
+    );
+    tl.fromTo(
+      item.children,
+      { y: "-0.55em" },
+      { y: 0, duration: duration.slow, ease: ease.land },
+      drop + duration.quick,
     );
   };
   useTemplateMotion(
