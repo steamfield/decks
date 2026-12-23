@@ -416,10 +416,29 @@ What the films of all 26 motion templates show (2026-12-23, `examples/guide-demo
 
 - Goal: the 26 motion templates moved to the direction above.
 - Round 1, the sample: `title-reveal`, `stat-burst` and `bar-board` (and `rise-words.ts`, which four others use). Stop there, film them before and after, and hand back. The user approves the feel from that film before anything else changes.
-- Later rounds: the rest in batches, each approved from video. The orchestrator writes a line of direction for each template once the sample is approved.
+- Later rounds: the rest in batches, each approved from video, from the direction per template below.
 - Tests: the behaviour the existing tests describe stays; a test that pins an old time or curve value follows the new one. Add: the ring and the number agree mid-beat; no bar or count passes its value; a long title takes no longer than a short one.
 - Mutations: ring on its own tween; a bar that overshoots; the spread left uncapped.
 - Out of scope: layout, new templates, new props, docs.
+- Review: phase.
+
+#### Direction per motion template (used once the sample is approved)
+
+- Type: `lower-third` the plate and the name are one pull, the name uncovered by the plate's edge; `quote-card` lines are spoken, each phrase a little after the last, with the mark planted first; `section-wipe` the band has a leading and a trailing edge at different speeds, and the number rides behind it; `end-card` the rule stretches to the link and the link is what lands last; `word-swap` the old word is pushed out by the new plate; `scramble-text` characters settle from the left with uneven dwell; `command-line` typed in bursts with a caret, the panel never changing width under the text; `myth-fact` the strike is drawn by hand speed across the myth, and only then does the fact rise.
+- Lists and grids: `list-cascade` the current line pushes the last one back; `agenda` the marker slides to the current item; `metric-grid` and `team-grid` cards deal out from one edge, not fade in place; `icon-array` the fill runs across the crowd like a wave; `process-flow` the connector pulls the next card out of the last; `timeline-sweep` the dot drives the line and each label is set down as it passes.
+- Figures: `stat-compare` the old number hands over to the new along the arrow; `comparison-split` the divider parts the slide; `spotlight` the light closes in from the whole picture; `device-mockup` the device tips upright and its screen wakes; `photo-reveal` a slow push in behind an opening frame; `logo-reveal` the mark unfolds and the name follows out of it; `venn-overlap` circles drift together and the overlap lights when they meet; `donut-build` each slice pushes the sum round, and the callout follows its tip.
+
+#### Lane 6b brief
+
+What the films show: titles cross-fade through each other, the panel stands empty with only its title for 300 to 650 ms, then the marks jump up on `snap` one after another; `gantt` runs 2.0 s and `funnel` and `quadrant` 1.6 s, over the ceiling.
+
+- Goal: the 14 data templates moved to the same direction, in batches approved from video.
+- The frame, axes and first marks overlap, so a mark is moving within 150 ms of the title. Every beat ends by 1.5 s.
+- A mark, its number and its label are one value. Nothing passes its value.
+- One idea each: `line-trend` a pen draws at the speed of the data and the end label rides its tip; `column-growth` columns grow in one swell; `waterfall` each step starts from the level the last one left; `stacked-bars` the upper layer is poured onto the lower; `data-table` rows are ruled in and the figures line up under them; `slope` every line leaves together and they part; `funnel` each stage is squeezed out of the one above; `quadrant` the axes cross and points are thrown out from the crossing; `scatter` points land in the order of the x axis, thickening to the trend; `gantt` bars extend along time, all under one sweep; `heat-grid` heat spreads from the hottest cell; `progress-goal` the fill runs at the goal line and the goal reacts; `market-size` each circle condenses out of the larger one; `mekko` widths are cut first, then heights rise.
+- The emphasis beat is one motion: the lit mark takes the accent as the others step back, and the takeaway comes up out of a mask.
+- `examples/data-templates` drops its explicit `fade`, so the demo deck shows the default change.
+- Tests, mutations and scope as in 6a, for each template with a count.
 - Review: phase.
 
 ### Phase 7: skill, guide and the two decks
