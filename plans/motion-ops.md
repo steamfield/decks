@@ -489,6 +489,8 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: 6/a round 2 (Type) merged (458e211): nine templates, type at full colour behind masks instead of opacity ramps over masked pieces. The orchestrator opened the masks of `scramble-text`, `quote-card` and `myth-fact` past the line box, which cut a "g". Both first batches (Type, and 6/b round 1) are with the user as films; the next round of each lane waits for a yes. Those rounds start by merging the landing branch.
 
+- 2026-12-23: the user approved both films. 6/a round 3 (Lists and grids) and 6/b round 2 (waterfall, stacked-bars, slope, mekko, data-table) start.
+
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.
