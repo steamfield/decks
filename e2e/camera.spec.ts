@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "./fixtures/deck-driver";
 import { templateTest } from "./fixtures/motion.fixture";
+import { near } from "./fixtures/near";
 
 const test = templateTest([
   `
@@ -33,26 +34,27 @@ async function framed(page: Page) {
   await settled(page);
   const reference = await relativeBox(page.getByLabel("Manual"), page.getByLabel("Reference"));
   const station = () => relativeBox(page.getByLabel("Automatic"), page.getByLabel("Station"));
-  expect(await station()).toEqual(reference);
-  return { reference, station };
+  const matches = async () => near(await station(), reference);
+  expect(await matches()).toEqual(reference);
+  return { reference, matches };
 }
 
 for (const width of [1920, 960]) {
   test(`a named stop matches a measured shot at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: (width * 9) / 16 });
-    const { reference, station } = await framed(page);
+    const { reference, matches } = await framed(page);
     await page.getByLabel("Line").evaluate((line) => {
       line.style.width = "750px";
       line.style.height = "350px";
     });
-    await expect.poll(station).toEqual(reference);
+    await expect.poll(matches).toEqual(reference);
   });
 }
 
 test("a stop keeps its shot while its element is gone and follows the one that replaces it", async ({
   page,
 }) => {
-  const { reference, station } = await framed(page);
+  const { reference, matches } = await framed(page);
   const line = page.getByLabel("Line");
   const before = await relativeBox(page.getByLabel("Automatic"), line);
   await line.evaluate(async (line) => {
@@ -61,7 +63,8 @@ test("a stop keeps its shot while its element is gone and follows the one that r
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
   const without = await relativeBox(page.getByLabel("Automatic"), line);
-  expect({ x: without.x, y: without.y }).toEqual({ x: before.x, y: before.y });
+  expect(Math.abs(without.x - before.x)).toBeLessThan(1);
+  expect(Math.abs(without.y - before.y)).toBeLessThan(1);
   await line.evaluate((line) => {
     const next = document.createElement("div");
     next.className = "station";
@@ -69,11 +72,11 @@ test("a stop keeps its shot while its element is gone and follows the one that r
     next.style.cssText = "width:200px;height:100px;margin-right:150px";
     line.append(next);
   });
-  await expect.poll(station).toEqual(reference);
+  await expect.poll(matches).toEqual(reference);
 });
 
 test("a stop follows its element when a late image moves it", async ({ page }) => {
-  const { reference, station } = await framed(page);
+  const { reference, matches } = await framed(page);
   await page.getByLabel("Line").evaluate((line) => {
     line.style.justifyContent = "start";
     const image = new Image();
@@ -81,5 +84,5 @@ test("a stop follows its element when a late image moves it", async ({ page }) =
     image.style.cssText = "flex:none;align-self:start";
     line.prepend(image);
   });
-  await expect.poll(station).toEqual(reference);
+  await expect.poll(matches).toEqual(reference);
 });

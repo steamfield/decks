@@ -2,6 +2,7 @@ import { expect, type Locator } from "@playwright/test";
 import { startSettling } from "./fixtures/deck-driver";
 import { test } from "./fixtures/motion.fixture";
 import { position, slideNo } from "./fixtures/motion-gallery";
+import { near } from "./fixtures/near";
 
 const camera = slideNo("camera");
 const morph = slideNo("shape-morph");
@@ -25,6 +26,15 @@ function framing(svg: Locator) {
   });
 }
 
+type Framing = Awaited<ReturnType<typeof framing>>;
+
+/** The point is in the map's own pixels; a zoom is a ratio, so it is held closer. */
+function expectFraming(actual: Framing, expected: Framing) {
+  expect(Math.abs(actual.x - expected.x)).toBeLessThan(2);
+  expect(Math.abs(actual.y - expected.y)).toBeLessThan(2);
+  expect(actual.zoom).toBeCloseTo(expected.zoom, 1);
+}
+
 test("one click forward in the live slide tweens the camera transform and ends at the target", async ({
   page,
   deck,
@@ -39,7 +49,7 @@ test("one click forward in the live slide tweens the camera transform and ends a
   expect(middle.zoom).toBeGreaterThan(1);
   expect(middle.zoom).toBeLessThan(2);
   await motionClock.settle();
-  expect(await framing(map)).toEqual({ x: 250, y: 200, zoom: 2 });
+  expectFraming(await framing(map), { x: 250, y: 200, zoom: 2 });
 });
 
 test("one click back tweens back", async ({ page, deck, motionClock }) => {
@@ -52,7 +62,7 @@ test("one click back tweens back", async ({ page, deck, motionClock }) => {
   expect(middle.zoom).toBeGreaterThan(1);
   expect(middle.zoom).toBeLessThan(1.5);
   await motionClock.settle();
-  expect(await framing(map)).toEqual({ x: 600, y: 300, zoom: 1 });
+  expectFraming(await framing(map), { x: 600, y: 300, zoom: 1 });
 });
 
 test("a second click mid-tween carries the camera on from the visible position", async ({
@@ -72,13 +82,13 @@ test("a second click mid-tween carries the camera on from the visible position",
   expect(pace).toBeGreaterThan(0);
   await deck.press("ArrowRight");
   await position(page, camera, 3);
-  expect(await framing(map)).toEqual(visible);
+  expectFraming(await framing(map), visible);
   await motionClock.step(32);
   const next = (await framing(map)).zoom - visible.zoom;
   expect(next).toBeGreaterThan(pace / 2);
   expect(next).toBeLessThan(pace * 2);
   await motionClock.settle();
-  expect(await framing(map)).toEqual({ x: 950, y: 350, zoom: 1.5 });
+  expectFraming(await framing(map), { x: 950, y: 350, zoom: 1.5 });
 });
 
 test("reloading at the camera's last click shows only the harbour stop, with no tween", async ({
@@ -110,7 +120,11 @@ test("reloading at the camera's last click shows only the harbour stop, with no 
   await page.reload();
   await position(page, camera, 3);
   await deck.settled();
-  expect(await page.evaluate(() => Reflect.get(window, "cameraPoses"))).toEqual([[950, 350, 1.5]]);
+  const seen: [number, number, number][] = await page.evaluate(() =>
+    Reflect.get(window, "cameraPoses"),
+  );
+  expect(seen).not.toHaveLength(0);
+  for (const [x, y, zoom] of seen) expectFraming({ x, y, zoom }, { x: 950, y: 350, zoom: 1.5 });
 });
 
 // The markers are decorative parts of the map image, with no accessible identity of their own.
@@ -120,8 +134,8 @@ function springOffset(map: Locator) {
     const box = svg.parentElement?.parentElement?.getBoundingClientRect();
     if (!box || !spring) throw new Error("Missing spring marker");
     return [
-      Math.round(spring.x + spring.width / 2) - Math.round(box.x + box.width / 2),
-      Math.round(spring.y + spring.height / 2) - Math.round(box.y + box.height / 2),
+      spring.x + spring.width / 2 - (box.x + box.width / 2),
+      spring.y + spring.height / 2 - (box.y + box.height / 2),
     ];
   });
 }
@@ -132,10 +146,10 @@ test("tabbing to an offscreen marker keeps the current stop centred", async ({ p
   // The harbour marker is a decorative part of the map image; the test makes it focusable.
   const harbour = map.locator("circle").last();
   await harbour.evaluate((marker) => marker.setAttribute("tabindex", "0"));
-  await expect.poll(() => springOffset(map)).toEqual([0, 0]);
+  await expect.poll(async () => near(await springOffset(map), [0, 0], 2)).toEqual([0, 0]);
   await page.keyboard.press("Tab");
   await expect(harbour).toBeFocused();
-  await expect.poll(() => springOffset(map)).toEqual([0, 0]);
+  await expect.poll(async () => near(await springOffset(map), [0, 0], 2)).toEqual([0, 0]);
 });
 
 test("a resize keeps the stop's point at the viewport centre", async ({ page, deck }) => {
@@ -152,9 +166,11 @@ test("a resize keeps the stop's point at the viewport centre", async ({ page, de
   });
   await expect(viewport).toHaveCSS("width", "900px");
   await expect(viewport).toHaveCSS("height", "420px");
-  await expect.poll(() => framing(map)).toEqual({ x: 250, y: 200, zoom: 2 });
+  await expect(async () => expectFraming(await framing(map), { x: 250, y: 200, zoom: 2 })).toPass({
+    timeout: 5000,
+  });
   await page.setViewportSize({ width: 1024, height: 768 });
-  await expect.poll(() => springOffset(map)).toEqual([0, 0]);
+  await expect.poll(async () => near(await springOffset(map), [0, 0], 2)).toEqual([0, 0]);
 });
 
 for (const [name, no, click] of [

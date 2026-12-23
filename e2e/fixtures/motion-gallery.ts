@@ -8,6 +8,7 @@ import { expect, type Page } from "@playwright/test";
 import { build, loadDeck, scanSlides } from "@steamfield/decks/node";
 import { preview } from "vite";
 import { settled as settleDeck } from "./deck-driver";
+import { near } from "./near";
 
 export const gallery = await scanSlides(await loadDeck("examples/motion"));
 
@@ -133,24 +134,7 @@ export async function poses(page: Page, except?: string) {
 
 type Poses = Awaited<ReturnType<typeof poses>>;
 
-/** `actual` with every number within a twentieth of a pixel of `expected`'s replaced by it. */
-function near<T>(actual: T, expected: unknown): T {
-  const number = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
-  const wanted = JSON.stringify(expected ?? null).match(number) ?? [];
-  let next = 0;
-  return JSON.parse(
-    JSON.stringify(actual).replace(number, (found) => {
-      const want = wanted[next++];
-      return want && Math.abs(Number(found) - Number(want)) <= 0.05 ? want : found;
-    }),
-  );
-}
-
-/**
- * Compares two poses. A chart that measures itself while its figure still moves reads its size
- * with float noise, which the browser's 1/64px layout grid can turn into 0.04px. Rounding both
- * sides would leave that noise on the rounding edge, so boxes and SVG lengths get a tolerance.
- */
+/** Compares two poses, allowing a pixel in boxes and SVG lengths and nothing in the styles. */
 export function expectSamePose(actual: Poses, expected: Poses = []) {
   const same = actual.map((element, i) => ({
     ...element,

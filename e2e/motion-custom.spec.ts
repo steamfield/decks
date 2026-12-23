@@ -2,6 +2,7 @@
 import { expect, type Locator } from "@playwright/test";
 import { test } from "./fixtures/motion.fixture";
 import { position, slideNo } from "./fixtures/motion-gallery";
+import { near } from "./fixtures/near";
 
 for (const [slide, label] of [
   ["bloom", "Three unfolding flowers"],
@@ -37,7 +38,7 @@ for (const [slide, label] of [
     await deck.press("ArrowLeft");
     await position(page, no);
     await deck.settled();
-    expect(await pose()).toEqual(start);
+    expect(near(await pose(), start, 0.1)).toEqual(start);
     for (const click of [1, 2]) {
       await deck.press("ArrowRight");
       await position(page, no, click);
@@ -48,11 +49,11 @@ for (const [slide, label] of [
     await page.goto(`/?motion=instant#/${no}?clicks=2`);
     await position(page, no, 2);
     await deck.settled();
-    expect(await pose()).toEqual(end);
+    expect(near(await pose(), end, 0.1)).toEqual(end);
     await page.goto("/?print=final#/print");
     await expect(figure).toBeVisible();
     await deck.settled();
-    expect(await pose()).toEqual(end);
+    expect(near(await pose(), end, 0.1)).toEqual(end);
   });
 }
 
@@ -95,7 +96,7 @@ for (const key of ["ArrowRight", "ArrowLeft"]) {
     await freezeNextClick(flock);
     await deck.press(key);
     await position(page, no, key === "ArrowRight" ? 2 : 0);
-    expect(await positions(0)).toEqual(before);
+    expect(near(await positions(0), before)).toEqual(before);
   });
 }
 
@@ -113,7 +114,7 @@ test("the leader gathers before the wings follow", async ({ page, deck }) => {
     return [x(birds.item(6)), x(birds.item(0))];
   });
   expect(leader).toBeLessThan(430);
-  expect(wing).toBe(166);
+  expect(near(wing, 166)).toBe(166);
 });
 
 test("the bloom opens petal by petal around the heart and folds in 300 ms", async ({

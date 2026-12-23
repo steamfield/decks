@@ -477,7 +477,10 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: the phase 5 gate failed four browser tests. Three asserted the camera's old fixed 600 ms move and now follow its designed flight. Gallery slide 81 had failed about one run in four since phase 3: a chart whose entrance starts as its figure settles measures itself with float noise, worth at most 0.04 px. The pose comparison takes a twentieth of a pixel on boxes and SVG lengths instead of rounding. Lane 5/b had not run `e2e/motion-camera.spec.ts`; a brief that changes a component's timing names every spec that plays it.
 
+- 2026-12-23: the user: browser tests measure within reason, never to an exact pixel. This branch's specs use `near` (`e2e/fixtures/near.ts`), and the rule is in `.claude/rules/testing.md`, so every lane that writes a browser test reads it.
+
 ## Follow-ups
+- Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.
 - 2026-12-23: the phase gate caught two tests written before `carry` was the default for a plain deck. Every deck the CLI builds loads motion, so the `fade` fallback is only for the bare runtime. `carry` now reads an inset of zero or less on every side as no clip, which phase 5's `mask` pose rests at.
 - 2026-12-23: the user asked for Codex agents for every subagent from here on, so reviews and critiques go to Codex too.

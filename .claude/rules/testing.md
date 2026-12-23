@@ -70,7 +70,7 @@ code, not a reason to sleep: add the signal to the public contract (and ask firs
 
 ## Testing motion without timing it
 
-- **Assert the end pose exactly**, after settle.
+- **Assert the end pose** after settle: exactly in jsdom, within reason in a browser (below).
 - **Show the motion happened** by recording, not sampling: a `MutationObserver` (or a per-frame
   read inside the page) pushes values into an in-page array from the action until settle; assert
   its shape: monotone, first value equals the start pose, last equals the end pose, at least one
@@ -78,10 +78,24 @@ code, not a reason to sleep: add the signal to the public contract (and ask firs
 - **A mid-animation value is valid only at a time the test set**: a `tick`, a `page.clock`
   step, or an animation `currentTime` seek. A value read whenever a frame happened to fire is not.
 - **Interruption and reversal**: step to a known point, read the pose, send the second input,
-  assert the pose did not jump, then settle and assert the destination exactly.
+  assert the pose did not jump, then settle and assert the destination.
 - **Nothing blank**: to prove a transition never shows an empty frame, record visibility on every
   frame from the key press until settle and assert every entry; a first-frame-only check misses
   frame two.
+
+## Measurements in a browser
+
+Nothing a browser measures is exact: layout snaps to 1/64px, a moving ancestor adds float noise,
+and hosts rasterize text differently. An exact pixel target passes today and flakes later.
+
+- Allow what a viewer would not notice: a pixel or two for a position or size, 0.05 for a scale
+  or a zoom, a percent or two for a count of painted pixels. `near` in `e2e/fixtures/near.ts` does it
+  for a number, a box or a whole pose.
+- Do not round both sides and compare: a value on the rounding edge flips.
+- Make the difference the test is about much larger than the tolerance. If a bug would move
+  something 3px, change the fixture until it moves it 50.
+- What the code writes rather than measures stays exact: text, attributes, counts of elements,
+  an authored style, "nothing of this colour is showing".
 
 ## Pixels
 
@@ -110,6 +124,7 @@ frames and stops finite animations) with a small `maxDiffPixelRatio`, and mask l
 | frame-count or "N distinct values" thresholds | a recorded log asserted for shape after settle |
 | sampling a View Transition per frame with pixel tolerances | seek its animations to fixed progress points |
 | asserting visibility on the "first frame" | a per-frame log until settle |
+| an exact pixel target for a measured box (`toEqual(box)`, `toBeCloseTo(x, 2)`) | `near`, or a bound with a pixel or two of slack |
 | pixel equality between two live renders | a stored baseline, canvases masked |
 | raising a timeout to get a cold start through | warm-up, port 0, the bound URL |
 | regex over coloured stdout | strip VT codes, or read the in-process URL |
