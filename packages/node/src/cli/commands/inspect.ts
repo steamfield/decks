@@ -108,14 +108,9 @@ async function inspectMotion(
 ) {
   const output: string[] = [];
   for (const step of plan) {
-    const capture = await openPreviewPage(
-      browser,
-      preview,
-      startOf(step),
-      viewport,
-      installStepClock,
-    );
+    let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
     try {
+      capture = await openPreviewPage(browser, preview, startOf(step), viewport, installStepClock);
       const trace = await traceStep(capture.page, step);
       if (capture.errors.length) throw new DeckError(capture.errors.join("; "));
       const line = report(trace, json);
@@ -128,7 +123,7 @@ async function inspectMotion(
         { cause },
       );
     } finally {
-      await capture.close();
+      await capture?.close();
     }
   }
   if (json) console.log(`[${output.join(",")}]`);
