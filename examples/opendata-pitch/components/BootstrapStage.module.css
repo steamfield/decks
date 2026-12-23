@@ -3,7 +3,7 @@
 }
 :global(html[data-deck-motion="instant"]) .wall,
 :global([data-deck-context]:not([data-deck-context="slide"])) .wall,
-:global([data-deck-context="slide"]:not([data-deck-active])) .wall {
+:global([data-deck-context="slide"]:not([data-deck-active], [inert])) .wall {
   transition: none;
 }
 .tag {

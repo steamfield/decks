@@ -3,7 +3,7 @@
 }
 :global(html[data-deck-motion="instant"]) .stage,
 :global([data-deck-context]:not([data-deck-context="slide"])) .stage,
-:global([data-deck-context="slide"]:not([data-deck-active])) .stage {
+:global([data-deck-context="slide"]:not([data-deck-active], [inert])) .stage {
   transition: none;
 }
 .code {

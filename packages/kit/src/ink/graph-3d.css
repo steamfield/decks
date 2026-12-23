@@ -24,6 +24,6 @@
 }
 html[data-deck-motion="instant"] .od-graph3d-host,
 [data-deck-context]:not([data-deck-context="slide"]) .od-graph3d-host,
-[data-deck-slide]:not([data-deck-active]) .od-graph3d-host {
+[data-deck-slide]:not([data-deck-active], [inert]) .od-graph3d-host {
   transition: none;
 }

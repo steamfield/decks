@@ -44,7 +44,7 @@ export function Surface() {
       >
         Low
       </div>
-      <div>
+      <div className="od-slide is-story">
         <span className="od-codeink is-link">Code</span>
         <span className="od-graph3d-host">Graph</span>
       </div>

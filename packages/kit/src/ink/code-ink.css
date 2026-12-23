@@ -78,6 +78,6 @@
 }
 html[data-deck-motion="instant"] .od-codeink.is-link,
 [data-deck-context]:not([data-deck-context="slide"]) .od-codeink,
-[data-deck-slide]:not([data-deck-active]) .od-codeink {
+[data-deck-slide]:not([data-deck-active], [inert]) .od-codeink {
   transition: none;
 }
