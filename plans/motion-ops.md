@@ -394,7 +394,7 @@ Depends on: phase 3, phase 4
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/kit/src/motion-templates/ | contracts | | astra | running | deliver/motion-ops-6a | |
-| b | M | packages/kit/src/data-templates/ | contracts | | astra | pending | | |
+| b | M | packages/kit/src/data-templates/ | contracts | | astra | running | deliver/motion-ops-6b | |
 
 What the films of all 26 motion templates show (2026-12-23, `examples/guide-demos` slides 10 to 35):
 
