@@ -1,3 +1,4 @@
+import { imagesPending } from "../slides/image-decode";
 import { transitionInFlight } from "../transitions/transition";
 
 const probes = new Set<{ isBusy: () => boolean; label?: string }>();
@@ -29,6 +30,7 @@ export async function settled(): Promise<void> {
     function frame() {
       const running =
         transitionInFlight() ||
+        imagesPending() ||
         busy().length > 0 ||
         (document.getAnimations?.() ?? []).some((animation) => {
           const end = animation.effect?.getComputedTiming().endTime;

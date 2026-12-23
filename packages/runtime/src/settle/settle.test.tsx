@@ -149,3 +149,41 @@ it("film preload waits for the hidden neighbour of the destination", async () =>
   await ready;
   expect(result).toEqual(["ready"]);
 });
+
+it("A rejected jump shows the target failure without retrying a transient error", async () => {
+  const base = makeSource();
+  const failure = Promise.withResolvers<{ default: () => ReactElement }>();
+  let first = true;
+  const source = {
+    ...base,
+    slides: {
+      ...base.slides,
+      "slide-5": async () => {
+        if (!first) return { default: () => <p>Retried</p> };
+        first = false;
+        return failure.promise;
+      },
+    },
+  };
+  window.history.replaceState(null, "", "/#/1");
+  const root = document.createElement("div");
+  document.body.append(root);
+  let unmount = () => {};
+  onTestFinished(() => {
+    act(unmount);
+    root.remove();
+    window.history.replaceState(null, "", "/");
+  });
+  await act(async () => {
+    unmount = mountDeck(source, root);
+  });
+  await act(async () => {
+    window.location.hash = "#/5";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.getByRole("heading", { name: "Title 1" })).toBeVisible();
+  await act(async () => {
+    failure.reject(new Error("slide-5 unavailable"));
+  });
+  expect(await screen.findByText(/Slide slide-5 failed to load/)).toBeVisible();
+});

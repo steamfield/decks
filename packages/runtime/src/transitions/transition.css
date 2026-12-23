@@ -1,4 +1,12 @@
 @layer react-decks {
+  html[data-deck-transition="flip"]::view-transition,
+  html[data-deck-transition="cube"]::view-transition {
+    background-color: var(--rd-backdrop, transparent);
+  }
+  html[data-deck-transition="fade"]::view-transition-group(deck-layer-above),
+  html[data-deck-transition="blur"]::view-transition-group(deck-layer-above) {
+    animation-duration: var(--deck-dur-base, 300ms);
+  }
   ::view-transition-group(*) {
     animation-duration: var(--deck-dur-slow, 600ms);
     animation-timing-function: var(--deck-ease-settle, cubic-bezier(0.32, 0.72, 0, 1));
