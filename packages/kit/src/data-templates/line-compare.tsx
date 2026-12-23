@@ -3,7 +3,7 @@
  * segment or the bracket, the labels and their leaders. The template's timeline brings the
  * group in on the emphasis beat through `addCompareEmphasis`.
  */
-import { duration, ease, type gsap } from "@react-decks/motion";
+import { duration, ease, type gsap, stagger } from "@react-decks/motion";
 import type { ReactNode, RefObject } from "react";
 import styles from "./line-compare.module.css";
 import type { ColumnLabel, CompareLayout, HungLabel } from "./line-compare-layout";
@@ -148,7 +148,7 @@ export function LineCompare({
 }
 
 /**
- * Fades the comparison in at `at` on the emphasis beat. Built with `fromTo`, so seeking before
+ * Opens the point labels, then the difference, at `at` on the emphasis beat. Built with `fromTo`, so seeking before
  * `at` hides it again.
  */
 export function addCompareEmphasis(
@@ -159,7 +159,15 @@ export function addCompareEmphasis(
   tl.fromTo(
     group.current,
     { autoAlpha: 0 },
-    { autoAlpha: 1, duration: duration.base, ease: ease.snap },
+    { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
     at,
   );
+  for (const label of group.current?.querySelectorAll(`.${styles.label}`) ?? []) {
+    tl.fromTo(
+      label,
+      { clipPath: "inset(50% 0% 50% 0%)" },
+      { clipPath: "inset(-10% -10% -10% -10%)", duration: duration.base, ease: ease.heavy },
+      at + (label.classList.contains(styles.difference ?? "") ? stagger * 2 : stagger),
+    );
+  }
 }

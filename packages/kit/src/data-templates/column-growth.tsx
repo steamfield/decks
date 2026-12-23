@@ -2,7 +2,7 @@
  * A sequence of columns that builds in time order, then highlights the change between two
  * periods: the first and last, or the pair the author names in `compare`.
  */
-import { duration, ease, type gsap, rise, stagger, useTween } from "@react-decks/motion";
+import { duration, ease, gsap, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, type RefObject, useMemo, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -72,7 +72,7 @@ export function ColumnGrowth({
 
   const addEmphasis = (tl: gsap.core.Timeline) => {
     // The comparison lands as the compared column comes forward, once all values are readable.
-    const start = tl.duration();
+    const start = tl.duration() - (together ? stagger * 2 : 0);
     addComparisonFocus(tl, { list, labelRow, annotation }, comparison, focusColor, start);
     if (!together) addTakeawaySwap(tl, frame, start);
   };
@@ -80,15 +80,17 @@ export function ColumnGrowth({
   useTemplateMotion(
     at,
     (tl) => {
-      const start = addFrameEntrance(tl, frame);
+      addFrameEntrance(tl, frame);
       // Cap the spread so eight columns still land in a single overlapping build.
-      const spread = Math.min(duration.base, stagger * 3 * last);
+      const spread = Math.min(duration.base - stagger, stagger * 2 * last);
+      const chase = gsap.parseEase(ease.heavy);
       columns.forEach((_, index) => {
+        const rank = index / last;
         tl.fromTo(
           progress,
           { [index]: 0 },
-          { [index]: 1, duration: duration.slow, ease: ease.snap },
-          start + (spread * index) / last,
+          { [index]: 1, duration: duration.long, ease: ease.heavy },
+          spread * ((rank + chase(rank)) / 2),
         );
       });
       if (together) addEmphasis(tl);
@@ -196,7 +198,7 @@ function addComparisonFocus(
   const forward = (index: number) => index === to || (named && index === from);
   const back = items.flatMap((item, index) => (forward(index) ? [] : [{ item, index }]));
   const focused = items[to];
-  const timing = { duration: duration.base, ease: ease.snap };
+  const timing = { duration: duration.base + stagger, ease: ease.heavy };
   tl.fromTo(
     focused?.firstElementChild ?? null,
     { backgroundColor: palette.mark },
@@ -220,8 +222,8 @@ function addComparisonFocus(
   );
   tl.fromTo(
     parts.annotation.current,
-    { opacity: 0, yPercent: rise.clear },
-    { opacity: 1, yPercent: 0, ...timing },
+    { opacity: 0, clipPath: "inset(100% -10% 0% -10%)" },
+    { opacity: 1, clipPath: "inset(-10% -10% -10% -10%)", ...timing },
     start,
   );
 }

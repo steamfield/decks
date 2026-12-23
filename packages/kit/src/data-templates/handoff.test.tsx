@@ -46,12 +46,12 @@ it("shows the heading throughout the panel fade without clipping the frame", asy
 });
 
 it.each(["focus", "together"] as const)(
-  "%s shows both names as the tips land at 30% of the wipe",
+  "%s shows both names as the tips land during the last stretch of the wipe",
   async (build) => {
     await show(build);
-    await tick(duration.base + duration.slow * 0.29);
+    await tick(duration.slow - duration.quick / 2);
     for (const label of ["Harbour", "River"]) expect(screen.getByText(label)).not.toBeVisible();
-    await tick(duration.slow * 0.02);
+    await tick(duration.quick);
     for (const label of ["Harbour", "River"]) expect(screen.getByText(label)).toBeVisible();
   },
 );
@@ -66,10 +66,10 @@ it("moves the earlier name only as the next one arrives, then restores it on Bac
   await tick(duration.base + duration.slow);
   expect(first).toHaveStyle({ top: "98%" });
   await view.next();
-  await tick(duration.slow * 0.29);
+  await tick(duration.slow - duration.quick / 2);
   expect(first).toHaveStyle({ top: "98%" });
   expect(second).not.toBeVisible();
-  await tick(duration.slow * 0.02);
+  await tick(duration.quick);
   expect(first).not.toHaveStyle({ top: "98%" });
   expect(second).toBeVisible();
   await tick(duration.slow);

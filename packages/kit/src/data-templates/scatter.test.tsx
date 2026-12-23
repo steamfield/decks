@@ -76,7 +76,7 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
 
 it("builds the muted dots from left to right after the axes without overshooting", async () => {
   await show();
-  await tick(duration.base);
+  await tick(duration.quick);
   expect(screen.getByText("Distance")).toBeVisible();
   expect(screen.getByText("Fare")).toBeVisible();
   expect(opacities()).toEqual([0, 0, 0]);

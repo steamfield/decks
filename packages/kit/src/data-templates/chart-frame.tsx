@@ -98,49 +98,62 @@ export function ChartFrame({
 }
 
 /**
- * The panel rises into place with its heading already set. The credit follows underneath.
+ * Keep the axes stationary while the heading rises and the first marks start.
  *
- * @returns The time in seconds on `tl` when the panel is in place and marks can begin.
+ * @returns The time in seconds on `tl` for marks that follow the heading.
  */
 export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts): number {
   // Only click timelines have beat zero. Their charts must disappear on Back before `at`,
-  // while an arrival needs a readable heading in the incoming slide snapshot.
+  // while an arrival keeps the incoming panel visible.
   const opacity =
     tl.labels.beat0 === undefined ? Math.max(0.6, Number(theme().data["text-step-back"])) : 0;
   tl.fromTo(
     frame.panel.current,
-    { opacity, y: rise.lean },
-    { opacity: 1, y: 0, duration: duration.base, ease: ease.snap },
+    { opacity },
+    { opacity: 1, duration: duration.base, ease: ease.heavy },
     0,
   );
+  if (frame.heading.current)
+    tl.fromTo(
+      frame.heading.current,
+      { yPercent: rise.clear },
+      { yPercent: 0, duration: duration.slow, ease: ease.land },
+      0,
+    );
   tl.fromTo(
     frame.credit.current,
     { yPercent: rise.clear },
-    { yPercent: 0, duration: duration.slow, ease: ease.snap },
+    { yPercent: 0, duration: duration.slow, ease: ease.land },
     duration.quick,
   );
-  return duration.base;
+  return duration.quick;
 }
 
 /**
- * Adds the heading swap at `at` on a template's emphasis beat: the title fades out and the
- * takeaway fades in, in the same cell. Both tweens wait for the playhead, so seeking back before
+ * Adds the heading swap at `at` on a template's emphasis beat: the title lifts out and the
+ * takeaway rises, in the same cell. Both tweens wait for the playhead, so seeking back before
  * `at` (Back, a jump, a reload) shows the title again. Does nothing without a takeaway.
  */
 export function addTakeawaySwap(tl: gsap.core.Timeline, frame: ChartFrameParts, at: number): void {
   if (!frame.takeaway.current) return;
-  const exit = frame.heading.current ? duration.quick : 0;
+  const exit = frame.heading.current ? duration.base : 0;
   if (frame.heading.current)
     tl.fromTo(
       frame.heading.current,
-      { opacity: 1, y: 0 },
-      { opacity: 0, y: -rise.lean, duration: exit, ease: ease.exit, immediateRender: false },
+      { opacity: 1, yPercent: 0 },
+      {
+        opacity: 0,
+        yPercent: -rise.clear,
+        duration: exit,
+        ease: ease.draw,
+        immediateRender: false,
+      },
       at,
     );
   tl.fromTo(
     frame.takeaway.current,
-    { opacity: 0, y: rise.lean },
-    { opacity: 1, y: 0, duration: duration.base - exit, ease: ease.enter, immediateRender: false },
+    { opacity: 0, yPercent: rise.clear },
+    { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.heavy, immediateRender: false },
     at + exit,
   );
 }

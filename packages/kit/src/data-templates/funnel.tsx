@@ -1,5 +1,5 @@
 /** A chart that builds a sequence of stages, then emphasizes its weakest conversion. */
-import { duration, ease, type gsap, useTween } from "@react-decks/motion";
+import { duration, ease, type gsap, stagger, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type ReactNode, useMemo, useRef } from "react";
 import { numberFormat, useNumberLocale } from "../motion-templates/format-number";
@@ -55,16 +55,30 @@ export function Funnel(props: DataProps<"funnel">): ReactNode {
     Array.from(list.current?.querySelectorAll(`.${className}`) ?? []);
 
   function build(tl: gsap.core.Timeline) {
-    const start = addFrameEntrance(tl, frame);
+    addFrameEntrance(tl, frame);
     const last = stages.length - 1;
     // A longer funnel spreads over the same beat, and the bars overlap as they grow.
     const captions = parts(styles.rate);
+    const rows = Array.from(list.current?.children ?? []);
+    const spread = stagger * 2;
     stages.forEach((_, index) => {
-      const begin = start + (duration.base * index) / last;
+      const rank = index / last;
+      const begin = spread * rank * (2 - rank);
+      tl.fromTo(
+        rows[index] ?? null,
+        { yPercent: index ? -50 : 0, clipPath: "inset(50% 0% 50% 0%)" },
+        {
+          yPercent: 0,
+          clipPath: "inset(-50% -10% -50% -10%)",
+          duration: duration.slow,
+          ease: ease.land,
+        },
+        begin,
+      );
       tl.fromTo(
         progress,
         { [index]: 0 },
-        { [index]: 1, duration: duration.slow, ease: ease.snap },
+        { [index]: 1, duration: duration.long, ease: ease.heavy },
         begin,
       );
       const rate = captions[index - 1];
@@ -72,9 +86,14 @@ export function Funnel(props: DataProps<"funnel">): ReactNode {
         // Both stages have landed by the time their comparison appears.
         tl.fromTo(
           rate,
-          { autoAlpha: 0 },
-          { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-          begin + duration.slow,
+          { autoAlpha: 0, clipPath: "inset(50% 0% 50% 0%)" },
+          {
+            autoAlpha: 1,
+            clipPath: "inset(-10% 0% -10% 0%)",
+            duration: duration.quick + stagger,
+            ease: ease.draw,
+          },
+          begin + duration.long,
         );
       }
     });
@@ -82,7 +101,7 @@ export function Funnel(props: DataProps<"funnel">): ReactNode {
 
   function focus(tl: gsap.core.Timeline) {
     const start = tl.duration();
-    const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
+    const timing = { duration: duration.slow, ease: ease.heavy, immediateRender: false };
     const marks = parts(styles.mark);
     const captions = parts(styles.rate);
     tl.fromTo(

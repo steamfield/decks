@@ -66,11 +66,11 @@ it("hides the frame before at, builds one segment per click in group order and r
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
 });
 
-it("grows overlapping blocks from left to right after the frame and reaches each height without overshoot", async () => {
+it("grows overlapping blocks from left to right during the frame entrance and reaches each height without overshoot", async () => {
   const view = await show({ at: 1 });
   await view.next();
   const first = screen.getByRole("img", { name: names[0] });
-  await tick(duration.base);
+  await tick(duration.quick);
   expect(growth(first)).toEqual([0, 0, 0]);
   await tick(stagger * 3);
   const [left = 0, middle = 0, right] = growth(first);

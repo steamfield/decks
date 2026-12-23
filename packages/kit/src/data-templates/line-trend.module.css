@@ -7,6 +7,10 @@
   padding: 0;
   list-style: none;
 }
+.line > div {
+  /* The pen needs only half a stroke beyond each end. */
+  --bleed: -0.06em;
+}
 .endLabels {
   display: grid;
   height: 100%;
@@ -28,6 +32,7 @@
   white-space: nowrap;
 }
 .value {
+  display: inline-block;
   margin-inline-start: 0.35em;
   color: var(--od-data-value);
   font-weight: var(--od-data-value-weight);

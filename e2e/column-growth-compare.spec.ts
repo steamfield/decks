@@ -131,10 +131,9 @@ test("Next pressed during the entrance lands on the comparison", async ({ page, 
   await page.keyboard.press("ArrowRight");
   const slide = active(page);
   await expect(slide).toHaveAttribute("data-deck-slide", String(no));
-  // The entrance plays once the slide transition has finished.
+  // Carry releases the entrance 240 ms into the live change on this same clock.
+  await motionClock.step(400);
   await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
-  // The panel fades over the first 0.3 s, so 0.15 s is partway through.
-  await motionClock.step(150);
   const shown = await panelShown(slide);
   expect(shown).toBeGreaterThan(0);
   expect(shown).toBeLessThan(1);

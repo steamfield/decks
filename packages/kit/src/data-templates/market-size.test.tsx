@@ -75,7 +75,7 @@ it("hides the chart until at and reveals one market per click in both directions
   expect(firstValue).not.toBeVisible();
 });
 
-it("starts after the frame and counts in step with the growing area without overshoot", async () => {
+it("starts during the frame entrance and counts in step with the growing area without overshoot", async () => {
   const view = await show({ at: 0 });
   const visibleMarkValue = () => {
     const list = screen.getByRole("list");
@@ -83,7 +83,7 @@ it("starts after the frame and counts in step with the growing area without over
     if (!item) throw new Error("No market for the active click");
     return within(item).getByText(/^\d+$/);
   };
-  await tick(duration.base);
+  await tick(duration.quick);
   expect(visibleMarkValue()).not.toBeVisible();
 
   for (const [index, { label, value }] of markets.entries()) {

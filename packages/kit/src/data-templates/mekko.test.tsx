@@ -67,7 +67,7 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
 it("opens outlines and captions left to right, then fills from the bottom without overshooting", async () => {
   const view = await show({ at: 1 });
   await view.next();
-  await tick(duration.base + duration.quick / 4);
+  await tick(duration.quick + duration.quick / 4);
   const [first, second] = widths();
   expect(first).toBeGreaterThan(0);
   expect(first).toBeLessThan(200 / 3);

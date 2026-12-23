@@ -139,10 +139,9 @@ test("Next pressed during the entrance lands on the emphasis pose", async ({
   const slide = active(page);
   await expect(slide).toHaveAttribute("data-deck-slide", String(no));
   const harbour = harbourRow(slide);
-  // The entrance plays once the slide transition has finished.
+  // Carry releases the entrance 240 ms into the live change on this same clock.
+  await motionClock.step(400);
   await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
-  // The frame enters for 0.3 s, then the lines wipe for 0.6 s: 0.35 s is early in the wipe.
-  await motionClock.step(350);
   const wipe = await harbourWipe(slide);
   expect(wipe).toBeGreaterThan(0);
   expect(wipe).toBeLessThan(1);

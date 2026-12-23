@@ -113,7 +113,7 @@ it("renders scoped table headings, formatted values and an accessible mark in ea
   expect(value).toHaveAttribute("aria-hidden", "true");
 });
 
-it("reveals the headings after the frame and fills the cells left to right and row by row", async () => {
+it("reveals the headings during the frame entrance and fills the cells left to right and row by row", async () => {
   const view = await show({ at: 1 });
   await view.next();
   const fills = screen.getAllByRole("img");
@@ -135,8 +135,8 @@ it("reveals the headings after the frame and fills the cells left to right and r
   }
   expect(frames.map((frame) => frame.values)).toEqual(frames.map((frame) => frame.fills));
   expect(frames[0]?.panel).not.toBe(frames.at(-1)?.panel);
-  expect(frames.find((frame) => frame.headings.some((alpha) => alpha > 0))?.panel).toBe(
-    frames.at(-1)?.panel,
+  expect(frames.find((frame) => frame.headings.some((alpha) => alpha > 0))?.panel).toBeLessThan(
+    frames.at(-1)?.panel ?? 0,
   );
   expect(frames.find((frame) => frame.fills.some((alpha) => alpha > 0))?.headings).toEqual([
     1, 1, 1, 1,

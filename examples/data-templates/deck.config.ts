@@ -6,6 +6,5 @@ import { defineDeck } from "@steamfield/decks/node";
 export default defineDeck({
   title: "Data templates",
   author: "Steamfield",
-  transition: "fade",
   credit: false,
 });

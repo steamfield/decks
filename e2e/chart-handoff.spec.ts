@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { beats, slideNo, test } from "./fixtures/data-templates.fixture";
 import { expectMonotone, record } from "./fixtures/motion-recorder";
 
-test("the chart stays uncovered after the fade and its end label arrives during the line wipe", async ({
+test("the chart stays uncovered during the handoff and its end label arrives during the line wipe", async ({
   page,
   deck,
   motionClock,
@@ -52,8 +52,8 @@ test("the chart stays uncovered after the fade and its end label arrives during 
 
   await deck.press("ArrowRight");
   await expect(slide).toHaveAttribute("data-deck-active");
-  await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
   const frames = (await panel.log()).filter((frame) => frame !== null);
+  await expect(page.locator("html")).not.toHaveAttribute("data-deck-transition");
   const labels = await label.log();
   expect.soft(new Set(frames.map(({ clip }) => clip))).toEqual(new Set(["none"]));
   expect.soft(labels.some(({ wipe, opacity }) => wipe > 0 && wipe < 1 && opacity > 0)).toBe(true);
