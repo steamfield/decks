@@ -30,12 +30,12 @@
   margin: -0.22em -0.08em;
 }
 .slot {
+  overflow: clip;
   display: grid;
   justify-items: start;
   margin-top: 0.12em;
   white-space: nowrap;
 }
-/* The colour is its own box behind the letters, so it can wipe without cropping them. */
 .plate {
   position: relative;
   grid-area: 1 / 1;

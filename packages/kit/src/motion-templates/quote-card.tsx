@@ -45,18 +45,21 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
   useTemplateMotion(at, (tl) => {
     const words = split.current?.words;
     if (!words || !marks.current) return;
-    // The two pen strokes open the quotation, the words reveal in reading order, then the source slides in.
     tl.fromTo(
       marks.current.children,
       { strokeDashoffset: 1 },
-      { strokeDashoffset: 0, duration: duration.base, stagger, ease: ease.snap },
+      { strokeDashoffset: 0, duration: duration.slow, stagger, ease: ease.land },
     );
     tl.fromTo(
       heading.current,
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
       duration.quick,
     );
+    // Leave a breath between groups of words, even in scripts without spaces.
+    const phrase = 3;
+    const weight = (i: number) => i + phrase * Math.floor(i / phrase);
+    const spread = duration.base + duration.quick;
     tl.fromTo(
       words,
       { clipPath: "inset(0% 0% 100% 0%)", opacity: 0 },
@@ -64,16 +67,22 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
         clipPath: "inset(0% 0% 0% 0%)",
         opacity: 1,
         duration: duration.base,
-        stagger: Math.min(stagger, duration.base / Math.max(1, words.length - 1)),
-        ease: ease.snap,
+        ease: ease.heavy,
+        stagger: (i) => (spread * weight(i)) / Math.max(1, weight(words.length - 1)),
       },
       duration.quick,
     );
     tl.fromTo(
       credit.current,
-      { autoAlpha: 0, x: "-0.5em" },
-      { autoAlpha: 1, x: 0, duration: duration.base, ease: ease.snap },
-      `>-=${duration.quick}`,
+      { autoAlpha: 0, clipPath: "inset(0% 100% 0% 0%)", x: "-0.5em" },
+      {
+        autoAlpha: 1,
+        clipPath: "inset(0% 0% 0% 0%)",
+        x: 0,
+        duration: duration.slow,
+        ease: ease.land,
+      },
+      duration.quick + spread,
     );
   });
   return layout;

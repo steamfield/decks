@@ -113,7 +113,7 @@ it.each([
 
 it("the ring tracks the displayed count throughout the sweep without passing its target", async () => {
   await setup(() => (
-    <MotionTemplate template="stat-burst" value={100} suffix="%" label="Coverage" />
+    <MotionTemplate template="stat-burst" value={94} suffix="%" label="Coverage" />
   ));
   const dial = screen.getByRole("figure", { hidden: true });
   const ring = dial.querySelector("circle");
@@ -122,11 +122,32 @@ it("the ring tracks the displayed count throughout the sweep without passing its
   for (let frame = 1; frame <= 54; frame++) {
     await tick(1 / 60);
     const progress = 1 - Number(ring.getAttribute("stroke-dashoffset"));
-    expect(progress).toBeLessThanOrEqual(1);
+    expect(progress).toBeLessThanOrEqual(0.94);
     const reading = screen.getByRole("heading").textContent;
     expect(reading).toBe(`${Math.round(progress * 100)}%`);
     readings.push(progress);
   }
-  expect(readings.at(-1)).toBe(1);
+  expect(readings.at(-1)).toBe(0.94);
   expect(readings).toEqual(readings.toSorted((a, b) => a - b));
 });
+
+it.each([
+  [0, "%", "print", 0, true],
+  [94, "%", "overview", 0.94, true],
+  [94, "%", "slide", 0.94, true],
+  [100, "%", "print", 1, true],
+  [101, "%", "overview", 1, false],
+  [-1, "%", "print", 1, false],
+  [94, " km", "overview", 1, false],
+] as const)(
+  "%s%s in %s draws %s of a turn with track visibility %s",
+  async (value, suffix, context, turns, track) => {
+    await setup(
+      () => <MotionTemplate template="stat-burst" value={value} suffix={suffix} label="Coverage" />,
+      { context, instant: true },
+    );
+    const dial = screen.getByRole("figure");
+    expect(dial.querySelector("circle")).toHaveAttribute("stroke-dashoffset", String(1 - turns));
+    expect(Boolean(dial.querySelector("path"))).toBe(track);
+  },
+);

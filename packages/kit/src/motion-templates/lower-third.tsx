@@ -1,4 +1,4 @@
-import { duration, ease } from "@react-decks/motion";
+import { duration, ease, stagger } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./lower-third.module.css";
@@ -28,37 +28,28 @@ export function LowerThird({ name, role, at = 0, accent = "cyan" }: TemplateProp
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: the block wipes in, the two lines slide out, and the block narrows to a bar.
+    const pull = { duration: duration.slow, ease: ease.heavy };
+    const restingBar = 0.08;
     tl.fromTo(
       figure.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      { autoAlpha: 0, clipPath: "inset(0% 100% 0% 0%)" },
+      { autoAlpha: 1, clipPath: "inset(0% 0% 0% 0%)", ...pull },
       0,
     );
     tl.fromTo(
       bar.current,
       { scaleX: 0 },
-      { scaleX: 1, duration: duration.base, ease: ease.slam },
+      { scaleX: 0.5, duration: duration.base, ease: ease.heavy },
       0,
     );
-    tl.fromTo(
-      nameLine.current,
-      { xPercent: -100 },
-      { xPercent: 0, duration: duration.slow, ease: ease.snap },
-      duration.quick,
-    );
+    tl.fromTo(nameLine.current, { x: "1em" }, { x: 0, ...pull }, stagger);
     tl.fromTo(
       roleLine.current,
-      { xPercent: -100 },
-      { xPercent: 0, duration: duration.slow, ease: ease.snap },
-      duration.base,
+      { x: "2em", clipPath: "inset(0% 100% 0% 0%)" },
+      { x: 0, clipPath: "inset(0% 0% 0% 0%)", ...pull },
+      duration.quick,
     );
-    tl.fromTo(
-      bar.current,
-      { scaleX: 1 },
-      { scaleX: 0.08, immediateRender: false, duration: duration.base, ease: ease.snap },
-      duration.base,
-    );
+    tl.to(bar.current, { scaleX: restingBar, ...pull }, duration.base);
   });
   return layout;
 }

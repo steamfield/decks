@@ -46,39 +46,46 @@ export function EndCard({ title, link, at = 0, accent = "cyan" }: TemplateProps<
     return () => chars.revert();
   }, []);
   useTemplateMotion(at, (tl) => {
-    // The title's words rise through their masks, the rule punches out beneath them before the
-    // last word lands, then the address types on.
     tl.fromTo(
       heading.current,
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
       0,
     );
-    riseWords(tl, heading.current, words.current?.words ?? [], 0);
+    const last = riseWords(tl, heading.current, words.current?.words ?? [], 0);
+    const reach =
+      rule.current?.offsetWidth && address.current
+        ? Math.max(1, address.current.offsetWidth / rule.current.offsetWidth)
+        : 1;
     tl.fromTo(
       rule.current,
       { scaleX: 0 },
-      { scaleX: 1, duration: duration.base, ease: ease.punch },
-      duration.quick,
+      { scaleX: reach, duration: duration.slow, ease: ease.heavy },
+      last,
     );
     if (address.current && split.current) {
+      tl.to(rule.current, { scaleX: 1, duration: duration.base, ease: ease.draw });
       const { chars } = split.current;
       tl.fromTo(
         address.current,
         { autoAlpha: 0 },
-        { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-        duration.base,
+        { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
+        duration.base + stagger,
       );
       tl.fromTo(
         chars,
-        { opacity: 0 },
+        { opacity: 0, clipPath: "inset(0% 0% 100% 0%)" },
         {
           opacity: 1,
-          duration: stagger,
-          stagger: Math.min(stagger, duration.slow / Math.max(1, chars.length - 1)),
-          ease: ease.snap,
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: duration.base,
+          stagger: {
+            amount: Math.min(duration.base + duration.quick, stagger * (chars.length - 1)),
+            ease: ease.heavy,
+          },
+          ease: ease.heavy,
         },
-        duration.base,
+        duration.base + stagger,
       );
     }
   });

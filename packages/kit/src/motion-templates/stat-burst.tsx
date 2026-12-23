@@ -36,14 +36,24 @@ export function StatBurst({
       maximumFractionDigits,
     }).format(value);
   }, [formatter, locale, value]);
+  const percent = suffix === "%" && value >= 0 && value <= 100;
+  const amount = count.progress * value;
   const layout = (
     <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
       <div className={styles.dial}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
+          {percent && (
+            <path
+              d="M50 2a48 48 0 1 1 0 96a48 48 0 1 1 0 -96"
+              stroke="var(--od-border-axis)"
+              strokeWidth="1.5"
+              fill="none"
+            />
+          )}
           <circle
             pathLength={1}
             strokeDasharray={1}
-            strokeDashoffset={1 - count.progress}
+            strokeDashoffset={1 - (percent ? amount / 100 : count.progress)}
             cx="50"
             cy="50"
             r="48"
@@ -60,7 +70,7 @@ export function StatBurst({
         >
           <span className={styles.reading} aria-hidden="true">
             <span>{prefix}</span>
-            <span ref={digits}>{formatter.format(count.progress * value)}</span>
+            <span ref={digits}>{formatter.format(amount)}</span>
             <span>{suffix}</span>
           </span>
         </h2>

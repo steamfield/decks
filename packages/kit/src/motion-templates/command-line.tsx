@@ -36,20 +36,34 @@ export function CommandLine({ command, at = 0, accent = "cyan" }: TemplateProps<
     </div>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: the bar wipes across, and the command types on while it is still opening.
     tl.fromTo(
       bar.current,
       { clipPath: "inset(0% 100% 0% 0%)" },
-      { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.slam },
+      { clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.land },
       0,
     );
-    // Each character appears whole, in order, as on a terminal.
-    tl.fromTo(
-      split.current?.chars ?? [],
-      { opacity: 0 },
-      { opacity: 1, duration: stagger, stagger: { amount: duration.slow }, ease: "none" },
-      duration.quick,
-    );
+    const chars = split.current?.chars ?? [];
+    // Pause at argument boundaries and break long flags into shorter runs.
+    const burst = 6;
+    let units = 0;
+    const starts = chars.map((char, index) => {
+      if (char.previousSibling?.nodeType === Node.TEXT_NODE) units += burst;
+      else if (index % burst === 0 && index) units += burst / 2;
+      return units++;
+    });
+    const unit = Math.min(stagger, duration.long / units);
+    chars.forEach((char, index) => {
+      const start = duration.quick + (starts[index] ?? 0) * unit;
+      const end = duration.quick + (starts[index + 1] ?? units) * unit;
+      tl.fromTo(
+        char,
+        { opacity: 0, clipPath: "inset(0% 100% 0% 0%)" },
+        { opacity: 1, clipPath: "inset(0% -100% 0% 0%)", duration: unit, ease: ease.draw },
+        start,
+      );
+      tl.set(char, { "--caret": 1 }, start);
+      tl.set(char, { "--caret": 0 }, end);
+    });
   });
   return layout;
 }

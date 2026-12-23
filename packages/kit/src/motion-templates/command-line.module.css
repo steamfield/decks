@@ -16,3 +16,16 @@
   font: inherit;
   color: var(--od-text);
 }
+
+.bar code span {
+  position: relative;
+  display: inline-block;
+}
+.bar code span::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.12em 0 auto;
+  width: 0.1em;
+  background: currentColor;
+  opacity: var(--caret, 0);
+}

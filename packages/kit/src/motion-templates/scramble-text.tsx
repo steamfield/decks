@@ -50,7 +50,7 @@ export function ScrambleText({
     tl.fromTo(
       figure.current,
       { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
       0,
     );
     // The plugin writes the text node, not the element, so the text is never parsed as HTML. Its
@@ -63,23 +63,29 @@ export function ScrambleText({
         {},
         {
           scrambleText: { text, chars: GLYPHS, revealDelay: duration.quick },
-          duration: duration.slow + duration.base,
-          ease: "none",
+          duration: duration.long,
+          ease: ease.draw,
         },
         0,
       );
     tl.fromTo(
       word.current,
-      { yPercent: 12 },
-      { yPercent: 0, duration: duration.slow + duration.base, ease: ease.snap },
+      { yPercent: 12, clipPath: "inset(0% 0% 100% 0%)" },
+      { yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: duration.slow, ease: ease.land },
       0,
     );
     if (caption.current)
       tl.fromTo(
         caption.current,
-        { opacity: 0, yPercent: 40 },
-        { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
-        duration.slow,
+        { opacity: 0, yPercent: 40, clipPath: "inset(0% 0% 100% 0%)" },
+        {
+          opacity: 1,
+          yPercent: 0,
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: duration.slow,
+          ease: ease.land,
+        },
+        duration.base,
       );
   });
   return layout;

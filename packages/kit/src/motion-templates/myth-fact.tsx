@@ -34,13 +34,18 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
       // Beat 1: the original claim rises into view.
       tl.fromTo(
         claim.current,
-        { autoAlpha: 0, y: 24 },
-        { autoAlpha: 1, y: 0, duration: duration.slow, ease: ease.snap },
+        { autoAlpha: 0, yPercent: 35, clipPath: "inset(0% 0% 100% 0%)" },
+        {
+          autoAlpha: 1,
+          yPercent: 0,
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: duration.slow,
+          ease: ease.land,
+        },
       );
     },
     [
       (tl) => {
-        // Beat 2: a stroke crosses the words as the correction rises beneath them.
         tl.fromTo(
           strike.current,
           { backgroundSize: "0% 0.06em", opacity: 1 },
@@ -48,14 +53,20 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
             backgroundSize: "100% 0.06em",
             opacity: 0.6,
             duration: duration.slow,
-            ease: ease.slam,
+            ease: ease.heavy,
           },
         );
         tl.fromTo(
           answer.current,
-          { autoAlpha: 0, y: 24 },
-          { autoAlpha: 1, y: 0, duration: duration.slow, ease: ease.snap },
-          `<${duration.quick}`,
+          { autoAlpha: 0, yPercent: 35, clipPath: "inset(0% 0% 100% 0%)" },
+          {
+            autoAlpha: 1,
+            yPercent: 0,
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: duration.slow,
+            ease: ease.land,
+          },
+          ">",
         );
       },
     ],
