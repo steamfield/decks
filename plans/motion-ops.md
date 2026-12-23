@@ -483,6 +483,8 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: the user approved the template sample ("yes" to the feel for the other 23) and that a percentage's ring stops at its value. 6/a goes on to its Type batch and 6/b starts beside it. Each batch still goes to the user as a film before the next.
 
+- 2026-12-23: the user allowed Opus subagents again. Phase reviews go back to Opus; the lanes stay with Codex.
+
 ## Follow-ups
 - Specs older than this plan that hold a measured box to 0.05px (`toBeCloseTo(x, 1)` in `layouts`, `live-term-render`, `motion-template-placement`, `transition-presets`) move to `near` when next touched.
 - 2026-12-23: phase 3 review, seven findings. Fixed: a line with a resting clip (`wipe`) stayed visible through `carry`; a Markdown image was cut like a line of type; a shared object flew over the above layer, credit and laser; a slide's own background transition ran against the host; a change ended inside `build` leaked its track and frame loop; the motion report read `opacity(1e-05)` as opaque. The seventh (StoryStage replays a waiting entrance on Back) does not happen: traced frame by frame, the entrance starts before the slide can leave. Its other half was taken: the three copies of the "came back" check are now `arrivedByBack()` in motion, public.
