@@ -46,28 +46,34 @@ it.skipIf(skipBrowserTests)(
     const out = join(dir, "dist");
     await build(deck, { outDir: out, base: "./", ogImage: false });
     const browser = await launchBrowser();
-    onTestFinished(() => browser.close());
-    const step = { from: { slide: 1, click: 0 }, to: { slide: 1, click: 1 } };
-    const capture = await openBuiltPage(
-      browser,
-      out,
-      "./",
-      startOf(step),
-      undefined,
-      installStepClock,
-    );
-    onTestFinished(capture.close);
-    const trace = await traceStep(capture.page, step);
-    expect(trace.surfaces).toEqual([expect.stringContaining("canvas")]);
-    expect(trace.tracks.map((t) => t.label)).toEqual([
-      expect.stringContaining("Moving title"),
-      expect.stringContaining("g #"),
-    ]);
-    expect(trace.tracks[0]?.path.map((p) => p.y)).toEqual(expect.arrayContaining([200, 360]));
-    expect(trace.tracks[1]?.path.map((p) => p.clip)).toEqual([
-      expect.stringContaining('r="0"'),
-      expect.stringContaining('r="40"'),
-    ]);
-    expect(motionFindings(trace).map((f) => f.kind)).toEqual(["overlap"]);
+    try {
+      const step = { from: { slide: 1, click: 0 }, to: { slide: 1, click: 1 } };
+      const capture = await openBuiltPage(
+        browser,
+        out,
+        "./",
+        startOf(step),
+        undefined,
+        installStepClock,
+      );
+      try {
+        const trace = await traceStep(capture.page, step);
+        expect(trace.surfaces).toEqual([expect.stringContaining("canvas")]);
+        expect(trace.tracks.map((t) => t.label)).toEqual([
+          expect.stringContaining("Moving title"),
+          expect.stringContaining("g #"),
+        ]);
+        expect(trace.tracks[0]?.path.map((p) => p.y)).toEqual(expect.arrayContaining([200, 360]));
+        expect(trace.tracks[1]?.path.map((p) => p.clip)).toEqual([
+          expect.stringContaining('r="0"'),
+          expect.stringContaining('r="40"'),
+        ]);
+        expect(motionFindings(trace).map((f) => f.kind)).toEqual(["overlap"]);
+      } finally {
+        await capture.close();
+      }
+    } finally {
+      await browser.close();
+    }
   },
 );

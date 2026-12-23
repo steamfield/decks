@@ -86,20 +86,37 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
   return findings;
 }
 
+// One terminal cross-fade can put dozens of lines over each other at once.
+// Keep each pair on the trace, but give the author one interval to fix.
+function collisions({ overlaps, span, from, to }: StepTrace): MotionFinding[] {
+  const groups: MotionFinding[] = [];
+  const opening = from.slide === to.slide && from.click === to.click;
+  for (const { elements, start, stop } of overlaps) {
+    if (start < 0 || (opening && stop > span)) continue;
+    const last = groups.at(-1);
+    if (last && start <= last.stop + 17) {
+      last.stop = Math.max(last.stop, stop);
+      last.elements = [...new Set([...last.elements, ...elements])];
+    } else {
+      groups.push({
+        kind: "overlap",
+        elements,
+        start,
+        stop,
+        try: "Fade the outgoing text sooner or separate the two lines.",
+      });
+    }
+  }
+  return groups;
+}
+
 /** Identifies visible defects. A slide swap itself is a snapshot change, not element travel. */
 export function motionFindings(trace: StepTrace): MotionFinding[] {
-  const { from, to, tracks, overlaps } = trace;
+  const { from, to, tracks } = trace;
   const click = from.slide === to.slide && from.click !== to.click;
   const moving = click ? tracks : tracks.filter((t) => t.stop > 0);
   const findings = timing(trace, moving);
-  for (const interval of overlaps) {
-    if (interval.start >= 0)
-      findings.push({
-        ...interval,
-        kind: "overlap",
-        try: "Fade the outgoing text sooner or separate the two lines.",
-      });
-  }
+  findings.push(...collisions(trace));
   if (click && moving.length && moving.every((t) => t.stop === 0)) {
     findings.push({
       kind: "same-time",

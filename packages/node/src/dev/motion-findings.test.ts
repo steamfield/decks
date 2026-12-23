@@ -73,3 +73,20 @@ it("distinguishes an immediate pose change from a slide cut", () => {
   expect(kinds({ tracks: [bar] })).toEqual(["same-time", "jump"]);
   expect(kinds({ tracks: [bar], to: { slide: 2, click: 0 } })).toEqual([]);
 });
+
+it("groups simultaneous line collisions and leaves settled title styling out of the opening", () => {
+  const overlaps = [
+    { start: 17, stop: 83, elements: ["cost", "total"] },
+    { start: 50, stop: 100, elements: ["cost", "date"] },
+    { start: 50, stop: 333, elements: ["title", "subtitle"] },
+  ];
+  const trace = { ...step, from: step.to, overlaps };
+  expect(motionFindings(trace)).toEqual([
+    expect.objectContaining({
+      kind: "overlap",
+      start: 17,
+      stop: 100,
+      elements: ["cost", "total", "date"],
+    }),
+  ]);
+});
