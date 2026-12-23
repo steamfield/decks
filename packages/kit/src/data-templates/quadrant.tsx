@@ -65,18 +65,19 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
     return Array.from(marks.current?.children ?? []).filter((_, index) => index !== focus);
   }
 
-  function throwPoint(tl: gsap.core.Timeline, item: Element, start: number, size: number) {
-    // Only a small seed travels across other coordinates. It takes its weight at the destination.
-    tl.fromTo(
-      item,
-      { "--flight": 1 },
-      { "--flight": 0, duration: duration.base, ease: ease.draw },
-      start,
-    );
+  function throwPoint(
+    tl: gsap.core.Timeline,
+    item: Element,
+    start: number,
+    size: number,
+    flight: number,
+  ) {
+    tl.fromTo(item, { "--flight": 1 }, { "--flight": 0, duration: flight, ease: ease.draw }, start);
+    // The point is at its full size early, so the eye can follow it out of the crossing.
     tl.fromTo(
       item.firstElementChild,
       { scale: 0 },
-      { scale: size, duration: duration.slow, ease: ease.heavy },
+      { scale: size, duration: duration.base, ease: ease.land },
       start,
     );
     tl.fromTo(
@@ -88,7 +89,8 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
         duration: duration.base,
         ease: ease.draw,
       },
-      start + duration.base,
+      // A long flight ends in a settle too small to see, which the name overlaps.
+      start + Math.min(flight, duration.base + duration.quick),
     );
   }
 
@@ -112,7 +114,7 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
     );
     const others = comparisons();
     for (const [i, item] of others.entries())
-      throwPoint(tl, item, start + duration.base * Math.sqrt(i / others.length), 1);
+      throwPoint(tl, item, start + duration.base * Math.sqrt(i / others.length), 1, duration.base);
   }
 
   function land(tl: gsap.core.Timeline) {
@@ -120,7 +122,7 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
     const timing = { duration: duration.slow, ease: ease.land };
     const item = marks.current?.children[focus];
     const others = comparisons();
-    if (item) throwPoint(tl, item, start, 1.3);
+    if (item) throwPoint(tl, item, start, 1.3, duration.slow);
     addStepBack(
       tl,
       {

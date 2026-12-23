@@ -108,7 +108,14 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
       tl.fromTo(
         dot.current,
         { scale: 0 },
-        { scale: 1, duration: duration.base, ease: ease.draw },
+        { scale: 1, duration: duration.quick, ease: ease.land },
+        start + spread,
+      );
+      // Each point drops the last stretch onto its value.
+      tl.fromTo(
+        dot.current,
+        { y: "-1.8em" },
+        { y: 0, duration: duration.base, ease: ease.draw },
         start + spread,
       );
     });
