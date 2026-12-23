@@ -20,7 +20,7 @@
     stroke-width: var(--deck-mark-width, 3px);
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
-    transition: stroke-dashoffset var(--deck-dur-slow) var(--deck-ease-draw);
+    transition: stroke-dashoffset var(--step-draw);
   }
 
   .rd-mark:is([data-step-state="before"], [data-step-state="gone"]) > svg > path {

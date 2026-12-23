@@ -1,3 +1,4 @@
+/** Hand-drawn emphasis tied to slide clicks. */
 import {
   type ReactElement,
   type ReactNode,
@@ -7,14 +8,18 @@ import {
   useState,
 } from "react";
 import rough from "roughjs";
-import { useStepState } from "./steps";
+import { useReturnTiming, useStepState } from "./steps";
 import "./mark.css";
 
+/** Available shapes for a drawn mark. */
 export type MarkKind = "underline" | "circle" | "box" | "strike" | "cross" | "bracket";
 
 const kinds = new Set<MarkKind>(["underline", "circle", "box", "strike", "cross", "bracket"]);
 
-/** A hand-drawn mark around its children, drawn on a click (architecture section 5.3). */
+/**
+ * Draw a mark around the children at the requested click.
+ * @throws {Error} For an unknown kind or an until at or before at.
+ */
 export function Mark({
   kind = "underline",
   at,
@@ -105,6 +110,7 @@ export function Mark({
     <span
       ref={ref}
       className="rd-mark"
+      style={useReturnTiming(state)}
       data-step-state={state}
       data-step-enter="fade"
       data-step-exit="fade"

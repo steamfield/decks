@@ -243,7 +243,7 @@ describe("step primitives", () => {
     ).toEqual(["1", "1", "1", "1", "1", "1", "1", null, null]);
   });
 
-  it("counts live from the initial value and resets immediately backward", async () => {
+  it("counts live from the initial value and counts back within 300 ms", async () => {
     const view = await setupMotion(() => <CountUp at={1} to={1200} />);
     const accessible = screen.getAllByText("0").find((node) => !node.hasAttribute("aria-hidden"));
     const root = accessible?.parentElement;
@@ -259,6 +259,12 @@ describe("step primitives", () => {
     await tick(duration.slow);
     expect(animated).toHaveTextContent(/^1,200$/);
     await view.previous();
+    expect(animated).toHaveTextContent(/^1,200$/);
+    await tick(0.05);
+    const back = Number(animated?.textContent?.replaceAll(",", ""));
+    expect(back).toBeGreaterThan(0);
+    expect(back).toBeLessThan(1200);
+    await tick(0.25);
     expect(animated).toHaveTextContent(/^0$/);
   });
 

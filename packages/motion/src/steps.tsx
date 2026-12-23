@@ -1,3 +1,4 @@
+/** Click-driven elements and grouped reveals. */
 import { type StepState, stepState } from "@react-decks/core";
 import { useSlide } from "@react-decks/runtime";
 import {
@@ -7,11 +8,17 @@ import {
   type HTMLAttributes,
   isValidElement,
   type ReactNode,
+  useState,
 } from "react";
 
-export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe";
+/** Built-in poses or a name styled by the deck. */
+export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | (string & {});
 type StepElement = "div" | "span" | "li" | "p" | "g";
 
+/**
+ * Read the pose at this click.
+ * @throws {Error} When until is at or before at.
+ */
 export function useStepState(at: number, until?: number): StepState {
   return stepState(useSlide().clicks, at, until);
 }
@@ -27,6 +34,27 @@ function stepAttributes(state: StepState, enter: StepPreset = "fade", exit: Step
   };
 }
 
+/** Both directions can land on "current". Remember which hidden pose we came from. */
+export function useReturnTiming(
+  state: StepState,
+): (CSSProperties & Record<`--${string}`, string>) | undefined {
+  const [exited, setExited] = useState(state === "gone");
+  if (state === "gone" && !exited) setExited(true);
+  if (state === "before" && exited) setExited(false);
+  return exited && state !== "gone" && state !== "before"
+    ? {
+        "--step-time": "calc(var(--deck-dur-base) * 0.7)",
+        "--step-fade": "var(--deck-dur-quick)",
+        "--step-spread": "calc(var(--deck-dur-base) * 0.3)",
+        "--step-draw": "var(--deck-return-draw)",
+      }
+    : undefined;
+}
+
+/**
+ * Keep content mounted across its entrance and exit.
+ * @throws {Error} When until is at or before at.
+ */
 export function Step({
   at,
   until,
@@ -44,17 +72,20 @@ export function Step({
   className?: string;
   children?: ReactNode;
 }) {
+  const state = useStepState(at, until);
+  const timing = useReturnTiming(state);
   return (
     <Element
-      {...stepAttributes(useStepState(at, until), enter, exit)}
+      {...stepAttributes(state, enter, exit)}
       className={className}
-      style={Element === "span" ? { display: "inline-block" } : undefined}
+      style={{ ...timing, display: Element === "span" ? "inline-block" : undefined }}
     >
       {children}
     </Element>
   );
 }
 
+/** Assign successive clicks to children or list items. */
 export function Steps({
   from,
   enter,
@@ -102,9 +133,10 @@ export function Steps({
 
 interface PieceStyle extends CSSProperties {
   "--step-index": number;
+  "--step-last": number;
 }
-function pieceStyle(index: number): PieceStyle {
-  return { "--step-index": index };
+function pieceStyle(index: number, count: number): PieceStyle {
+  return { "--step-index": index, "--step-last": Math.max(0, count - 1) };
 }
 
 // Only the pieces move; the container still owns the group's accessibility and visibility.
@@ -115,6 +147,10 @@ const groupStyle: CSSProperties = {
   clipPath: "none",
 };
 
+/**
+ * Overlap children on one click.
+ * @throws {Error} When until is at or before at.
+ */
 export function Stagger({
   at,
   until,
@@ -131,11 +167,13 @@ export function Stagger({
   children?: ReactNode;
 }) {
   const attrs = stepAttributes(useStepState(at, until), enter);
+  const timing = useReturnTiming(attrs["data-step-state"]);
+  const count = Children.count(children);
   const Item = Element === "div" ? "div" : "li";
   return (
-    <Element {...attrs} style={groupStyle} className={className}>
+    <Element {...attrs} style={{ ...groupStyle, ...timing }} className={className}>
       {Children.map(children, (child, index) => (
-        <Item {...attrs} style={pieceStyle(index)}>
+        <Item {...attrs} style={{ ...pieceStyle(index, count), ...timing }}>
           {child}
         </Item>
       ))}
@@ -145,6 +183,7 @@ export function Stagger({
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
+/** Reveal words or grapheme clusters. @throws {Error} For non-string children. */
 export function TextReveal({
   at,
   by = "word",
@@ -165,6 +204,7 @@ export function TextReveal({
     by === "char"
       ? Array.from(graphemes.segment(children), ({ segment }) => segment)
       : children.split(/(\s+)/);
+  const count = pieces.filter((piece) => piece && (by === "char" || !/^\s+$/.test(piece))).length;
   let index = 0;
   return (
     <span {...attrs} style={{ ...groupStyle, whiteSpace: "pre-wrap" }}>
@@ -178,7 +218,7 @@ export function TextReveal({
               {...attrs}
               aria-hidden="true"
               style={{
-                ...pieceStyle(index++),
+                ...pieceStyle(index++, count),
                 display: /[\r\n]/.test(piece) ? "contents" : "inline-block",
                 whiteSpace: "pre",
               }}
@@ -192,6 +232,10 @@ export function TextReveal({
   );
 }
 
+/**
+ * Sweep a marker behind text.
+ * @throws {Error} When until is at or before at.
+ */
 export function Highlight({
   at,
   until,
@@ -201,13 +245,23 @@ export function Highlight({
   until?: number;
   children?: ReactNode;
 }) {
+  const state = useStepState(at, until);
   return (
-    <mark data-step-state={useStepState(at, until)} data-step-enter="fade" data-step-exit="fade">
+    <mark
+      style={useReturnTiming(state)}
+      data-step-state={state}
+      data-step-enter="fade"
+      data-step-exit="fade"
+    >
       {children}
     </mark>
   );
 }
 
+/**
+ * Trace direct SVG shapes.
+ * @throws {Error} When until is at or before at.
+ */
 export function Draw({
   at,
   until,
@@ -218,8 +272,9 @@ export function Draw({
   children?: ReactNode;
 }) {
   const shapes = new Set(["path", "line", "polyline", "polygon", "circle", "ellipse", "rect"]);
+  const state = useStepState(at, until);
   return (
-    <g {...stepAttributes(useStepState(at, until))} className="rd-draw">
+    <g style={useReturnTiming(state)} {...stepAttributes(state)} className="rd-draw">
       {Children.map(children, (child) =>
         isValidElement<{ pathLength?: number }>(child) &&
         typeof child.type === "string" &&

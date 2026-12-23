@@ -21,12 +21,42 @@ describe("motion tokens", () => {
         expect(gsap.parseEase(registered)(t)).toBeCloseTo(expected(t), 6);
       }
     }
+    for (const role of ["land", "soft", "heavy"] as const) {
+      const samples = root
+        .split(`--deck-ease-${role}:`)[1]
+        ?.split(";")[0]
+        ?.trim()
+        .slice(7, -1)
+        .split(",")
+        .map(Number);
+      if (!samples) throw new Error(`Missing CSS spring ${role}`);
+      const at = gsap.parseEase(ease[role]);
+      for (const [i, v] of samples.entries())
+        expect(at(i / (samples.length - 1))).toBeCloseTo(v, 6);
+    }
     const instant = css.slice(
       css.indexOf('html[data-deck-motion="instant"]'),
       css.indexOf("[data-step-state]"),
     );
-    for (const name of ["dur-quick", "dur-base", "dur-slow", "stagger"])
+    for (const name of ["dur-quick", "dur-base", "dur-slow", "dur-long", "stagger"])
       expect(instant).toContain(`--deck-${name}: 0ms`);
     expect(gsap.defaults().ease).toBe(gsap.parseEase(ease.settle));
   });
+});
+
+it("samples snap and slam for the classic CSS curves", () => {
+  const css = readFileSync(new URL("../packages/motion/src/motion.css", import.meta.url), "utf8");
+  const block = css.split('html[data-deck-motion-style="classic"] {')[1]?.split("}")[0];
+  for (const role of ["soft", "land", "heavy"]) {
+    const declaration = block?.split(`--deck-ease-${role}:`)[1]?.split(";")[0]?.trim();
+    const curve =
+      declaration === "var(--deck-ease-soft)"
+        ? block?.split("--deck-ease-soft:")[1]?.split(";")[0]?.trim()
+        : declaration;
+    if (!curve?.startsWith("linear(")) throw new Error(`Missing classic CSS curve ${role}`);
+    const samples = curve.slice(7, -1).split(",").map(Number);
+    const at = gsap.parseEase(role === "heavy" ? ease.slam : ease.snap);
+    for (const [i, v] of samples.entries())
+      expect(Math.abs(v - at(i / (samples.length - 1)))).toBeLessThan(0.004);
+  }
 });

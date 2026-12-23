@@ -1,3 +1,4 @@
+/** Click-driven numeric interpolation. */
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
 import { useStepState } from "./steps";
@@ -7,6 +8,7 @@ import { useTween } from "./use-tween";
 const numberFormat = new Intl.NumberFormat();
 const defaultFormat = (value: number) => numberFormat.format(Math.round(value));
 
+/** Count between endpoints while keeping the accessible value stable. */
 export function CountUp({
   at,
   from = 0,
@@ -23,9 +25,10 @@ export function CountUp({
   const value = useTween({ number: state === "before" ? from : to });
   const previous = useRef(state);
   useLayoutEffect(() => {
+    const classic = document.documentElement.dataset.deckMotionStyle === "classic";
+    const back = state === "before" && previous.current !== "before";
     const animate =
-      previous.current === "before" &&
-      state === "current" &&
+      ((back && !classic) || (previous.current === "before" && state === "current")) &&
       isActive &&
       renderContext === "slide" &&
       motionMode() === "live";
@@ -34,7 +37,11 @@ export function CountUp({
       value.number = state === "before" ? from : to;
       return;
     }
-    const tween = gsap.to(value, { number: to, duration: duration.slow, ease: ease.settle });
+    const tween = gsap.to(value, {
+      number: back ? from : to,
+      duration: back ? duration.base : duration.slow,
+      ease: classic ? ease.settle : ease.land,
+    });
     return () => {
       tween.kill();
     };
@@ -47,7 +54,7 @@ export function CountUp({
       style={{ opacity: 1, visibility: "visible" }}
     >
       <span className="rd-visually-hidden">{format(state === "before" ? from : to)}</span>
-      <span aria-hidden="true">{format(state === "before" ? from : value.number)}</span>
+      <span aria-hidden="true">{format(value.number)}</span>
     </span>
   );
 }
