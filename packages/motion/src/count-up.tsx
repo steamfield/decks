@@ -25,9 +25,10 @@ export function CountUp({
   const value = useTween({ number: state === "before" ? from : to });
   const previous = useRef(state);
   useLayoutEffect(() => {
+    const classic = document.documentElement.dataset.deckMotionStyle === "classic";
     const back = state === "before" && previous.current !== "before";
     const animate =
-      (back || (previous.current === "before" && state === "current")) &&
+      ((back && !classic) || (previous.current === "before" && state === "current")) &&
       isActive &&
       renderContext === "slide" &&
       motionMode() === "live";
@@ -39,7 +40,7 @@ export function CountUp({
     const tween = gsap.to(value, {
       number: back ? from : to,
       duration: back ? duration.base : duration.slow,
-      ease: ease.land,
+      ease: classic ? ease.settle : ease.land,
     });
     return () => {
       tween.kill();

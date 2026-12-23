@@ -34,8 +34,10 @@ function stepAttributes(state: StepState, enter: StepPreset = "fade", exit: Step
   };
 }
 
-// Both directions can land on "current". Remember which hidden pose we came from.
-function useReturnTiming(state: StepState) {
+/** Both directions can land on "current". Remember which hidden pose we came from. */
+export function useReturnTiming(
+  state: StepState,
+): (CSSProperties & Record<`--${string}`, string>) | undefined {
   const [exited, setExited] = useState(state === "gone");
   if (state === "gone" && !exited) setExited(true);
   if (state === "before" && exited) setExited(false);
@@ -44,6 +46,7 @@ function useReturnTiming(state: StepState) {
         "--step-time": "calc(var(--deck-dur-base) * 0.7)",
         "--step-fade": "var(--deck-dur-quick)",
         "--step-spread": "calc(var(--deck-dur-base) * 0.3)",
+        "--step-draw": "var(--deck-return-draw)",
       }
     : undefined;
 }
@@ -242,8 +245,14 @@ export function Highlight({
   until?: number;
   children?: ReactNode;
 }) {
+  const state = useStepState(at, until);
   return (
-    <mark data-step-state={useStepState(at, until)} data-step-enter="fade" data-step-exit="fade">
+    <mark
+      style={useReturnTiming(state)}
+      data-step-state={state}
+      data-step-enter="fade"
+      data-step-exit="fade"
+    >
       {children}
     </mark>
   );
@@ -263,8 +272,9 @@ export function Draw({
   children?: ReactNode;
 }) {
   const shapes = new Set(["path", "line", "polyline", "polygon", "circle", "ellipse", "rect"]);
+  const state = useStepState(at, until);
   return (
-    <g {...stepAttributes(useStepState(at, until))} className="rd-draw">
+    <g style={useReturnTiming(state)} {...stepAttributes(state)} className="rd-draw">
       {Children.map(children, (child) =>
         isValidElement<{ pathLength?: number }>(child) &&
         typeof child.type === "string" &&

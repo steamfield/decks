@@ -43,3 +43,20 @@ describe("motion tokens", () => {
     expect(gsap.defaults().ease).toBe(gsap.parseEase(ease.settle));
   });
 });
+
+it("samples snap and slam for the classic CSS curves", () => {
+  const css = readFileSync(new URL("../packages/motion/src/motion.css", import.meta.url), "utf8");
+  const block = css.split('html[data-deck-motion-style="classic"] {')[1]?.split("}")[0];
+  for (const role of ["soft", "land", "heavy"]) {
+    const declaration = block?.split(`--deck-ease-${role}:`)[1]?.split(";")[0]?.trim();
+    const curve =
+      declaration === "var(--deck-ease-soft)"
+        ? block?.split("--deck-ease-soft:")[1]?.split(";")[0]?.trim()
+        : declaration;
+    if (!curve?.startsWith("linear(")) throw new Error(`Missing classic CSS curve ${role}`);
+    const samples = curve.slice(7, -1).split(",").map(Number);
+    const at = gsap.parseEase(role === "heavy" ? ease.slam : ease.snap);
+    for (const [i, v] of samples.entries())
+      expect(Math.abs(v - at(i / (samples.length - 1)))).toBeLessThan(0.004);
+  }
+});

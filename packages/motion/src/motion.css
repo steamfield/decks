@@ -25,6 +25,7 @@
     --deck-dur-base: 300ms;
     --deck-dur-slow: 600ms;
     --deck-dur-long: 900ms;
+    --deck-return-draw: var(--deck-dur-base) var(--deck-ease-heavy);
     --deck-ease-soft: linear(
       0,
       0.017972,
@@ -246,6 +247,7 @@
       1
     );
     --deck-ease-land: var(--deck-ease-soft);
+    --deck-return-draw: var(--deck-dur-slow) var(--deck-ease-draw);
     --deck-ease-heavy: linear(
       0,
       0.000418,
@@ -396,6 +398,7 @@
     --step-time: var(--deck-dur-slow);
     --step-curve: var(--deck-ease-soft);
     --step-fade: var(--deck-dur-quick);
+    --step-draw: var(--deck-dur-slow) var(--deck-ease-draw);
     --step-index: 0;
     --step-last: 0;
     --step-spread: var(--deck-dur-long);
@@ -435,12 +438,20 @@
     --step-time: calc(0.7 * var(--deck-dur-base));
     --step-fade: var(--step-time);
     --step-curve: var(--deck-ease-heavy);
+    --step-opacity: var(--deck-ease-draw);
     transition-timing-function:
-      var(--deck-ease-draw), var(--step-curve), var(--step-curve), var(--step-curve), linear;
-    transition-delay: calc(
+      var(--step-opacity), var(--step-curve), var(--step-curve), var(--step-curve), linear;
+    --step-delay: calc(
       (var(--step-last) - var(--step-index)) *
       min(var(--deck-stagger) / 2, var(--deck-dur-base) * 0.3 / max(1, var(--step-last)))
     );
+    /* On reversal, each duration shrinks independently. A positive delay keeps the
+       element visible until the last moving property has finished. */
+    transition-duration:
+      var(--step-time), var(--step-time), var(--step-time), var(--step-time), 0ms;
+    transition-delay:
+      var(--step-delay), var(--step-delay), var(--step-delay), var(--step-delay),
+      calc(var(--step-delay) + var(--step-time));
   }
 
   :where(html[data-deck-motion-style="classic"]) [data-step-state] {
@@ -462,6 +473,7 @@
 
   [data-step-state="before"][data-step-enter="fade"],
   [data-step-state="gone"][data-step-exit="fade"] {
+    --step-opacity: var(--deck-ease-heavy);
     opacity: 0;
   }
   [data-step-state="before"][data-step-enter="rise"],
@@ -501,7 +513,7 @@
         var(--deck-highlight, color-mix(in srgb, currentColor 25%, transparent))
       )
       left / 0% 100% no-repeat;
-    transition: background-size var(--deck-dur-slow) var(--deck-ease-draw);
+    transition: background-size var(--step-draw);
   }
   mark[data-step-state="current"],
   mark[data-step-state="after"] {
@@ -510,16 +522,16 @@
 
   .rd-draw[data-step-state] {
     opacity: 1;
-    transition-duration: var(--deck-dur-slow);
+    transition: visibility var(--step-draw);
   }
   :where(html[data-deck-motion-style="classic"])
     .rd-draw:is([data-step-state="before"], [data-step-state="gone"]) {
-    transition-delay: 0ms, 0ms, 0ms, 0ms, var(--deck-dur-slow);
+    transition-delay: var(--deck-dur-slow);
   }
   .rd-draw[data-step-state] > [pathLength="1"] {
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
-    transition: stroke-dashoffset var(--deck-dur-slow) var(--deck-ease-draw);
+    transition: stroke-dashoffset var(--step-draw);
   }
   .rd-draw[data-step-state="before"] > [pathLength="1"],
   .rd-draw[data-step-state="gone"] > [pathLength="1"] {
@@ -527,12 +539,13 @@
   }
 
   :where(html:not([data-deck-motion-style="classic"]))
-    :is(mark, .rd-draw)[data-step-state]:is([data-step-state="before"], [data-step-state="gone"]),
+    .rd-draw:is([data-step-state="before"], [data-step-state="gone"]) {
+    transition-duration: 0ms;
+    transition-delay: var(--deck-dur-base);
+  }
   :where(html:not([data-deck-motion-style="classic"]))
-    .rd-draw:is([data-step-state="before"], [data-step-state="gone"])
-    > [pathLength="1"] {
-    transition-duration: var(--deck-dur-base);
-    transition-delay: 0ms;
+    :is([data-step-state="before"], [data-step-state="gone"]) {
+    --step-draw: var(--deck-return-draw);
   }
 
   [data-deck-context]:not([data-deck-context="slide"]) [data-step-state] {
