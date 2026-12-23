@@ -97,7 +97,7 @@ export function StatBurst({
     tl.fromTo(
       reading.current,
       { clipPath: "inset(50% 0% 50% 0%)" },
-      { clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.heavy },
+      { clipPath: "inset(-20% 0% -20% 0%)", duration: duration.base, ease: ease.heavy },
       0,
     );
     tl.fromTo(

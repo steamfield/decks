@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { expectToOpen, setup, shut, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -46,17 +46,17 @@ it("the device-mockup entrance in the live slide plays and settles within about 
   await tick(2);
   load();
   expect(text()).not.toBeVisible();
-  const poses = [];
+  const mask: number[] = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.push(getComputedStyle(text()).clipPath);
+    mask.push(shut(text()));
     if (frame === 1) {
       const opacity = Number(getComputedStyle(image()).opacity);
       expect(opacity).toBeGreaterThan(0);
       expect(opacity).toBeLessThan(1);
     }
   }
-  expect(new Set(poses).size).toBeGreaterThan(2);
+  expectToOpen(mask);
   expect(text()).toHaveStyle({ opacity: "1" });
   expect(image()).toHaveStyle({ opacity: "1" });
   expect(image()).toBeVisible();

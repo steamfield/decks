@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { expectToOpen, setup, shut, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -29,14 +29,12 @@ it("agenda hides its parts before click at and shows the finished pose from clic
 it("the agenda entrance in the live slide plays and settles within about 1.2 s of virtual time per beat", async () => {
   await setup(() => <MotionTemplate {...props} />);
   expect(part()).not.toBeVisible();
-  const element = part();
-  if (!element) throw new Error("Missing entrance text");
-  const poses = new Set<string>();
+  const mask: number[] = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.add(getComputedStyle(element).transform);
+    mask.push(shut(screen.getByText("Handoff gaps")));
   }
-  expect(poses.size).toBeGreaterThan(2);
+  expectToOpen(mask);
   expect(part()).toHaveStyle({ opacity: "1" });
 });
 

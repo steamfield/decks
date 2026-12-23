@@ -201,8 +201,13 @@ export function BarBoard({
         tl.fromTo(counts, { [index]: 0 }, { [index]: row.value, ...growth }, start);
         tl.fromTo(
           values[index] ?? null,
-          { opacity: 0, clipPath: "inset(100% 0% 0% 0%)" },
-          { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: duration.base, ease: ease.heavy },
+          { opacity: 0, clipPath: "inset(120% 0% -20% 0%)" },
+          {
+            opacity: 1,
+            clipPath: "inset(-20% 0% -20% 0%)",
+            duration: duration.base,
+            ease: ease.heavy,
+          },
           start,
         );
       });

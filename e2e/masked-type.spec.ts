@@ -19,6 +19,15 @@ const test = templateTest([
 <div dir="rtl"><TextReveal at={1} enter="mask">موعد الرحلة القادمة</TextReveal></div>`,
   `<svg role="img" aria-label="Crossing" viewBox="0 0 500 300" stroke="red"><RouteMarker at={2} stops={[0,0.4,1]} d="M10 50 Q120 270 460 120"><circle r="10"/></RouteMarker></svg>`,
   `<div style={{position:"absolute",left:400,top:400}}><Step at={1} enter="mask"><div style={{width:200,height:100,boxShadow:"0 0 0 40px lime"}} /></Step></div>`,
+  `import { MotionTemplate } from "@steamfield/decks/kit";
+
+<MotionTemplate template="stat-burst" value={45} suffix=" days" label="Typical wait" />`,
+  `import { MotionTemplate } from "@steamfield/decks/kit";
+
+<MotionTemplate template="bar-board" source="Illustrative figures" suffix=" kg/day" rows={[{label:"Quay",value:30},{label:"Jetty",value:20}]} />`,
+  `import { DataTemplate } from "@steamfield/decks/kit";
+
+<DataTemplate template="line-trend" build="focus" title="Ferry trips swing daily." source="Illustrative figures" x={["Mon","Tue","Wed","Thu"]} series={[{label:"Ferry",values:[0,100,0,100]},{label:"Bus",values:[40,50,60,50]}]} />`,
 ]);
 
 async function colors(page: Page, x: number, y: number, width: number, height: number) {
@@ -101,6 +110,30 @@ test("ink outside a masked line is whole at rest and hidden before it", async ({
   await deck.settled();
   expect(near(await rows(), 80, 2)).toBe(80);
 });
+
+for (const [name, slide, clicks] of [
+  ["stat-burst", 7, 0],
+  ["bar-board", 8, 1],
+  ["line-trend", 9, 1],
+] as const) {
+  test(`the finished ${name} loses no ink to its masks`, async ({ page, deck }) => {
+    await deck.goto(slide, clicks);
+    const masked = PNG.sync.read(await page.screenshot());
+    const masks = await page.locator("[data-deck-active]").evaluate((root) => {
+      const shaped = Array.from(root.querySelectorAll<HTMLElement>("*")).filter(
+        (element) => getComputedStyle(element).clipPath !== "none",
+      );
+      for (const element of shaped) element.style.clipPath = "none";
+      return shaped.length;
+    });
+    expect(masks).toBeGreaterThan(0);
+    const whole = PNG.sync.read(await page.screenshot());
+    let cut = 0;
+    for (let i = 0; i < whole.data.length; i += 4)
+      if (Math.abs((whole.data[i + 1] ?? 0) - (masked.data[i + 1] ?? 0)) > 64) cut++;
+    expect(cut).toBeLessThan(5);
+  });
+}
 
 test("a long wrapped reveal keeps Arabic words intact and lands within one beat", async ({
   page,

@@ -12,6 +12,8 @@ import styles from "./chart-frame.module.css";
 export interface ChartFrameParts {
   readonly panel: RefObject<HTMLDivElement | null>;
   readonly credit: RefObject<HTMLParagraphElement | null>;
+  /** The box the title enters in; the title itself moves when the takeaway pushes it out. */
+  readonly entrance: RefObject<HTMLDivElement | null>;
   readonly heading: RefObject<HTMLParagraphElement | null>;
   readonly takeaway: RefObject<HTMLParagraphElement | null>;
 }
@@ -20,9 +22,10 @@ export interface ChartFrameParts {
 export function useChartFrame(): ChartFrameParts {
   const panel = useRef<HTMLDivElement>(null);
   const credit = useRef<HTMLParagraphElement>(null);
+  const entrance = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLParagraphElement>(null);
   const takeaway = useRef<HTMLParagraphElement>(null);
-  return { panel, credit, heading, takeaway };
+  return { panel, credit, entrance, heading, takeaway };
 }
 
 /**
@@ -70,13 +73,15 @@ export function ChartFrame({
         {title === undefined && takeaway === undefined ? null : (
           <div className={styles.heading}>
             {title === undefined ? null : (
-              <p className={styles.title} id={titleId} ref={frame.heading} aria-hidden="true">
-                {title}
-              </p>
+              <div className={styles.line} ref={frame.entrance}>
+                <p className={styles.title} id={titleId} ref={frame.heading} aria-hidden="true">
+                  {title}
+                </p>
+              </div>
             )}
             {takeaway === undefined ? null : (
               <p
-                className={styles.title}
+                className={`${styles.line} ${styles.title}`}
                 id={takeawayId}
                 ref={frame.takeaway}
                 aria-hidden="true"
@@ -119,9 +124,9 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
     0,
   );
   // The heading's cell clips at the line box, so it shows from the first frames of its rise.
-  if (frame.heading.current)
+  if (frame.entrance.current)
     tl.fromTo(
-      frame.heading.current,
+      frame.entrance.current,
       { yPercent: below },
       { yPercent: 0, duration: duration.slow, ease: ease.land },
       0,

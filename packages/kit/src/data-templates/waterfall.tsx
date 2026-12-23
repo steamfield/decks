@@ -253,7 +253,8 @@ export function Waterfall(props: DataProps<"waterfall">) {
                     className={styles.value}
                     style={{
                       ...(valueBelow ? { top: "100%" } : { bottom: "100%" }),
-                      opacity: progress[index] ? undefined : 0,
+                      // Not opacity: the step-back tween owns that.
+                      visibility: progress[index] ? undefined : "hidden",
                     }}
                     aria-hidden="true"
                   >

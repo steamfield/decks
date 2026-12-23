@@ -8,8 +8,8 @@
   list-style: none;
 }
 .line > div {
-  /* The pen needs only half a stroke beyond each end. */
-  --bleed: -0.06em;
+  /* Half the focused stroke (0.18em) lies beyond the pen at each end. */
+  --bleed: -0.1em;
 }
 .endLabels {
   display: grid;

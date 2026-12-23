@@ -21,8 +21,9 @@ for (const [template, title] of [
       const recording = await record(
         heading,
         (heading) => {
-          const takeaway = heading.nextElementSibling;
-          const cell = heading.parentElement?.getBoundingClientRect();
+          // The title sits in the box it entered in, beside the takeaway.
+          const takeaway = heading.parentElement?.nextElementSibling;
+          const cell = takeaway?.parentElement?.getBoundingClientRect();
           if (!takeaway || !cell) throw new Error("Missing takeaway");
           // The share of the cell each line covers: a hidden line covers none of it.
           const [title, incoming] = [heading, takeaway].map((line) => {

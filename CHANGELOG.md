@@ -13,7 +13,7 @@
 - `enter="mask"` and `exit="mask"`: a line rises out of a still edge and leaves through the top, with no fade.
 - `Camera` stops can name an element, `{ target: ".docklands" }`, instead of coordinates. The camera now pulls back on a long move and pushes in on arrival, over up to 1.2 s. `Camera` and `ShapeMorph` turn round mid-move without a jump.
 - `RouteMarker` draws an SVG line click by click with something travelling at its tip.
-- The template sources in the package's `docs/` import only public names, so a template copied into a deck runs as it is. The kit exports what they were missing: `buildBeats`, `TEMPLATE_BUILDS`, `HUE_NAMES` and the types `TemplateBuild` and `LinearScale`.
+- The template sources in the package's `docs/` import only public names, so a template copied into a deck, with the files it sits on, runs as it is. The kit exports what they were missing: `buildBeats`, `TEMPLATE_BUILDS`, `HUE_NAMES` and the types `TemplateBuild` and `LinearScale`.
 - For custom motion: `useMotionMode()`, `afterTransition()`, `arrivedByBack()`, and `useTimeline` returns a ref to its gsap timeline. `useTimeline` now throws when two beats are separated only by a zero-duration tween.
 - `decks film <deck> <slide>` films every step of a slide, and `--all` the whole deck, from one build. `--back` films them in reverse. Before, leaving out the click filmed click 0 only; pass `0` for that.
 - `decks inspect --motion` plays every arrival, click and Back and reports steps that do nothing, start late, run long, go back slowly, jump, or put text over text. `--json` prints each moving element's path.

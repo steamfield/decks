@@ -1,7 +1,7 @@
 import { gsap } from "@react-decks/motion";
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { expectToOpen, setup, shut, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -46,10 +46,10 @@ it("the logo-reveal entrance in the live slide plays and settles within about 1.
   await tick(2);
   load();
   expect(text()).not.toBeVisible();
-  const poses = [];
+  const mask: number[] = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.push(getComputedStyle(text()).clipPath);
+    mask.push(shut(text()));
     if (frame === 3) {
       expect(Number(gsap.getProperty(image(), "rotationY"))).toBeLessThan(0);
       const ruleScale = Number(gsap.getProperty(screen.getByRole("separator"), "scaleX"));
@@ -67,7 +67,7 @@ it("the logo-reveal entrance in the live slide plays and settles within about 1.
       expect(left).toBe(0);
     }
   }
-  expect(new Set(poses).size).toBeGreaterThan(2);
+  expectToOpen(mask);
   expect(text()).toHaveStyle({ opacity: "1" });
   expect(gsap.getProperty(image(), "rotationY")).toBe(0);
   expect(gsap.getProperty(screen.getByRole("separator"), "scaleX")).toBe(1);

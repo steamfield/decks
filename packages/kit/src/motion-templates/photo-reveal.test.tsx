@@ -1,7 +1,7 @@
 import { gsap } from "@react-decks/motion";
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { expectToOpen, setup, shut, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -47,15 +47,15 @@ it("the photo-reveal entrance in the live slide plays and settles within about 1
   await tick(2);
   load();
   expect(text()).not.toBeVisible();
-  const poses = [];
+  const mask: number[] = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.push(getComputedStyle(text()).clipPath);
+    mask.push(shut(text()));
     if (frame === 1) {
       expect(Number(gsap.getProperty(image(), "scaleX"))).toBeLessThan(1);
     }
   }
-  expect(new Set(poses).size).toBeGreaterThan(2);
+  expectToOpen(mask);
   expect(text()).toHaveStyle({ opacity: "1" });
   expect(gsap.getProperty(image(), "scaleX")).toBe(1);
   expect(image()).toBeVisible();

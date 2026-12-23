@@ -1,4 +1,3 @@
-/** Exercises waterfall through the public data template and the deck's click controls. */
 import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { setup, tick } from "../kit.test-support";
@@ -36,7 +35,7 @@ function opacity(element: Element) {
 function visibleValues() {
   return screen.queryAllByRole("listitem", { hidden: true }).flatMap((item) => {
     const value = within(item).queryByText(/./);
-    return value && opacity(value) > 0 ? [value.textContent] : [];
+    return value && getComputedStyle(value).visibility !== "hidden" ? [value.textContent] : [];
   });
 }
 
@@ -167,6 +166,13 @@ it("keeps each sign colour and dims competing marks more than their text", async
   expect(strengths(parts().marks)).toEqual([1, 1, 1, 1]);
   expect(strengths(parts().labels)).toEqual([1, 1, 1]);
   expect(visibleValues()).toEqual(["$100", "−$60", "+$40", "−$25"]);
+});
+
+it("rests at the same strength when the slide opens on the last click", async () => {
+  await show({ click: 3 });
+  const texts = screen.getAllByRole("listitem").map((item) => within(item).getByText(/./));
+  const back = Number(theme().data["text-step-back"]);
+  expect(texts.map(opacity)).toEqual([1, 1, back, back, 1]);
 });
 
 it("uses the deck's accent, fall colour and step-back opacity on the focus beat", async () => {

@@ -26,8 +26,10 @@
   display: grid;
   margin: 0 0 0.5em;
 }
-.title {
+.line {
   grid-area: 1 / 1;
+}
+.title {
   margin: 0;
   max-width: 24em;
   font-size: 1.05em;
@@ -36,6 +38,10 @@
   color: var(--od-data-title);
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+/* A short title fills the cell, so the takeaway pushes it the same distance it travels itself. */
+.line > .title {
+  height: 100%;
 }
 /* The source line rises inside this box; the padding keeps its descenders clear of the edge. */
 .source {

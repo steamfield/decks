@@ -11,7 +11,7 @@ import {
 import { act, isInaccessible, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentType } from "react";
-import { onTestFinished, vi } from "vitest";
+import { expect, onTestFinished, vi } from "vitest";
 
 /**
  * The split glyphs a viewer can read under `root`, in order: every single-character box that is
@@ -38,6 +38,21 @@ export function accessibleText(root: Element) {
   for (let node = walker.nextNode(); node; node = walker.nextNode())
     if (node.parentElement && !isInaccessible(node.parentElement)) text += node.textContent;
   return text;
+}
+
+/** How far an element's `inset()` mask is shut: its largest inset on any side, in percent. */
+export function shut(element: Element) {
+  const sides = getComputedStyle(element).clipPath.match(/-?[\d.]+/g) ?? [];
+  return Math.max(0, ...sides.map(Number));
+}
+
+/** Asserts that a frame-by-frame log of `shut` starts shut, only opens, and ends fully open. */
+export function expectToOpen(log: readonly number[]) {
+  const [first = 0] = log;
+  expect(first).toBeGreaterThan(0);
+  expect(log).toEqual(log.toSorted((a, b) => b - a));
+  expect(log.some((value) => value > 0 && value < first)).toBe(true);
+  expect(log.at(-1)).toBe(0);
 }
 
 gsap.ticker.remove(gsap.updateRoot);

@@ -1,6 +1,6 @@
 import { isInaccessible, screen } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
-import { setup, tick } from "../kit.test-support";
+import { expectToOpen, setup, shut, tick } from "../kit.test-support";
 import { installTheme, resolveTheme } from "../theme/theme";
 import { MotionTemplate } from "./motion-template";
 
@@ -29,14 +29,12 @@ it("quote-card hides its parts before click at and shows the finished pose from 
 it("the quote-card entrance in the live slide plays and settles within about 1.2 s of virtual time per beat", async () => {
   await setup(() => <MotionTemplate {...props} />);
   expect(part()).not.toBeVisible();
-  const element = part();
-  if (!element) throw new Error("Missing entrance text");
-  const masks = new Set<string>();
+  const mask: number[] = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    masks.add(getComputedStyle(element).clipPath);
+    mask.push(shut(part()));
   }
-  expect(masks.size).toBeGreaterThan(2);
+  expectToOpen(mask);
   expect(part()).toHaveStyle({ opacity: "1" });
 });
 
