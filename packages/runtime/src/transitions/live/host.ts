@@ -72,6 +72,7 @@ export function startLive(
 ) {
   const html = document.documentElement;
   const styles = styleJournal();
+  const transitions = styleJournal();
   let track: Track | undefined;
   let clock: ReturnType<typeof playClock> | undefined;
   let scenes: ReturnType<typeof measureScenes> | undefined;
@@ -99,6 +100,13 @@ export function startLive(
     const arriving = root(to.nav.slide);
     if (disposed || !old || !arriving) return finish();
     scenes = measureScenes(old, arriving);
+    for (const scene of [scenes.from.scene, scenes.to.scene]) {
+      for (const piece of scene.pieces) suspend(piece.el);
+    }
+    for (const pair of scenes.shared.values()) {
+      suspend(pair.from.el);
+      suspend(pair.to.el);
+    }
     fade = paintGrounds(scenes, styles.restore);
     track = build({
       from: scenes.from.scene,
@@ -121,6 +129,17 @@ export function startLive(
     if (reversed) clock.reverse();
     if (queued) clock.hurry();
     seek(0);
+  }
+
+  function suspend(el: HTMLElement | SVGElement) {
+    transitions.restore(el, [
+      "transition-property",
+      "transition-duration",
+      "transition-delay",
+      "transition-timing-function",
+      "transition-behavior",
+    ]);
+    el.style.setProperty("transition", "none", "important");
   }
 
   function interrupt({ from, to, direction }: Move, resume: () => void) {
@@ -179,6 +198,9 @@ export function startLive(
       reportError(error);
     }
     styles.reset();
+    // Commit the restored poses before re-enabling the deck's CSS transitions.
+    if (scenes) scenes.to.scene.root.getBoundingClientRect();
+    transitions.reset();
     scenes?.from.scene.ground.remove();
     scenes?.to.scene.ground.remove();
     releaseEntrance();

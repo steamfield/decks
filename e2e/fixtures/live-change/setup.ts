@@ -8,12 +8,16 @@ const mode = new URLSearchParams(location.search).get("mode");
 declare global {
   interface Window {
     changes: string[];
+    measurements: { text: string | null; box: object }[];
+    grounds: HTMLElement[];
     disposals: number;
   }
 }
 window.changes = [];
 window.disposals = 0;
 defineTransition("travel", ({ from, to, restore, budgetMs, shared }) => {
+  window.measurements = to.pieces.map(({ el, box }) => ({ text: el.textContent, box }));
+  window.grounds = [from.ground, to.ground];
   window.changes.push(`${to.root.dataset.deckSlide} ${to.pieces.map((p) => p.role).join(",")}`);
   for (const [name, pair] of shared)
     window.changes.push(`${name} ${pair.from.role} ${pair.to.role}`);
@@ -36,6 +40,7 @@ defineTransition("travel", ({ from, to, restore, budgetMs, shared }) => {
     durationMs,
     entranceAtMs: 320,
     seek(ms) {
+      if (mode === "late" && ms > 0) throw new Error("failed late");
       if (mode === "seek") throw new Error("failed seek");
       const t = ms / durationMs;
       for (const piece of from.pieces) {

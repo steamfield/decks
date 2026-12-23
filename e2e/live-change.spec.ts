@@ -89,3 +89,96 @@ for (const classic of [true, false])
       await server.close();
     }
   });
+
+test("painted containers stay whole and only the outer Morph travels", async ({
+  page,
+  openChange,
+}) => {
+  await openChange(9);
+  await page.keyboard.press("ArrowDown");
+  expect(await page.evaluate(() => window.changes)).toEqual([
+    "10 text,figure,figure,figure,figure,figure,figure,figure",
+    "outer shared shared",
+  ]);
+});
+test("scaled boxes use canvas units and omit hidden content", async ({ page, openChange }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  await openChange(9);
+  await page.keyboard.press("ArrowDown");
+  const pieces = await page.evaluate(() => window.measurements);
+  expect(pieces.find((p) => p.text === "Low")?.box).toEqual({
+    x: 400,
+    y: 500,
+    width: 120,
+    height: 80,
+  });
+  expect(pieces.map((p) => p.text)).not.toContain("Hidden step");
+  expect(pieces.map((p) => p.text)).not.toContain("Screen reader");
+});
+test("the host owns CSS timing until restored poses have painted", async ({
+  page,
+  openChange,
+  motionClock,
+}) => {
+  await openChange(9);
+  await page.keyboard.press("ArrowDown");
+  await motionClock.step(400);
+  const root = page.locator("[data-deck-active]");
+  const step = root.getByText("Revealed");
+  const pair = root.locator('[data-deck-morph="outer"]');
+  await expect(step).toHaveCSS("transition-property", "none");
+  await expect(pair).toHaveCSS("transition-property", "none");
+  await expect(step).toHaveCSS("opacity", "0.5");
+  await motionClock.step(400);
+  await expect(step).toHaveCSS("transition-property", /opacity/);
+  await expect(pair).toHaveCSS("transition-property", "opacity");
+  expect(await step.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+test("a negative stacking level paints above the grounds", async ({
+  page,
+  openChange,
+  motionClock,
+}) => {
+  await openChange(9);
+  await page.keyboard.press("ArrowDown");
+  await motionClock.step(720);
+  const { data } = PNG.sync.read(
+    await page.screenshot({ clip: { x: 450, y: 560, width: 1, height: 1 } }),
+  );
+  expect(data[1]).toBeGreaterThan(200);
+});
+test("the leaving slide hides its layers and retains nested kit transitions", async ({
+  page,
+  openChange,
+}) => {
+  await openChange(9);
+  await page.keyboard.press("ArrowDown");
+  const old = page.locator('[data-deck-slide="9"]');
+  await expect(old.locator('[data-deck-layer="credit"]')).toBeHidden();
+  await expect(old.getByText("Code", { exact: true })).toHaveCSS(
+    "transition-property",
+    /background/,
+  );
+  await expect(old.getByText("Graph", { exact: true })).toHaveCSS("transition-property", "opacity");
+});
+test("cleanup removes both grounds and restores the slide and wrapper backgrounds", async ({
+  page,
+  openChange,
+  motionClock,
+}) => {
+  await openChange();
+  await page.keyboard.press("ArrowRight");
+  await motionClock.settle();
+  expect(await page.evaluate(() => window.grounds.map((g) => g.isConnected))).toEqual([
+    false,
+    false,
+  ]);
+  await expect(page.locator('[data-deck-slide="1"]')).toHaveCSS(
+    "background-color",
+    "rgb(0, 0, 128)",
+  );
+  await expect(page.getByText("Give each slide one claim.").locator("..")).toHaveCSS(
+    "background-color",
+    "rgb(128, 0, 0)",
+  );
+});

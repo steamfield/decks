@@ -135,13 +135,11 @@ test("Back during a hurry reuses the leaving tree and its local state", async ({
 }) => {
   await openChange(9);
   await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await page.keyboard.press("ArrowUp");
-  await motionClock.step(240);
-  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Home");
-  await page.evaluate(() => {
-    location.hash = "#/9";
-  });
+  await motionClock.step(240);
+  await page.keyboard.press("ArrowRight");
+  await page.goBack();
+  await page.goBack();
   await expect(page.locator("[data-deck-active]")).toHaveAttribute("data-deck-slide", "9");
   await motionClock.settle();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();

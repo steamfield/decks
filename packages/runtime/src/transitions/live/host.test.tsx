@@ -116,6 +116,7 @@ it("destroy releases the track and its settle probe", async () => {
   const { store, go, disposed } = await setup();
   go(2);
   act(() => store.destroy());
+  expect(disposed).toEqual([2]);
   await deliver(800);
   expect(disposed).toEqual([2]);
   expect(document.documentElement).not.toHaveAttribute("data-deck-live");

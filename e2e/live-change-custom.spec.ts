@@ -22,7 +22,7 @@ for (const mode of ["gsap", "waapi", "canvas"])
     await motionClock.settle();
     expect(await page.evaluate(() => window.disposals)).toBe(1);
   });
-for (const mode of ["build", "seek", "dispose", "invalid", "long"])
+for (const mode of ["build", "seek", "late", "dispose", "invalid", "long"])
   test(`${mode} fault releases the arriving slide`, async ({ page, openChange, motionClock }) => {
     await openChange(1, mode);
     const messages: string[] = [];

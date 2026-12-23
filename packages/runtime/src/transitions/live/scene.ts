@@ -21,6 +21,7 @@ function visible(el: Element) {
 }
 
 function matches(root: HTMLElement) {
+  const wrapper = wrapperOf(root);
   const names = new Map<string, Drawable | undefined>();
   for (const el of root.querySelectorAll("[data-deck-morph]")) {
     const name = el.getAttribute("data-deck-morph");
@@ -28,6 +29,7 @@ function matches(root: HTMLElement) {
       !name ||
       !drawable(el) ||
       el.closest("[data-deck-layer]") ||
+      blocked(el, root, wrapper) ||
       !visible(el) ||
       !el.getClientRects().length
     )
@@ -44,20 +46,42 @@ function role(el: Drawable): Piece["role"] {
   return "figure";
 }
 
-function openColumn(el: Drawable) {
-  if (
-    !el.matches("div,section") ||
-    !el.children.length ||
-    !el.parentElement?.matches('[data-deck-layout="two-col"],[data-deck-layout="image-side"]')
-  )
-    return false;
+function painted(el: Element) {
   const style = getComputedStyle(el);
   return (
-    style.backgroundImage === "none" &&
-    style.backgroundColor === "rgba(0, 0, 0, 0)" &&
-    !parseFloat(style.borderWidth) &&
-    style.boxShadow === "none"
+    [...el.childNodes].some(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+    ) ||
+    style.backgroundImage !== "none" ||
+    style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+    [
+      style.borderTopWidth,
+      style.borderRightWidth,
+      style.borderBottomWidth,
+      style.borderLeftWidth,
+    ].some((width) => parseFloat(width) > 0) ||
+    style.boxShadow !== "none"
   );
+}
+
+function wrapperOf(root: HTMLElement) {
+  const children = [...root.children].filter((el) => !el.hasAttribute("data-deck-layer"));
+  const only = children.length === 1 ? children[0] : undefined;
+  return only instanceof HTMLElement &&
+    only.matches("div,section,main,article") &&
+    only.children.length &&
+    only.offsetWidth === root.offsetWidth &&
+    only.offsetHeight === root.offsetHeight &&
+    !only.hasAttribute("data-deck-morph")
+    ? only
+    : undefined;
+}
+
+function blocked(el: Element, root: HTMLElement, wrapper: Element | undefined) {
+  for (let parent = el.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    if (!visible(parent) || (parent !== wrapper && painted(parent))) return true;
+  }
+  return false;
 }
 
 function measure(
@@ -66,24 +90,20 @@ function measure(
   piece: (el: Drawable, role: Piece["role"]) => Piece,
 ) {
   const pieces: Piece[] = [];
+  const wrapper = wrapperOf(root);
   const children = [...root.children].filter((el) => !el.hasAttribute("data-deck-layer"));
-  const only = children.length === 1 ? children[0] : undefined;
-  const wrapper =
-    only instanceof HTMLElement &&
-    only.matches("div,section,main,article") &&
-    only.children.length &&
-    only.offsetWidth === root.offsetWidth &&
-    only.offsetHeight === root.offsetHeight &&
-    !paired.has(only)
-      ? only
-      : undefined;
   function visit(el: Element) {
     if (!drawable(el) || paired.has(el) || !visible(el) || el.matches("script,style,defs")) return;
     if (
       el === wrapper ||
-      el.matches("[data-deck-layout],ul,ol") ||
-      openColumn(el) ||
-      [...paired].some((child) => el.contains(child))
+      (!painted(el) &&
+        (el.matches("[data-deck-layout],ul,ol") ||
+          (el.matches("div,section") &&
+            el.children.length &&
+            el.parentElement?.matches(
+              '[data-deck-layout="two-col"],[data-deck-layout="image-side"]',
+            )) ||
+          [...paired].some((child) => el.contains(child))))
     ) {
       for (const child of el.children) visit(child);
     } else pieces.push(piece(el, role(el)));
@@ -116,9 +136,21 @@ export function measureScenes(from: HTMLElement, to: HTMLElement) {
   const shared = new Map<string, { from: Piece; to: Piece }>();
   const paired = new Set<Drawable>();
   const targets = matches(to);
-  for (const [name, el] of matches(from)) {
+  const sources = matches(from);
+  const nested = (
+    el: Drawable,
+    own: ReturnType<typeof matches>,
+    opposite: ReturnType<typeof matches>,
+  ) => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      const name = parent.getAttribute("data-deck-morph");
+      if (name && own.get(name) === parent && opposite.get(name)) return true;
+    }
+    return false;
+  };
+  for (const [name, el] of sources) {
     const other = targets.get(name);
-    if (!el || !other) continue;
+    if (!el || !other || nested(el, sources, targets) || nested(other, targets, sources)) continue;
     paired.add(el);
     paired.add(other);
     shared.set(name, { from: piece(el, "shared"), to: piece(other, "shared") });
@@ -150,9 +182,9 @@ export function paintGrounds(
   scenes: ReturnType<typeof measureScenes>,
   restore: SlideChange["restore"],
 ) {
-  for (const { scene, layers, backgrounds } of [scenes.to, scenes.from]) {
+  for (const { scene, layers, backgrounds } of [scenes.from, scenes.to]) {
     const ground = scene.ground;
-    ground.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:-2";
+    ground.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:-2147483648";
     layers.forEach((el, index) => {
       const paint = document.createElement("div");
       paint.style.cssText = "position:absolute;inset:0";
@@ -162,7 +194,7 @@ export function paintGrounds(
       el.style.setProperty("background-color", "transparent", "important");
       el.style.setProperty("background-image", "none", "important");
     });
-    scene.root.parentElement?.append(ground);
+    scene.root.parentElement?.prepend(ground);
   }
   return scenes.from.backgrounds.join() !== scenes.to.backgrounds.join();
 }
