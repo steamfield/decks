@@ -348,7 +348,7 @@ Depends on: phase 2, phase 3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/motion.css, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx, examples/motion/slides/92-masked-type.mdx, examples/motion/slides/93-route-marker.mdx, examples/motion/components/OwnMask.tsx, examples/motion/components/PathFollow.tsx, e2e/masked-type.spec.ts | contracts | | astra | running | deliver/motion-ops-5a | |
+| a | S | packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/motion.css, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx, examples/motion/slides/92-masked-type.mdx, examples/motion/slides/93-route-marker.mdx, examples/motion/components/OwnMask.tsx, examples/motion/components/PathFollow.tsx, e2e/masked-type.spec.ts | contracts | | astra | merged | deliver/motion-ops-5a | |
 | b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/camera.module.css, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx, examples/motion/slides/94-camera-stops.mdx, examples/motion/components/OwnCamera.tsx, e2e/camera.spec.ts | contracts | | astra | running | deliver/motion-ops-5b | |
 
 Scaffold: 39e27ac49b94af4c412ee140a970ba1267f152da
