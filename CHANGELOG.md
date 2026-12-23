@@ -24,6 +24,7 @@
 - Moving to a slide whose code is still loading keeps the current slide on screen until it is ready, instead of showing an empty one.
 - `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
 - On `line-trend` and `column-growth`, the takeaway pushes the title out, so the two never overlap and a headline is always showing.
+- In `metric-grid` the figures take the accent and the tiles lose their coloured top edge. In `timeline-sweep` the line ends at the current date instead of running to the right edge.
 - A click during a stage's or template's entrance hurries the rest of it. Before, it jumped to the end.
 - In a deck shown in an embed, the caption during a slide change is the new slide's, and a command sent during one reports when it has settled.
 - `decks build` takes `og.png` at slide 1's last click, so a title revealed by a click is in it.

@@ -29,14 +29,14 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `lower-third` | A name and role slide out from behind an accent block in the lower third, over whatever else is on the slide | `name`, `role` |
 | `stat-burst` | A number counts up while a ring draws around it, its label arriving with it. A percentage stops its ring at the value; any other number closes the circle | `value`, `label`, `prefix?`, `suffix?` |
 | `stat-compare` | The before value, an arrow, then the after value counting up with the signed change beside it | `from`, `to`, `label`, `suffix?` |
-| `metric-grid` | Two to four tiles rise in a stagger, each counting up to its value | `metrics` (`{ value, label, suffix? }[]`) |
-| `list-cascade` | One item per click, each with a marker that draws beside it; earlier items dim | `items` (up to 6) |
+| `metric-grid` | Two to four tiles deal out from the left, each counting up to its value in the accent | `metrics` (`{ value, label, suffix? }[]`) |
+| `list-cascade` | One item per click, rising behind a marker that draws beside it; earlier items move back and dim | `items` (up to 6) |
 | `quote-card` | Quote marks draw, the quote appears word by word, the source follows | `quote`, `source` |
 | `section-wipe` | An accent panel wipes across the canvas; the section number lands large, then the title | `number`, `title` |
 | `agenda` | The talk's sections, earlier ones checked off, the current one highlighted | `items` (up to 7), `current` (1-based) |
 | `end-card` | The closing title rises, a rule draws, a link types on beneath it | `title`, `link?` |
-| `timeline-sweep` | A line draws; one dated event per click arrives as a tick while a playhead sweeps to it | `events` (`{ date, label }[]`, up to 6) |
-| `process-flow` | Steps left to right; each lights on its click as the connector into it draws, and earlier steps step back | `steps` (up to 5) |
+| `timeline-sweep` | One dated event per click: a dot draws the line on to the date and sets its label down | `events` (`{ date, label }[]`, up to 6) |
+| `process-flow` | Steps left to right; each slides out of the connector from the last one on its click, and earlier steps step back | `steps` (up to 5) |
 | `comparison-split` | The left side lands, then a divider slides in and the right side lands | `left`, `right` (`{ title, points }`, up to 4 points) |
 | `myth-fact` | The myth appears; on the next click a strike draws through it and the fact rises below | `myth`, `fact` |
 | `spotlight` | An image dims, a ring draws around one point, the label slides in beside it | `src`, `alt`, `x`, `y` (0 to 1), `label` |
@@ -46,7 +46,7 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `icon-array` | A grid of person icons; the first `filled` of `total` fill with the accent ("1 in 4") | `filled`, `total` (up to 100), `label` |
 | `team-grid` | Two to six cards rise in, each with a photo or initials, a name and a role | `people` (`{ name, role, src? }[]`) |
 | `venn-overlap` | Two or three circles slide together; the overlap label lands in the shared region | `sets` (2 or 3 labels), `overlap` |
-| `word-swap` | A fixed lead rises; the last phrase sits on a plate and swaps on each click, the old plate lifting away as the next grows in from the left; plates take the theme's hues and the last lands in the accent | `lead` (1 or 2 lines, up to 18 characters), `words` (2 to 5, up to 16 characters), `tone?` (`palette`, the default, or `neutral` for grey plates) |
+| `word-swap` | A fixed lead rises; the last phrase sits on a plate and swaps on each click, the next plate pushing the old one up and out; plates take the theme's hues and the last lands in the accent | `lead` (1 or 2 lines, up to 18 characters), `words` (2 to 5, up to 16 characters), `tone?` (`palette`, the default, or `neutral` for grey plates) |
 | `bar-board` | A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader, or the `highlight` row, to the accent and quiets the other bars | `rows` (`{ label, value }[]`, 2 to 6, largest first, labels up to 16 characters), `source` (up to 60), `highlight?` (a row's label), `build?`, `prefix?`, `suffix?` (up to 8 each) |
 | `command-line` | A command bar wipes across and the command types on into it | `command` (up to 48 characters) |
 | `scramble-text` | A word decodes from random glyphs into place, left to right | `text` (up to 16 characters), `label?` (up to 40) |
@@ -147,7 +147,7 @@ The before value, an arrow, then the after value counting up with the signed cha
 
 ### `metric-grid`
 
-Two to four tiles rise in a stagger, each counting up to its value.
+Two to four tiles deal out from the left, each counting up to its value in the accent.
 
 ```mdx demo="guide-demos/metric-grid"
 <MotionTemplate
@@ -163,7 +163,7 @@ Two to four tiles rise in a stagger, each counting up to its value.
 
 ### `list-cascade`
 
-One item per click, each with a marker that draws beside it; earlier items dim.
+One item per click, rising behind a marker that draws beside it; earlier items move back and dim.
 
 ```mdx demo="guide-demos/list-cascade"
 <MotionTemplate
@@ -222,7 +222,7 @@ The closing title rises, a rule draws, a link types on beneath it.
 
 ### `timeline-sweep`
 
-A line draws; one dated event per click arrives as a tick while a playhead sweeps to it.
+One dated event per click: a dot draws the line on to the date and sets its label down.
 
 ```mdx demo="guide-demos/timeline-sweep"
 <MotionTemplate
@@ -239,7 +239,7 @@ A line draws; one dated event per click arrives as a tick while a playhead sweep
 
 ### `process-flow`
 
-Steps left to right; each lights on its click as the connector into it draws.
+Steps left to right; each slides out of the connector from the last one on its click.
 
 ```mdx demo="guide-demos/process-flow"
 <MotionTemplate
@@ -383,7 +383,7 @@ Two or three circles slide together; the overlap label lands in the shared regio
 
 ### `word-swap`
 
-A fixed lead rises; the last phrase sits on a plate and swaps on each click, the old plate lifting away as the next grows in from the left; plates take the theme's hues and the last lands in the accent.
+A fixed lead rises; the last phrase sits on a plate and swaps on each click, the next plate pushing the old one up and out; plates take the theme's hues and the last lands in the accent.
 
 ```mdx demo="guide-demos/word-swap"
 <MotionTemplate
