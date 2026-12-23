@@ -1,4 +1,4 @@
-/** Image readiness is sampled only by settled(), outside the film motion probes. */
+/** Image readiness holds settled(), outside the film motion probes. */
 const decodes = new WeakMap<HTMLImageElement, { src: string; pending: boolean }>();
 
 /** Recheck the active subtree each frame so removed images cannot hold a capture. */
@@ -13,14 +13,16 @@ export function trackImages() {
     observer.observe(image);
     return visible.get(image) ?? true;
   }
+  /** The URL of each image still loading or decoding. */
   function pending() {
-    let waiting = false;
+    const waiting: string[] = [];
     for (const image of document.querySelectorAll<HTMLImageElement>(
       '[data-deck-active] img, [data-deck-context="print"] img',
     )) {
       if (!image.complete) {
         decodes.delete(image);
-        if (image.loading !== "lazy" || image.currentSrc || lazyPending(image)) waiting = true;
+        if (image.loading !== "lazy" || image.currentSrc || lazyPending(image))
+          waiting.push(image.currentSrc || image.src);
         continue;
       }
       if (!image.currentSrc || !image.decode) continue;
@@ -35,7 +37,7 @@ export function trackImages() {
         };
         void image.decode().then(finished, finished);
       }
-      waiting ||= state.pending;
+      if (state.pending) waiting.push(image.currentSrc);
     }
     return waiting;
   }

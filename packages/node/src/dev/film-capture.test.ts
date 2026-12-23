@@ -1,5 +1,7 @@
+import type { Page } from "playwright-core";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
+import { waitForCapture } from "./browser";
 import { type CaseName, slideOf } from "./capture-decks.test-support";
 import { captureStep, installFilmClock } from "./film-capture";
 import { captureFixture, skipBrowserTests } from "./server.test-support";
@@ -137,8 +139,48 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
   });
 });
 
+/** Resolves once the capture has stopped the page's clock, which only a wait for images does. */
+async function clockStopped(page: Page) {
+  let last: number | undefined;
+  for (let same = 0; same < 50; ) {
+    const [now, busy] = await page.evaluate<[number, boolean]>(
+      `[performance.now(), document.documentElement.hasAttribute("data-deck-transition") ||
+        window.__deck.busy().length > 0 || !window.__deck.loadingImages().length]`,
+    );
+    same = !busy && now === last ? same + 1 : 0;
+    last = now;
+  }
+}
+
+/** Answers the fixture's image at once, or only when the capture is waiting for nothing else. */
+async function serveImage(page: Page, hold: boolean) {
+  await page.route("**/slow.svg", async (route) => {
+    if (hold) await clockStopped(page);
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    });
+  });
+}
+
 describe.skipIf(skipBrowserTests)("slide entrances", () => {
   const open = captureFixture("film");
+
+  it("waits for a slow image on the slide before the filmed step", async () => {
+    const slide = slideOf("cut") + 1;
+    async function pass(hold: boolean) {
+      const { page, close } = await open(`#/${slide - 1}`, viewport, installFilmClock);
+      try {
+        await serveImage(page, hold);
+        await page.evaluate(`location.hash = "#/${slide}"`);
+        return (await captureStep(page, slide + 1, 0)).span;
+      } finally {
+        await close();
+      }
+    }
+    expect(await pass(true)).toBe(await pass(false));
+  });
+
   for (const transition of ["push", "fade", "cut"] as const) {
     it(`films the same span across startup offsets and slow images with ${transition}`, async () => {
       const from = slideOf(transition);
@@ -146,16 +188,7 @@ describe.skipIf(skipBrowserTests)("slide entrances", () => {
         const capture = await open(`#/${from}`, { width: 320, height: 180 }, installFilmClock);
         const { page } = capture;
         try {
-          await page.route("**/slow.svg", async (route) => {
-            if (offset)
-              await page.waitForFunction(
-                '!document.documentElement.hasAttribute("data-deck-transition")',
-              );
-            await route.fulfill({
-              contentType: "image/svg+xml",
-              body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
-            });
-          });
+          await serveImage(page, offset > 0);
           await page.clock.runFor(offset);
           return (await captureStep(page, from + 1, 0, span === undefined ? undefined : [0, span]))
             .span;
@@ -169,4 +202,21 @@ describe.skipIf(skipBrowserTests)("slide entrances", () => {
       expect(await pass(320, span)).toBe(span);
     });
   }
+});
+
+describe.skipIf(skipBrowserTests)("a capture that gives up", () => {
+  const open = captureFixture("film");
+
+  it("names the image it was waiting for", async () => {
+    const { page, close } = await open("#/1", viewport);
+    try {
+      await page.route("**/slow.svg", () => {});
+      const request = page.waitForRequest("**/slow.svg");
+      await page.evaluate(`location.hash = "#/${slideOf("cut") + 1}"`);
+      await request;
+      await expect(waitForCapture(page, 1000)).rejects.toThrow(/Still busy: .*loading .*slow\.svg/);
+    } finally {
+      await close();
+    }
+  });
 });

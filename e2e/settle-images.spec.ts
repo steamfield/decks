@@ -42,6 +42,9 @@ for (const outcome of ["load", "error", "leave", "visible lazy load", "print loa
       await motionClock.step(100);
       expect(await state.evaluate((s) => s.done)).toBe(false);
       expect(await page.evaluate(() => window.__deck?.busy())).toEqual([]);
+      expect(await page.evaluate(() => window.__deck?.loadingImages())).toEqual([
+        new URL("/held.svg", page.url()).href,
+      ]);
       await page.clock.resume();
       if (outcome === "leave") await page.keyboard.press("ArrowRight");
       else gate.resolve();

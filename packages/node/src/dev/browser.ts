@@ -37,6 +37,8 @@ export async function waitForCapture(page: Page, timeout = 30_000): Promise<void
       const name = animation instanceof CSSAnimation ? animation.animationName : animation.id || "animation";
       return ["slide " + slide + ": " + name + " (ends at " + end + " ms)"];
     })`);
+    const images = await page.evaluate<string[]>("window.__deck.loadingImages()");
+    busy.push(...images.map((src) => `loading ${src}`));
     const url = new URL(page.url());
     const [slide, query] = url.hash.slice(2).split("?");
     const click =

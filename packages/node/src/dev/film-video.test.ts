@@ -31,6 +31,16 @@ async function* frames() {
   yield Buffer.alloc(1024 * 1024);
 }
 
+it("asks for H.264 at the given rate, playable everywhere and with even sides", async () => {
+  const { out } = await output('/bin/cat > /dev/null\necho "$@" > "$out"');
+  await encodeVideo(frames(), out, 60);
+  const args = await readFile(out, "utf8");
+  expect(args).toMatch(/-framerate 60 .*-i pipe:0 /);
+  expect(args).toContain("-c:v libx264 ");
+  expect(args).toContain("pad=ceil(iw/2)*2:ceil(ih/2)*2,");
+  expect(args).toContain("format=yuv420p ");
+});
+
 it("names the missing encoder and keeps the output", async () => {
   const { out, unchanged } = await output();
   await expect(encodeVideo(frames(), out, 60)).rejects.toThrow("Install ffmpeg on PATH");
