@@ -277,6 +277,7 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: plan critique, eight findings, all held. Changed: the hold covers position only and lane b owns the store; image waits stay out of `busy()`; video writes to a temporary file; the opt-out has an owner; `useMotionMode` added; public-contract lanes are marked for review. Dropped the lower warp limit for the agents talk: no pixel budget separates a 4K screen (8.3 MP) from a 2x laptop (9.6 MP), so the user decides.
 - Phase 2 a and b, phase 3 a and both phase 5 lanes set public API: their briefs carry `Review: lane`.
+- 2026-12-23: spike done (`spike/slide-change` at 18e4c0f, report in `<scratchpad>/spike-transitions/`). Recommends keeping the outgoing slide live and a seekable `defineTransition(name, build)`; CSS presets, `story` and `step` stay on View Transitions. Waiting for the user's yes to the video. Orchestrator's notes for the phase 3 brief: about 200 ms pass after the key before anything moves enough to see (start visibly within 50 ms); bullets to chart has a nearly empty moment around 0.6 s; the shared object travels in a straight line unless a custom transition bends it; carry speed as well as position on interruption; wrapped, long, nested and right-to-left text, live canvases, video, focus and duplicate ids are untested.
 - 2026-12-23: list approved, "Open by default" added. Spike delegated to Astra on `spike/slide-change`; drivability by gsap is one of its criteria.
 
 ## Follow-ups
