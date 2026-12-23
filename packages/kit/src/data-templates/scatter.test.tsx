@@ -48,12 +48,13 @@ function show(props: Partial<DataProps<"scatter">> = {}, options?: Parameters<ty
 }
 
 const settled = () => tick(duration.base * 2 + duration.slow);
-const opacities = () =>
+const dots = () =>
   screen
     .getAllByRole("img", { hidden: true })
-    .filter((dot) => !/^Trend (rising|falling|flat)$/.test(dot.getAttribute("aria-label") ?? ""))
-    .map((dot) => Number(getComputedStyle(dot).opacity));
-
+    .filter((dot) => !/^Trend (rising|falling|flat)$/.test(dot.getAttribute("aria-label") ?? ""));
+const opacities = () => dots().map((dot) => Number(getComputedStyle(dot).opacity || 1));
+const sizes = () =>
+  dots().map((dot) => Number(getComputedStyle(dot).transform.match(/scale\(([\d.]+)/)?.[1] ?? 1));
 it("hides the chart before at, builds it on at and hides it again stepping back", async () => {
   const view = await show({ at: 2 }, { clicks: 4 });
   const distance = screen.getByText("Distance");
@@ -71,7 +72,7 @@ it("hides the chart before at, builds it on at and hides it again stepping back"
   await settled();
   expect(screen.queryByRole("figure")).not.toBeInTheDocument();
   expect(distance).not.toBeVisible();
-  expect(opacities()).toEqual([0, 0, 0]);
+  expect(sizes()).toEqual([0, 0, 0]);
 });
 
 it("builds the muted dots from left to right after the axes without overshooting", async () => {
@@ -79,16 +80,15 @@ it("builds the muted dots from left to right after the axes without overshooting
   await tick(duration.quick);
   expect(screen.getByText("Distance")).toBeVisible();
   expect(screen.getByText("Fare")).toBeVisible();
-  expect(opacities()).toEqual([0, 0, 0]);
-  const seen = [opacities()];
-  for (let step = 0; step < 8; step++) {
+  expect(sizes()).toEqual([0, 0, 0]);
+  const seen = [sizes()];
+  for (let step = 0; step < 10; step++) {
     await tick(duration.quick / 2);
-    seen.push(opacities());
+    seen.push(sizes());
   }
-  expect(seen[1]?.[0]).toBe(0);
+  expect(seen[1]?.filter((size) => size > 0)).toHaveLength(1);
   expect(seen[1]?.[1]).toBeGreaterThan(0);
   expect(seen[1]?.[1]).toBeLessThan(1);
-  expect(seen[1]?.[2]).toBe(0);
   for (const [right, left, middle] of seen) {
     expect(left).toBeGreaterThanOrEqual(middle ?? Number.NaN);
     expect(middle).toBeGreaterThanOrEqual(right ?? Number.NaN);
@@ -216,7 +216,8 @@ it("builds 40 points in one bounded spread and focuses the five longest valid na
   const x = "Route distance in meters";
   const y = "Passenger fare in pounds";
   const view = await show({ x, y, points: maxPoints, trend: true });
-  await tick(duration.base * 3);
+  await settled();
+  expect(sizes()).toEqual(maxPoints.map(() => 1));
   expect(opacities()).toEqual(maxPoints.map(() => 1));
   await view.next();
   await settled();

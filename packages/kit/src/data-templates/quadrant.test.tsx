@@ -42,11 +42,10 @@ function opacity(element: Element) {
 const labelOpacity = (label: string) => opacity(screen.getByText(label));
 const mark = (name: string) => screen.getByRole("img", { name });
 
-function expectReveal(samples: number[]) {
-  expect(samples).toEqual(samples.toSorted((a, b) => a - b));
-  expect(samples[0]).toBe(0);
-  expect(samples.at(-1)).toBe(1);
-  expect(samples.some((sample) => sample > 0 && sample < 1)).toBe(true);
+function distance(dot: Element) {
+  const item = dot.parentElement;
+  if (!item) throw new Error("Missing point");
+  return Number(getComputedStyle(item).getPropertyValue("--flight"));
 }
 
 it("holds the figure and its labels until at and hides them going back", async () => {
@@ -67,48 +66,47 @@ it("holds the figure and its labels until at and hides them going back", async (
   expect(labelOpacity("Ferry")).toBe(0);
 });
 
-it("reveals the axis ends, then names, then the other items in order without overshooting", async () => {
+it("throws the points out of the crossing and withholds their names until they land", async () => {
   const view = await show();
   await view.next();
-  const parts = [
-    screen.getByText("Low cost"),
-    screen.getByText("Express"),
-    mark(names[0]),
-    mark(names[1]),
-  ];
-  const samples = parts.map((element) => [opacity(element)]);
-  for (let frame = 0; frame < 45; frame++) {
+  const dots = names.slice(0, 2).map(mark);
+  const frames = [dots.map(distance)];
+  for (let i = 0; i < 30; i++) {
     await tick(0.04);
-    for (const [index, element] of parts.entries()) samples[index]?.push(opacity(element));
+    frames.push(dots.map(distance));
+    for (const dot of dots) if (distance(dot) > 0) expect(dot.nextElementSibling).not.toBeVisible();
   }
-  samples.forEach(expectReveal);
-  const starts = samples.map((series) => series.findIndex((sample) => sample > 0));
-  expect(new Set(starts).size).toBe(parts.length);
-  expect(starts).toEqual(starts.toSorted((a, b) => a - b));
+  expect(frames[0]).toEqual([1, 1]);
+  expect(frames.at(-1)).toEqual([0, 0]);
+  for (const i of dots.keys()) {
+    const remaining = frames.map((frame) => frame[i] ?? Number.NaN);
+    expect(remaining).toEqual(remaining.toSorted((a, b) => b - a));
+    expect(remaining.some((value) => value > 0 && value < 1)).toBe(true);
+  }
+  expect(screen.getByText("Ferry")).toBeVisible();
+  expect(screen.getByText("Bus")).toBeVisible();
   expect(["Low cost", "High cost", "Slow", "Fast"].map(labelOpacity)).toEqual([1, 1, 1, 1]);
   expect(["Bargains", "Express", "Local", "Premium"].map(labelOpacity)).toEqual([1, 1, 1, 1]);
   for (const corner of ["Bargains", "Express", "Local", "Premium"])
     expect(isInaccessible(screen.getByText(corner))).toBe(true);
   expect(screen.getAllByRole("img")).toEqual(names.slice(0, 2).map(mark));
   expect(screen.getAllByRole("img").map(opacity)).toEqual([1, 1]);
-  expect(labelOpacity("Rail")).toBe(0);
+  expect(screen.getByText("Rail")).not.toBeVisible();
 });
 
 it("lands only the focus at a larger size, steps the other items back, and reverses both changes", async () => {
   const view = await show({ click: 1 });
   expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
-  expect(labelOpacity("Rail")).toBe(0);
+  expect(screen.getByText("Rail")).not.toBeVisible();
   await view.next();
   const lead = screen.getByRole("img", { name: names[2], current: true });
-  const samples = [opacity(lead)];
-  await tick(0.04);
-  expect(getComputedStyle(lead).transform).toMatch(/scale\(/);
-  samples.push(opacity(lead));
-  for (let step = 0; step < 8; step++) {
-    await tick(0.04);
-    samples.push(opacity(lead));
-  }
-  expectReveal(samples);
+  expect(distance(lead)).toBe(1);
+  await tick(0.15);
+  expect(distance(lead)).toBeGreaterThan(0);
+  expect(distance(lead)).toBeLessThan(1);
+  expect(screen.getByText("Rail")).not.toBeVisible();
+  await tick(0.6);
+  expect(distance(lead)).toBe(0);
   expect(getComputedStyle(lead).transform).toMatch(/scale\(1\.3(?:,\s*1\.3)?\)/);
   expect(lead).toHaveStyle({ backgroundColor: ink(theme().data.accent, 3) });
   expect(screen.getByText("Rail")).toHaveStyle({ fontWeight: theme().data["title-weight"] });
@@ -118,7 +116,8 @@ it("lands only the focus at a larger size, steps the other items back, and rever
   await tick(1);
   expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
   expect(screen.queryByRole("img", { name: names[2] })).not.toBeInTheDocument();
-  expect(["Ferry", "Bus", "Rail"].map(labelOpacity)).toEqual([1, 1, 0]);
+  expect(["Ferry", "Bus"].map(labelOpacity)).toEqual([1, 1]);
+  expect(screen.getByText("Rail")).not.toBeVisible();
   expect(names.slice(0, 2).map(mark).map(opacity)).toEqual([1, 1]);
 });
 
@@ -144,7 +143,7 @@ it("prints the build beat with full-strength axes and comparisons and no focus",
     1, 1, 1, 1, 1, 1,
   ]);
   expect(names.slice(0, 2).map(mark).map(opacity)).toEqual([1, 1]);
-  expect(labelOpacity("Rail")).toBe(0);
+  expect(screen.getByText("Rail")).not.toBeVisible();
   expect(screen.queryByRole("img", { name: names[2] })).not.toBeInTheDocument();
   expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
 });

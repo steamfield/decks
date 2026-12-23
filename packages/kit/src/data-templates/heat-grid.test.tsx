@@ -113,44 +113,26 @@ it("renders scoped table headings, formatted values and an accessible mark in ea
   expect(value).toHaveAttribute("aria-hidden", "true");
 });
 
-it("reveals the headings during the frame entrance and fills the cells left to right and row by row", async () => {
+it("warms the hottest cell first, then neighbours at equal distances together", async () => {
   const view = await show({ at: 1 });
   await view.next();
   const fills = screen.getAllByRole("img");
-  const values = rows.flatMap((row) => row.values.map((value) => screen.getByText(String(value))));
-  const labels = headings();
-  const panel = screen.getByRole("table").parentElement;
-  if (!panel) throw new Error("Heat grid has no frame panel");
-  const read = () => ({
-    panel: opacity(panel),
-    headings: labels.map(opacity),
-    fills: fills.map(opacity),
-    values: values.map(opacity),
-  });
-  const interval = duration.quick / 10;
-  const frames = [read()];
-  for (let time = 0; time < 2 * duration.slow; time += interval) {
-    await tick(interval);
-    frames.push(read());
+  const heat = () => fills.map((fill) => opacity(fill.parentElement ?? fill));
+  const frames = [heat()];
+  for (let i = 0; i < 22; i++) {
+    await tick(duration.quick / 2);
+    frames.push(heat());
   }
-  expect(frames.map((frame) => frame.values)).toEqual(frames.map((frame) => frame.fills));
-  expect(frames[0]?.panel).not.toBe(frames.at(-1)?.panel);
-  expect(frames.find((frame) => frame.headings.some((alpha) => alpha > 0))?.panel).toBeLessThan(
-    frames.at(-1)?.panel ?? 0,
-  );
-  expect(frames.find((frame) => frame.fills.some((alpha) => alpha > 0))?.headings).toEqual([
-    1, 1, 1, 1,
-  ]);
-  let previousStart = 0;
-  for (const [index] of fills.entries()) {
-    const fade = frames.map((frame) => frame.fills[index] ?? Number.NaN);
-    expect(fade[0]).toBe(0);
-    expect(fade.at(-1)).toBe(1);
-    expect(fade).toEqual(fade.toSorted((a, b) => a - b));
-    expect(fade.some((alpha) => alpha > 0 && alpha < 1)).toBe(true);
-    const start = fade.findIndex((alpha) => alpha > 0);
-    expect(start).toBeGreaterThan(previousStart);
-    previousStart = start;
+  expect(frames[0]).toEqual([0, 0, 0, 0]);
+  expect(frames.at(-1)).toEqual([1, 1, 1, 1]);
+  const starts = fills.map((_, i) => frames.findIndex((frame) => (frame[i] ?? 0) > 0));
+  expect(starts[1]).toBeLessThan(starts[0] ?? 0);
+  expect(starts[0]).toBe(starts[3]);
+  expect(starts[3]).toBeLessThan(starts[2] ?? 0);
+  for (const i of fills.keys()) {
+    const samples = frames.map((frame) => frame[i] ?? Number.NaN);
+    expect(samples).toEqual(samples.toSorted((a, b) => a - b));
+    expect(samples.some((alpha) => alpha > 0 && alpha < 1)).toBe(true);
   }
 });
 

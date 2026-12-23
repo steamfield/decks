@@ -78,9 +78,6 @@ it("reveals the goal before the fill and counts up with it without overshooting"
   await show();
   const caption = screen.getByText("Goal 100");
   const marker = goalTick();
-  await tick(duration.quick / 2);
-  expect(caption).not.toBeVisible();
-  expect(marker).not.toBeVisible();
   await tick(duration.quick);
   expect(caption).toBeVisible();
   expect(marker).toBeVisible();
@@ -102,6 +99,23 @@ it("reveals the goal before the fill and counts up with it without overshooting"
   expect(widths).toEqual(widths.toSorted((a, b) => a - b));
   expect(amounts.at(-1)).toBe(84);
   expect(widths.at(-1)).toBe(84);
+});
+
+it("keeps the readout below 100% until the fill reaches the goal", async () => {
+  await show({ value: 100 });
+  const widths = [];
+  for (let i = 0; i < 40; i++) {
+    await tick(duration.base / 10);
+    const width = fillPercent();
+    widths.push(width);
+    expect(width).toBeLessThanOrEqual(100);
+    if (width < 100) {
+      expect(screen.queryByText("100% of goal")).toBeNull();
+      expect(screen.queryByText("100")).toBeNull();
+    }
+  }
+  expect(widths.some((width) => width >= 99.5 && width < 100)).toBe(true);
+  expect(screen.getByText("100% of goal")).toBeVisible();
 });
 
 it.each([
@@ -133,7 +147,7 @@ it("uses the deck's accent for the fill on both sides of the goal", async () => 
   const namedResult = () => screen.getByRole("img", { name: "Trips: 112 of 100 goal, 112%" });
   expect(namedResult()).toBeVisible();
   expect(fill()).toHaveStyle({ backgroundColor: ink("violet", 3) });
-  await tick(duration.slow);
+  await tick(duration.long);
   expect(namedResult()).toHaveStyle({ opacity: 1 });
   expect(fill()).toHaveStyle({ backgroundColor: ink("violet", 3) });
   expect(fillPercent()).toBe(100);

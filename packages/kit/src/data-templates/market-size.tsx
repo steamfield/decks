@@ -10,7 +10,7 @@ import type { DataProps } from "./data-template-props";
 import { formatValue } from "./format-value";
 import styles from "./market-size.module.css";
 import { CIRCLE_LEFT, LABEL_LEFT, marketSizeLayout, marketSizeShift } from "./market-size-layout";
-import { addLineWipe, PlotLines } from "./plot-lines";
+import { PlotLines } from "./plot-lines";
 import { addStepBack } from "./step-back";
 import { invalid, requireCount, requireText } from "./validate";
 
@@ -100,16 +100,28 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
   function grow(tl: gsap.core.Timeline, index: number, start: number) {
     const part = parts[index];
     if (!part) return;
-    const timing = { duration: duration.base, ease: ease.snap };
+    const timing = { duration: duration.long, ease: ease.heavy };
     tl.fromTo(progress, { [index]: 0 }, { [index]: 1, ...timing }, start);
-    // The leader starts from the final top, once the circle has reached it.
-    const landed = start + duration.base;
-    addLineWipe(tl, part.wipe, landed);
+    tl.fromTo(
+      part.wipe.current,
+      { clipPath: `inset(-1em ${100 - CIRCLE_LEFT}% -1em ${CIRCLE_LEFT}%)` },
+      {
+        clipPath: `inset(-1em ${100 - LABEL_LEFT}% -1em ${CIRCLE_LEFT - 1}%)`,
+        duration: duration.slow,
+        ease: ease.draw,
+      },
+      start + duration.quick,
+    );
     tl.fromTo(
       part.name.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-      landed + duration.quick,
+      { visibility: "hidden", clipPath: "inset(120% 0 -20%)" },
+      {
+        visibility: "visible",
+        clipPath: "inset(-20% 0 -20%)",
+        duration: duration.base,
+        ease: ease.draw,
+      },
+      start + duration.base,
     );
     if (index === last) {
       // The outer fills are already muted. Keep their outlines and dim their text separately.
@@ -130,6 +142,17 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
       .map((_, index) => (tl: gsap.core.Timeline) => grow(tl, index + 1, tl.duration())),
   );
 
+  // A new disc starts at the centre of its parent and settles onto their shared base.
+  // Use the live parent so a second press cannot put a child outside it.
+  const circles: { diameter: number; bottom: number }[] = [];
+  for (const [index, { height }] of layout.entries()) {
+    const parent = circles[index - 1];
+    const fraction = progress[index] ?? 0;
+    const diameter = height * fraction;
+    const bottom = parent ? parent.bottom + ((parent.diameter - diameter) * (1 - fraction)) / 2 : 0;
+    circles.push({ diameter, bottom });
+  }
+
   return (
     <ChartFrame
       frame={frame}
@@ -140,13 +163,15 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
     >
       <div className={styles.plot}>
         <ol className={styles.markets} ref={list} style={{ translate: `${placement.shift}% 0` }}>
-          {layout.map(({ height, circleTop, labelTop }, index) => {
+          {layout.map(({ labelTop }, index) => {
             const market = markets[index];
             const format = formats[index];
             const part = parts[index];
             if (!market || !format || !part) return null;
             const { label, value } = market;
-            const grown = progress[index] ?? 0;
+            const circle = circles[index];
+            if (!circle) return null;
+            const grown = (progress[index] ?? 0) ** 2;
             const focused = index === last;
             const shown = clicks >= at + index;
             const display = (amount: number) => formatValue(amount, format, { prefix, suffix });
@@ -155,8 +180,11 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
               <li key={value} className={styles.market} aria-hidden={!shown || undefined}>
                 <span
                   className={focused ? styles.circle : `${styles.circle} ${styles.outline}`}
-                  // Progress is the fraction of the final area, so diameter follows its square root.
-                  style={{ height: `${height * Math.sqrt(grown)}%`, left: `${CIRCLE_LEFT}%` }}
+                  style={{
+                    height: `${circle.diameter}%`,
+                    bottom: `${circle.bottom}%`,
+                    left: `${CIRCLE_LEFT}%`,
+                  }}
                 >
                   <span
                     className={styles.fill}
@@ -173,7 +201,7 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
                   <line
                     className={styles.leader}
                     x1={CIRCLE_LEFT}
-                    y1={circleTop}
+                    y1={100 - circle.bottom - circle.diameter}
                     x2={LABEL_LEFT - 1}
                     y2={labelTop}
                   />
