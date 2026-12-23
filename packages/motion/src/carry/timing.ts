@@ -39,7 +39,8 @@ export function typeOffset(time: number, arriving: boolean, heading: boolean, la
 export function figurePose(time: number, arriving: boolean, alone: boolean) {
   const start = alone || !arriving ? 0 : release;
   const travel = heavy(progress(time, start, end - start));
-  const mix = land(progress(time, start, slow));
+  // Full scenes contain their own headlines. Exchange them during the lift, in one short beat.
+  const mix = alone ? sweep(progress(time, quick, stagger)) : land(progress(time, start, slow));
   return arriving ? { offset: 1 - travel, alpha: mix } : { offset: -travel, alpha: 1 - mix };
 }
 

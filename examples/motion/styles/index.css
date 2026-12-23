@@ -328,15 +328,19 @@ html[data-deck-motion="instant"] .loop-mark {
 .botany [data-step-state="before"] circle {
   transform: scale(0);
 }
-[data-deck-motion="live"] [data-deck-active] .botany [data-step-enter="bloom"] path {
+[data-deck-motion="live"] :is([data-deck-active], [inert]) .botany [data-step-enter="bloom"] path {
   transition: transform calc(var(--deck-dur-base) + var(--deck-dur-quick)) var(--deck-ease-soft)
     calc(var(--deck-stagger) * (1 + var(--i) * 0.4));
 }
-[data-deck-motion="live"] [data-deck-active] .botany [data-step-enter="bloom"] circle {
+[data-deck-motion="live"]
+  :is([data-deck-active], [inert])
+  .botany
+  [data-step-enter="bloom"]
+  circle {
   transition: transform var(--deck-dur-base) var(--deck-ease-enter);
 }
 [data-deck-motion="live"]
-  [data-deck-active]
+  :is([data-deck-active], [inert])
   .botany
   [data-step-enter="bloom"][data-step-state="before"]
   path {
@@ -344,7 +348,7 @@ html[data-deck-motion="instant"] .loop-mark {
     calc(var(--deck-stagger) * (17 - var(--i)) / 7);
 }
 [data-deck-motion="live"]
-  [data-deck-active]
+  :is([data-deck-active], [inert])
   .botany
   [data-step-enter="bloom"][data-step-state="before"]
   circle {

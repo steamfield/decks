@@ -6,30 +6,22 @@ installTheme(resolveTheme());
 // A paused timeline lets the host scrub the same wipe in either direction.
 defineTransition("harbor", ({ from, to, direction, restore }) => {
   const back = direction === "backward";
-  const timeline = gsap.timeline({ paused: true });
+  const wipe = { progress: 0 };
   const length = back ? duration.base : duration.slow;
-  const edge = back ? "0 0 0 100%" : "0 100% 0 0";
-  const opposite = back ? "0 100% 0 0" : "0 0 0 100%";
+  const tween = gsap.to(wipe, { progress: 1, paused: true, duration: length, ease: ease.heavy });
   for (const scene of [from, to]) restore(scene.root, ["clip-path"]);
-  timeline.fromTo(
-    from.root,
-    { clipPath: "inset(0 0 0 0)" },
-    { clipPath: `inset(${opposite})`, duration: length, ease: ease.heavy },
-    0,
-  );
-  timeline.fromTo(
-    to.root,
-    { clipPath: `inset(${edge})` },
-    { clipPath: "inset(0 0 0 0)", duration: length, ease: ease.heavy },
-    0,
-  );
   return {
     durationMs: length * 1000,
     seek(ms) {
-      timeline.time(ms / 1000);
+      tween.time(ms / 1000);
+      const edge = (back ? 1 - wipe.progress : wipe.progress) * 100;
+      const left = back ? from : to;
+      const right = back ? to : from;
+      left.root.style.clipPath = `inset(0 ${100 - edge}% 0 0)`;
+      right.root.style.clipPath = `inset(0 0 0 ${edge}%)`;
     },
     dispose() {
-      timeline.kill();
+      tween.kill();
     },
   };
 });

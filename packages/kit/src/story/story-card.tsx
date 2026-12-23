@@ -28,11 +28,11 @@ export function StoryCard({
   className?: string;
   style?: CSSProperties;
 }) {
-  const { isActive, renderContext } = useSlide();
+  const { isActive, isLeaving, renderContext } = useSlide();
   const captionRoot = useRef<HTMLDivElement>(null);
   // Root styles can change caption visibility without changing its text.
   useLayoutEffect(() => {
-    if (isActive && renderContext === "slide")
+    if (isActive && !isLeaving && renderContext === "slide")
       return registerCaptionProvider(() => {
         const root = captionRoot.current;
         if (!root) return;
