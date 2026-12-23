@@ -1,7 +1,6 @@
-import { gsap, useTimeline } from "@react-decks/motion";
+import { afterTransition, gsap, useTimeline } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
-import { afterTransition } from "./after-transition";
 import { prefersReducedMotion } from "./timeline-position";
 
 /** Build after child refs exist; entrance and beats share that mount order. */

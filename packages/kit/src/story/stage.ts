@@ -1,7 +1,6 @@
-import { gsap, motionMode, useTimeline } from "@react-decks/motion";
+import { afterTransition, gsap, motionMode, useTimeline } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
-import { afterTransition } from "./after-transition";
 import { useScriptedDemo } from "./scripted-demo";
 
 export function useStage<C extends { lead: string; body?: string }>({

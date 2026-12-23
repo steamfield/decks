@@ -1,9 +1,8 @@
-import { gsap, motionMode } from "@react-decks/motion";
+import { afterTransition, gsap, motionMode } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { DUR, SETTLE } from "../theme/easings";
 import { FILTER_IDS, filterUrl, StoryDefs } from "../theme/filters";
-import { afterTransition } from "./after-transition";
 
 export const STAGE = { width: 1920, height: 1080 } as const;
 

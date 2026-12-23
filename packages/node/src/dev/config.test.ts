@@ -114,6 +114,7 @@ describe("loadDeck", () => {
     ["height", '{title:"Deck", canvas:{width:10,height:Infinity}}'],
     ["transition", '{title:"Deck", transition: 4}'],
     ["transition", '{title:"Deck", transition: ""}'],
+    ["motion", '{title:"Deck", motion: "retro"}'],
     ["htmlAttrs", '{title:"Deck", htmlAttrs:{lang:1}}'],
     ["vite", '{title:"Deck", vite: 1}'],
   ])("rejects invalid %s naming the config file and key", async (key, value) => {

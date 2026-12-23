@@ -95,7 +95,17 @@ Phase 2 (sketch, fixed in its scaffold):
     // both follow it. No manifest change. Built in the phase 2 scaffold with config.ts and entry.ts,
     // before any new curve lands.
 
-Phase 3 waits for the spike (`spike/slide-change`) and the user's yes to its video.
+Phase 4 (in the phase 2 scaffold, so both phases start together):
+
+    // packages/node/src/dev/play-step.ts, read-only for both lanes
+    export interface Step { from: Position; to: Position }          forward or Back, by which comes first
+    export function startOf(step: Step): string                     the hash that opens the page at `from`
+    export async function installStepClock(page: Page): Promise<void>
+    export async function* playStep(page, step, between?): AsyncGenerator<StepMoment, number>
+    // Hands over at the pose before the key, then every 60 Hz tick (and each `between` time) with the
+    // page paused, until the deck settles. Film screenshots at a moment; the motion report samples there.
+
+Phase 3 follows the spike (`spike/slide-change`, never merged): the user approved the feel of its video, and it becomes the transition for decks that set none. `motion: "classic"` keeps the 1.4 default.
 
 ## Phases
 
@@ -225,7 +235,8 @@ Depends on: phase 1
 #### Lane 4a brief
 
 - Goal: `decks inspect <deck> --motion [--slide N] [--json]` tells an agent what moved on every arrival and click, and flags what a motion designer would reject.
-- Interface: `traceStep(page, slide, click): Promise<StepTrace>` in motion-trace.ts records per element: what it is, when it started and stopped (ms), its path (position, size, opacity, colour, stroke, clip, text). `motionFindings(trace): MotionFinding[]` in motion-findings.ts is pure. The command prints and sets the exit code as layout findings do. Types get JSDoc.
+- Interface: `traceStep(page, step: Step): Promise<StepTrace>` in motion-trace.ts records per element: what it is, when it started and stopped (ms), its path (position, size, opacity, colour, stroke, clip, text). `motionFindings(trace): MotionFinding[]` in motion-findings.ts is pure. The command prints and sets the exit code as layout findings do. Types get JSDoc.
+- Time: play each step with `playStep` from play-step.ts, one fresh page per step, and sample the page at each moment it hands over. It is read-only; report a change you need.
 - Behavior: one line per step with its span and how many things moved, then findings. `--json` prints one document with the traces. Every engine is seen the same way, because the trace reads the page: CSS, WAAPI, gsap, a hand-written loop. A canvas or WebGL surface is reported as "drawn surface, motion not measured", never as still.
 - Findings, each with the elements, the times and what to try: a click with no visible change; two texts readable over each other (0.15 opacity or more, 8 px, for more than two frames); everything starting within one frame when three or more things move; nothing moving for the first 200 ms; a beat over 1.5 s; Back over 0.3 s; a jump (over a third of the travel in one frame) that is not a `cut`; two beats with the same time and different poses.
 - Noise: the corner credit, the counter, layers above and below, visually hidden text, a parent and its own child, split text's pieces against each other, a cross-fade between two copies of one text. The prototype (`.tmp/proto/trace.ts` in the landing worktree, output in `<scratchpad>/proto/`) printed 560 overlap lines on 7 decks, 335 of them on agents: read a sample, find out why, and get the shipped examples to findings that are nearly all true. Report the count per deck and how many you checked by eye.
@@ -238,6 +249,7 @@ Depends on: phase 1
 
 - Goal: see a whole slide or deck from one build.
 - Interface: `decks film <deck> [slide] [click] [--back] [--all] [--out <dir>]`. A slide with no click films its arrival and every click; `--all` films the deck. Several steps write to a directory: one sheet per step named `03-2.png`, the settled frame of each step, and `index.json` with step, span, state (`filmed`, `no motion`, `instant`, `unverified`) and wall time.
+- Time: play-step.ts drives a step in either direction and is read-only; a `Step` whose `to` comes before `from` presses ArrowLeft. The last moment's time and `window.__deck.busy()` say where a pass got to.
 - Behavior: one build, one browser, a few steps at a time. A failed step is reported and the rest carry on; exit 1 at the end if any failed. Each step has a real deadline of 60 s that names the pass, the clock and the last busy probe. `--back` films the reverse of the step. Frames on a sheet are placed by how much changed, not by equal time, always with the first and last, and keep their time labels. A change with no duration shows a before and an after. `decks film <deck> <slide> <click>` keeps its output path and shape.
 - Compatibility: `decks film <deck> <slide>` with no click films arrival only today. It now films the slide, so the changelog says so.
 - Invalid inputs: `--all` with a slide; `--video` with more than one step is allowed and writes one mp4 per step; `--out` that is a file when a directory is needed.
@@ -283,6 +295,7 @@ Depends on: phase 5, phase 6
 
 - 2026-12-23: 1/a accepted: odd video sizes are padded by one pixel; determinism cases live in `film-capture.test.ts`. The mismatch's cause was Chromium keeping finished snapshots until its next real paint, so the entrance started on a varying virtual frame. The orchestrator added BT.709 tags and a higher quality setting to the encoder.
 - 2026-12-23: baseline gate on 356d9ad passes. 1/b lane review: five findings, all accepted and sent back (stale failed import, print images, an untested hold rule, the embed's report after a dropped move, clipped lazy images). The embed one regressed because of the hold, so `embed.ts` joined the lane.
+- 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
 - 2026-12-23: phase 1 review, four findings, all fixed by the orchestrator. Film stops its clock and waits in real time (30 s) for images once nothing moves, because `settled()` now waits for them; `window.__deck.loadingImages()` names them, in film's and the captures' timeout messages. The slow-image test now holds the image until the clock stops, and a test reads the ffmpeg arguments.
 
 ## Follow-ups

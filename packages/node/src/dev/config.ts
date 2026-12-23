@@ -15,6 +15,8 @@ export interface DeckConfig {
   readonly url?: string;
   readonly canvas?: { readonly width: number; readonly height: number };
   readonly transition?: string;
+  /** `classic` keeps the curves, step timing and default transition of 1.4. */
+  readonly motion?: "classic";
   readonly htmlAttrs?: Readonly<Record<string, string>>;
   /**
    * The "Created with Decks" credit in the lower right of every slide. On by default; `false`
@@ -59,6 +61,7 @@ const schema = z.strictObject({
     .strictObject({ width: z.number().positive(), height: z.number().positive() })
     .default({ width: 1920, height: 1080 }),
   transition: z.string().min(1).optional(),
+  motion: z.enum(["classic"]).optional(),
   htmlAttrs: z.record(z.string(), z.string()).optional(),
   credit: z.boolean().default(true),
   math: z.boolean().optional(),

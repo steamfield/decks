@@ -1,6 +1,7 @@
 import "./motion.css";
 import "./settle";
 
+export { afterTransition } from "./after-transition";
 export { Camera, type CameraStop } from "./camera";
 export { CodeBlock } from "./code-block";
 export { CountUp } from "./count-up";
@@ -17,6 +18,7 @@ export {
   SplitText,
 } from "./plugins";
 export { ShapeMorph } from "./shape-morph";
+export { type Spring, spring } from "./spring";
 export { shouldTweenStep, stepIndex } from "./stepped";
 export {
   Draw,
@@ -29,5 +31,6 @@ export {
   useStepState,
 } from "./steps";
 export { duration, ease, gsap, motionMode, rise, stagger } from "./tokens";
+export { useMotionMode } from "./use-motion-mode";
 export { useTimeline } from "./use-timeline";
 export { useTween } from "./use-tween";

@@ -47,7 +47,11 @@ export function deckHtml(deck: ResolvedDeck, dev: boolean): string {
       .replaceAll('"', "&quot;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;");
-  const attrs = Object.entries(deck.config.htmlAttrs ?? {})
+  const attrs = Object.entries({
+    ...deck.config.htmlAttrs,
+    // On the document before any module runs, so eases and stylesheets read one setting.
+    ...(deck.config.motion && { "data-deck-motion-style": deck.config.motion }),
+  })
     .map(([key, value]) => `${key}="${escapeHtml(value)}"`)
     .join(" ");
   const { title, author, info, url } = deck.config;
