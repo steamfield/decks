@@ -1,9 +1,9 @@
 import { once } from "node:events";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { PNG } from "pngjs";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
 
 // One CLI build, two Chromium passes and two stills on a loaded worker.
@@ -56,21 +56,42 @@ async function centre(path: string) {
   return data[(width * Math.floor(height / 2) + Math.floor(width / 2)) * 4];
 }
 
-it.skipIf(skipBrowserTests)(
-  "writes the settled before and after stills and names both durations when the passes disagree",
+it.skipIf(skipBrowserTests).each(["film.png", "x.mp4"])(
+  "writes the settled before and after stills and names both durations when the passes disagree for %s",
   { timeout },
-  async () => {
+  async (out) => {
     const { dir } = await lengtheningReveal();
-    const process = cli(dir, ["film", dir, "1", "1", "--width", "320", "--height", "180"]);
+    const stem = out.split(".")[0];
+    const options = out === "x.mp4" ? ["--video", "--out", out] : [];
+    await writeFile(
+      join(dir, "ffmpeg"),
+      '#!/bin/sh\nfor out do :; done\nexec /bin/cat > "$out"\n',
+      { mode: 0o755 },
+    );
+    vi.stubEnv("PATH", `${dir}:${globalThis.process.env.PATH}`);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const process = cli(dir, [
+      "film",
+      dir,
+      "1",
+      "1",
+      ...options,
+      "--width",
+      "320",
+      "--height",
+      "180",
+    ]);
     const [code] = await process.exit;
-    const before = join(dir, "film-before.png");
-    const after = join(dir, "film-after.png");
+    const before = join(dir, `${stem}-before.png`);
+    const after = join(dir, `${stem}-after.png`);
     expect({ code, ...process.output() }).toEqual({
       code: 1,
       stdout: "",
       stderr: `decks film: unverified: slide 1 click 1 motion (passes measured 300 ms and 600 ms); stills written: ${before}, ${after}\nslide 1 click 1 measured 300 ms in the first pass and 600 ms in the second pass.\n`,
     });
     expect([await centre(before), await centre(after)]).toEqual([0, 255]);
-    await expect(access(join(dir, "film.png"))).rejects.toThrow("ENOENT");
+    await expect(access(join(dir, out))).rejects.toThrow("ENOENT");
   },
 );

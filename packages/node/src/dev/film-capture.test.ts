@@ -136,3 +136,37 @@ describe.skipIf(skipBrowserTests)("film capture", () => {
     });
   });
 });
+
+describe.skipIf(skipBrowserTests)("slide entrances", () => {
+  const open = captureFixture("film");
+  for (const transition of ["push", "fade", "cut"] as const) {
+    it(`films the same span across startup offsets and slow images with ${transition}`, async () => {
+      const from = slideOf(transition);
+      async function pass(offset: number, span?: number) {
+        const capture = await open(`#/${from}`, { width: 320, height: 180 }, installFilmClock);
+        const { page } = capture;
+        try {
+          await page.route("**/slow.svg", async (route) => {
+            if (offset)
+              await page.waitForFunction(
+                '!document.documentElement.hasAttribute("data-deck-transition")',
+              );
+            await route.fulfill({
+              contentType: "image/svg+xml",
+              body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+            });
+          });
+          await page.clock.runFor(offset);
+          return (await captureStep(page, from + 1, 0, span === undefined ? undefined : [0, span]))
+            .span;
+        } finally {
+          await capture.close();
+        }
+      }
+      const span = await pass(0);
+      expect(span).toBeGreaterThan(transition === "cut" ? 500 : 700);
+      expect(await pass(7, span)).toBe(span);
+      expect(await pass(320, span)).toBe(span);
+    });
+  }
+});

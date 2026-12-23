@@ -1,3 +1,4 @@
+/** Drives browser animations and the deck clock on one film timeline. */
 import { parseLocation } from "@react-decks/core";
 import type { Page } from "playwright-core";
 import { DeckError } from "./errors";
@@ -18,6 +19,7 @@ export class FilmMismatchError extends DeckError {
   }
 }
 
+/** Pauses page time before navigation. */
 export async function installFilmClock(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });
   // Pause at a fixed future point before navigation, as in the motion-clock fixture.
@@ -30,7 +32,7 @@ async function animationClock(page: Page, slide: number) {
     seek(
       t: number,
       grid: number,
-    ): { end: number; probes: string[]; pending: string[]; settled: boolean };
+    ): { release: boolean; end: number; probes: string[]; pending: string[]; settled: boolean };
     restart(): void;
   }>(`(() => {
     const starts = new Map();
@@ -79,7 +81,10 @@ async function animationClock(page: Page, slide: number) {
             window.__deck.settled().then(() => { ticket.done = true; });
           }
         }
-        return { end, pending, probes, settled: quiet?.done ?? false };
+        // Finished snapshots remain enumerable until Chromium commits the next paint.
+        const release = document.documentElement.hasAttribute("data-deck-transition") &&
+          !Array.from(starts.keys()).some(a => a.effect?.pseudoElement?.startsWith("::view-transition"));
+        return { release, end, pending, probes, settled: quiet?.done ?? false };
       }
     };
   })()`);
@@ -93,88 +98,134 @@ function checkDeadline(position: string, time: number, busy: string[]) {
     );
 }
 
-export async function captureStep(page: Page, slide: number, click: number, times?: number[]) {
+async function prepare(
+  page: Page,
+  position: string,
+  clock: Awaited<ReturnType<typeof animationClock>>,
+) {
+  const seek = (time: number) => clock.evaluate((clock, t) => clock.seek(t, t), time);
+  let preroll = await page.evaluate<number>("performance.now()");
+  const settlePredecessor = async () => {
+    for (;;) {
+      const state = await seek(preroll);
+      if (state.settled) return;
+      checkDeadline(position, preroll, [...state.probes, ...state.pending]);
+      await page.clock.runFor(1);
+      preroll++;
+    }
+  };
+  await settlePredecessor();
+  // Suspense can settle on different frames. Advance both pages to the same
+  // clock origin so gsap's idle ticker has gone to sleep before the keypress.
+  if (preroll < limit) {
+    while (preroll < limit) {
+      const chunk = Math.min(250, limit - preroll);
+      await page.clock.runFor(chunk);
+      preroll += chunk;
+      await seek(preroll);
+    }
+    await clock.evaluate((clock) => clock.restart());
+    await settlePredecessor();
+  }
+  await clock.evaluate((clock) => clock.restart());
+  await page.evaluate("document.activeElement?.blur?.()");
+}
+
+async function advance(page: Page, position: string, slide: number, click: number) {
+  await page.keyboard.press("ArrowRight");
+  const url = new URL(page.url());
+  const arrived = parseLocation(url.hash, url.search);
+  if (arrived.slide !== slide || arrived.click !== click)
+    throw new DeckError(
+      `Could not film ${position}: ArrowRight reached slide ${arrived.slide} click ${arrived.click}.`,
+    );
+  const transition = await page.evaluate<boolean>(
+    'document.documentElement.hasAttribute("data-deck-transition")',
+  );
+  if (transition) {
+    // Chromium takes its snapshots independently of the virtual clock.
+    await page.waitForFunction(`!document.documentElement.hasAttribute("data-deck-transition") ||
+        document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith("::view-transition"))`);
+  }
+
+  return transition;
+}
+
+/**
+ * Streams each sampled PNG before checking the final span.
+ * @throws {DeckError} If navigation fails, motion times out or the passes disagree.
+ */
+export async function* captureFrames(page: Page, slide: number, click: number, times?: number[]) {
   const position = `slide ${slide} click ${click}`;
   const clock = await animationClock(page, slide);
   const seek = (time: number, grid = time) =>
     clock.evaluate((clock, { time, grid }) => clock.seek(time, grid), { time, grid });
   try {
-    let preroll = await page.evaluate<number>("performance.now()");
-    const settlePredecessor = async () => {
-      for (;;) {
-        const state = await seek(preroll);
-        if (state.settled) return;
-        checkDeadline(position, preroll, [...state.probes, ...state.pending]);
-        await page.clock.runFor(1);
-        preroll++;
-      }
-    };
-    await settlePredecessor();
-    // Suspense can settle on different frames. Advance both pages to the same
-    // clock origin so gsap's idle ticker has gone to sleep before the keypress.
-    if (preroll < limit) {
-      while (preroll < limit) {
-        const chunk = Math.min(250, limit - preroll);
-        await page.clock.runFor(chunk);
-        preroll += chunk;
-        await seek(preroll);
-      }
-      await clock.evaluate((clock) => clock.restart());
-      await settlePredecessor();
-    }
-    await clock.evaluate((clock) => clock.restart());
-    await page.evaluate("document.activeElement?.blur?.()");
+    await prepare(page, position, clock);
     const lastSample = times?.at(-1);
     const oldSlide = lastSample ? await page.screenshot() : undefined;
-    await page.keyboard.press("ArrowRight");
-    const url = new URL(page.url());
-    const arrived = parseLocation(url.hash, url.search);
-    if (arrived.slide !== slide || arrived.click !== click)
-      throw new DeckError(
-        `Could not film ${position}: ArrowRight reached slide ${arrived.slide} click ${arrived.click}.`,
-      );
-    const transition = await page.evaluate<boolean>(
-      'document.documentElement.hasAttribute("data-deck-transition")',
-    );
-    if (transition) {
-      // Chromium takes its snapshots independently of the virtual clock.
-      await page.waitForFunction(`!document.documentElement.hasAttribute("data-deck-transition") ||
-        document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith("::view-transition"))`);
+    const transition = await advance(page, position, slide, click);
+    let index = 0;
+    if (transition && oldSlide) {
+      yield oldSlide;
+      index++;
     }
-
-    const frames: Buffer[] = transition && oldSlide ? [oldSlide] : [];
     let span = 0;
     let t = 0;
     let previouslyBusy = false;
     for (let tick = 0; ; tick++) {
       const grid = Math.round((tick * 1000) / 60);
-      let sample = times?.[frames.length];
+      let sample = times?.[index];
       // A sample between ticks can paint an effect, but cannot move its birth
       // earlier than the tick at which the measurement pass would discover it.
       while (sample !== undefined && sample < grid && sample !== lastSample) {
         await page.clock.runFor(sample - t);
         t = sample;
         await seek(t, grid);
-        frames.push(await page.screenshot());
-        sample = times?.[frames.length];
+        yield await page.screenshot();
+        index++;
+        sample = times?.[index];
       }
       if (grid > t) await page.clock.runFor(grid - t);
       t = grid;
-      const state = await seek(t);
+      let state = await seek(t);
+      if (state.release) {
+        await page.waitForFunction(
+          '!document.documentElement.hasAttribute("data-deck-transition")',
+        );
+        state = await seek(t);
+      }
       span = Math.max(span, Math.ceil(state.end), previouslyBusy ? t : 0);
       previouslyBusy = state.probes.length > 0;
-      while (times?.[frames.length] === t && t !== lastSample) frames.push(await page.screenshot());
+      while (times?.[index] === t && t !== lastSample) {
+        yield await page.screenshot();
+        index++;
+      }
       checkDeadline(position, t, [...state.probes, ...state.pending]);
       if (state.settled) break;
     }
+    if (times && index < times.length) {
+      const last = await page.screenshot();
+      while (index++ < times.length) yield last;
+    }
     if (lastSample !== undefined && span !== lastSample)
       throw new FilmMismatchError(position, lastSample, span);
-    if (times) {
-      const last = await page.screenshot();
-      while (frames.length < times.length) frames.push(last);
-    }
-    return { span, frames };
+    return span;
   } finally {
     await clock.dispose();
+  }
+}
+
+/**
+ * Measures a step or collects the bounded set of frames for a sheet.
+ * @throws {DeckError} If the step cannot be filmed consistently.
+ */
+export async function captureStep(page: Page, slide: number, click: number, times?: number[]) {
+  const source = captureFrames(page, slide, click, times);
+  const frames: Buffer[] = [];
+  for (;;) {
+    const next = await source.next();
+    if (next.done) return { span: next.value, frames };
+    frames.push(next.value);
   }
 }

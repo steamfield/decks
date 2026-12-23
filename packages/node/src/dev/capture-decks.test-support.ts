@@ -32,7 +32,25 @@ const sceneCase = (name: string, ...rest: [string, string?, string?]) => ({
 });
 
 /** Each case's slides in order, and the component file they use, named after the case. */
+function entrance(name: string, transition: string) {
+  return {
+    slides: [`---\ntransition: ${transition}\n---\n${blank}`, `<${name} />`],
+    component: `import { useRef } from "react";
+import { useStageEntrance } from "@react-decks/kit";
+import { useSlide } from "@react-decks/runtime";
+export function ${name}() {
+  const ink = useRef(null);
+  const { isActive } = useSlide();
+  useStageEntrance(tl => tl.fromTo(ink.current, {opacity:0}, {opacity:1, duration:0.6}));
+  return <div className="field"><div ref={ink} className="ink" />{isActive && <img alt="" src="/slow.svg" />}</div>;
+}`,
+  };
+}
+
 const cases = {
+  push: entrance("PushEntrance", "push"),
+  fade: entrance("FadeEntrance", "fade"),
+  cut: entrance("CutEntrance", "cut"),
   "css-step": {
     slides: [oneClick('<div className="field"><Step at={1}><div className="ink" /></Step></div>')],
   },
