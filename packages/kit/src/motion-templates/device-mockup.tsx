@@ -107,25 +107,34 @@ function DeviceEntrance({ figure, at }: { figure: RefObject<HTMLElement | null>;
     if (!card) return;
     const screen = card.querySelector("img");
     const caption = card.querySelector("p");
-    // The device rises off the baseline. Its display lights up before the caption comes to rest.
-    tl.fromTo(
-      card,
-      { autoAlpha: 0, y: "0.75em" },
-      { autoAlpha: 1, y: "0em", duration: duration.slow, ease: ease.snap },
-    );
-    if (screen)
+    const frame = 1 / 60;
+    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+
+    if (screen) {
+      tl.fromTo(
+        screen.parentElement,
+        { rotationX: 90, transformOrigin: "50% 100%", transformPerspective: 1600 },
+        { rotationX: 0, duration: duration.long, ease: ease.heavy },
+        0,
+      );
       tl.fromTo(
         screen,
         { opacity: 0 },
-        { opacity: 1, duration: duration.base, ease: ease.snap },
+        { opacity: 1, duration: duration.slow, ease: ease.draw },
         duration.quick,
       );
+    }
     if (caption)
       tl.fromTo(
         caption,
-        { opacity: 0, yPercent: 25 },
-        { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
-        duration.base,
+        { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+        {
+          clipPath: "inset(-20% -10% -20% -10%)",
+          yPercent: 0,
+          duration: duration.slow,
+          ease: ease.land,
+        },
+        screen ? duration.base + duration.quick : 0,
       );
   });
   return null;

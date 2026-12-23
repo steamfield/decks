@@ -49,15 +49,15 @@ it("the device-mockup entrance in the live slide plays and settles within about 
   const poses = [];
   for (let frame = 0; frame < 12; frame++) {
     await tick(0.1);
-    poses.push(Number(getComputedStyle(text()).opacity));
+    poses.push(getComputedStyle(text()).clipPath);
     if (frame === 1) {
       const opacity = Number(getComputedStyle(image()).opacity);
       expect(opacity).toBeGreaterThan(0);
       expect(opacity).toBeLessThan(1);
     }
   }
-  expect(poses.some((opacity) => opacity > 0 && opacity < 1)).toBe(true);
-  expect(poses.at(-1)).toBe(1);
+  expect(new Set(poses).size).toBeGreaterThan(2);
+  expect(text()).toHaveStyle({ opacity: "1" });
   expect(image()).toHaveStyle({ opacity: "1" });
   expect(image()).toBeVisible();
 });

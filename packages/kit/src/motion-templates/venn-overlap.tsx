@@ -48,26 +48,43 @@ export function VennOverlap({
   );
   useTemplateMotion(at, (tl) => {
     if (!regions.current) return;
-    // Show the separate sets before the circles carry their labels towards the centre.
-    tl.fromTo(
-      regions.current.children,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
-    );
-    const spread = sets.length === 3 ? 70 : 40;
+    const frame = 1 / 60;
+    const spread = sets.length === 3 ? 54 : 38;
     Array.from(regions.current.children).forEach((region, i) => {
+      const start = duration.quick * Math.sqrt(i / (sets.length - 1));
+      tl.fromTo(region, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
       tl.fromTo(
         region,
-        { xPercent: [-spread, spread, 0][i], yPercent: i === 2 ? 8 : 0 },
-        { xPercent: 0, yPercent: 0, duration: duration.slow, ease: ease.snap },
-        duration.quick,
+        { xPercent: [-spread, spread, 0][i], yPercent: i === 2 ? 24 : 0, scale: 0 },
+        { xPercent: 0, yPercent: 0, scale: 1, duration: duration.long, ease: ease.heavy },
+        start,
+      );
+      tl.fromTo(
+        region.lastElementChild,
+        { clipPath: "inset(-20% -10% 120% -10%)" },
+        {
+          clipPath: "inset(-20% -10% -20% -10%)",
+          duration: duration.slow,
+          ease: ease.land,
+        },
+        start + duration.quick,
+      );
+      tl.fromTo(
+        region.querySelector("circle"),
+        { fillOpacity: 0 },
+        { fillOpacity: 0.1 + i * 0.06, duration: duration.slow, ease: ease.draw },
+        duration.base,
       );
     });
-    // Name the shared region as the outlines come to rest.
+    tl.fromTo(shared.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, duration.slow);
     tl.fromTo(
       shared.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.base, ease: ease.snap },
+      { clipPath: "inset(-20% -10% 120% -10%)" },
+      {
+        clipPath: "inset(-20% -10% -20% -10%)",
+        duration: duration.slow,
+        ease: ease.land,
+      },
       duration.slow,
     );
   });

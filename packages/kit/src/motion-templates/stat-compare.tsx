@@ -62,41 +62,65 @@ export function StatCompare({
     </figure>
   );
   useTemplateMotion(at, (tl) => {
-    // Beat 1: read the starting value, follow the arrow, then see the signed difference.
+    const card = figure.current;
+    if (!card) return;
+    const frame = 1 / 60;
+    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
     tl.fromTo(
-      figure.current,
-      { autoAlpha: 0 },
-      { autoAlpha: 1, duration: duration.quick, ease: ease.snap },
+      card.querySelector("h2"),
+      { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+      {
+        clipPath: "inset(-20% -10% -20% -10%)",
+        yPercent: 0,
+        duration: duration.slow,
+        ease: ease.land,
+      },
       0,
     );
     tl.fromTo(
       arrow.current,
       { drawSVG: "0%" },
-      { drawSVG: "100%", duration: duration.base, ease: ease.snap },
+      { drawSVG: "100%", duration: duration.slow, ease: ease.land },
       duration.quick,
     );
     tl.fromTo(
       tip.current,
       { drawSVG: "0%" },
-      { drawSVG: "100%", duration: duration.quick, ease: ease.snap },
+      { drawSVG: "100%", duration: duration.base, ease: ease.draw },
       duration.base,
     );
     tl.fromTo(
       destination.current,
-      { opacity: 0 },
-      { opacity: 1, duration: duration.quick, ease: ease.snap },
+      { x: "-0.55em", clipPath: "inset(-20% 100% -20% -10%)" },
+      { x: 0, clipPath: "inset(-20% -10% -20% -10%)", duration: duration.slow, ease: ease.land },
       duration.base,
     );
     tl.fromTo(
       count,
       { progress: 0 },
-      { progress: 1, duration: duration.slow, ease: ease.snap },
+      { progress: 1, duration: duration.long, ease: ease.heavy },
       duration.base,
     );
     tl.fromTo(
+      card.querySelector("figcaption"),
+      { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+      {
+        clipPath: "inset(-20% -10% -20% -10%)",
+        yPercent: 0,
+        duration: duration.slow,
+        ease: ease.land,
+      },
+      duration.quick,
+    );
+    tl.fromTo(
       change.current,
-      { opacity: 0, yPercent: 40 },
-      { opacity: 1, yPercent: 0, duration: duration.base, ease: ease.snap },
+      { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
+      {
+        clipPath: "inset(-20% -10% -20% -10%)",
+        yPercent: 0,
+        duration: duration.slow,
+        ease: ease.land,
+      },
       duration.slow,
     );
   });
