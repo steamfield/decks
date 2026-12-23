@@ -1,5 +1,6 @@
 /** Observes painted slide content independently of the engine driving it. */
 import type { Page } from "playwright-core";
+import type { Progress } from "./film-deadline";
 import { playOpening, playStep, type Step } from "./play-step";
 
 /** A painted pose in viewport pixels. A negative time denotes the predecessor. */
@@ -148,11 +149,13 @@ const sample = String.raw`(() => {
    read(time) {
      const poses = new Map();
      const root = document.querySelector('#deck-frame [data-deck-active][data-deck-slide]');
-     if (!root) return;
+     const busy = window.__deck.busy();
+     if (!root) return busy;
      visit(root,1,[],"",[0,0,innerWidth,innerHeight],poses);
      compare(poses,time); record(poses,time);
      previous = time;
      frame++;
+     return busy;
    },
    finish() {
      return {tracks:[...tracks.values()].filter(t=>t.path.length>1).map(({value,...track})=>track),
@@ -162,17 +165,19 @@ const sample = String.raw`(() => {
 })()`;
 
 type Sampling = {
-  read(time: number): void;
+  /** Records the page at `time`. Returns what the deck is still busy with. */
+  read(time: number): string[];
   finish(): Pick<StepTrace, "tracks" | "surfaces" | "overlaps">;
 };
 
 /** Samples each tick on a fresh clocked page. An equal start and end marks initial load.
- * Calls `advanced` as `playStep` does.
+ * Keeps `progress` up to date, for a deadline.
  * @throws {DeckError} If navigation or settle fails.
  */
-export async function traceStep(page: Page, step: Step, advanced?: () => void): Promise<StepTrace> {
+export async function traceStep(page: Page, step: Step, progress?: Progress): Promise<StepTrace> {
   const sampler = await page.evaluateHandle<Sampling>(sample);
   const initial = step.from.slide === step.to.slide && step.from.click === step.to.click;
+  const advanced = () => progress?.moved?.();
   const moments = initial ? playOpening(page, advanced) : playStep(page, step, [], advanced);
   let transition = false;
   try {
@@ -180,7 +185,8 @@ export async function traceStep(page: Page, step: Step, advanced?: () => void): 
     for (; !moment.done; moment = await moments.next()) {
       const { time, phase } = moment.value;
       transition ||= moment.value.transition;
-      await sampler.evaluate((s, t) => s.read(t), phase === "before" ? -1 : time);
+      const busy = await sampler.evaluate((s, t) => s.read(t), phase === "before" ? -1 : time);
+      if (progress) Object.assign(progress, { time, busy: busy.join(", ") || "none" });
     }
     const result = await sampler.evaluate((s) => s.finish());
     return { ...step, ...result, span: moment.value, transition };

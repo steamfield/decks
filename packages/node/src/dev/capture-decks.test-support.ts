@@ -119,6 +119,10 @@ export function Panel() {return <div className={useSlide().clicks ? "ink" : "fie
     "CancelledFade",
     "const fade = reveal(600); setTimeout(() => fade.cancel(), 200);",
   ),
+  "slowed-fade": sceneCase(
+    "SlowedFade",
+    "const fade = reveal(400); setTimeout(() => { fade.playbackRate = 0.5; }, 200);",
+  ),
   "reversed-fade": {
     slides: [oneClick("<ReversedFade />")],
     component: `import { useLayoutEffect, useRef } from "react";

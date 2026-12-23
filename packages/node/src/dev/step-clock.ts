@@ -46,7 +46,7 @@ export async function installStepClock(page: Page): Promise<void> {
     // An animation runs in real time until it is paused, and on a busy machine it could finish
     // before the next command arrives. A resize observer hears about each frame after its styles
     // are computed and before any time passes, so nothing born in it gets to move.
-    const held = new Map(); // each running animation: where it was when held, and when that was
+    const held = new Map(); // each running animation: its speed, and where and when it took it up
     const positions = new WeakMap(); // where each animation last stood, so a replay carries on
     const lengthOf = (a) => a.effect?.getComputedTiming().endTime;
     const hold = () => {
@@ -59,7 +59,7 @@ export async function installStepClock(page: Page): Promise<void> {
         a.currentTime = a.currentTime;
         const [first, last] = a.playbackRate < 0 ? [lengthOf(a), 0] : [0, lengthOf(a)];
         const position = positions.get(a) ?? first;
-        held.set(a, { from: position === last ? first : position, start: undefined });
+        held.set(a, { from: position === last ? first : position });
       }
     };
     nextFrame(function watch() {
@@ -99,6 +99,12 @@ export async function stepClock(page: Page, slide: number): Promise<StepClock> {
     let over = 0; // when the last animation to stop did so
     let quiet;
 
+    /** Where an animation stands at \`t\`, somewhere between its start and its end. */
+    function standing({ from, start, rate }, length, t) {
+      const position = from + rate * Math.max(0, t - start);
+      return Math.min(length, Math.max(0, position));
+    }
+
     /** Moves every held animation to \`t\`. Returns the names of those still going. */
     function move(t, grid) {
       const pending = [];
@@ -111,9 +117,14 @@ export async function stepClock(page: Page, slide: number): Promise<StepClock> {
           if (Number.isFinite(lengthOf(a))) over = Math.max(over, grid);
           continue;
         }
-        state.start ??= grid;
-        const rate = a.playbackRate;
         const length = lengthOf(a);
+        const rate = a.playbackRate;
+        // The first look, or a new speed: it goes on from where it stands at this tick.
+        if (state.rate !== rate) {
+          if (state.rate) state.from = standing(state, length, grid);
+          state.start = grid;
+          state.rate = rate;
+        }
         if (!Number.isFinite(length) || !rate) { a.currentTime = state.from; continue; }
         const left = (rate < 0 ? state.from : length - state.from) / Math.abs(rate);
         end = Math.max(end, state.start + left);
@@ -123,7 +134,7 @@ export async function stepClock(page: Page, slide: number): Promise<StepClock> {
           positions.set(a, rate < 0 ? 0 : length);
           over = Math.max(over, state.start + left);
         } else {
-          a.currentTime = state.from + rate * Math.min(left, Math.max(0, t - state.start));
+          a.currentTime = standing(state, length, t);
           positions.set(a, a.currentTime);
           pending.push(a.animationName || a.transitionProperty || a.id || "animation");
         }

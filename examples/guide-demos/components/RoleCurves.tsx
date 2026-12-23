@@ -2,7 +2,7 @@ import { duration, ease, rise, useTimeline } from "@steamfield/decks/motion";
 import { useRef } from "react";
 
 const CURVES = [
-  { token: "ease.snap", role: "A value arrives", ease: ease.snap },
+  { token: "ease.snap", role: "Type arrives", ease: ease.snap },
   { token: "ease.punch", role: "An accent lands", ease: ease.punch },
   { token: "ease.leave", role: "Something leaves", ease: ease.leave },
   { token: "ease.slam", role: "A band crosses", ease: ease.slam },

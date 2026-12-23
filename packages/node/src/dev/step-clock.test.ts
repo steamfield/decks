@@ -41,6 +41,12 @@ describe.skipIf(skipBrowserTests)("animations the page changes after starting th
     expect(whites).toEqual([0, 0.2, 0]);
   });
 
+  it("carries on from where an animation stands when the page changes its speed", async () => {
+    const { span, whites } = await film("slowed-fade", [0, 200, 400, 600]);
+    expect(span).toBe(600);
+    expect(whites).toEqual([0, 0.5, 0.7, 1]);
+  });
+
   it("runs a reversed animation from its end back to its start", async () => {
     const { span, whites } = await film("reversed-fade", [0, 100, 200, 300], true);
     expect(span).toBe(300);

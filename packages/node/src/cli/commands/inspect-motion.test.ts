@@ -40,7 +40,7 @@ it.skipIf(skipBrowserTests)(
   },
 );
 it.skipIf(skipBrowserTests)(
-  "gives the slide's own error for one that never settles, and still traces the others",
+  "says why a slide never settled, with its own errors, and still traces the others",
   { timeout: 90000 },
   async () => {
     const { dir } = await fixture(onTestFinished, {
@@ -61,7 +61,7 @@ it.skipIf(skipBrowserTests)(
     const [code] = await command.exit;
     const { stdout } = command.output();
     expect(code).toBe(1);
-    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. No loop today/);
+    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. .*endless loop; No loop today/);
     expect(stdout).toMatch(/slide 3 click 1: \d+ ms, 1 moved/);
   },
 );

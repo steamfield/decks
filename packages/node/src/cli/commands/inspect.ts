@@ -116,7 +116,7 @@ async function inspectMotion(
       const { page, errors } = capture;
       progress.page = page;
       const trace = await withDeadline(stepName(step), progress, () =>
-        traceStep(page, step, () => progress.moved?.()),
+        traceStep(page, step, progress),
       );
       if (errors.length) throw new DeckError(errors.join("; "));
       const findings = motionFindings(trace);
@@ -126,8 +126,8 @@ async function inspectMotion(
       // One slide that cannot be traced should not cost the author the rest of the report.
       process.exitCode = 1;
       const thrown = cause instanceof Error ? cause.message : String(cause);
-      // What the slide itself reported explains a trace that never settled.
-      const error = capture?.errors.length ? capture.errors.join("; ") : thrown;
+      // What the slide itself reported may explain a trace that never settled.
+      const error = [...new Set([thrown, ...(capture?.errors ?? [])])].join("; ");
       return json
         ? JSON.stringify({ ...step, error })
         : `${stepName(step)}: could not be traced. ${error}`;

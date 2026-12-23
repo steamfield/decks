@@ -36,7 +36,7 @@ Plan them with the arc, not after it. When sketching the slides, mark the three 
 
 ## Entrances preserve continuity
 
-An entrance establishes the scene once on arrival. A beat changes evidence when the speaker advances. Keep all state needed at click k in the seekable beat timeline; an entrance must not be the only place that establishes a later beat's data state. Avoid pulsing decoration and a new entrance on every render. An overshoot (`ease.punch`) belongs only on something that encodes no value, such as a plate, a marker or a rule; a bar, an arc, a line or a counter moves on `ease.snap`, because an overshooting mark shows a value it does not have.
+An entrance establishes the scene once on arrival. A beat changes evidence when the speaker advances. Keep all state needed at click k in the seekable beat timeline; an entrance must not be the only place that establishes a later beat's data state. Avoid pulsing decoration and a new entrance on every render. An overshoot (`ease.punch`) belongs only on something that encodes no value, such as a plate, a marker or a rule; a bar, an arc, a line or a counter moves on `ease.land`, because an overshooting mark shows a value it does not have.
 
 The same component can render in `slide`, `presenter`, `preview`, `overview` and `print`. Outside the active live slide, render the settled state for that instance's click, without animation, timers or WebGL. Use framework hooks and primitives to get that behavior. Do not add a second playhead or use mount as the arrival signal.
 
