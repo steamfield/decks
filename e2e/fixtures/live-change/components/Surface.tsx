@@ -44,7 +44,10 @@ export function Surface() {
       >
         Low
       </div>
-      <div className="od-slide is-story">
+      <div
+        className="od-slide is-story"
+        style={{ position: "absolute", left: 900, top: 0, width: 300, height: 200 }}
+      >
         <span className="od-codeink is-link">Code</span>
         <span className="od-graph3d-host">Graph</span>
       </div>
