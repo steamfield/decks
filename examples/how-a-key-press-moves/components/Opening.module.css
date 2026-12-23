@@ -1,0 +1,38 @@
+.opening {
+  background:
+    radial-gradient(ellipse 62% 24% at 12% 74%, var(--od-cyan), var(--deep) 42%, transparent),
+    linear-gradient(165deg, var(--deep), var(--od-canvas) 55%);
+}
+.key {
+  position: absolute;
+  left: -384px;
+  top: 48px;
+  width: 1190px;
+  transform: rotate(-6deg);
+}
+.opening h1 {
+  left: 853px;
+  top: 335px;
+  font-size: calc(159px * var(--s));
+}
+.opening h1 span {
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--ice);
+  font-size: 0.77em;
+}
+.opening .initial {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.sweep {
+  position: absolute;
+  bottom: 348px;
+  width: 6px;
+  height: 213px;
+  translate: -50%;
+  transform-origin: bottom;
+  background: linear-gradient(transparent, var(--light) 25%, var(--light));
+  filter: drop-shadow(0 0 12px var(--arc));
+}

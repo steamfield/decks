@@ -1,0 +1,16 @@
+.plot h1 {
+  top: 64px;
+}
+.graph {
+  position: absolute;
+  inset: 0;
+  font-size: calc(48px * var(--s));
+  fill: var(--od-text);
+  letter-spacing: -0.035em;
+}
+.mass {
+  position: absolute;
+  top: 841px;
+  left: 68px;
+  width: 224px;
+}

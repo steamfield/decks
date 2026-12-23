@@ -1,0 +1,88 @@
+@import "@steamfield/decks/kit/styles.css";
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  font-display: block;
+}
+[data-deck-slide] {
+  --ice: var(--od-cyan-soft);
+  --arc: var(--od-cyan-bright);
+  --deep: color-mix(in srgb, var(--od-cyan) 19%, var(--od-canvas));
+  --steel: color-mix(in srgb, var(--od-text-secondary) 25%, var(--od-canvas));
+  --light: color-mix(in srgb, var(--od-text-highlight) 80%, var(--arc));
+  --haze: color-mix(in srgb, var(--od-cyan) 32%, transparent);
+  --edge: color-mix(in srgb, var(--od-text) 30%, transparent);
+  --s: var(--deck-text-scale, 1);
+  overflow: clip;
+  background: var(--od-canvas);
+  color: var(--od-text);
+  font-family: var(--od-font-sans);
+}
+.circuit {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 78% 66% at 50% 70%, var(--deep), transparent), var(--od-canvas);
+}
+.circuit h1 {
+  position: absolute;
+  left: 116px;
+  top: 95px;
+  font-family: var(--od-font-sans);
+  font-size: calc(105px * var(--s));
+  font-weight: var(--od-data-value-weight);
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+  margin: 0;
+  color: var(--od-text);
+}
+.circuit .mono {
+  font-family: var(--od-font-mono);
+  font-weight: var(--od-data-label-weight);
+  letter-spacing: -0.055em;
+}
+.conduit {
+  position: absolute;
+  left: 0;
+  top: 728px;
+  width: 100%;
+  height: 8px;
+  background: var(--steel);
+  box-shadow: 0 1px 0 var(--edge);
+}
+.conduit > div {
+  height: 100%;
+  background: var(--ice);
+  box-shadow:
+    0 0 14px var(--arc),
+    0 0 50px var(--od-cyan);
+}
+.photon {
+  position: absolute;
+  top: 732px;
+  width: 0;
+  height: 0;
+  z-index: 3;
+}
+.photon::before,
+.photon::after {
+  content: "";
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.photon::before {
+  width: 360px;
+  height: 170px;
+  background: radial-gradient(ellipse, var(--arc), var(--haze) 23%, transparent 70%);
+}
+.photon::after {
+  width: 42px;
+  height: 42px;
+  background: var(--od-text-highlight);
+  box-shadow:
+    0 0 14px var(--light),
+    0 0 40px var(--arc),
+    0 0 95px var(--arc);
+}
