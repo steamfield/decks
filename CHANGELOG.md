@@ -4,10 +4,10 @@
 
 ### Package (`@steamfield/decks`)
 
-- A new default slide change, `carry`: the slide's own content moves instead of a picture of it. Headlines leave and arrive word by word, bullets follow, a chart starts drawing while the last lines land, and a `Morph` travels to its new place. Going back retraces it, also halfway. Decks that set no `transition` get this on upgrade; `transition: "fade"` or `motion: "classic"` keeps the fade.
+- A new default slide change, `carry`: the slide's own content moves instead of a picture of it. Headlines leave and arrive word by word, bullets follow, a chart starts drawing while the last lines land, and a `Morph` travels to its new place. Going back retraces it, also halfway. Decks that set no `transition` get this on upgrade; `transition: "fade"` or `motion: "classic"` keeps the fade. While it plays, both slides are live: `isActive` stays true on the slide being left, for about a second, so a component that plays sound or listens for keys while `isActive` should also check `!isLeaving`.
 - `defineTransition` registers a slide change of your own, written with gsap, Web Animations or anything else, on the real elements of both slides. `useSlide()` gains `isLeaving`.
 - Steps move on spring curves: they pick up from rest and settle, where they used to leave at full speed. Existing decks get this on upgrade; `motion: "classic"` in `deck.config.ts` keeps the 1.4 feel.
-- Going back takes at most 0.3 s for steps, `useTimeline` beats, `ChartSteps`, `morphSteps` clicks and every built-in slide change, and pressing again mid-move carries on from the visible position at the speed it was moving. `CountUp` counts back down.
+- Going back takes at most 0.3 s for steps, `useTimeline` beats, `ChartSteps`, `morphSteps` clicks and every built-in slide change, unless the deck sets `motion: "classic"`. Pressing again mid-move carries on from the visible position at the speed it was moving, in steps, timelines and `carry`. `CountUp` counts back down.
 - New motion tokens: `ease.soft`, `ease.land`, `ease.heavy` and `duration.long`, with matching CSS variables, and `spring({ bounce, duration })` for a curve of your own in gsap, CSS and Web Animations.
 - `enter` and `exit` accept any name, styled by your CSS.
 - `enter="mask"` and `exit="mask"`: a line rises out of a still edge and leaves through the top, with no fade.
@@ -16,7 +16,7 @@
 - The template sources in the package's `docs/` import only public names, so a template copied into a deck, with the files it sits on, runs as it is. The kit exports what they were missing: `buildBeats`, `TEMPLATE_BUILDS`, `HUE_NAMES` and the types `TemplateBuild` and `LinearScale`.
 - For custom motion: `useMotionMode()`, `afterTransition()`, `arrivedByBack()`, and `useTimeline` returns a ref to its gsap timeline. `useTimeline` now throws when two beats are separated only by a zero-duration tween.
 - `decks film <deck> <slide>` films every step of a slide, and `--all` the whole deck, from one build. `--back` films them in reverse. Before, leaving out the click filmed click 0 only; pass `0` for that.
-- `decks inspect --motion` plays every arrival, click and Back and reports steps that do nothing, start late, run long, go back slowly, jump, or put text over text. `--json` prints each moving element's path.
+- `decks inspect --motion` plays every arrival, click and Back and reports steps that do nothing, start late, run long, go back slowly, jump, or put text over text. It waits for web fonts, as `decks film` now does, so a font arriving late is not reported as motion. `--json` prints each moving element's path.
 - `decks film` picks its frames where the picture changes most.
 - `decks film --video` writes a step as a 60 fps mp4. It needs `ffmpeg` on your PATH.
 - `decks film` gives the same timing on every run, including slide changes followed by an entrance, which used to fail as `unverified`.
@@ -26,7 +26,7 @@
 - `window.__deck.settled()`, and with it `decks shot`, `export` and `inspect`, waits for the slide's images.
 - All 40 motion and data templates are animated again. Type rises through a mask at full colour, cards and bars come from the edge they belong to, pieces overlap, a number and its mark are one value, and each template has a move of its own: `waterfall` starts each step from the level the last one left, `heat-grid` warms outward from its hottest cell, `device-mockup` tips upright and its screen wakes, `venn-overlap` lights where its circles meet. Every beat ends within 1.5 s, and Back within 0.3 s. Click counts and props are unchanged.
 - Templates move on `ease.land`, `ease.heavy` and `ease.draw`. A deck that re-created `ease.snap`, `punch`, `leave` or `slam` to change how templates feel re-creates those three instead.
-- Charts on `slideChartTheme` print their axis labels in the deck's muted text colour. They were drawn at 12% white, which nobody could read.
+- Charts on `slideChartTheme` print their axis labels in the deck's muted text colour. They were drawn at 12% white, which nobody could read. A deck that sets `chart.axis` in its `theme.json` keeps its own colour.
 - In `stat-burst`, the ring around a percentage stops at the value.
 - On `line-trend` and `column-growth`, the takeaway pushes the title out, so the two never overlap and a headline is always showing.
 - In `metric-grid` the figures take the accent and the tiles lose their coloured top edge. In `timeline-sweep` the line ends at the current date instead of running to the right edge.
@@ -42,7 +42,7 @@
 
 ### Repo
 
-- `examples/how-a-key-press-moves` is a talk with a slide change and every figure written for it on the public imports. `examples/motion-stress` holds the cases that broke during this work, with a browser test over them.
+- `examples/how-a-key-press-moves` is a talk with a slide change and every figure written for it on the public imports. `examples/motion-stress` holds the cases that broke during this work, with a browser test over the three that depend on when a key is pressed.
 
 ## 1.4.0
 

@@ -43,6 +43,12 @@ export async function installStepClock(page: Page): Promise<void> {
       observer.observe(document.documentElement);
     });
 
+    const rendered = async () => {
+      await message(); await message();
+      await frame();
+      await message(); await message();
+    };
+
     // An animation runs in real time until it is paused, and on a busy machine it could finish
     // before the next command arrives. A resize observer hears about each frame after its styles
     // are computed and before any time passes, so nothing born in it gets to move.
@@ -71,9 +77,12 @@ export async function installStepClock(page: Page): Promise<void> {
     window.__deckClock = {
       held, positions, lengthOf, hold,
       caughtUp: async () => {
-        await message(); await message();
-        await frame();
-        await message(); await message();
+        await rendered();
+        // A font file arrives in real time too. Text that changes face partway is not motion.
+        while (document.fonts.status === "loading") {
+          await document.fonts.ready;
+          await rendered();
+        }
       },
     };
   }`);
@@ -178,8 +187,8 @@ export async function stepClock(page: Page, slide: number): Promise<StepClock> {
 }
 
 /**
- * Waits for the renders and observer callbacks that still come in real time. Otherwise the tick
- * they land on depends on how busy the machine is.
+ * Waits for the renders, observer callbacks and fonts that still come in real time. Otherwise the
+ * tick they land on depends on how busy the machine is.
  */
 export async function catchUp(page: Page): Promise<void> {
   await page.evaluate("window.__deckClock.caughtUp()");

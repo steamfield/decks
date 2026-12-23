@@ -222,7 +222,7 @@ function settlement() {
   return () => done;
 }
 
-it("settled waits for a step's update phase", async () => {
+it("settled waits for a size's own update phase, which Back cuts to 0.3 s", async () => {
   const go = await show(<ChartSteps specs={[compact(20), compact(80)]} at={1} />);
   await go(1);
   const done = settlement();
@@ -230,6 +230,9 @@ it("settled waits for a step's update phase", async () => {
   expect(done()).toBe(false);
   await advance(0.2);
   expect(done()).toBe(true);
+  await go(0);
+  await advance(0.4);
+  expect(height()).toBe(height("Low"));
 });
 
 it("settled waits for the update even when the first animation frame is delayed", async () => {

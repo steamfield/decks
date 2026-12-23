@@ -25,7 +25,7 @@ export const ease: {
   readonly exit: "deckExit";
   readonly settle: "deckSettle";
   readonly draw: "deckDraw";
-  /** The templates' type and values: a fast attack, then a long soft settle. New values use `land`. */
+  /** A fast attack, then a long soft settle: the templates' type before 1.5. New work uses `land`. */
   readonly snap: "deckSnap";
   /** An accent that encodes nothing (a plate, a marker): past its mark once, then back. */
   readonly punch: "deckPunch";

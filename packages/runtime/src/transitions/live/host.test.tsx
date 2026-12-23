@@ -142,3 +142,20 @@ it("a hidden page ends its track and presents subsequent moves immediately", asy
   expect(changes).toEqual(["2 forward"]);
   expect(screen.getByRole("heading", { name: "Title 4" })).toBeVisible();
 });
+it("a style registered by its script name is put back after the change", async () => {
+  const { go } = await setup();
+  const seen: string[] = [];
+  onTestFinished(
+    defineTransition("test", ({ to, restore }) => {
+      const { style } = to.root;
+      restore(to.root, ["zIndex"]);
+      style.zIndex = "3";
+      return { durationMs: 800, seek: () => {}, dispose: () => seen.push(style.zIndex) };
+    }),
+  );
+  go(2);
+  await deliver(800);
+  expect(seen).toEqual(["3"]);
+  const slide = screen.getByRole("heading", { name: "Title 2" }).closest("[data-deck-slide]");
+  expect(slide?.getAttribute("style") ?? "").not.toContain("z-index");
+});

@@ -283,6 +283,29 @@ export function TimelineScene() {
 - The slide must set `clicks:` to the number of the last beat.
 - It returns a ref to the gsap timeline, for anything the click position does not cover: `timeline.current?.time()`, a callback, a nested timeline. The ref is `null` before the first build and after unmount.
 
+### `shouldTweenStep(previous, click, active, context)`
+
+True when a change of click should play: one click away from the last one, on the active slide, in the `slide` context, with live motion. Anything else (a jump, a reload, the overview) should show the pose at once. Use it in an effect of your own that starts a tween per click:
+
+```tsx
+const { clicks, isActive, renderContext } = useSlide();
+const previous = useRef(-1);
+useLayoutEffect(() => {
+  const from = previous.current;
+  previous.current = clicks;
+  const angle = 30 * clicks;
+  if (!shouldTweenStep(from, clicks, isActive, renderContext)) {
+    gsap.set(wheel.current, { rotation: angle });
+    return;
+  }
+  const back = clicks < from;
+  const tween = gsap.to(wheel.current, { rotation: angle, duration: back ? duration.base : duration.slow });
+  return () => {
+    tween.kill();
+  };
+}, [clicks, isActive, renderContext]);
+```
+
 ### `useMotionMode()`
 
 Returns `"live"` or `"instant"` and renders the component again when it changes. Use it in a component that runs its own loop (a canvas, `requestAnimationFrame`, a video). `motionMode()` reads the same thing once, for an effect or a handler. See [Motion mode](#motion-mode).
@@ -526,7 +549,7 @@ transition: cut
 
 A change is applied with no animation when motion is instant, the window is hidden, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
 
-`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide, and cut in a browser without it. Going back through any of them takes at most `--deck-dur-base` (0.3 s), and so does a `morphSteps` click. With `motion: "classic"` the default is `fade`.
+`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide; a second press skips to the end, and a browser without it cuts. Going back through any of them takes at most `--deck-dur-base` (0.3 s), and so does a `morphSteps` click. With `motion: "classic"` the default is `fade` and Back takes as long as forward.
 
 Slides built from the [layout components](slides.md), headings, paragraphs and lists give `carry` the most to work with: each is a piece it can move. Anything else at the top level of a slide, such as a chart, a card or a `div` around several things, moves as one piece.
 
@@ -547,18 +570,18 @@ defineTransition("harbor", ({ from, to, direction, restore }) => {
   return {
     durationMs: seconds * 1000,
     seek: (ms) => tl.time(ms / 1000),
-    dispose: () => tl.kill(),
+    dispose: () => tl.revert(),
   };
 });
 ```
 
-Then use the name in `transition`. The function runs once per change with both slides in the page, and returns a track:
+Then use the name in `transition`. In a file of its own, the types are `SlideChange` (what the function receives), `Track` (what it returns), `Scene` and `Piece`. The function runs once per change with both slides in the page, and returns a track:
 
 | Field | Meaning |
 | --- | --- |
 | `durationMs` | How long the change takes. More than 5 s is cut off. |
-| `seek(ms)` | Show the change at this time. The deck calls it every frame, and backwards when the viewer goes back. Build animations paused and set their time here; do not start them. |
-| `dispose()` | Undo what the change made: kill tweens, remove elements. |
+| `seek(ms)` | Show the change at this time. The deck calls it every frame. Time counts up from 0 on a Back press too, so a change that should run in reverse reads `direction`; it counts down only when the viewer turns round partway. Build animations paused and set their time here; do not start them. |
+| `dispose()` | Undo what the change made: revert tweens, remove elements. Use gsap's `revert()`: after `kill()` gsap still remembers the last transform it wrote, and the next change of the same slide starts from it. |
 | `entranceAtMs` | Optional. When the new slide's own entrance and charts may start. Without it they wait for the end. |
 
 It receives:
@@ -569,32 +592,49 @@ It receives:
 | `pieces` | What the slide is made of, in reading order. Each has its element `el`, a `role` (`"heading"`, `"text"`, `"item"` or `"figure"`) and its `box` in canvas pixels, measured before anything moved. Steps not revealed yet are left out. |
 | `shared` | A map from `Morph` name to its `from` and `to` pieces, for the names on both slides. These are not in `pieces`. |
 | `direction`, `budgetMs` | `"forward"` with 1500 or `"backward"` with 300: the longest the change should take. |
-| `restore(el, properties)` | Call it before writing inline styles. The deck puts those properties back when the change is over. |
+| `restore(el, properties)` | Call it before writing inline styles. The deck puts those properties back when the change is over. Names may be written as in CSS or as in gsap (`z-index`, `zIndex`). |
 
-An object on both slides is two elements, one per slide. Hide the old one and bring the new one in from the old one's box. This goes in `harbor` before the `return`, with `shared` added to what it receives, in a change that does not also move the two roots:
+An object on both slides is two elements, one per slide. Hide the old one and bring the new one in from the old one's box. In this change the slides themselves stay put, so the boxes are the whole distance, while everything else fades over:
 
 ```ts
-for (const { from: old, to: next } of shared.values()) {
-  restore(old.el, ["visibility"]);
-  restore(next.el, ["transform", "translate", "rotate", "scale", "transform-origin", "z-index"]);
-  gsap.set(old.el, { visibility: "hidden" });
-  tl.fromTo(
-    next.el,
-    {
-      x: old.box.x - next.box.x,
-      y: old.box.y - next.box.y,
-      scaleX: old.box.width / next.box.width,
-      scaleY: old.box.height / next.box.height,
-      transformOrigin: "0 0",
-      zIndex: 1,
-    },
-    { x: 0, y: 0, scaleX: 1, scaleY: 1 },
-    0,
-  );
-}
+defineTransition("handover", ({ from, to, shared, direction, restore }) => {
+  const seconds = direction === "backward" ? duration.base : duration.slow;
+  const tl = gsap.timeline({ paused: true, defaults: { duration: seconds, ease: ease.heavy } });
+  for (const { el } of from.pieces) {
+    restore(el, ["opacity"]);
+    tl.fromTo(el, { opacity: 1 }, { opacity: 0, duration: seconds / 3 }, 0);
+  }
+  for (const { el } of to.pieces) {
+    restore(el, ["opacity"]);
+    tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: seconds / 2 }, seconds / 2);
+  }
+  for (const { from: old, to: next } of shared.values()) {
+    restore(old.el, ["visibility"]);
+    restore(next.el, ["transform", "translate", "rotate", "scale", "transform-origin", "z-index"]);
+    gsap.set(old.el, { visibility: "hidden" });
+    tl.fromTo(
+      next.el,
+      {
+        x: old.box.x - next.box.x,
+        y: old.box.y - next.box.y,
+        scaleX: old.box.width / next.box.width,
+        scaleY: old.box.height / next.box.height,
+        transformOrigin: "0 0",
+        zIndex: 1,
+      },
+      { x: 0, y: 0, scaleX: 1, scaleY: 1 },
+      0,
+    );
+  }
+  return {
+    durationMs: seconds * 1000,
+    seek: (ms) => tl.time(ms / 1000),
+    dispose: () => tl.revert(),
+  };
+});
 ```
 
-Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. If the function or its track throws, the error is reported and the new slide shows at once.
+Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. That includes a slide left in the middle of a beat: its own tweens keep writing until they land. The later slide in the deck is painted over the earlier one, in both directions, so artwork that fills it hides the other; to keep something of the earlier slide in sight, clone it into the later one and remove the clone in `dispose`. If the function or its track throws, the error is reported and the new slide shows at once.
 
 An object that crosses from one slide to the other while both slides move, such as a line that runs through a pan, is still two elements, each inside a slide that is itself moving. Work out one position on the canvas for each moment, then subtract from each copy the offset of the slide it sits in, so the two copies meet at the seam. Measure everything before returning the track: inside `seek`, the boxes have already moved. At 0 and at `durationMs` each copy has to be where its slide rests it. `examples/how-a-key-press-moves/setup.ts` in the repository carries one light through a whole talk this way.
 

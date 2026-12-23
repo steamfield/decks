@@ -79,12 +79,9 @@ and film the two neighbouring slides you expect to be hardest before the rest.
 // Canned: a short fade and slide. Nothing has weight, and any slide could use it.
 tl.fromTo(title, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3 });
 
-// The line comes out from behind an edge at full colour, and lands softly.
-tl.fromTo(
-  title,
-  { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },
-  { clipPath: "inset(-20% -10% -20% -10%)", yPercent: 0, duration: duration.slow, ease: ease.land },
-);
+// The title's parent holds still and clips: overflow: clip; padding-block: 0.2em.
+// The line comes out from behind that edge at full colour, and lands softly.
+tl.fromTo(title, { yPercent: 140 }, { yPercent: 0, duration: duration.slow, ease: ease.land });
 ```
 
 The helpers are a starting point. Everything they do is open to a file in

@@ -4,13 +4,14 @@ import { theme } from "./theme";
 
 export const slideChartTheme = {
   get colors() {
-    const { chart } = theme();
+    const { chart, borders } = theme();
     return {
       background: "transparent",
       text: chart.text,
       gridline: chart.gridline,
-      // OpenChart prints tick labels in this colour, so it has to be readable as text.
-      axis: chart.text,
+      // OpenChart prints tick labels in this colour, and the default hairline cannot be read as text.
+      // A deck that chose its own `chart.axis` keeps it.
+      axis: chart.axis === borders.axis ? chart.text : chart.axis,
     };
   },
   get fonts() {

@@ -43,11 +43,9 @@ function validate(specs: readonly (ChartSpec | LayerSpec)[]) {
   }
 }
 
-/** Going back is at most `duration.base`, as for every built-in. */
-function quickly(spec: ChartSpec | LayerSpec): ChartSpec | LayerSpec {
-  const { animation } = spec;
-  if (animation === false || document.documentElement.dataset.deckMotionStyle === "classic")
-    return spec;
+/** Caps how long a chart's update and exit take at `duration.base`. */
+function quick(animation: ChartSpec["animation"]): ChartSpec["animation"] {
+  if (animation === false) return false;
   const config = typeof animation === "string" ? { preset: animation } : animation;
   const phases = typeof config === "object" ? config : {};
   const { update = true, exit } = phases;
@@ -56,13 +54,23 @@ function quickly(spec: ChartSpec | LayerSpec): ChartSpec | LayerSpec {
     duration: Math.min(phase.duration ?? Infinity, duration.base * 1000),
   });
   return {
-    ...spec,
-    animation: {
-      ...phases,
-      update: update && cap(update === true ? {} : update),
-      exit: typeof exit === "object" ? cap(exit) : exit,
-    },
+    ...phases,
+    update: update && cap(update === true ? {} : update),
+    exit: typeof exit === "object" ? cap(exit) : exit,
   };
+}
+
+/** Going back is at most `duration.base`, as for every built-in. */
+function quickly(spec: ChartSpec | LayerSpec): ChartSpec | LayerSpec {
+  if (document.documentElement.dataset.deckMotionStyle === "classic") return spec;
+  const animation = quick(spec.animation);
+  if ("layer" in spec || !spec.overrides) return { ...spec, animation };
+  const overrides = { ...spec.overrides };
+  for (const size of ["compact", "medium", "full"] as const) {
+    const own = overrides[size]?.animation;
+    if (own !== undefined) overrides[size] = { ...overrides[size], animation: quick(own) };
+  }
+  return { ...spec, animation, overrides };
 }
 
 export function ChartSteps({

@@ -62,9 +62,12 @@ it("shows the chart immediately on Back", async () => {
   expect(screen.getByLabelText("North: 84")).toBeInTheDocument();
 });
 
-it("prints axis labels in the deck's text colour with the slide theme", async () => {
-  installTheme(resolveTheme());
+it.each<[string, Parameters<typeof resolveTheme>[0], () => string]>([
+  ["the deck's text colour", {}, () => theme().text.muted],
+  ["the axis colour the deck chose", { chart: { axis: "#abcdef" } }, () => "#abcdef"],
+])("prints axis labels in %s with the slide theme", async (_, overrides, fill) => {
+  installTheme(resolveTheme(overrides));
   live("backward");
   await setup(() => <Tickets styled />);
-  expect(screen.getByText("North", { selector: "text" })).toHaveStyle({ fill: theme().text.muted });
+  expect(screen.getByText("North", { selector: "text" })).toHaveStyle({ fill: fill() });
 });

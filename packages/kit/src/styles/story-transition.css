@@ -77,20 +77,31 @@ html[data-deck-transition="story"]::view-transition-new(*) {
    story slides they cross fade in place; entering from a slide without one
    (`:only-child`, no old image) they rise in like the root, the card one
    stagger after the headline (280ms is two DUR.opacity beats). */
+html[data-deck-transition="story"] {
+  --od-vt-time: 600ms;
+  --od-vt-lag: 280ms;
+}
+/* Back takes `duration.base` at most, as for every built-in change. */
+html[data-deck-transition="story"][data-deck-nav="backward"]:not(
+  [data-deck-motion-style="classic"]
+) {
+  --od-vt-time: 300ms;
+  --od-vt-lag: 0ms;
+}
 html[data-deck-transition="story"]::view-transition-group(*) {
-  animation-duration: 600ms;
+  animation-duration: var(--od-vt-time);
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 html[data-deck-transition="story"]::view-transition-old(*),
 html[data-deck-transition="story"]::view-transition-new(*) {
-  animation-duration: 600ms;
+  animation-duration: var(--od-vt-time);
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 html[data-deck-transition="story"]::view-transition-old(root) {
-  animation: od-vt-out 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: od-vt-out var(--od-vt-time) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 html[data-deck-transition="story"]::view-transition-new(root) {
-  animation: od-vt-in 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: od-vt-in var(--od-vt-time) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 html[data-deck-transition="story"][data-deck-nav="backward"]::view-transition-new(root) {
   animation-name: od-vt-in-back;
@@ -98,7 +109,7 @@ html[data-deck-transition="story"][data-deck-nav="backward"]::view-transition-ne
 html[data-deck-transition="story"]::view-transition-new(od-story-head):only-child,
 html[data-deck-transition="story"]::view-transition-new(od-story-card-left):only-child,
 html[data-deck-transition="story"]::view-transition-new(od-story-card-right):only-child {
-  animation: od-vt-in 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: od-vt-in var(--od-vt-time) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 html[data-deck-transition="story"][data-deck-nav="backward"]::view-transition-new(
   od-story-head
@@ -113,12 +124,12 @@ html[data-deck-transition="story"][data-deck-nav="backward"]::view-transition-ne
 }
 html[data-deck-transition="story"]::view-transition-new(od-story-card-left):only-child,
 html[data-deck-transition="story"]::view-transition-new(od-story-card-right):only-child {
-  animation-delay: 280ms;
+  animation-delay: var(--od-vt-lag);
 }
 html[data-deck-transition="story"]::view-transition-old(od-story-head):only-child,
 html[data-deck-transition="story"]::view-transition-old(od-story-card-left):only-child,
 html[data-deck-transition="story"]::view-transition-old(od-story-card-right):only-child {
-  animation: od-vt-out 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: od-vt-out var(--od-vt-time) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 @keyframes od-vt-out {
   from {

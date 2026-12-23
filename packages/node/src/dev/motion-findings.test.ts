@@ -72,6 +72,7 @@ it("distinguishes an immediate pose change from a slide cut", () => {
   const bar = { ...track(1, 0), stop: 0, path: [pose(-1, 0), pose(0, 40)] };
   expect(kinds({ tracks: [bar] })).toEqual(["same-time", "jump"]);
   expect(kinds({ tracks: [bar], to: { slide: 2, click: 0 } })).toEqual([]);
+  expect(kinds({ tracks: [bar], transition: "snapshot" })).toEqual([]);
 });
 
 it("groups simultaneous line collisions and leaves settled title styling out of the opening", () => {

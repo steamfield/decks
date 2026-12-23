@@ -165,7 +165,11 @@ export function styleJournal() {
   const undo: (() => void)[] = [];
   const restore: SlideChange["restore"] = (el, properties) => {
     if (!drawable(el)) return;
-    for (const property of properties) {
+    for (const name of properties) {
+      // gsap and `el.style` spell it zIndex. getPropertyValue ignores that without a word.
+      const property = name.startsWith("--")
+        ? name
+        : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       const value = el.style.getPropertyValue(property);
       const priority = el.style.getPropertyPriority(property);
       undo.push(() => el.style.setProperty(property, value, priority));

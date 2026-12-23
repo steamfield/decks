@@ -120,7 +120,9 @@ export function motionFindings(trace: StepTrace): MotionFinding[] {
   const moving = click ? tracks : tracks.filter((t) => t.stop > 0);
   const findings = timing(trace, moving);
   findings.push(...collisions(trace));
-  if (click && moving.length && moving.every((t) => t.stop === 0)) {
+  // A morphing click swaps the page at once and lets the browser's snapshots do the moving.
+  const snapshot = trace.transition === "snapshot";
+  if (click && !snapshot && moving.length && moving.every((t) => t.stop === 0)) {
     findings.push({
       kind: "same-time",
       start: 0,
@@ -132,6 +134,7 @@ export function motionFindings(trace: StepTrace): MotionFinding[] {
   const jumps = new Map<number, MotionFinding>();
   for (const track of moving) {
     for (const change of jump(track)) {
+      if (snapshot && change.start === 0) continue;
       const group = jumps.get(change.stop);
       if (group) group.elements.push(track.label);
       else jumps.set(change.stop, change);

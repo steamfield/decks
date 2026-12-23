@@ -20,9 +20,9 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
           "translate",
           "rotate",
           "scale",
-          "transformOrigin",
+          "transform-origin",
           "visibility",
-          "zIndex",
+          "z-index",
           "width",
         ]);
     }
@@ -63,10 +63,20 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
         next.style.visibility = time < cross ? "hidden" : "visible";
         if (flash) flash.style.visibility = time < cross ? "visible" : "hidden";
       },
-      dispose: () => flight.kill(),
+      // kill() would leave gsap remembering these poses for the next change of the same slide.
+      dispose: () => flight.revert(),
     };
   }
   const track = gsap.timeline({ paused: true });
+  const held: Animation[] = [];
+  /** Sets one length on `el` over whatever its component writes inline. */
+  function hold(el: HTMLElement, property: "left" | "width") {
+    const effect = new KeyframeEffect(el, null, { duration: 1, fill: "both" });
+    const animation = new Animation(effect);
+    animation.pause();
+    held.push(animation);
+    return { to: (px: number) => effect.setKeyframes({ [property]: [`${px}px`, `${px}px`] }) };
+  }
   const lead = { u: 0 };
   track.to(lead, { u: 1, duration: seconds, ease: ease.draw }, 0);
   const start = from.root.querySelector<HTMLElement>(".photon");
@@ -80,7 +90,7 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
     track.fromTo(root, { x: offset }, { x: offset + move, duration: seconds, ease: ease.draw }, 0);
     const film = root.querySelector(".filmstrip");
     if (film) {
-      restore(film, ["transform", "translate", "rotate", "scale", "transformOrigin"]);
+      restore(film, ["transform", "translate", "rotate", "scale", "transform-origin"]);
       track.fromTo(
         film,
         { scale: incoming ? 1.48 : 1, transformOrigin: "450px 732px" },
@@ -105,12 +115,12 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
     const width = from.root.offsetWidth;
     const string = pulse.parentElement?.querySelector(".string polyline");
     const film = pulse.closest(".filmstrip");
-    if (string) restore(string, ["transform", "translate", "rotate", "scale", "transformOrigin"]);
-    const origin = pulse.offsetLeft;
+    if (string) restore(string, ["transform", "translate", "rotate", "scale", "transform-origin"]);
     const startX = start.offsetLeft;
     const delta = end.offsetLeft - startX;
-    restore(pulse, ["translate"]);
-    if (bar) restore(bar, ["width"]);
+    // A press during a beat leaves the slide's own tween writing these styles. An animation wins.
+    const place = hold(pulse, "left");
+    const extend = bar && hold(bar, "width");
     return (t: number) => {
       const world =
         startX + delta * lead.u + sign * ((lead.u - i) * width + 85 * Math.sin(Math.PI * t));
@@ -120,8 +130,8 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
         string.style.transformOrigin = "0 732px";
         string.style.transform = `scaleY(${Math.max(0.001, 1 - remaining * 12)})`;
       }
-      pulse.style.translate = `${x - origin}px`;
-      if (bar) bar.style.width = `${Math.max(0, Math.min(width, x))}px`;
+      place.to(x);
+      extend?.to(Math.max(0, Math.min(width, x)));
     };
   });
   return {
@@ -130,6 +140,9 @@ defineTransition("keystroke", ({ from, to, direction, restore }) => {
       track.time(ms / 1000);
       for (const light of lights) light?.(ms / (seconds * 1000));
     },
-    dispose: () => track.kill(),
+    dispose: () => {
+      track.revert();
+      for (const animation of held) animation.cancel();
+    },
   };
 });

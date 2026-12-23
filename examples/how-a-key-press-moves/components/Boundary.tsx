@@ -12,7 +12,7 @@ export function Boundary() {
       <div className={`traveller ${styles.key}`}>
         <Keycap />
       </div>
-      <div className={styles.frame} style={{ left: 1020 }}>
+      <div className={styles.frame} style={{ left: 1020 }} aria-hidden="true">
         <div className={`circuit ${reveal.mini}`}>
           <Reservations />
         </div>

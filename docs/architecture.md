@@ -462,6 +462,7 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-deck-active` | the same element, present only on the active slide in the play view | |
 | `data-deck-view` | `<html>` | `play`, `presenter`, `overview`, `print` |
 | `data-deck-motion` | `<html>` | `live`, `instant` |
+| `data-deck-motion-style` | `<html>`, with `motion: "classic"` | `classic` |
 | `data-deck-idle` | `<html>`, in the play view after 3 s without pointer movement | |
 | `data-deck-nav` | `<html>`, during a transition | `forward`, `backward` |
 | `data-deck-transition` | `<html>`, during a transition; under a live change, until the new slide's entrance may start | a slide transition name, or `step` |
@@ -1230,8 +1231,8 @@ These waits affect only `settled()` and never appear in `busy()`.
   `--deck-stagger` and JS constants, plus `motionMode()` and the shared `gsap`. `instant`
   motion zeroes them.
 - Step primitives on `stepState` (`steps.tsx`, `count-up.tsx`): `Step`, `Steps`, `Stagger`,
-  `TextReveal`, `Draw`, `CountUp`, `Highlight`, and `useStepState`, with a closed preset set
-  (`fade`, `rise`, `drop`, `scale`, `blur`, `wipe`, `mask`).
+  `TextReveal`, `Draw`, `CountUp`, `Highlight`, and `useStepState`, with built-in presets
+  (`fade`, `rise`, `drop`, `scale`, `blur`, `wipe`, `mask`) and any name the deck's CSS styles.
 - `Morph`: assigns a `view-transition-name` while its slide is active (section 5.2).
 - `CodeBlock`: what a fenced code block renders as (section 6.3).
 - `useTimeline((tl, beat) => void, deps?)`: a gsap timeline with one label per click; plays

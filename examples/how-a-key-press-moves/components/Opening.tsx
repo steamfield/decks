@@ -20,6 +20,8 @@ export function Opening() {
     [p],
   );
   const edge = p.x - 853;
+  // Both lines share one place. Only the one the light has left showing is read out.
+  const swept = p.x > 1286;
   const sweep = Math.min(1, (p.x - 763) / 85, (1810 - p.x) / 85);
   return (
     <div className={`circuit ${styles.opening}`}>
@@ -31,10 +33,17 @@ export function Opening() {
       <h1>
         A key press
         <br />
-        <span className={styles.initial} style={{ clipPath: `inset(-20% 0 -20% ${edge + 20}px)` }}>
+        <span
+          className={styles.initial}
+          style={{ clipPath: `inset(-20% 0 -20% ${edge + 20}px)` }}
+          aria-hidden={swept}
+        >
           starts here.
         </span>
-        <span style={{ clipPath: `inset(-20% calc(100% - ${edge - 20}px) -20% 0)` }}>
+        <span
+          style={{ clipPath: `inset(-20% calc(100% - ${edge - 20}px) -20% 0)` }}
+          aria-hidden={!swept}
+        >
           becomes motion.
         </span>
       </h1>

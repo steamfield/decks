@@ -10,7 +10,8 @@ export function arrivedByBack(): boolean {
 }
 
 /**
- * Calls `run` when the slide change in progress has finished, or at once when there is none.
+ * Calls `run` when the slide change in progress lets the new slide's entrance start, or at once when
+ * there is none. Under `carry` that is while the last lines are still landing.
  * Returns a function that cancels a call still waiting.
  */
 export function afterTransition(run: () => void): () => void {

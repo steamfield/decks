@@ -31,7 +31,6 @@
   top: 95px;
   font-family: var(--od-font-sans);
   font-size: calc(105px * var(--s));
-  font-weight: var(--od-data-value-weight);
   letter-spacing: -0.05em;
   line-height: 1.04;
   margin: 0;

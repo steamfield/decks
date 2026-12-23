@@ -118,7 +118,9 @@ For a custom boundary follow “Write a transition in JavaScript”. Register
 `defineTransition` in `setup.ts`. Build a paused track, respect `budgetMs`
 and let `seek(ms)` run in either direction. Register inline properties with
 `restore` before writing them. Dispose of your animations and temporary
-nodes. While `useSlide().isLeaving` is true, preserve the outgoing pose.
+nodes with `tl.revert()`, since gsap remembers a killed tween's transform.
+`ms` counts up on Back too: read `direction` to play it reversed. While
+`useSlide().isLeaving` is true, preserve the outgoing pose.
 
 For a custom entrance read `arrivedByBack()` in a layout effect. Show the
 end on a live return. Otherwise use `afterTransition` to start when the
