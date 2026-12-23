@@ -39,6 +39,31 @@ it.skipIf(skipBrowserTests)(
     expect(result.stdout).toContain("drawn surface, motion not measured");
   },
 );
+it.skipIf(skipBrowserTests)(
+  "reports a slide that never settles and still traces the others",
+  { timeout: 90000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, {
+      "slides/01-first.mdx": "# First",
+      "slides/02-busy.mdx": "<Busy />",
+      "slides/03-last.mdx": "---\nclicks: 1\n---\n<Step at={1}>Last</Step>",
+      "components/Busy.tsx": `
+        import { registerSettleProbe, useSlide } from "@steamfield/decks";
+        import { useEffect } from "react";
+        export function Busy() {
+          const { isActive } = useSlide();
+          useEffect(() => isActive ? registerSettleProbe(() => true, "endless loop") : undefined, [isActive]);
+          return <h1>Busy</h1>;
+        }`,
+    });
+    const command = cli(dir, ["inspect", ".", "--motion"]);
+    const [code] = await command.exit;
+    const { stdout } = command.output();
+    expect(code).toBe(1);
+    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. .*endless loop/);
+    expect(stdout).toMatch(/slide 3 click 1: \d+ ms, 1 moved/);
+  },
+);
 it.each([
   [["--motion", "--every-click"], "without --every-click"],
   [["--json"], "with --motion"],

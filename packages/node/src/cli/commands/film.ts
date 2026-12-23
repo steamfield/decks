@@ -8,6 +8,7 @@ import { DeckError } from "../../dev/errors";
 import { filmPlan, type Job } from "../../dev/film-plan";
 import { filmStep } from "../../dev/film-step";
 import { build } from "../../dev/server";
+import { runSteps } from "../../dev/step-queue";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
@@ -118,41 +119,37 @@ async function runJobs(
     error?: string;
   }[] = [];
   const failures: string[] = [];
-  const queue = jobs.entries();
-  async function worker() {
-    for (const [index, job] of queue) {
-      const start = performance.now();
-      const { step } = job;
-      try {
-        entries[index] = {
-          step,
-          ...(await run(job)),
-          wallMs: Math.round(performance.now() - start),
-        };
-      } catch (cause) {
-        const reason = cause instanceof Error ? cause.message : String(cause);
-        const error =
-          cause instanceof DeckError
-            ? cause
-            : new DeckError(
-                `Cannot film ${job.path}: ${reason}. Check the slide and output path.`,
-                undefined,
-                undefined,
-                { cause },
-              );
-        if (!out) throw error;
-        failures.push(`${job.path}: ${error.message}`);
-        entries[index] = {
-          step,
-          state: "unverified",
-          span: null,
-          error: error.message,
-          wallMs: Math.round(performance.now() - start),
-        };
-      }
+  await runSteps(jobs, async (job, index) => {
+    const start = performance.now();
+    const { step } = job;
+    try {
+      entries[index] = {
+        step,
+        ...(await run(job)),
+        wallMs: Math.round(performance.now() - start),
+      };
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message : String(cause);
+      const error =
+        cause instanceof DeckError
+          ? cause
+          : new DeckError(
+              `Cannot film ${job.path}: ${reason}. Check the slide and output path.`,
+              undefined,
+              undefined,
+              { cause },
+            );
+      if (!out) throw error;
+      failures.push(`${job.path}: ${error.message}`);
+      entries[index] = {
+        step,
+        state: "unverified",
+        span: null,
+        error: error.message,
+        wallMs: Math.round(performance.now() - start),
+      };
     }
-  }
-  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
+  });
   if (out) await writeFile(join(out, "index.json"), `${JSON.stringify(entries, null, 2)}\n`);
   if (failures.length) throw new DeckError(failures.join("\n"));
 }

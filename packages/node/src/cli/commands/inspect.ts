@@ -9,10 +9,11 @@ import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { layoutFindings } from "../../dev/layout-findings";
-import { motionFindings } from "../../dev/motion-findings";
+import { type MotionFinding, motionFindings } from "../../dev/motion-findings";
 import { type StepTrace, traceStep } from "../../dev/motion-trace";
 import { installStepClock, type Step, startOf } from "../../dev/play-step";
 import { build } from "../../dev/server";
+import { runSteps } from "../../dev/step-queue";
 import { type ScannedSlide, scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
@@ -78,55 +79,60 @@ function* steps(
   }
 }
 
-function report(trace: StepTrace, json: boolean) {
-  const { from, to, span, tracks, surfaces } = trace;
-  const findings = motionFindings(trace);
-  if (findings.length) process.exitCode = 1;
-  if (json) return JSON.stringify({ ...trace, findings });
-  const action =
-    from.click > to.click && from.slide === to.slide
-      ? `Back to click ${to.click}`
-      : to.click
-        ? `click ${to.click}`
-        : "arrival";
-  console.log(`slide ${to.slide} ${action}: ${span} ms, ${tracks.length} moved`);
-  for (const label of surfaces) console.log(`  ${label}`);
+function stepName({ from, to }: Step) {
+  if (from.slide === to.slide && from.click > to.click)
+    return `slide ${to.slide} Back to click ${to.click}`;
+  return `slide ${to.slide} ${to.click ? `click ${to.click}` : "arrival"}`;
+}
+
+function describe(trace: StepTrace, findings: MotionFinding[]) {
+  const lines = [`${stepName(trace)}: ${trace.span} ms, ${trace.tracks.length} moved`];
+  for (const label of trace.surfaces) lines.push(`  ${label}`);
   for (const f of findings) {
     const shown = f.elements.slice(0, 3).join(", ");
     const more = f.elements.length > 3 ? ` and ${f.elements.length - 3} more` : "";
     const subject = shown ? `${shown}${more}. ` : "";
-    console.log(`  ${f.kind} ${f.start}–${f.stop} ms: ${subject}${f.try}`);
+    lines.push(`  ${f.kind} ${f.start}–${f.stop} ms: ${subject}${f.try}`);
   }
+  return lines.join("\n");
 }
 
 async function inspectMotion(
   browser: Awaited<ReturnType<typeof launchBrowser>>,
   preview: Awaited<ReturnType<typeof startPreview>>,
-  plan: Iterable<Step>,
+  plan: readonly Step[],
   viewport: { width: number; height: number },
   json: boolean,
 ) {
-  const output: string[] = [];
-  for (const step of plan) {
+  const reports: string[] = [];
+  let printed = 0;
+  async function trace(step: Step) {
     let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
     try {
       capture = await openPreviewPage(browser, preview, startOf(step), viewport, installStepClock);
       const trace = await traceStep(capture.page, step);
       if (capture.errors.length) throw new DeckError(capture.errors.join("; "));
-      const line = report(trace, json);
-      if (line) output.push(line);
+      const findings = motionFindings(trace);
+      if (findings.length) process.exitCode = 1;
+      return json ? JSON.stringify({ ...trace, findings }) : describe(trace, findings);
     } catch (cause) {
-      throw new DeckError(
-        `Cannot inspect slide ${step.to.slide} click ${step.to.click}: ${cause instanceof Error ? cause.message : String(cause)}`,
-        undefined,
-        undefined,
-        { cause },
-      );
+      // One slide that cannot be traced should not cost the author the rest of the report.
+      process.exitCode = 1;
+      const error = cause instanceof Error ? cause.message : String(cause);
+      return json
+        ? JSON.stringify({ ...step, error })
+        : `${stepName(step)}: could not be traced. ${error}`;
     } finally {
       await capture?.close();
     }
   }
-  if (json) console.log(`[${output.join(",")}]`);
+  await runSteps(plan, async (step, index) => {
+    reports[index] = await trace(step);
+    if (json) return;
+    for (let next = reports[printed]; next !== undefined; next = reports[++printed])
+      console.log(next);
+  });
+  if (json) console.log(`[${reports.join(",")}]`);
 }
 
 /** Inspect one deck. @throws {DeckError} For invalid arguments or failed capture. */
@@ -185,7 +191,7 @@ export const inspect = defineCommand({
             await inspectMotion(
               browser,
               preview,
-              steps(all, slides),
+              [...steps(all, slides)],
               { width, height },
               args.json ?? false,
             );
