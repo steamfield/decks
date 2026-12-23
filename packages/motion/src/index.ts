@@ -11,7 +11,7 @@ export {
   type SlideChange,
   type Track,
 } from "@react-decks/runtime";
-export { afterTransition } from "./after-transition";
+export { afterTransition, arrivedByBack } from "./after-transition";
 export { Camera, type CameraStop } from "./camera";
 export { CodeBlock } from "./code-block";
 export { CountUp } from "./count-up";

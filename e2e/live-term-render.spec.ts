@@ -24,11 +24,16 @@ test("a plain pane draws readable default text and preserves authored colours", 
 
   await page.goto(`${liveServer.url}#/1`);
   await expect(page.getByLabel("Terminal status")).toHaveText("Live");
+  // The next visit must open a new terminal, not turn this change round.
+  await settled(page);
   await page.addStyleTag({
     content:
       '[aria-label="Plain terminal"] { --deck-term-foreground: rgb(210, 220, 230); --deck-term-background: rgb(20, 30, 40); }',
   });
   await page.goto(`${liveServer.url}#/2`);
+  // Both terminals are on screen while the slides change.
+  await expect(page.locator("[data-deck-active]")).toHaveAttribute("data-deck-slide", "2");
+  await settled(page);
   await expect(prompt).toHaveCSS("color", "rgb(210, 220, 230)");
   await expect.poll(background).toBe("rgb(20, 30, 40)");
 });

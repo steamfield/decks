@@ -1,4 +1,4 @@
-import { afterTransition, gsap, useTimeline } from "@react-decks/motion";
+import { afterTransition, arrivedByBack, gsap, useTimeline } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
 import { prefersReducedMotion } from "./timeline-position";
@@ -40,13 +40,7 @@ export function useStageEntrance(
     wasActive.current = isActive;
     if (renderContext !== "slide" || prefersReducedMotion()) tl.progress(1).pause();
     else if (!isActive) tl.pause(0);
-    else if (
-      clicks > 0 ||
-      (arriving &&
-        document.documentElement.hasAttribute("data-deck-live") &&
-        document.documentElement.dataset.deckNav === "backward")
-    )
-      tl.progress(1).pause();
+    else if (clicks > 0 || (arriving && arrivedByBack())) tl.progress(1).pause();
     else if (arriving) {
       wasActive.current = false;
       tl.pause(0);

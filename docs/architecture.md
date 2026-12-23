@@ -1135,15 +1135,16 @@ registered by the motion package with nothing a deck cannot import.
   only one slide may have (sound, video keys, captions) goes by that. It loses
   `data-deck-active`, is `inert`, and gives up focus.
 - Neither slide is a stacking context meanwhile. From the back: both grounds, the arriving
-  slide's below layer, both contents, the arriving slide's above layer and credit. The leaving
-  slide's own layers are hidden, and its ground fades over the first third unless the two are
-  the same.
+  slide's below layer, both contents, a shared object in flight, the arriving slide's above
+  layer and credit. The leaving slide's own layers are hidden, and its ground fades over the
+  first third unless the two are the same.
 - Pieces: the root, each `[data-deck-layout]`, a list, an unpainted column and a lone wrapper
   that fills the slide are opened. What is found in them is a heading, a paragraph, a list item,
-  or one `figure` for anything else. An element with text or paint of its own is one piece and is
-  never opened. Hidden steps and visually hidden text are left out. `shared` pairs `Morph`s with
+  or one `figure` for anything else, a paragraph that holds only an image or video included. An
+  element with text or paint of its own is one piece and is never opened. Hidden steps and visually hidden text are left out. `shared` pairs `Morph`s with
   the same name, once on each slide and not inside such a piece.
-- The host switches CSS transitions off on every piece until the change is over.
+- The host switches CSS transitions off on every piece and slide background until the change
+  is over.
 - `data-deck-transition` and `data-deck-nav` go up with the change and come off at
   `entranceAtMs`, so `afterTransition` runs then. A settle probe holds until the end.
 
@@ -1285,6 +1286,10 @@ export function useMotionMode(): "live" | "instant";
 /** Runs once the slide change in progress lets entrances start, or at once. Returns a cancel
  *  function. */
 export function afterTransition(run: () => void): () => void;
+
+/** True while a live slide change brings a slide back: its entrance is over, show the end state.
+ *  Read in a layout effect. */
+export function arrivedByBack(): boolean;
 
 /** A built-in preset, or a name the deck's CSS styles through `data-step-enter`/`data-step-exit`. */
 export type StepPreset = "fade" | "rise" | "drop" | "scale" | "blur" | "wipe" | (string & {});

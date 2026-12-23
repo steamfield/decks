@@ -284,14 +284,17 @@ Returns `"live"` or `"instant"` and renders the component again when it changes.
 
 ### `afterTransition(run)`
 
-Calls `run` when the slide change in progress lets entrances start, or at once when there is none. Under `carry` that is while the last type is still landing; under the other transitions it is when they finish. It and returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
+Calls `run` when the slide change in progress lets entrances start, or at once when there is none. Under `carry` that is while the last type is still landing; under the other transitions it is when they finish. It returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
 
 ```tsx
 useLayoutEffect(() => {
   if (!isActive || renderContext !== "slide") return;
+  if (arrivedByBack()) return showEnd(el.current);
   return afterTransition(() => play(el.current));
 }, [isActive, renderContext]);
 ```
+
+`arrivedByBack()` is true while `carry` or a transition of your own brings a slide back. Its entrance is over, so show the end state. Read it in a layout effect, as above.
 
 ## Motion tokens
 

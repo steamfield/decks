@@ -6,7 +6,7 @@ import {
   type MarkEvent,
 } from "@opendata-ai/openchart-react";
 import "@opendata-ai/openchart-react/styles.css";
-import { afterTransition, motionMode } from "@react-decks/motion";
+import { afterTransition, arrivedByBack, motionMode } from "@react-decks/motion";
 import { useSlide, useSlideScale } from "@react-decks/runtime";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useScriptedDemo } from "../story/scripted-demo";
@@ -54,10 +54,10 @@ export function OpenChart({
   const [back, setBack] = useState(false);
   useLayoutEffect(() => {
     if (!isActive || isLeaving || renderContext !== "slide" || ready === playCount) return;
-    const html = document.documentElement;
-    const backward = html.hasAttribute("data-deck-live") && html.dataset.deckNav === "backward";
+    const backward = arrivedByBack();
     setBack(backward);
-    if (canEnter && !backward && html.hasAttribute("data-deck-live") && motionMode() === "live")
+    const live = document.documentElement.hasAttribute("data-deck-live");
+    if (canEnter && !backward && live && motionMode() === "live")
       return afterTransition(() => setReady(playCount));
     setReady(playCount);
   }, [isActive, isLeaving, playCount, renderContext, canEnter, ready]);

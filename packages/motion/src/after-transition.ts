@@ -1,4 +1,13 @@
-/** Lets an entrance wait for the slide change it arrives in. */
+/** Lets an entrance wait for the slide change it arrives in, or skip it on Back. */
+
+/**
+ * True while a live slide change brings a slide back. An entrance on it is already over, so it
+ * shows its end state at once. Read it in a layout effect.
+ */
+export function arrivedByBack(): boolean {
+  const html = document.documentElement;
+  return html.hasAttribute("data-deck-live") && html.dataset.deckNav === "backward";
+}
 
 /**
  * Calls `run` when the slide change in progress has finished, or at once when there is none.

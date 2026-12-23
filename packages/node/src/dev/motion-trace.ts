@@ -107,7 +107,7 @@ const sample = String.raw`(() => {
      (r.width <= 1 && r.height <= 1 && s.overflow === "hidden")) return;
    opacity *= Number(s.opacity);
    // A filter fades an element just as visibly, and carry uses one to leave opacity to the author.
-   for (const [, value] of s.filter.matchAll(/opacity\(([\d.]+)\)/g)) opacity *= Number(value);
+   for (const [, value] of s.filter.matchAll(/opacity\(([\d.e-]+)\)/g)) opacity *= Number(value);
    if (!opacity) return;
    if (s.clipPath !== "none") clip += s.clipPath;
    // SVG reveals animate geometry inside defs while the computed URL stays fixed.

@@ -42,6 +42,7 @@ async function setup(mode = "") {
     changes.push(`${slide} ${direction}`);
     if (slide === 2 && mode === "build") go(3);
     if (slide === 2 && mode === "reverse") go(1);
+    if (slide === 2 && mode === "stop") window.dispatchEvent(new Event("resize"));
     return {
       durationMs: 800,
       seek(ms) {
@@ -120,6 +121,14 @@ it("destroy releases the track and its settle probe", async () => {
   await deliver(800);
   expect(disposed).toEqual([2]);
   expect(document.documentElement).not.toHaveAttribute("data-deck-live");
+});
+it("a change ended by its own build releases the track it returns", async () => {
+  const { go, changes, disposed } = await setup("stop");
+  go(2);
+  expect(changes).toEqual(["2 forward"]);
+  expect(disposed).toEqual([2]);
+  expect(document.documentElement).not.toHaveAttribute("data-deck-live");
+  expect(screen.getByRole("heading", { name: "Title 2" })).toBeVisible();
 });
 it("a hidden page ends its track and presents subsequent moves immediately", async () => {
   const { go, changes, disposed } = await setup();

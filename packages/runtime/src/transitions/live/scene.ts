@@ -41,7 +41,9 @@ function matches(root: HTMLElement) {
 
 function role(el: Drawable): Piece["role"] {
   if (el.matches("h1,h2,h3,h4,h5,h6")) return "heading";
-  if (el.matches("p")) return "text";
+  // Markdown wraps an image in a paragraph.
+  if (el.matches("p"))
+    return !el.textContent?.trim() && el.querySelector("img,video,svg,canvas") ? "figure" : "text";
   if (el.matches("li")) return "item";
   return "figure";
 }
@@ -172,7 +174,7 @@ export function styleJournal() {
   return {
     restore,
     reset: () => {
-      for (const action of undo.reverse()) action();
+      for (let action = undo.pop(); action; action = undo.pop()) action();
     },
   };
 }

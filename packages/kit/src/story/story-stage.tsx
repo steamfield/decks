@@ -1,4 +1,4 @@
-import { afterTransition, gsap, motionMode } from "@react-decks/motion";
+import { afterTransition, arrivedByBack, gsap, motionMode } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { DUR, SETTLE } from "../theme/easings";
@@ -59,8 +59,7 @@ export function StoryStage({
       !isActive ||
       renderContext !== "slide" ||
       currentClick.current > 0 ||
-      (document.documentElement.hasAttribute("data-deck-live") &&
-        document.documentElement.dataset.deckNav === "backward") ||
+      arrivedByBack() ||
       motionMode() === "instant"
     )
       return;

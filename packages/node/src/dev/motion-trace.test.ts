@@ -113,7 +113,7 @@ describe.skipIf(skipBrowserTests)("a deck's own timing", () => {
           restore(old,["filter"]);
           restore(next,["filter"]);
           return {durationMs:400,seek(ms){
-            old.style.filter=ms<192?"opacity(0.5)":"opacity(0)";
+            old.style.filter=ms<192?"opacity(0.5)":"opacity(0.00001)";
             next.style.filter=ms<192?"opacity(0)":"opacity(0.5)";
           },dispose(){}};
         });`,

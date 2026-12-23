@@ -89,7 +89,8 @@ export function startLive(
     prepare();
   } catch (error) {
     reportError(error);
-    finish();
+    if (disposed) release();
+    else finish();
   }
 
   function prepare() {
@@ -107,6 +108,7 @@ export function startLive(
       suspend(pair.from.el);
       suspend(pair.to.el);
     }
+    for (const el of [...scenes.from.layers, ...scenes.to.layers]) suspend(el);
     fade = paintGrounds(scenes, styles.restore);
     track = build({
       from: scenes.from.scene,
@@ -116,6 +118,8 @@ export function startLive(
       budgetMs: direction === "forward" ? 1500 : 300,
       restore: styles.restore,
     });
+    // The deck's own code can end the change while it builds, before there is a track to dispose.
+    if (disposed) return release();
     const duration = track.durationMs;
     if (!Number.isFinite(duration) || duration <= 0)
       throw new Error(
@@ -187,17 +191,20 @@ export function startLive(
     queued = undefined;
     finish(keepPosition);
   }
-  function finish(keepPosition = false) {
-    if (disposed) return;
-    disposed = true;
-    clock?.cancel();
-    unwatch();
+  function release() {
     try {
       track?.dispose();
     } catch (error) {
       reportError(error);
     }
     styles.reset();
+  }
+  function finish(keepPosition = false) {
+    if (disposed) return;
+    disposed = true;
+    clock?.cancel();
+    unwatch();
+    release();
     // Commit the restored poses before re-enabling the deck's CSS transitions.
     if (scenes) scenes.to.scene.root.getBoundingClientRect();
     transitions.reset();

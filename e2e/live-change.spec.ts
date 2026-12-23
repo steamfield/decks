@@ -55,7 +55,7 @@ test("a held neighbour supplies real pieces on its first visible frame", async (
 });
 
 for (const classic of [true, false])
-  test(`the default fades ${classic ? "in classic mode" : "without the motion package"}`, async ({
+  test(`the default is ${classic ? "a fade in classic mode" : "carry"}`, async ({
     page,
     deckServer,
   }) => {
@@ -84,7 +84,7 @@ for (const classic of [true, false])
       });
       await page.keyboard.press("ArrowRight");
       await settled(page);
-      expect(await names.jsonValue()).toEqual(["fade"]);
+      expect(await names.jsonValue()).toEqual([classic ? "fade" : "carry"]);
     } finally {
       await server.close();
     }
@@ -160,6 +160,27 @@ test("the leaving slide hides its layers and retains nested kit transitions", as
     /background/,
   );
   await expect(old.getByText("Graph", { exact: true })).toHaveCSS("transition-property", "opacity");
+});
+test("a slide's own background transition does not run during or after a change", async ({
+  page,
+  openChange,
+  motionClock,
+}) => {
+  await openChange();
+  await page.keyboard.press("ArrowRight");
+  const running = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => a instanceof CSSTransition && a.transitionProperty === "background-color")
+          .length,
+    );
+  await motionClock.step(400);
+  expect(await running()).toBe(0);
+  await motionClock.step(400);
+  await expect(page.locator("html")).not.toHaveAttribute("data-deck-live");
+  expect(await running()).toBe(0);
 });
 test("cleanup removes both grounds and restores the slide and wrapper backgrounds", async ({
   page,

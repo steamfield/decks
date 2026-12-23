@@ -64,6 +64,14 @@ html[data-deck-live] #deck-frame > [data-deck-slide] {
   z-index: auto;
 }
 
+/* A shared object flies over both slides' content. These two stay over it, under the laser. */
+html[data-deck-live]
+  #deck-frame
+  > [data-deck-slide]
+  > :is([data-deck-layer="above"], [data-deck-layer="credit"]) {
+  z-index: 2147482001;
+}
+
 html[data-deck-live] #deck-frame > [data-deck-slide][inert] > [data-deck-layer] {
   display: none;
 }

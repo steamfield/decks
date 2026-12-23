@@ -32,7 +32,7 @@ function mask(offset: number, fraction: number, sign: number, y: number) {
   return y === 0 ? "none" : `inset(${-bleed - y}% -100% ${y - bleed}% -100%)`;
 }
 
-/** Countertranslate the aperture unless it would replace the author's own clip. */
+/** Countertranslate the aperture. A line the author clips keeps that clip and fades instead. */
 export function typePose(
   piece: Piece | HTMLElement,
   arriving: boolean,
@@ -42,12 +42,14 @@ export function typePose(
 ) {
   const word = piece instanceof HTMLElement;
   const fraction = word ? 1 : lineFraction(piece);
-  const clipped = !word && getComputedStyle(piece.el).clipPath !== "none";
+  // The wipe pose rests at an inset of zero, which hides nothing.
+  const clipped = !word && !["none", "inset(0px)"].includes(getComputedStyle(piece.el).clipPath);
   return (time: number) => {
     const offset = sign * typeOffset(time, arriving, early, lag);
     const y = rise.clear * fraction * offset;
     const translate = `0 ${y}%`;
-    return clipped ? { translate } : { translate, clipPath: mask(offset, fraction, sign, y) };
+    if (clipped) return { translate, filter: `opacity(${1 - Math.min(1, Math.abs(offset))})` };
+    return { translate, clipPath: mask(offset, fraction, sign, y) };
   };
 }
 

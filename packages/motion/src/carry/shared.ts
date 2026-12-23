@@ -3,7 +3,8 @@ import type { Piece, SlideChange } from "@react-decks/runtime";
 import { displacement } from "./paint";
 import { flight } from "./timing";
 
-const foreground = 2147483647;
+// Under the arriving slide's above layer and credit (layers.css), over everything else.
+const foreground = 2147482000;
 
 function content({ el, box }: Piece, scale: number) {
   if (!el.textContent?.trim() || el instanceof SVGElement) return box;
