@@ -108,9 +108,14 @@ export function runTransition(apply: () => void, name: string, direction: string
 /** Routes logical moves through loading, interruption and transition selection. */
 export function createPresenter(source: DeckSource) {
   const modules = createSlideModules(source);
+  let previous: DeckState | undefined;
+  let requested: typeof forcedDirection;
   function present({ from, to }: { from: DeckState; to: DeckState }, apply: Apply) {
     const natural = navDirection(from.nav, to.nav);
-    const direction = natural === "none" ? natural : (forcedDirection ?? natural);
+    // Screen and aspect publications can refresh a queued move without changing its target.
+    if (!previous || navDirection(previous.nav, to.nav) !== "none") requested = forcedDirection;
+    previous = to;
+    const direction = natural === "none" ? natural : (requested ?? natural);
     forcedDirection = undefined;
     route(from, to, apply, direction);
   }
@@ -187,6 +192,7 @@ export function createPresenter(source: DeckSource) {
     const name = transitionName(source.manifest, from, to);
     const build = name && from.nav.slide !== to.nav.slide ? liveTransition(name) : undefined;
     const mustNotAnimate =
+      (build && document.hidden) ||
       (!build && typeof document.startViewTransition !== "function") ||
       document.documentElement.getAttribute("data-deck-motion") === "instant" ||
       from.view !== "play" ||

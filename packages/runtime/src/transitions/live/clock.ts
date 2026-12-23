@@ -9,9 +9,11 @@ export function playClock(duration: number, seek: (time: number) => void, finish
   let started = performance.now();
   let span = duration;
   let initial = 1;
+  let revision = 0;
   let frame = requestAnimationFrame(tick);
 
   function aim(end: number, limit: number) {
+    revision++;
     target = end;
     origin = position;
     started = performance.now();
@@ -28,9 +30,11 @@ export function playClock(duration: number, seek: (time: number) => void, finish
       elapsed >= span
         ? target
         : origin + Math.sign(target - origin) * elapsed * (initial + acceleration * elapsed);
-    if (elapsed < span) frame = requestAnimationFrame(tick);
+    // A seek can reverse even on the last frame. Finish cancels the reserved frame.
+    const before = revision;
+    frame = requestAnimationFrame(tick);
     seek(position);
-    if (elapsed >= span) finish();
+    if (before === revision && elapsed >= span) finish();
   }
 
   return {
