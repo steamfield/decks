@@ -47,7 +47,7 @@ it("an interrupted morph keeps the visible outline and ends on the new path", as
   await view.previous();
   await tick(0.1);
   expect(paths).not.toContain(outline());
-  await tick(duration.slow - 0.1);
+  await tick(duration.base - 0.1);
   expect(outline()).toBe(paths[1]);
 });
 

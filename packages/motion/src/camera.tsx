@@ -1,19 +1,113 @@
-import { useSlide } from "@react-decks/runtime";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+/** Frame content in local coordinates so slide fitting never changes a shot. */
+import { interpolateZoom, type ZoomView } from "d3-interpolate";
+import { type ReactNode, useRef } from "react";
 import styles from "./camera.module.css";
-import { shouldTweenStep, stepIndex } from "./stepped";
-import { duration, ease, gsap } from "./tokens";
+import { stepIndex } from "./stepped";
+import { duration, ease } from "./tokens";
+import { useTimeline } from "./use-timeline";
 
-/** A shot: the centre and zoom, or an element inside the camera to frame. */
-export type CameraStop =
-  | { readonly x: number; readonly y: number; readonly zoom: number }
-  | {
-      /** A CSS selector matched inside the camera's content. */
-      readonly target: string;
-      /** Without it the element fills 70% of the frame, at most 4 times its size. */
-      readonly zoom?: number;
-    };
+type Pose = { readonly x: number; readonly y: number; readonly zoom: number };
 
+/** A shot centred on a point or an element inside the camera. */
+export type CameraStop = Pose | { readonly target: string; readonly zoom?: number };
+
+const coverage = 0.7;
+const maxFit = 4;
+const millisecondsPerSecond = 1000;
+const travelRate = 2;
+const longest = 2 * duration.slow;
+
+function targetOf(layer: HTMLElement, selector: string, index: number) {
+  const message = `Camera stops[${index}].target "${selector}"`;
+  let element: Element | null;
+  try {
+    element = layer.querySelector(selector);
+  } catch (cause) {
+    throw new Error(`${message} is not a valid selector`, { cause });
+  }
+  if (!element) throw new Error(`${message} matched nothing`);
+  return element;
+}
+
+function measure(layer: HTMLElement, target: Element, width: number, height: number): Pose {
+  const origin = layer.getBoundingClientRect();
+  // Both rectangles include the current camera transform as well as the slide scale.
+  const scale = origin.width / layer.offsetWidth || 1;
+  const rect = target.getBoundingClientRect();
+  return {
+    x: (rect.left - origin.left + rect.width / 2) / scale,
+    y: (rect.top - origin.top + rect.height / 2) / scale,
+    zoom: Math.min(
+      maxFit,
+      coverage * scale * Math.min(width / (rect.width || 1), height / (rect.height || 1)),
+    ),
+  };
+}
+
+function flight(from: Pose, to: Pose, width: number) {
+  const view = ({ x, y, zoom }: Pose): ZoomView => [x, y, width / zoom];
+  const path = interpolateZoom(view(from), view(to));
+  const seconds = Math.min(
+    longest,
+    duration.slow + path.duration / millisecondsPerSecond / travelRate,
+  );
+  return {
+    seconds,
+    at(t: number) {
+      if (t === 0) return from;
+      if (t === 1) return to;
+      const [x, y, span] = path(t);
+      return { x, y, zoom: width / span };
+    },
+  };
+}
+
+function frames(box: HTMLElement, layer: HTMLElement, stops: readonly CameraStop[]) {
+  const width = box.clientWidth || 1;
+  const height = box.clientHeight || 1;
+  const poses = stops.map((stop, i) => {
+    if (!("target" in stop)) return stop;
+    const pose = measure(layer, targetOf(layer, stop.target, i), width, height);
+    return { ...pose, zoom: stop.zoom ?? pose.zoom };
+  });
+  const flights = poses.flatMap((to, i) => {
+    const from = poses[i - 1];
+    return from ? [flight(from, to, width)] : [];
+  });
+  return {
+    flights,
+    paint(position: number) {
+      const i = Math.floor(position);
+      const pose = flights[i]?.at(position - i) ?? poses[i];
+      if (!pose) return;
+      const dx = width / 2 - pose.x * pose.zoom;
+      const dy = height / 2 - pose.y * pose.zoom;
+      layer.style.transform = `translate(${dx}px, ${dy}px) scale(${pose.zoom})`;
+    },
+  };
+}
+
+function validate(stops: readonly CameraStop[], at: number) {
+  stepIndex(0, at, stops.length);
+  if (!stops.length) throw new Error("Camera stops must contain at least one stop, got []");
+  for (const [index, stop] of stops.entries()) {
+    if ("target" in stop) {
+      if (stop.zoom === undefined) continue;
+    } else {
+      for (const key of ["x", "y"] as const) {
+        if (!Number.isFinite(stop[key]))
+          throw new Error(`Camera stops[${index}].${key} must be finite, got ${stop[key]}`);
+      }
+    }
+    if (stop.zoom === undefined || !Number.isFinite(stop.zoom) || stop.zoom <= 0)
+      throw new Error(`Camera stops[${index}].zoom must be finite and positive, got ${stop.zoom}`);
+  }
+}
+
+/**
+ * Tour points or selectors, fitting each requested element to 70% of the frame up to 4x.
+ * @throws For invalid clicks, empty stops, invalid coordinates or zoom, or unmatched selectors.
+ */
 export function Camera({
   stops,
   at,
@@ -23,68 +117,39 @@ export function Camera({
   at: number;
   children?: ReactNode;
 }): ReactNode {
-  const { clicks, isActive, renderContext } = useSlide();
+  validate(stops, at);
   const viewport = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const previous = useRef(-1);
-  const visible = useRef({ x: 0, y: 0, zoom: 1 });
-  for (const [index, stop] of stops.entries()) {
-    if ("target" in stop) throw new Error("Camera target stops are not built yet");
-    for (const key of ["x", "y"] as const) {
-      if (!Number.isFinite(stop[key]))
-        throw new Error(`Camera stops[${index}].${key} must be finite, got ${stop[key]}`);
-    }
-    if (!Number.isFinite(stop.zoom) || stop.zoom <= 0)
-      throw new Error(`Camera stops[${index}].zoom must be finite and positive, got ${stop.zoom}`);
-  }
-  const stop = stops[stepIndex(clicks, at, stops.length)];
-  if (!stop) throw new Error("Camera stops must contain at least one stop, got []");
-  if ("target" in stop) throw new Error("Camera target stops are not built yet");
-  const { x, y, zoom } = stop;
-  useLayoutEffect(() => {
-    const box = viewport.current;
-    const inner = layer.current;
-    if (!box || !inner) return;
-    const pose = visible.current;
-    let width = box.clientWidth;
-    let height = box.clientHeight;
-    const paint = () => {
-      const dx = width / 2 - pose.x * pose.zoom;
-      const dy = height / 2 - pose.y * pose.zoom;
-      inner.style.transform = `translate(${dx}px, ${dy}px) scale(${pose.zoom})`;
-    };
-    const land = () => {
-      Object.assign(pose, { x, y, zoom });
+  // Inline MDX arrays are recreated on clicks. Only a change of shot should rebuild travel.
+  const key = JSON.stringify(stops);
+  useTimeline(
+    (tl, beat) => {
+      const box = viewport.current;
+      const inner = layer.current;
+      if (!box || !inner) throw new Error("Camera frame is missing");
+      let shots = frames(box, inner, stops);
+      const cursor = { position: 0 };
+      const paint = () => shots.paint(cursor.position);
       paint();
-    };
-    const animate = shouldTweenStep(previous.current, clicks, isActive, renderContext);
-    previous.current = clicks;
-    let tween: gsap.core.Tween | undefined;
-    if (animate && (pose.x !== x || pose.y !== y || pose.zoom !== zoom)) {
-      tween = gsap.to(pose, {
-        x,
-        y,
-        zoom,
-        duration: duration.slow,
-        ease: ease.settle,
-        onUpdate: paint,
-        onComplete: land,
+      tl.eventCallback("onUpdate", paint);
+      for (let n = 0; n < at; n++) beat(n);
+      shots.flights.forEach(({ seconds }, i) => {
+        tl.to(cursor, { position: i + 1, duration: seconds, ease: ease.heavy });
+        beat(at + i);
       });
-    } else land();
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(([entry]) => {
-            if (!entry) return;
-            ({ width, height } = entry.contentRect);
-            paint();
-          });
-    observer?.observe(box);
-    return () => {
-      tween?.kill();
-      observer?.disconnect();
-    };
-  }, [x, y, zoom, clicks, isActive, renderContext]);
+      if (typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => {
+        shots = frames(box, inner, stops);
+        paint();
+      });
+      observer.observe(box);
+      observer.observe(inner);
+      for (const [i, stop] of stops.entries())
+        if ("target" in stop) observer.observe(targetOf(inner, stop.target, i));
+      return () => observer.disconnect();
+    },
+    [at, key],
+  );
   return (
     <div ref={viewport} className={styles.viewport}>
       <div ref={layer}>{children}</div>
