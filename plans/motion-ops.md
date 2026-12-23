@@ -103,6 +103,7 @@ Phase 3 waits for the spike (`spike/slide-change`) and the user's yes to its vid
 
 Demo: `bun run decks film agents 5 0` five times in a row passes; `bun run decks film motion-showcase 2 1 --video --out x.mp4` plays; `bun run decks film motion 43 0` shows no white frame.
 Scaffold: 33573b6e4a1dd6ad45f47dac773c51a3b90bb42d
+Tag: motion-ops-phase-1
 Test cases: in each brief.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
