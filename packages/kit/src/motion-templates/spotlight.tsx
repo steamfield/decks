@@ -91,9 +91,13 @@ function SpotlightEntrance({
     const image = photo.current?.parentElement;
     const card = image?.parentElement;
     if (!image || !card) return;
-    const frame = 1 / 60;
-    tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
-
+    // The light comes up on the whole picture, then closes in on the point.
+    tl.fromTo(
+      card,
+      { autoAlpha: 0 },
+      { autoAlpha: 1, duration: duration.base, ease: ease.draw },
+      0,
+    );
     tl.fromTo(image, { scale: 0.93 }, { scale: 1, duration: duration.long, ease: ease.heavy }, 0);
     tl.fromTo(
       image.querySelector("img[alt='']"),

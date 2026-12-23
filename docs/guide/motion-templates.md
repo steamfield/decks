@@ -28,7 +28,7 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `title-reveal` | The headline's words rise through their masks one after another, leaning and settling upright; with a subtitle, an accent rule draws under them and the subtitle rises | `title`, `subtitle?` |
 | `lower-third` | A name and role slide out from behind an accent block in the lower third, over whatever else is on the slide | `name`, `role` |
 | `stat-burst` | A number counts up while a ring draws around it, its label arriving with it. A percentage stops its ring at the value; any other number closes the circle | `value`, `label`, `prefix?`, `suffix?` |
-| `stat-compare` | The before value, an arrow, then the after value counting up with the signed change beside it | `from`, `to`, `label`, `suffix?` |
+| `stat-compare` | The before value, then an arrow draws out of it and the after value counts from one to the other, with the signed change landing last | `from`, `to`, `label`, `suffix?` |
 | `metric-grid` | Two to four tiles deal out from the left, each counting up to its value in the accent | `metrics` (`{ value, label, suffix? }[]`) |
 | `list-cascade` | One item per click, rising behind a marker that draws beside it; earlier items move back and dim | `items` (up to 6) |
 | `quote-card` | Quote marks draw, the quote appears word by word, the source follows | `quote`, `source` |
@@ -37,15 +37,15 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 | `end-card` | The closing title rises, a rule draws, a link types on beneath it | `title`, `link?` |
 | `timeline-sweep` | One dated event per click: a dot draws the line on to the date and sets its label down | `events` (`{ date, label }[]`, up to 6) |
 | `process-flow` | Steps left to right; each slides out of the connector from the last one on its click, and earlier steps step back | `steps` (up to 5) |
-| `comparison-split` | The left side lands, then a divider slides in and the right side lands | `left`, `right` (`{ title, points }`, up to 4 points) |
+| `comparison-split` | The left side lands, then a divider opens and pushes the two sides apart as the right side lands | `left`, `right` (`{ title, points }`, up to 4 points) |
 | `myth-fact` | The myth appears; on the next click a strike draws through it and the fact rises below | `myth`, `fact` |
-| `spotlight` | An image dims, a ring draws around one point, the label slides in beside it | `src`, `alt`, `x`, `y` (0 to 1), `label` |
-| `device-mockup` | A laptop, phone or browser frame slides up with a screenshot inside it | `src`, `alt`, `device`, `caption?` |
-| `photo-reveal` | A full-bleed photo eases in with a slow push; a caption and credit rise over it | `src`, `alt`, `caption`, `credit?` |
-| `logo-reveal` | A logo opens from a mask as an accent rule draws beneath it; a tagline fades up | `src`, `alt`, `tagline?` |
+| `spotlight` | The light comes up on a whole image, then closes in on one point; a ring and a leader lead to its label | `src`, `alt`, `x`, `y` (0 to 1), `label` |
+| `device-mockup` | A laptop, phone or browser frame tips upright and its screen wakes on a screenshot | `src`, `alt`, `device`, `caption?` |
+| `photo-reveal` | A frame opens from a slit onto a full-bleed photo with a slow push in; a caption and credit rise over it | `src`, `alt`, `caption`, `credit?` |
+| `logo-reveal` | A logo unfolds from its left edge, an accent rule draws beneath it, and a tagline drops out of the rule | `src`, `alt`, `tagline?` |
 | `icon-array` | A grid of person icons; the first `filled` of `total` fill with the accent ("1 in 4") | `filled`, `total` (up to 100), `label` |
-| `team-grid` | Two to six cards rise in, each with a photo or initials, a name and a role | `people` (`{ name, role, src? }[]`) |
-| `venn-overlap` | Two or three circles slide together; the overlap label lands in the shared region | `sets` (2 or 3 labels), `overlap` |
+| `team-grid` | Two to six cards deal out, each with a photo or initials, a name and a role | `people` (`{ name, role, src? }[]`) |
+| `venn-overlap` | Two or three circles grow and drift together; the shared region lights as they meet and its label lands there | `sets` (2 or 3 labels), `overlap` |
 | `word-swap` | A fixed lead rises; the last phrase sits on a plate and swaps on each click, the next plate pushing the old one up and out; plates take the theme's hues and the last lands in the accent | `lead` (1 or 2 lines, up to 18 characters), `words` (2 to 5, up to 16 characters), `tone?` (`palette`, the default, or `neutral` for grey plates) |
 | `bar-board` | A ranked board wipes across, bars grow one after another with their values counting beside them; the next click turns the leader, or the `highlight` row, to the accent and quiets the other bars | `rows` (`{ label, value }[]`, 2 to 6, largest first, labels up to 16 characters), `source` (up to 60), `highlight?` (a row's label), `build?`, `prefix?`, `suffix?` (up to 8 each) |
 | `command-line` | A command bar wipes across and the command types on into it | `command` (up to 48 characters) |
@@ -131,7 +131,7 @@ A number counts up while a ring draws around it; the label slides in under it. W
 
 ### `stat-compare`
 
-The before value, an arrow, then the after value counting up with the signed change beside it.
+The before value, then an arrow draws out of it and the after value counts from one to the other, with the signed change landing last.
 
 ```mdx demo="guide-demos/stat-compare"
 <MotionTemplate
@@ -251,7 +251,7 @@ Steps left to right; each slides out of the connector from the last one on its c
 
 ### `comparison-split`
 
-The left side lands, then a divider slides in and the right side lands.
+The left side lands, then a divider opens and pushes the two sides apart as the right side lands.
 
 ```mdx demo="guide-demos/comparison-split"
 <MotionTemplate
@@ -284,7 +284,7 @@ The myth appears; on the next click a strike draws through it and the fact rises
 
 ### `spotlight`
 
-An image dims, a ring draws around one point, the label slides in beside it.
+The light comes up on a whole image, then closes in on one point; a ring and a leader lead to its label.
 
 ```mdx demo="guide-demos/spotlight"
 <MotionTemplate
@@ -300,7 +300,7 @@ An image dims, a ring draws around one point, the label slides in beside it.
 
 ### `device-mockup`
 
-A laptop, phone or browser frame slides up with a screenshot inside it.
+A laptop, phone or browser frame tips upright and its screen wakes on a screenshot.
 
 ```mdx demo="guide-demos/device-mockup"
 <MotionTemplate
@@ -315,7 +315,7 @@ A laptop, phone or browser frame slides up with a screenshot inside it.
 
 ### `photo-reveal`
 
-A full-bleed photo eases in with a slow push; a caption and credit rise over it.
+A frame opens from a slit onto a full-bleed photo with a slow push in; a caption and credit rise over it.
 
 ```mdx demo="guide-demos/photo-reveal"
 <MotionTemplate
@@ -330,7 +330,7 @@ A full-bleed photo eases in with a slow push; a caption and credit rise over it.
 
 ### `logo-reveal`
 
-A logo opens from a mask as an accent rule draws beneath it; a tagline fades up.
+A logo unfolds from its left edge, an accent rule draws beneath it, and a tagline drops out of the rule.
 
 ```mdx demo="guide-demos/logo-reveal"
 <MotionTemplate
@@ -358,7 +358,7 @@ A grid of person icons; the first `filled` of `total` fill with the accent ("1 i
 
 ### `team-grid`
 
-Two to six cards rise in, each with a photo or initials, a name and a role.
+Two to six cards deal out, each with a photo or initials, a name and a role.
 
 ```mdx demo="guide-demos/team-grid"
 <MotionTemplate
@@ -375,7 +375,7 @@ Two to six cards rise in, each with a photo or initials, a name and a role.
 
 ### `venn-overlap`
 
-Two or three circles slide together; the overlap label lands in the shared region.
+Two or three circles grow and drift together; the shared region lights as they meet and its label lands there.
 
 ```mdx demo="guide-demos/venn-overlap"
 <MotionTemplate template="venn-overlap" at={1} sets={["Nurses", "IT staff", "Patients"]} overlap="Design review" />
