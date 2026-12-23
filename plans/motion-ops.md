@@ -169,6 +169,7 @@ Scaffold holds: `motion: "classic"` in config.ts and entry.ts with its tests, st
 
 Demo: `bun run decks dev motion`, the vocabulary slides; `examples/motion` slides driven by a custom step pose, WAAPI and a canvas loop, all filmed.
 Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
+Tag: motion-ops-phase-2
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -217,11 +218,12 @@ Depends on: phase 1
 
 Demo: `bun run decks dev motion`, bullets to bullets, bullets to chart, a shared object, and a custom gsap transition.
 Depends on: phase 2
+Scaffold: 912a6b2bd6d10ddede95754f755f2eef31970f5a
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/hooks.ts, packages/runtime/src/hooks.test.tsx, packages/runtime/src/store/, packages/runtime/src/views/play-view.tsx, packages/runtime/src/embed/embed-caption.ts, packages/node/src/dev/play-step.ts, packages/node/src/dev/step-clock.ts, packages/node/src/dev/step-clock.test.ts, packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/templates/conventional/, e2e/live-change.spec.ts, e2e/live-change-interrupt.spec.ts, e2e/live-change-custom.spec.ts, e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-loading.spec.ts, e2e/transition-hold.spec.ts | contracts | | astra | pending | | |
-| b | M | packages/motion/src/carry/, packages/kit/src/story/, packages/kit/src/ink/open-chart.tsx, packages/kit/src/ink/open-chart.test.tsx, packages/kit/src/styles/story-transition.css, examples/motion/, e2e/carry.spec.ts | contracts | | astra | pending | | |
+| a | M | packages/runtime/src/transitions/, packages/runtime/src/slides/, packages/runtime/src/hooks.ts, packages/runtime/src/hooks.test.tsx, packages/runtime/src/store/, packages/runtime/src/views/play-view.tsx, packages/runtime/src/embed/embed-caption.ts, packages/node/src/dev/play-step.ts, packages/node/src/dev/film-capture.ts, packages/runtime/src/embed/embed.ts, packages/runtime/src/embed/embed.test.ts, packages/kit/src/ink/code-ink.css, packages/kit/src/ink/graph-3d.css, examples/opendata-pitch/components/PipelineStage.module.css, examples/opendata-pitch/components/BootstrapStage.module.css, packages/node/src/dev/step-clock.ts, packages/node/src/dev/step-clock.test.ts, packages/node/src/dev/motion-trace.ts, packages/node/src/dev/motion-trace.test.ts, packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/templates/conventional/, e2e/live-change.spec.ts, e2e/live-change-interrupt.spec.ts, e2e/live-change-custom.spec.ts, e2e/fixtures/live-change/, e2e/transition-input.spec.ts, e2e/transition-lifecycle.spec.ts, e2e/transition-loading.spec.ts, e2e/transition-hold.spec.ts | contracts | | astra | merged | deliver/motion-ops-3a | |
+| b | M | packages/motion/src/carry/, packages/kit/src/story/, packages/kit/src/ink/open-chart.tsx, packages/kit/src/ink/open-chart.test.tsx, packages/kit/src/styles/story-transition.css, examples/motion/, e2e/carry.spec.ts | contracts | | astra | running | deliver/motion-ops-3b | |
 
 #### Phase three design
 
@@ -298,6 +300,8 @@ Two kinds of slide change. A CSS transition (`fade`, `push`, `story`, any author
 - A slide that is one full-bleed figure (a story stage, an image, a terminal) changes without showing an empty ground.
 - `examples/motion` gains bullets to bullets, bullets to chart, a shared object, and one custom gsap transition written in the deck.
 - Mutations: overshoot on a figure; unbounded stagger; leave a split heading behind; entrance waits for the end.
+- Before 3a lands there is no host. Build `carry` as a function of `SlideChange`, and play it on a harness of your own under `.tmp/` (start from the spike: `git show spike/slide-change:.tmp/change/setup.ts` and `run.ts`; never commit it). `e2e/carry.spec.ts` and the example slides are written in this round and run in the next, once the orchestrator says 3a is merged.
+- Known faults of the spike to beat, from its report: 200 ms before anything moves, an almost empty slide at 0.6 s from bullets to chart, a shared object on a straight line.
 - Out of scope: the host, CSS transitions, templates' own choreography.
 - Review: `lane`. The new default for every deck.
 
@@ -305,6 +309,7 @@ Two kinds of slide change. A CSS transition (`fade`, `push`, `story`, any author
 
 Demo: `bun run decks inspect data-templates --motion` names the planted faults in the stress deck; `bun run decks film motion-showcase --all` writes every step from one build.
 Scaffold: 3abbc96789c36d56a28c113c2145bf91501d98cd
+Tag: motion-ops-phase-4
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -338,13 +343,43 @@ Depends on: phase 1
 
 ### Phase 5: building blocks
 
-Demo: `examples/motion` slides for the masked heading, the route marker, the carried object and element camera stops, each also rebuilt from public parts in a deck file.
+Demo: `examples/motion` slides for masked type, the route marker and element camera stops, each also rebuilt from public parts in a deck file.
 Depends on: phase 2, phase 3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/masked-text.tsx, packages/motion/src/masked-text.test.tsx, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx | contracts | | astra | pending | | |
-| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/morph.tsx, packages/motion/src/morph.test.tsx, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx | contracts | | astra | pending | | |
+| a | S | packages/motion/src/steps.tsx, packages/motion/src/steps.test.tsx, packages/motion/src/motion.css, packages/motion/src/route-marker.tsx, packages/motion/src/route-marker.test.tsx, examples/motion/slides/92-masked-type.mdx, examples/motion/slides/93-route-marker.mdx, examples/motion/components/OwnMask.tsx, examples/motion/components/PathFollow.tsx, e2e/masked-type.spec.ts | contracts | | astra | pending | | |
+| b | M | packages/motion/src/camera.tsx, packages/motion/src/camera.test.tsx, packages/motion/src/camera.module.css, packages/motion/src/shape-morph.tsx, packages/motion/src/shape-morph.test.tsx, examples/motion/slides/94-camera-stops.mdx, examples/motion/components/OwnCamera.tsx, e2e/camera.spec.ts | contracts | | astra | pending | | |
+
+Scaffold (orchestrator, after phase 3 lands): `RouteMarker` stub, its export from motion and the published package, its MDX global in `dev/entry.ts`, `component-check.ts` and the click counter (`stops`, counted like `Camera`), `mask` in `StepPreset`, the widened `CameraStop` type, `d3-interpolate` and its types in `packages/motion` and `packages/decks`.
+
+What changed against the ranked list, after reading how the audit decks wrote these by hand:
+
+- The masked heading is not a component. It is a `mask` pose for `enter` and `exit`, so it works on `Step`, `Steps`, `Stagger` and `TextReveal`, and a headline that is there on arrival already gets it from `carry`.
+- The object carried between slides on an arc is `Morph` under `carry`, done in 3/b. `Morph` needs no change.
+- `Camera`, `ShapeMorph` and the route marker each become a few lines on `useTimeline`, which already caps Back at 0.3 s and turns round from where it is at the speed it had.
+
+#### Lane 5a brief
+
+- Goal: type that rises out of a mask, and a marker that travels a drawn route, without hand-written gsap.
+- `mask`: before, the piece sits `rise.clear` percent of its height below a clip that stays still on the page; it rises into place. `exit="mask"` leaves upward through the same clip. Pure CSS in motion.css beside the other poses, `ease.soft` in, `ease.heavy` out; descenders are not cut at rest, and at rest there is no clip at all. A headline swap (`until` on one, `at` on the next, in one grid cell) never shows both legible at once, forward or Back.
+- `RouteMarker`: `<RouteMarker d="M..." at={2} stops={[0, 0.4, 1]}>marker</RouteMarker>` inside an `<svg>`. It draws the route up to a fraction of its length and carries its children at the tip. `stops[0]` shows before click `at`, `stops[i]` on click `at + i - 1`, as `Camera` does. The route and the marker come from one number, so they cannot part. No overshoot. A stop outside 0 to 1, or an empty list, throws naming the value. The path takes its stroke from the `<svg>` or group around it, as `ShapeMorph` does.
+- Tests: route and marker agree mid-tween, forward and Back; the swap in a browser; long and wrapped `TextReveal`; Arabic by word.
+- Demo: both slides show the shipped helper and the same thing rebuilt from public parts (`SplitText` with a mask on `useTimeline`; `PathFollow` as it is).
+- Out of scope: rotation along the path, text on a path, new curves, docs.
+- Review: phase.
+
+#### Lane 5b brief
+
+- Goal: a camera that moves like a camera, and stops an author can name instead of measuring.
+- `CameraStop` is `{ x, y, zoom }` as today, or `{ target, zoom? }`, where `target` is a CSS selector inside the camera's content. Without `zoom` the element fills 70% of the frame, never past 4 times. The element is measured in the content's own units, so a slide scale, a preview or an embed gives the same shot. It is measured again when the frame or the content changes size. A selector that matches nothing throws naming it and the stop.
+- The move between two stops follows `interpolateZoom` from `d3-interpolate`: a far move pulls back, travels and pushes in, a near one glides, with zoom changing at an even rate for the eye. Duration grows with the distance, 0.6 s to 1.2 s, `ease.heavy`, no overshoot.
+- `ShapeMorph` keeps its props. Both run on `useTimeline`: Back in at most 0.3 s, a press mid-move turns from the current pose without a jump in position or speed, a jump of several clicks lands at once.
+- Tests: element stop equals the hand-measured one, at two slide scales; the pull-back on a far move; Back; a press mid-move; a stop's element moving after a resize; both missing-target and non-finite errors.
+- Demo: a slide that tours three named elements, and `OwnCamera` rebuilding it from `useTimeline` in the deck.
+- Mutations: measure in screen pixels; linear zoom; drop the re-measure.
+- Out of scope: rotation, depth, easing props, docs.
+- Review: phase.
 
 ### Phase 6: templates retuned
 
@@ -381,6 +416,9 @@ Depends on: phase 5, phase 6
 - 2026-12-23: 2/b fixes checked and merged. Its example slides use local curves; swap in `soft` once 2/a lands.
 - 2026-12-23: 2/b lane review: five findings, all accepted and sent back (a jump when the pressed beat has no length, reversal crossing a beat, the Web Animations slide snapping on a second press, an end-pose test that could not fail). The brief was wrong that `Camera` and `ShapeMorph` use `useTimeline`: each runs its own 0.6 s tween both ways, so their Back limit and interruption move to 5/b.
 - 2026-12-23: phase 3 critique, eight findings, all accepted: pieces open layout wrappers; `isLeaving` for what only one slide may own; a waiting entrance is cancelled when its slide leaves; the resolved module renders without `lazy`; reverse needs the same click; `restore()` instead of saved styles; stacking contexts dropped during a change; pairs come from `data-deck-morph`.
+- 2026-12-23: lane 3/b on the real host at 000374d: 34 films, the look accepted. Lane review: fourteen findings, all accepted and sent back. The main one is a design change: `carry` moves elements with paused Web Animations it seeks, composed with the author's own values, instead of inline styles, because React, gsap and the deck write to the same properties. `defineTransition` keeps `restore` for transitions that do write inline.
+- 2026-12-23: lane 3/a handed off at 20f1f8f; the orchestrator fixed film-capture.ts, which read the new `"none"` as true (99331cd). Lane review: fifteen findings, all accepted and sent back (the caption card and the gallery's bloom rules go to 3/b, which owns those files). The largest: a revealed step's own CSS transition ran against the host's clock. Two decisions on top of the design: a hidden window gets no live change, and an element with its own text or paint is never opened, so a Morph inside it is not paired. 3/b merged 3/a's branch and is playing `carry` on the real host meanwhile.
+- 2026-12-23: lane 3/b handed off at e2ef0a4 on its own harness; check-lane ok, diff read, films looked at. Not merged: it waits for 3/a, then merges the landing branch and runs on the real host. For that round: a tall item (a nested list) travels 135% of its whole height, so its first line sits on the old row that is still leaving; travel should follow the line height. Check on the host that OpenChart has its box when the arriving slide is measured (it now mounts at `entranceAtMs`), that a chart left before its release comes back when the change is reversed, and the kit's story stages.
 - 2026-12-23: phase 3 designed from the spike, with three departures. The slide being left keeps its context instead of getting an outgoing lifecycle, so no component needs a new state. A press on to a third slide hurries the running change to its end (160 ms) instead of blending three slides. Entrances play on their own clock from `entranceAtMs` instead of being seeked by the host.
 - 2026-12-23: the user approved the spike's slide change ("the feel is right, make it the default"). Phase 3 is unblocked once phase 2 lands.
 - 2026-12-23: phase 1 review, four findings, all fixed by the orchestrator. Film stops its clock and waits in real time (30 s) for images once nothing moves, because `settled()` now waits for them; `window.__deck.loadingImages()` names them, in film's and the captures' timeout messages. The slow-image test now holds the image until the clock stops, and a test reads the ffmpeg arguments.
