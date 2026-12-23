@@ -51,7 +51,7 @@ function move(tl: gsap.core.Timeline, from: number, to: number, incoming?: numbe
   const back = to < from;
   const seconds = Math.min(
     Math.abs(delta) / rate,
-    Math.abs(end - start) / rate,
+    end === start ? Infinity : Math.abs(end - start) / rate,
     back ? duration.base : Infinity,
   );
   if (!seconds) {
@@ -62,7 +62,10 @@ function move(tl: gsap.core.Timeline, from: number, to: number, incoming?: numbe
   // Integrate a smoothstep from the incoming velocity to a cruising speed.
   // A very fast approach needs a shorter ramp to avoid passing the new target.
   const ratio = incoming === undefined ? 1 : incoming / average;
-  const ramp = Math.min(0.4, 1 / Math.abs(ratio));
+  // On reversal, even coasting at the old speed for the whole ramp must
+  // stay inside the label we are turning away from.
+  const room = ratio < 0 ? Math.abs(start - tl.time()) / Math.abs(delta) : 1;
+  const ramp = Math.min(0.4, room / Math.abs(ratio));
   const cruise = (1 - (ratio * ramp) / 2) / (1 - ramp / 2);
   const travel: Travel = {
     velocity: incoming ?? average * (back ? 4 : 1),
@@ -72,10 +75,11 @@ function move(tl: gsap.core.Timeline, from: number, to: number, incoming?: numbe
       ease: (p: number) => {
         const q = 1 - p;
         if (incoming === undefined && back) {
-          travel.velocity = average * 4 * q ** 3;
-          return 1 - q ** 4;
+          // Leave the settled tail quickly, then give earlier tweens time to unwind.
+          travel.velocity = average * (1 + 3 * q ** 4 * (1 - 6 * p));
+          return p + 3 * p * q ** 5;
         }
-        const t = Math.min(1, p / ramp);
+        const t = ramp ? Math.min(1, p / ramp) : 1;
         const blend = t * t * (3 - 2 * t);
         travel.velocity = average * (ratio + (cruise - ratio) * blend);
         return cruise * p + (ratio - cruise) * ramp * (t - t ** 3 + t ** 4 / 2);
@@ -119,13 +123,15 @@ export function useTimeline(
     if (!tl) return;
     const s = state.current;
     const target = Math.min(clicks, s.last);
+    const from = Math.min(s.current, s.last);
+    const animate = shouldTweenStep(s.current, clicks, isActive, renderContext);
+    s.current = clicks;
+    if (animate && s.travel && tl.labels[`beat${from}`] === tl.labels[`beat${target}`]) return;
     const incoming = s.travel && s.travel.tween.progress() < 1 ? s.travel.velocity : undefined;
     s.travel?.tween.kill();
     s.travel = undefined;
-    if (shouldTweenStep(s.current, clicks, isActive, renderContext)) {
-      s.travel = move(tl, Math.min(s.current, s.last), target, incoming);
-    } else tl.seek(`beat${target}`, false);
-    s.current = clicks;
+    if (animate) s.travel = move(tl, from, target, incoming);
+    else tl.seek(`beat${target}`, false);
   }, [clicks, isActive, renderContext, ...deps]);
   return timeline;
 }

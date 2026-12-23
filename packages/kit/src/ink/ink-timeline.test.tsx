@@ -254,7 +254,7 @@ it("seeks ink and lift backward and stops updating when inactive", async () => {
   await tick(DUR.morph);
   expect(group()?.firstElementChild).toHaveStyle({ opacity: 0 });
   await app.previous();
-  await tick(DUR.morph / 2);
+  await tick(DUR.card / 2);
   const mark = group()?.firstElementChild;
   if (!mark) throw new Error("Missing earlier tick mark");
   expect(Number(getComputedStyle(mark).opacity)).toBeGreaterThan(0);
