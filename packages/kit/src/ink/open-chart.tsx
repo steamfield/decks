@@ -6,7 +6,7 @@ import {
   type MarkEvent,
 } from "@opendata-ai/openchart-react";
 import "@opendata-ai/openchart-react/styles.css";
-import { motionMode } from "@react-decks/motion";
+import { afterTransition, motionMode } from "@react-decks/motion";
 import { useSlide, useSlideScale } from "@react-decks/runtime";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useScriptedDemo } from "../story/scripted-demo";
@@ -38,12 +38,25 @@ export function OpenChart({
 }) {
   const chart = useRef<ChartHandle>(null);
   const scale = useSlideScale();
-  const { renderContext } = useSlide();
+  const { renderContext, isLeaving } = useSlide();
   const { isActive, playCount, clicks } = useScriptedDemo();
   const [mode, setMode] = useState<"live" | "instant" | null>(null);
   useLayoutEffect(() => {
     setMode(motionMode());
   });
+  // Mount on release so OpenChart starts its own clock with the other entrances.
+  const [ready, setReady] = useState(0);
+  const [back, setBack] = useState(false);
+  useLayoutEffect(() => {
+    if (!isActive || isLeaving || renderContext !== "slide") return;
+    const html = document.documentElement;
+    const backward = html.hasAttribute("data-deck-live") && html.dataset.deckNav === "backward";
+    setBack(backward);
+    if (!backward && html.hasAttribute("data-deck-live") && motionMode() === "live")
+      return afterTransition(() => setReady(playCount));
+    setReady(playCount);
+  }, [isActive, isLeaving, playCount, renderContext]);
+  const waiting = isActive && renderContext === "slide" && ready !== playCount;
   const entryClick = useRef(clicks);
   const visit = useRef(playCount);
   useLayoutEffect(() => {
@@ -54,6 +67,8 @@ export function OpenChart({
   }, [clicks, playCount]);
   const animated =
     isActive &&
+    !waiting &&
+    !(back && step === undefined) &&
     renderContext === "slide" &&
     mode === "live" &&
     (step === undefined
@@ -79,7 +94,7 @@ export function OpenChart({
         transformOrigin: "top left",
       }}
     >
-      {mode !== null && (
+      {mode !== null && !waiting && (
         <Chart
           key={playCount}
           ref={chart}

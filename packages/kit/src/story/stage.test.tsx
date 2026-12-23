@@ -102,6 +102,21 @@ describe("useStage", () => {
       );
     },
   );
+  it("shows the finished entrance immediately on Back", async () => {
+    const html = document.documentElement;
+    html.dataset.deckLive = "";
+    html.dataset.deckNav = "backward";
+    html.dataset.deckTransition = "carry";
+    try {
+      await setup(Stage);
+      await tick(0);
+      expect(screen.getByLabelText("Pose")).toHaveTextContent(/^1\/0$/);
+    } finally {
+      delete html.dataset.deckLive;
+      delete html.dataset.deckNav;
+      delete html.dataset.deckTransition;
+    }
+  });
   it("holds an inactive entrance at zero and plays once on a new visit", async () => {
     const app = await setup(Stage);
     await tick(2);

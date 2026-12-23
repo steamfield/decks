@@ -8,7 +8,7 @@ export function useStageEntrance(
   build: (tl: gsap.core.Timeline) => void,
   opts: { beats?: (tl: gsap.core.Timeline, beat: (n: number) => void) => void } = {},
 ): void {
-  const { clicks, isActive, renderContext } = useSlide();
+  const { clicks, isActive, isLeaving, renderContext } = useSlide();
   const entrance = useRef<gsap.core.Timeline | null>(null);
   const builder = useRef(build);
   const beatBuilder = useRef(opts.beats);
@@ -35,19 +35,24 @@ export function useStageEntrance(
   }, []);
   useLayoutEffect(() => {
     const tl = entrance.current;
-    if (!tl) return;
+    if (!tl || isLeaving) return;
     const arriving = !wasActive.current;
     wasActive.current = isActive;
     if (renderContext !== "slide" || prefersReducedMotion()) tl.progress(1).pause();
     else if (!isActive) tl.pause(0);
-    else if (clicks > 0) tl.progress(1).pause();
+    else if (
+      clicks > 0 ||
+      (document.documentElement.hasAttribute("data-deck-live") &&
+        document.documentElement.dataset.deckNav === "backward")
+    )
+      tl.progress(1).pause();
     else if (arriving) {
       tl.pause(0);
       return afterTransition(() => {
         tl.play(0);
       });
     }
-  }, [clicks, isActive, renderContext]);
+  }, [clicks, isActive, isLeaving, renderContext]);
   useTimeline((tl, beat) => {
     if (beatBuilder.current) beatBuilder.current(tl, beat);
     else beat(0);

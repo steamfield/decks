@@ -27,7 +27,11 @@ export function StoryStage({
   enterAfterTransition?: boolean;
   className?: string;
 }) {
-  const { isActive, renderContext } = useSlide();
+  const { isActive, isLeaving, renderContext } = useSlide();
+  const pending = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (isLeaving) pending.current?.();
+  }, [isLeaving]);
   const root = useRef<HTMLDivElement>(null);
   const prefix = useId();
   const currentClick = useRef(click);
@@ -58,6 +62,8 @@ export function StoryStage({
       !isActive ||
       renderContext !== "slide" ||
       currentClick.current > 0 ||
+      (document.documentElement.hasAttribute("data-deck-live") &&
+        document.documentElement.dataset.deckNav === "backward") ||
       motionMode() === "instant"
     )
       return;
@@ -98,7 +104,9 @@ export function StoryStage({
         at += DUR.opacity;
       }
     });
+    pending.current = cancel;
     return () => {
+      pending.current = null;
       cancel();
       entry.current?.kill();
       rest();

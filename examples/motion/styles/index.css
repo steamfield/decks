@@ -350,3 +350,32 @@ html[data-deck-motion="instant"] .loop-mark {
   circle {
   transition: transform var(--deck-dur-quick) var(--deck-ease-exit) var(--deck-dur-quick);
 }
+
+.harbor-count {
+  position: absolute;
+  top: 360px;
+  left: 116px;
+  color: var(--gallery-accent);
+  font-size: 400px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+}
+.harbor-count.small {
+  top: 740px;
+  left: 1420px;
+  font-size: 140px;
+}
+.harbor-list {
+  margin: 64px 0 0;
+  font-size: 54px;
+  line-height: 1.8;
+}
+.harbor-list li::marker {
+  color: var(--gallery-accent);
+}
+.harbor-stops {
+  columns: 2;
+  margin: 0;
+  line-height: 1.65;
+}
