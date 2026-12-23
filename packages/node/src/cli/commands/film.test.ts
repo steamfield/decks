@@ -141,3 +141,14 @@ it.each([
 ])("spaces %i ms over %i frames from 0 to the span", (span, count, expected) => {
   expect(frameTimes(span, count)).toEqual(expected);
 });
+
+it("rejects video with sheet frame counts", () =>
+  rejection(
+    ["1", "1", "--video", "--frames", "6"],
+    "Cannot combine --video and --frames. Remove --frames.",
+  ));
+it("requires an mp4 extension for video", () =>
+  rejection(
+    ["1", "1", "--video", "--out", "x.png"],
+    'Invalid --out "x.png". Use a .mp4 path with --video.',
+  ));

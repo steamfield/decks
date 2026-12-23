@@ -1,3 +1,4 @@
+/** Films one navigation step as a sheet or video. */
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -6,20 +7,26 @@ import type { Browser } from "playwright-core";
 import { launchBrowser, openBuiltDeck, openBuiltPage } from "../../dev/browser";
 import { contactSheet } from "../../dev/contact-sheet";
 import { DeckError } from "../../dev/errors";
-import { captureStep, FilmMismatchError, installFilmClock } from "../../dev/film-capture";
+import { captureFrames, FilmMismatchError, installFilmClock } from "../../dev/film-capture";
+import { encodeVideo } from "../../dev/film-video";
 import { build } from "../../dev/server";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
 
+/** Capture one step. @throws {DeckError} For invalid options or failed capture. */
 export const film = defineCommand({
-  meta: { name: "decks film", description: "Capture the motion of one click as a contact sheet" },
+  meta: {
+    name: "decks film",
+    description: "Capture the motion of one click as a contact sheet or video",
+  },
   args: {
+    video: { type: "boolean", description: "Write a 60 fps H.264 video" },
     deck: { type: "positional", required: true, description: "Deck alias or directory" },
     slide: { type: "positional", required: true, description: "Destination slide" },
     click: { type: "positional", description: "Destination click (default 0)", required: false },
-    frames: { type: "string", default: "6", description: "Frames on the sheet (2–24)" },
-    out: { type: "string", default: "film.png", description: "Output PNG path" },
+    frames: { type: "string", description: "Frames on the sheet (2–24)" },
+    out: { type: "string", description: "Output PNG or MP4 path" },
     width: { type: "string", default: "1280", description: "Frame and sheet width" },
     height: { type: "string", default: "720", description: "Frame height" },
   },
@@ -28,6 +35,7 @@ export const film = defineCommand({
     const frameValue = rawArgs[frameOption + 1];
     if (frameOption >= 0 && frameValue && /^-\d/.test(frameValue)) throw invalidFrames(frameValue);
     const positionals = commandPositionals(rawArgs, {
+      video: { type: "boolean" },
       frames: { type: "string" },
       out: { type: "string" },
       width: { type: "string" },
@@ -45,8 +53,14 @@ export const film = defineCommand({
     const click = wholeNumber(args.click ?? "0", "click", 0);
     const width = wholeNumber(args.width, "width", 1);
     const height = wholeNumber(args.height, "height", 1);
-    const count = Number(args.frames);
-    if (!/^\d+$/.test(args.frames) || count < 2 || count > 24) throw invalidFrames(args.frames);
+    if (args.video && args.frames !== undefined)
+      throw new DeckError("Cannot combine --video and --frames. Remove --frames.");
+    const out = resolve(args.out ?? (args.video ? "film.mp4" : "film.png"));
+    if (args.video && !out.endsWith(".mp4"))
+      throw new DeckError(`Invalid --out "${args.out}". Use a .mp4 path with --video.`);
+    const frames = args.frames ?? "6";
+    const count = Number(frames);
+    if (!/^\d+$/.test(frames) || count < 2 || count > 24) throw invalidFrames(frames);
     const target = slides[slide - 1];
     if (!target) throw new DeckError(`Unknown slide ${slide}. Use 1 through ${slides.length}.`);
     if (click > target.meta.clicks)
@@ -56,40 +70,19 @@ export const film = defineCommand({
     const previous = click ? slide : slide - 1;
     const previousClick = click ? click - 1 : slides[previous - 1]?.meta.clicks;
     const path = `#/${previous}?clicks=${previousClick}`;
-    const out = resolve(args.out);
+
     const browser = await launchBrowser();
     let outDir: string | undefined;
     try {
       outDir = await mkdtemp(join(tmpdir(), "decks-film-"));
       await build(deck, { outDir, base: "./", ogImage: false });
-      const pass = async (dir: string, times?: number[]) => {
-        const capture = await openBuiltPage(
-          browser,
-          dir,
-          "./",
-          path,
-          { width, height },
-          installFilmClock,
-        );
-        const pageErrors = (cause?: unknown) => {
-          const message = `Cannot film ${deck.dir}: ${capture.errors.join("; ")}`;
-          return new DeckError(message, undefined, undefined, { cause });
-        };
-        try {
-          const result = await captureStep(capture.page, slide, click, times).catch((cause) => {
-            // A page error usually explains the timeout or failed seek that followed it.
-            throw capture.errors.length ? pageErrors(cause) : cause;
-          });
-          if (capture.errors.length) throw pageErrors();
-          return result;
-        } finally {
-          await capture.close();
-        }
-      };
-      const { span } = await pass(outDir);
-      const times = frameTimes(span, count);
       const built = outDir;
-      const { frames } = await pass(built, times).catch(async (cause) => {
+      const viewport = { width, height };
+      const open = () => openBuiltPage(browser, built, "./", path, viewport, installFilmClock);
+      const pass = (times?: number[]) => filmPass(open, deck.dir, slide, click, times);
+      try {
+        await writeFilm(browser, pass, viewport, out, count, args.video ?? false);
+      } catch (cause) {
         if (!(cause instanceof FilmMismatchError)) throw cause;
         const stills = await writeStills(browser, built, out, { width, height }, [
           ["before", path],
@@ -101,14 +94,7 @@ export const film = defineCommand({
           undefined,
           { cause },
         );
-      });
-      const sheetPage = await browser.newPage({
-        viewport: { width, height },
-        deviceScaleFactor: 1,
-      });
-      const png = await contactSheet(sheetPage, frames, times);
-      await mkdir(dirname(out), { recursive: true });
-      await writeFile(out, png);
+      }
       console.log(out);
     } finally {
       await browser.close();
@@ -128,7 +114,7 @@ async function writeStills(
   viewport: { width: number; height: number },
   steps: [name: string, hash: string][],
 ): Promise<string[]> {
-  const stem = out.replace(/\.png$/i, "");
+  const stem = out.replace(/\.[^./]+$/, "");
   await mkdir(dirname(out), { recursive: true });
   const paths: string[] = [];
   for (const [name, hash] of steps) {
@@ -151,4 +137,72 @@ function invalidFrames(value: string) {
 /** Evenly spaced frame times over a step's span: the first at 0, the last at the span. */
 export function frameTimes(span: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => Math.round((i * span) / (count - 1)));
+}
+
+function videoTimes(span: number) {
+  const times: number[] = [];
+  for (let tick = 0; Math.round((tick * 1000) / 60) < span; tick++) {
+    times.push(Math.round((tick * 1000) / 60));
+  }
+  times.push(span);
+  return times;
+}
+
+async function* videoFrames(source: AsyncIterable<Buffer>) {
+  let last: Buffer | undefined;
+  for await (const frame of source) {
+    yield frame;
+    last = frame;
+  }
+  if (last) for (let i = 0; i < 30; i++) yield last;
+}
+
+async function* filmPass(
+  open: () => ReturnType<typeof openBuiltPage>,
+  dir: string,
+  slide: number,
+  click: number,
+  times?: number[],
+) {
+  const capture = await open();
+  const pageErrors = (cause?: unknown) => {
+    const message = `Cannot film ${dir}: ${capture.errors.join("; ")}`;
+    return new DeckError(message, undefined, undefined, { cause });
+  };
+  try {
+    let span: number;
+    try {
+      span = yield* captureFrames(capture.page, slide, click, times);
+    } catch (cause) {
+      throw capture.errors.length ? pageErrors(cause) : cause;
+    }
+    if (capture.errors.length) throw pageErrors();
+    return span;
+  } finally {
+    await capture.close();
+  }
+}
+
+async function writeFilm(
+  browser: Browser,
+  pass: (times?: number[]) => ReturnType<typeof filmPass>,
+  viewport: { width: number; height: number },
+  out: string,
+  count: number,
+  video: boolean,
+) {
+  const measurement = await pass().next();
+  if (!measurement.done) throw new DeckError("Unexpected frame during measurement");
+  const span = measurement.value;
+  await mkdir(dirname(out), { recursive: true });
+
+  if (video) {
+    await encodeVideo(videoFrames(pass(videoTimes(span))), out, 60);
+  } else {
+    const times = frameTimes(span, count);
+    const sheet: Buffer[] = [];
+    for await (const frame of pass(times)) sheet.push(frame);
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+    await writeFile(out, await contactSheet(page, sheet, times));
+  }
 }
