@@ -129,8 +129,18 @@ export function addFrameEntrance(tl: gsap.core.Timeline, frame: ChartFrameParts)
  */
 export function addTakeawaySwap(tl: gsap.core.Timeline, frame: ChartFrameParts, at: number): void {
   if (!frame.takeaway.current) return;
-  const timing = { duration: duration.base, ease: ease.snap, immediateRender: false };
+  const exit = frame.heading.current ? duration.quick : 0;
   if (frame.heading.current)
-    tl.fromTo(frame.heading.current, { opacity: 1 }, { opacity: 0, ...timing }, at);
-  tl.fromTo(frame.takeaway.current, { opacity: 0 }, { opacity: 1, ...timing }, at);
+    tl.fromTo(
+      frame.heading.current,
+      { opacity: 1, y: 0 },
+      { opacity: 0, y: -rise.lean, duration: exit, ease: ease.exit, immediateRender: false },
+      at,
+    );
+  tl.fromTo(
+    frame.takeaway.current,
+    { opacity: 0, y: rise.lean },
+    { opacity: 1, y: 0, duration: duration.base - exit, ease: ease.enter, immediateRender: false },
+    at + exit,
+  );
 }
