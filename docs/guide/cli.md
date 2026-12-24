@@ -4,9 +4,9 @@ The `decks` command ships in `@steamfield/decks`. Run it from the directory that
 
 `decks dev` and `decks build` are in [getting-started.md](getting-started.md); `decks dev --live-term` is in [terminal.md](terminal.md) and `decks dev --remote` in [presenting.md](presenting.md#remote-presenter). This page covers the rest. Every command that takes a deck accepts an alias from `decks.json` or a directory, and a bare name that is neither resolves under `_config.decksDir` (default `decks/`).
 
-## `decks new <alias> [dir] [--story] [--author "Name"] [--url example.com]`
+## `decks new <alias> [dir] [--story] [--theme spot] [--author "Name"] [--url example.com]`
 
-Scaffolds a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file. `dir` defaults to the alias. Without `--story` you get a conventional deck: a cover and one three-point slide. With `--story` you get a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Both come with a `theme.json` that names the `planes` theme ([themes.md](themes.md) has the others); `--url` adds the brand URL to it. The command refuses an alias that is already registered, an alias starting with `_`, a `dir` with a slash, or a directory that exists, and writes nothing in those cases.
+Scaffolds a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file. `dir` defaults to the alias. Without `--story` you get a conventional deck: a cover and one three-point slide. With `--story` you get a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Both come with a `theme.json` that names a theme: `planes`, or the one given with `--theme` ([themes.md](themes.md) lists them). `--url` adds the brand URL to it. The command refuses an alias that is already registered, an alias starting with `_`, a `dir` with a slash, a directory that exists, or a theme that does not, and writes nothing in those cases.
 
 ## `decks check`
 

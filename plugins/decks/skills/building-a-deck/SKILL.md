@@ -11,7 +11,7 @@ Read [workflow and definition of done](references/workflow.md). Follow this orde
 
 1. Establish audience, talk length, desired decision and available evidence. Honor the requested slide count. Write an arc of claim headlines before building layouts.
 2. Load `decks:writing-slides` and `decks:deck-design`. For story decks or motion, load `decks:deck-motion`. For numbers, load `decks:deck-data`; for charts or Ink marks, load `decks:visualization` too. Do this before writing copy or figures.
-3. Scaffold with `decks new <alias> [dir]`, adding `--story` for a story deck. Keep an existing deck's conventions when revising it.
+3. Scaffold with `decks new <alias> [dir]`, adding `--story` for a story deck and `--theme spot` for a theme other than Planes. Keep an existing deck's conventions when revising it.
 4. Source the figures and record provenance. Build the cover and one representative slide to establish the visual direction; review their rendered appearance before repeating the design.
 5. Author one MDX file per slide. A story slide names a stage component and explicitly sets `clicks: COPY.length - 1`. Keep motion paced by clicks and every beat reversible.
 6. Verify throughout: `decks check` (it fails a declared `clicks:` that stops before a template's last beat, and notes templates it cannot count), `decks lint <deck>`, `decks inspect <deck> --every-click` and a `decks shot` of every click of each changed slide, then `decks build <deck>`. In Claude Desktop, `review_slide` returns one slide's arrival, every click and its findings in one call. Fix problems and repeat the affected checks. A capture that failed (a `film` that printed `unverified:`, a click `review_slide` could not take) is reported as unverified, never as passed.

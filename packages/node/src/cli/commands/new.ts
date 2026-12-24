@@ -2,6 +2,7 @@ import { constants, existsSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { THEME_NAMES } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { glob } from "tinyglobby";
 import { DeckError, displayPath } from "../../dev/errors";
@@ -17,6 +18,11 @@ export const newDeck = defineCommand({
       description: "Directory name under decksDir (default: the alias)",
     },
     story: { type: "boolean", default: false, description: "Scaffold a story deck" },
+    theme: {
+      type: "string",
+      default: "planes",
+      description: `The deck's theme: ${THEME_NAMES.join(" or ")}`,
+    },
     author: { type: "string", description: "Author name" },
     url: { type: "string", description: "Brand URL for the cover" },
   },
@@ -28,6 +34,7 @@ export const newDeck = defineCommand({
         allowNegative: true,
         options: {
           story: { type: "boolean" },
+          theme: { type: "string" },
           author: { type: "string" },
           url: { type: "string" },
         },
@@ -44,6 +51,10 @@ export const newDeck = defineCommand({
         );
       if (!dir || dir === "." || dir === ".." || /[/\\]/.test(dir))
         throw new DeckError(`Deck directory "${dir}" must be a bare name without slashes.`);
+      if (!THEME_NAMES.some((theme) => theme === args.theme))
+        throw new DeckError(
+          `No theme is named "${args.theme}". Themes: ${THEME_NAMES.join(", ")}.`,
+        );
       const registry = await readRegistry();
       if (registry.decks.some((deck) => deck.alias === alias))
         throw new DeckError(`Alias "${alias}" is already registered.`);
@@ -75,8 +86,10 @@ export const newDeck = defineCommand({
         text = text.replace(/\{\{(title|author|alias)\}\}/g, (_match, key: string) =>
           JSON.stringify(variables[key]).slice(1, -1),
         );
-        if (file === "theme.json" && args.url !== undefined)
-          text = `${JSON.stringify({ ...JSON.parse(text), brand: { url: args.url } }, null, 2)}\n`;
+        if (file === "theme.json") {
+          const brand = args.url === undefined ? {} : { brand: { url: args.url } };
+          text = `${JSON.stringify({ extends: args.theme, ...brand }, null, 2)}\n`;
+        }
         const target = join(deckDir, file);
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, text);

@@ -16,7 +16,7 @@ Change the name, and every slide is redrawn in the other theme. Slides name what
 | `spot` | One yellow disc on deep green. It grows, shrinks and travels to whatever the slide is about. | Hanken Grotesk |
 | `classic` | The look the kit had before themes: hairlines and panels on near-black. The deck installs it itself, see [Decks without a theme](#decks-without-a-theme). | Inter |
 
-`decks new` writes `"extends": "planes"`. A `theme.json` with no `extends`, or a deck with no `theme.json`, has no theme and looks as it did before 1.6.
+`decks new` writes `"extends": "planes"`, and `decks new <alias> --theme spot` starts a deck in Spot. A `theme.json` with no `extends`, or a deck with no `theme.json`, has no theme and looks as it did before 1.6.
 
 A built deck contains the styles and fonts of its own theme only. The theme loads the kit's styles too, so a deck that names one needs no `setup.ts` and no `@import` of the kit's stylesheet.
 
@@ -50,7 +50,7 @@ Here is a cover. Planes puts the first `<small>` line under the title and the se
 </Cover>
 ```
 
-A `Cover` or `Section` that directly holds a chart, a list, code, an SVG or a `div` is treated as a plain layout: it gets the theme's type and colours, and no composition. So does a slide built from your own components. For a chart or a diagram of your own, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
+A `Cover`, `Section` or `Center` has its own composition only when text is all it holds. With a list in it, the slide is drawn as a `list`. With a chart, code or a component of your own in it, the slide gets the theme's type and colours and no composition, and so does a slide built from your own components. For a chart or a diagram of your own, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
 
 When a slide is read as the wrong kind, name the right one in its frontmatter. The value is one of the kinds above, and any other value fails the build with the list.
 

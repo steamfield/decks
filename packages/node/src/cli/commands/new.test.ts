@@ -65,6 +65,23 @@ it("scaffolds a story with a stage, provenance, a theme and story transition", a
   });
 });
 
+it.each([false, true])("starts a deck in the theme asked for with story %s", async (story) => {
+  const dir = await project();
+  const result = await run(dir, ["q3", ...(story ? ["--story"] : []), "--theme", "spot"]);
+  expect(result.code, result.stderr).toBe(0);
+  expect(JSON.parse(await readFile(join(dir, "decks/q3/theme.json"), "utf8"))).toEqual({
+    extends: "spot",
+  });
+});
+
+it("refuses a theme that does not exist and writes nothing", async () => {
+  const dir = await project();
+  const result = await run(dir, ["q3", "--theme", "sopt"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('No theme is named "sopt". Themes: planes, spot.');
+  expect(await readdir(dir)).toEqual([]);
+});
+
 it.each([false, true])("writes a brand URL into the theme with story %s", async (story) => {
   const dir = await project();
   const result = await run(dir, ["q3", ...(story ? ["--story"] : []), "--url", "example.com"]);

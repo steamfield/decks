@@ -50,7 +50,7 @@ Use `decks <command> --help` to confirm the installed version's flags.
 
 | Command | Behavior |
 | --- | --- |
-| `decks new <alias> [dir] [--story] [--author "Name"] [--url example.com]` | Scaffold a conventional or story deck under `_config.decksDir` (default `decks/`) and register it in `decks.json`. `dir` is a bare directory name. Existing aliases/directories are refused. |
+| `decks new <alias> [dir] [--story] [--theme planes\|spot] [--author "Name"] [--url example.com]` | Scaffold a conventional or story deck under `_config.decksDir` (default `decks/`) and register it in `decks.json`. `dir` is a bare directory name. Existing aliases/directories are refused. |
 | `decks dev <deck> [--port N] [--open] [--remote] [--remote-port N] [--live-term]` | Serve with live updates; default first free port at or above 3030. Explicit ports are strict; `0` asks the OS. `--remote` also serves a token-protected presenter page on the local network (see Presenting controls). `--live-term` runs `LiveTerm` panes in a real shell. |
 | `decks check` | Check registered configs, slide names/counts, alias collisions, unregistered decks under `decksDir`, note cues against clicks, a frontmatter `clicks:` that stops before a template's last beat (`clicks:` problem), and error-level prose. A template whose list is imported prints a `note:` that does not fail: its reach is unverified. Register a path-only deck if you need this command to cover it. |
 | `decks lint [deck ...]` | Report prose errors and warnings; defaults to every registered deck. Error hits fail. |

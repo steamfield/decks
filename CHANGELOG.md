@@ -13,6 +13,8 @@
 - Breaking: `resolveTheme({ extends: "planes" })` throws in a deck whose `theme.json` does not name the theme, because the build has not loaded its styles.
 - Breaking: `theme().look` and `data-od-look` on `<html>` are gone.
 - A slide's frontmatter takes `composition`, the kind of slide a theme draws it as, for one that is read as the wrong kind.
+- `decks new --theme spot` starts a deck in a theme. Without it, a new deck is in Planes.
+- `bar-board` no longer cuts off long values.
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 
