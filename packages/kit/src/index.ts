@@ -96,6 +96,7 @@ export { FILTER_IDS, filterUrl } from "./theme/filters";
 export {
   CANVAS,
   CATEGORICAL_COLORS,
+  defaultAccent,
   type InkStep,
   ink,
   installTheme,
