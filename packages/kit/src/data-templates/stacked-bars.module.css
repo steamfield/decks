@@ -10,8 +10,9 @@
 .block {
   position: absolute;
   translate: -50% 0;
-  --mark-width: 52%;
-  --mark-cap: 5.5em;
+  /* A little wider than a single column, up to where the values beside it lose their room. */
+  --mark-width: min(var(--od-data-mark-width) + 8%, 64%);
+  --mark-cap: var(--od-data-mark-cap);
 }
 .mark {
   position: absolute;
@@ -54,7 +55,8 @@
   inline-size: max-content;
   max-inline-size: calc(100% - 2 * var(--half-mark) - 0.16em);
   white-space: nowrap;
-  overflow: hidden;
+  /* Only sideways: a line this tight is shorter than some fonts' digits. */
+  overflow-x: clip;
   text-overflow: ellipsis;
   color: var(--od-data-value);
   font-size: calc(var(--value-size) * 1em);
@@ -74,13 +76,4 @@
   translate: -50% -50%;
   max-inline-size: none;
   color: var(--od-data-panel);
-}
-
-:global([data-od-look="planes"]) .block {
-  --mark-width: 64%;
-  --mark-cap: 7em;
-
-  & .value {
-    line-height: 1.4;
-  }
 }

@@ -103,6 +103,10 @@
     "fall": "{ramps.rose.3}",
     "rule": "{borders.rule}",
     "baseline": "{chart.axis}",
+    "mark-width": "44%",
+    "mark-cap": "5.5em",
+    "mark-radius": "0",
+    "line-weight": "1",
     "step-back": "{shape.dim}",
     "text-step-back": "0.6"
   },

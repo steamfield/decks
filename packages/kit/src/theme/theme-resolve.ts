@@ -39,6 +39,10 @@ const DATA_KEYS = [
   "fall",
   "rule",
   "baseline",
+  "mark-width",
+  "mark-cap",
+  "mark-radius",
+  "line-weight",
   "step-back",
   "text-step-back",
 ] as const;
@@ -93,6 +97,8 @@ export interface Theme {
    * What every data template reads, emitted as `--od-data-<key>` apart from the hue names.
    * `accent` is the default focus hue and `neutral` the ramp for stacked segments.
    * `mark` is the colour before focus and `fall` the colour of a negative change.
+   * `mark-width` is a column's share of its band, up to `mark-cap`; `mark-radius` rounds columns and
+   * bars, and `line-weight` multiplies the width of the lines a chart is about.
    * `step-back` and `text-step-back` are the opacities after focus, and `radius` is the panel's corner.
    */
   data: Record<DataHueKey, Hue> & Record<Exclude<DataKey, DataHueKey>, string>;
@@ -192,8 +198,18 @@ export function validateTheme(t: Theme): Theme {
       throw new Error(
         `theme: data.${k} must be one of ${HUE_NAMES.join(", ")}, got ${JSON.stringify(data[k])}`,
       );
-  if (!CSS_LENGTH.test(String(data.radius)))
-    throw new Error('theme: data.radius must be a CSS length, e.g. "8px"');
+  for (const [k, example] of [
+    ["radius", "8px"],
+    ["mark-width", "44%"],
+    ["mark-cap", "5.5em"],
+    ["mark-radius", "0.3em"],
+  ] as const)
+    if (!CSS_LENGTH.test(String(data[k])))
+      throw new Error(`theme: data.${k} must be a CSS length, e.g. ${JSON.stringify(example)}`);
+  if (!/^\d*\.?\d+$/.test(String(data["line-weight"])) || Number(data["line-weight"]) === 0)
+    throw new Error(
+      `theme: data.line-weight must be a number above 0 as a string, e.g. "1.5", got ${JSON.stringify(data["line-weight"])}`,
+    );
   // Emitted into :root as declarations, so a value that ends one could set another token.
   for (const k of DATA_COLOR_KEYS) {
     const value = data[k];

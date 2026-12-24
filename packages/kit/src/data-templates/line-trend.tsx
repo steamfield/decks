@@ -33,8 +33,8 @@ import { valueAxis } from "./value-axis";
 import { bandLabelLimit, ValuePlot } from "./value-plot";
 
 const STROKE_WIDTH = 0.12;
-/** How much thicker the focused line gets. */
-const FOCUS_WEIGHT = { planes: 2.2, classic: 1.5 };
+/** The focused line before the theme's `line-weight`. */
+const FOCUS_WIDTH = 0.18;
 
 function validate({ template, x, series, focus, note, compare, build }: DataProps<"line-trend">) {
   requireCount(template, "x", x, 2, 24);
@@ -183,7 +183,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
       focusPath.current,
       { strokeWidth: `${STROKE_WIDTH}em` },
       {
-        strokeWidth: `${STROKE_WIDTH * FOCUS_WEIGHT[theme().look === "planes" ? "planes" : "classic"]}em`,
+        strokeWidth: `${FOCUS_WIDTH * Number(data["line-weight"])}em`,
         ...timing,
       },
       start,

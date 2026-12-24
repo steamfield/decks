@@ -58,7 +58,7 @@
   content: "";
 }
 .trend {
-  stroke-width: 0.09em;
+  stroke-width: calc(0.09em * var(--od-data-line-weight));
   stroke-linecap: butt;
 }
 .cloud {
@@ -85,8 +85,4 @@
 .nameBefore {
   left: auto;
   right: 0.45em;
-}
-
-:global([data-od-look="planes"]) .trend {
-  stroke-width: 0.14em;
 }

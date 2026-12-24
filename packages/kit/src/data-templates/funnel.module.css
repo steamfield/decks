@@ -27,6 +27,7 @@
 .mark {
   /* Keep a full value line and breathing room in the gap at six stages. */
   height: min(60%, 3em, calc(100% - 1.04em));
+  border-radius: var(--od-data-mark-radius);
   background-color: var(--od-data-mark);
 }
 .label,
@@ -71,8 +72,4 @@
   translate: -50% -50%;
   visibility: hidden;
   font-variant-numeric: tabular-nums;
-}
-
-:global([data-od-look="planes"]) .mark {
-  border-radius: 0.35em;
 }
