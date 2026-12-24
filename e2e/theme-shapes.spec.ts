@@ -39,6 +39,19 @@ test("the shape glides to the next step", async ({ page, deck }) => {
   expectMonotone(await motion.log(), places.stop(0).x, places.stop(1).x);
 });
 
+test("the shape goes back as quickly as the rest of the slide", async ({ page, deck }) => {
+  await deck.goto(slides.rail);
+  const glide = () =>
+    activeShape(page).evaluate((el) =>
+      el.getAnimations().map((a) => a.effect?.getTiming().duration),
+    );
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(glide).toContain(600);
+  await deck.settled();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(glide).toContain(300);
+});
+
 test("the shape changes place without moving when motion is off", async ({ page }) => {
   await page.goto(`/?motion=instant#/${slides.rail}`);
   await expect(activeShape(page)).toHaveCSS("left", "130px");

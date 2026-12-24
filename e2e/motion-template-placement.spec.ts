@@ -115,7 +115,7 @@ for (const [name, no] of [
     await expect(layout.getByRole("figure")).toHaveCSS("font-size", "48px");
     await expect(layout.getByRole("figure")).toHaveCSS("line-height", "57.6px");
     if (name === "motion")
-      await expect(layout.getByRole("heading")).toHaveCSS("font-size", "110.4px");
+      await expect(layout.getByRole("heading")).toHaveCSS("font-size", "160px");
     expect(await layout.boundingBox()).toEqual(await slide.boundingBox());
   });
 }

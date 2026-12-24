@@ -445,7 +445,7 @@
   background: var(--od-violet-dim);
 }
 
-[data-deck-layout="center"] {
+:not([data-deck-composition="cover"]) > [data-deck-layout="center"] {
   text-align: center;
 }
 [data-deck-layout="center"] :is(pre, ul, ol, table) {

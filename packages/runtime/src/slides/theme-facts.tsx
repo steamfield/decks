@@ -51,6 +51,12 @@ function PlacedShapes({
   shown: boolean;
 }) {
   const placed = useRef(false);
+  const [step, setStep] = useState({ click, back: false });
+  if (step.click !== click) setStep({ click, back: click < step.click });
+  // Back is as quick for a shape as for everything else on the slide.
+  const style: CSSProperties & Record<"--deck-shape-time", string | undefined> = {
+    "--deck-shape-time": step.back ? "var(--deck-dur-base)" : undefined,
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: a click can move the parts
   useLayoutEffect(() => {
     const appearing = !placed.current;
@@ -59,7 +65,13 @@ function PlacedShapes({
     return appearing ? withoutGliding(root, () => publishParts(root)) : publishParts(root);
   }, [root, click, shown]);
   return Array.from({ length: count }, (_, index) => index + 1).map((number) => (
-    <div key={number} data-deck-layer="shape" data-deck-shape={number} aria-hidden="true" />
+    <div
+      key={number}
+      data-deck-layer="shape"
+      data-deck-shape={number}
+      aria-hidden="true"
+      style={style}
+    />
   ));
 }
 

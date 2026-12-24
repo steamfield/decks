@@ -17,7 +17,7 @@
     inset: auto;
   }
   html[data-deck-motion="live"] [data-deck-context="slide"] > [data-deck-shape] {
-    transition: all var(--deck-dur-slow, 600ms) var(--deck-ease-heavy, ease);
+    transition: all var(--deck-shape-time, var(--deck-dur-slow, 600ms)) var(--deck-ease-heavy, ease);
   }
   /* In DOM order the credit comes before the above layer, so the above layer covers it. */
   [data-deck-layer="above"],
