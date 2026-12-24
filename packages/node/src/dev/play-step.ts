@@ -107,7 +107,8 @@ async function press(page: Page, name: string, { from, to }: Step) {
   const forward = to.slide > from.slide || (to.slide === from.slide && to.click > from.click);
   const key = forward ? "ArrowRight" : "ArrowLeft";
   await page.keyboard.press(key);
-  const url = new URL(page.url());
+  // Asked of the page: page.url() is a copy that an event updates, sometimes after press() returns.
+  const url = new URL(await page.evaluate<string>("location.href"));
   const arrived = parseLocation(url.hash, url.search);
   if (arrived.slide !== to.slide || arrived.click !== to.click)
     throw new DeckError(
