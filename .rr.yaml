@@ -4,10 +4,11 @@ version: 1
 # Playwright and the gate through these tasks, so parallel runs queue on host locks instead of
 # starving one machine; .codex/hooks.json blocks the direct commands. `rr <task> --repeat N`
 # spreads N runs across the hosts, which is how intermittent failures are hunted.
-# rr takes the first host it can lock, in this order: the Ubuntu box, then the minis. The laptop
-# (mbp) is left out on purpose, so a run never lands on the machine someone is working on. The
-# darwin screenshot baselines are only compared on a mini: `rr rd-e2e --host m4-mini -- <spec>`.
-hosts: [prod, m4-mini, m1-mini]
+# The gate, rd-check, is split over every host at once. The laptop (mbp) takes a share of it, and
+# its shards run in the checkout itself, so don't edit files while it runs. A single task goes to
+# the first host it can lock, in this order, and never to the laptop. The darwin screenshot
+# baselines are only compared on a Mac: `rr rd-e2e --host m4-mini -- <spec>`.
+hosts: [prod, m4-mini, m1-mini, mbp]
 
 require: [bun, node]
 
@@ -46,14 +47,82 @@ tasks:
   rd-test:
     description: react-decks unit and integration tests (Vitest). Pass a path after the task name, flags after --.
     run: bun run test
+    hosts: [prod, m4-mini, m1-mini]
 
   rd-e2e:
     description: react-decks browser tests (Playwright, Chromium). Pass a spec file or flags after --.
     run: bun run playwright install chromium && bun run test:e2e {args}
+    hosts: [prod, m4-mini, m1-mini]
 
+  # `bun run check` in shards. Each host takes the next one when it is free, so there are more
+  # shards than hosts, and the browser shards, the longest, go first. Workers are a share of the
+  # host's cores, because each one also runs Vite, Chromium or a CLI.
   rd-check:
-    description: The react-decks gate (lint, typecheck, tests, browser tests).
-    run: bun run playwright install chromium && bun run check
+    description: The react-decks gate (lint, typecheck, tests, browser tests), split over every host.
+    setup: bun run playwright install chromium
+    parallel:
+      - rd-check-e2e-1
+      - rd-check-e2e-2
+      - rd-check-e2e-3
+      - rd-check-e2e-4
+      - rd-check-e2e-5
+      - rd-check-e2e-6
+      - rd-check-e2e-7
+      - rd-check-e2e-8
+      - rd-check-e2e-9
+      - rd-check-e2e-10
+      - rd-check-unit-1
+      - rd-check-unit-2
+      - rd-check-unit-3
+      - rd-check-unit-4
+      - rd-check-unit-5
+      - rd-check-unit-6
+      - rd-check-unit-7
+      - rd-check-unit-8
+      - rd-check-package
+      - rd-check-static
+    fail_fast: false
+
+  rd-check-static:
+    run: bun run lint && bun run typecheck
+  rd-check-package:
+    run: bun run test:tarball && bun run test:mcpb
+  rd-check-unit-1:
+    run: bun run test --shard=1/8 --maxWorkers=45%
+  rd-check-unit-2:
+    run: bun run test --shard=2/8 --maxWorkers=45%
+  rd-check-unit-3:
+    run: bun run test --shard=3/8 --maxWorkers=45%
+  rd-check-unit-4:
+    run: bun run test --shard=4/8 --maxWorkers=45%
+  rd-check-unit-5:
+    run: bun run test --shard=5/8 --maxWorkers=45%
+  rd-check-unit-6:
+    run: bun run test --shard=6/8 --maxWorkers=45%
+  rd-check-unit-7:
+    run: bun run test --shard=7/8 --maxWorkers=45%
+  rd-check-unit-8:
+    run: bun run test --shard=8/8 --maxWorkers=45%
+  rd-check-e2e-1:
+    run: bun run test:e2e --shard=1/10 --workers=33%
+  rd-check-e2e-2:
+    run: bun run test:e2e --shard=2/10 --workers=33%
+  rd-check-e2e-3:
+    run: bun run test:e2e --shard=3/10 --workers=33%
+  rd-check-e2e-4:
+    run: bun run test:e2e --shard=4/10 --workers=33%
+  rd-check-e2e-5:
+    run: bun run test:e2e --shard=5/10 --workers=33%
+  rd-check-e2e-6:
+    run: bun run test:e2e --shard=6/10 --workers=33%
+  rd-check-e2e-7:
+    run: bun run test:e2e --shard=7/10 --workers=33%
+  rd-check-e2e-8:
+    run: bun run test:e2e --shard=8/10 --workers=33%
+  rd-check-e2e-9:
+    run: bun run test:e2e --shard=9/10 --workers=33%
+  rd-check-e2e-10:
+    run: bun run test:e2e --shard=10/10 --workers=33%
 
   # The live rr demo in examples/building-for-agents: one run fanned out over all four hosts.
   demo:

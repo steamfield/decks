@@ -25,6 +25,9 @@ const test = motionTest.extend<object, { motionURL: string }>({
   ],
 });
 
+// Every test here only reads the preview, so the file can be shared out between workers and shards.
+test.describe.configure({ mode: "parallel" });
+
 const [steps, stagger, textWord, textChar, timeline] = [
   slideNo("steps"),
   slideNo("stagger"),

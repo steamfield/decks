@@ -80,9 +80,11 @@ bun run release <x.y.z[-rc.N]>       # bump every place the version lives; never
 ```
 
 Agents run tests and the gate as `rr rd-test [path]`, `rr rd-e2e -- [spec]` and `rr rd-check`:
-the same commands on a free host in `.rr.yaml` (`prod`, the Ubuntu box, first; never the laptop), so
-parallel agents queue instead of starving one machine (a Codex hook blocks the direct forms). rr syncs the working tree as it stands, so
-don't edit it mid-run.
+the same commands on a free host in `.rr.yaml` (`prod`, the Ubuntu box, first), so parallel
+agents queue instead of starving one machine (a Codex hook blocks the direct forms). `rd-check` is
+split over every host at once, the laptop included; add `--stream` to see each part's output. The
+laptop runs its parts in the checkout itself and rr syncs the tree as it stands, so don't edit it
+mid-run.
 
 A `bun.lock` changes only through `bun add`, `bun update` or `bun install`; never edit it, and
 never delete lines to force a re-resolve (that re-resolves unrelated packages). Every
@@ -277,6 +279,9 @@ in two real windows. A branch only jsdom takes (a missing browser API) is not a 
 - In Playwright, arm the wait before the action that causes it
   (`const loaded = page.waitForEvent("load")`, then write the file), and never
   `page.evaluate` across a navigation. Close a Vite server with its own `close()`.
+- A `decks` command is tested in-process with `runDecks` (`cli-run.test-support.ts`): starting
+  the CLI costs a second or more on a busy machine. `cli` starts a process, for a test whose
+  subject is one: a dev server, a signal.
 - Each test builds and tears down its own manifest, store, hub and temp directory. Run a new
   test file three times alone and once in the suite; a new or changed Playwright spec with
   `--repeat-each=5`. Do not edit the checkout while Playwright runs: its dev servers watch
