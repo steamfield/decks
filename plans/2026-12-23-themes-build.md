@@ -174,7 +174,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/mdx/composition.ts, packages/node/src/mdx/name-parts.ts, packages/node/src/mdx/slides.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/composition.test.ts, packages/node/src/mdx/name-parts.test.ts | contracts, packages/node/src/mdx/code-blocks.ts | | opus | merged | deliver/themes-1a | classify and name-parts tests pass |
 | b | M | packages/node/src/dev/theme.ts, packages/node/src/dev/entry.ts, packages/node/src/dev/config.ts, packages/node/src/dev/plugins.ts, packages/kit/src/theme/theme.ts, packages/node/src/dev/theme.test.ts, packages/node/src/dev/theme-restart.test.ts, packages/decks/src/dist-theme.test.tsx, packages/kit/src/theme/theme-register.test.tsx | contracts, packages/node/src/dev/layers.ts | | opus | running | deliver/themes-1b | loader, restart and packed-build tests pass |
-| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts, e2e/fixtures/theme.fixture.ts | contracts, packages/motion/src/carry/shared.ts | | opus | running | deliver/themes-1c | runtime tests and both specs pass |
+| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts, e2e/fixtures/theme.fixture.ts | contracts, packages/motion/src/carry/shared.ts | | opus | merged | deliver/themes-1c | runtime tests and both specs pass |
 | d | M | packages/kit/src/motion-templates/, packages/kit/src/data-templates/, packages/kit/src/motion-templates/template-parts.test.tsx | contracts, docs/rfcs/0013-themes.md | | opus | merged | deliver/themes-1d | every template has its required parts, and classic pixels are unchanged |
 
 #### Lane a brief
@@ -363,5 +363,9 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
 - 1a review: five findings, four being fixed on the lane; a layout re-exported from `components/` has no
   kind, which is a stated limit.
 - Baseline gate on `b938a42`, prod host, about 29 minutes: 744 browser tests passed, 1 skipped.
+- 1.6.0 was released by Riley during phase 1; themes move to 1.7.0. `main` merged in.
+- 1c accepted, with `layouts.tsx` outside its files as agreed. Shapes carry `data-deck-layer="shape"`,
+  a new value for architecture section 3. A figure that changes width inside a fixed box is measured
+  again only on the next click.
 
 ## Follow-ups
