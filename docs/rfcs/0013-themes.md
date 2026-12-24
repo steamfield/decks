@@ -15,8 +15,8 @@ follows.
 The spike built three themes this way: Spot, Transit and Planes itself. Each needed one stylesheet
 and no edits to any template's stylesheet. Planes as built today needs its own rules in 33.
 
-At 1.6 only the setting is public: `"extends": "planes"`. The facts stay internal until four themes
-have used them, so 1.6 commits to one key and not to the whole contract.
+At 1.7 only the setting is public: `"extends": "planes"`. The facts stay internal until four themes
+have used them, so 1.7 commits to one key and not to the whole contract.
 
 ## Problem
 
@@ -26,7 +26,7 @@ template stylesheets, `slidePlane()` calls in 14 templates, and `theme().look ==
 in three components. Every deck downloads every look's styles and fonts.
 
 Nine more themes built that way are about 300 more blocks, and each new template needs styling ten
-times. The setting's name and the way a theme is packaged also become public at 1.6, so the shape
+times. The setting's name and the way a theme is packaged also become public at 1.7, so the shape
 has to be settled before then, even if only Planes ships in it.
 
 ## Evidence
@@ -172,7 +172,7 @@ import silently, which needs a custom resolver.
 
 ### What a slide publishes
 
-This is internal in 1.6: written up in `docs/architecture.md` as an Outline section, absent from the
+This is internal in 1.7: written up in `docs/architecture.md` as an Outline section, absent from the
 guide, and free to change in a minor release. It becomes Final, in section 3, when the fourth theme
 ships. The two things an author can type, `extends` and frontmatter `composition`, are public from the
 start.
@@ -345,7 +345,7 @@ its theme from the URL is dropped, because a build carries one theme.
 **Phase 4. The rest**, in batches of up to three. The contract becomes Final when the fourth theme
 ships.
 
-1.6 needs only phase 1, items 1 and 2: Planes selected by `"extends": "planes"`.
+1.7 needs phase 1. 1.6.0 shipped Planes as a built-in look, before this contract.
 
 ## Scope
 
@@ -377,7 +377,7 @@ the repo.
 1. The setting is `extends`, and it is the only public part besides the theme names and frontmatter
    `composition`.
 2. A deck that names no theme is classic, including one that calls `resolveTheme()` with no argument.
-   `decks new` writes `"extends": "planes"`, so a new deck still starts on Planes. This replaces the
-   breaking change drafted in the 1.6.0 changelog.
-3. 1.6 ships with Planes alone. The themes page opens at four themes.
+   `decks new` writes `"extends": "planes"`, so a new deck still starts on Planes. This reverses
+   the default 1.6.0 shipped with.
+3. 1.7 ships with Planes and Spot. The themes page opens at four themes.
 4. Planes may shift slightly as it is redrawn. Riley approves each slide that differs.

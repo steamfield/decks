@@ -26,7 +26,7 @@ In scope:
 Out of scope:
 - The other eight themes, the `/themes/` page, themes from npm or a deck folder,
   changing theme while a deck runs. These are the RFC's phases 2 to 4.
-- Documenting kinds, parts or variables in `docs/guide/`. They are internal in 1.6.
+- Documenting kinds, parts or variables in `docs/guide/`. They are internal in 1.7.
 
 Assumptions:
 - A deck that names no theme is classic, including `resolveTheme()` with no argument. The change lands
@@ -34,8 +34,12 @@ Assumptions:
 - `"extends": "classic"` stays valid everywhere it is today. It means no theme.
 - Planes may shift slightly. Riley asked for an end-to-end run, so the orchestrator judges the slides
   and films at the end of phase 2 and reports what moved.
-- 1.6 is not released before phase 2 lands, which Riley agreed. So `theme().look` and `data-od-look`
-  never become public. This run merges to main and pushes, and does not tag a release.
+- Themes ship in 1.7.0. Riley released 1.6.0, with Planes as it is on `main`, while phase 1 ran. So
+  `theme().look`, `data-od-look`, `resolveTheme()` meaning Planes, and a Planes deck that imports the
+  kit stylesheet are public in 1.6 and change in 1.7. Riley allows breaking changes in a minor while
+  Decks is in beta, so each gets a changelog line with what to do, and no compatibility code. A deck
+  `decks new` made in 1.6 gets the build error that says which import to delete.
+  This run merges to main and pushes, and does not tag a release.
 
 Error model. Build and dev failures are a `DeckError` with the file, shown in the overlay as today:
 
@@ -192,7 +196,7 @@ Test cases:
   leave `composition` out of the fingerprint; name parts in a classic deck.
 - Out of scope: warnings about slides that match no kind.
 - Done when: its two test files and `packages/node/src/mdx` pass.
-- Review: `lane`, because frontmatter `composition` is public from 1.6.
+- Review: `lane`, because frontmatter `composition` is public from 1.7.
 
 #### Lane b brief
 
@@ -214,7 +218,7 @@ Test cases:
   `styles/index.css` only.
 - Out of scope: `decks new` and its templates, `--theme`, a custom resolver.
 - Done when: its four test files pass, and `packages/node/src/dev` passes.
-- Review: `lane`, because `extends` and the import order are the public contract in 1.6.
+- Review: `lane`, because `extends` and the import order are the public contract from 1.7.
 
 #### Lane c brief
 
@@ -307,7 +311,7 @@ Planes by it get a `theme.json` with `"extends": "planes"` and lose their kit im
 `data-templates`, `motion-stress`, `guide-demos` (its `demo-rack-scene.tsx` reads `theme()` instead),
 `e2e/fixtures/live-change`, and the fixtures in `kit.fixture.ts`, `embed.fixture.ts` and
 `embed-show.fixture.ts`, `kit-chart.spec.ts`, `kit-underline.spec.ts` and `scripts/tarball-e2e.mjs`.
-Both `decks new` templates drop the kit import and `setup.ts`. Then the 1.6.0 changelog, `docs/guide/kit.md` and
+Both `decks new` templates drop the kit import and `setup.ts`. Then a 1.7.0 changelog section, `docs/guide/kit.md` and
 architecture sections 3, 4.3, 6.2 and 7.1. The orchestrator compares every slide and film with
 `b938a42` before the tag. Stop and ask Riley if Planes needs more than eight `data-deck-template` names.
 
