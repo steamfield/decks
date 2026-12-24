@@ -60,7 +60,7 @@ export function toolFlags(command: string): Set<string> {
           ts.isStringLiteral(type.initializer) &&
           ["string", "boolean"].includes(type.initializer.text)
         )
-          flags.add(`--${property.name.getText(source)}`);
+          flags.add(`--${property.name.getText(source).replaceAll('"', "")}`);
       }
     }
     ts.forEachChild(node, visit);

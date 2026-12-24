@@ -2,6 +2,8 @@
 
 A deck is a directory with a `deck.config.ts` and a `slides/` folder. Run it with `decks dev <deck>` and build it with `decks build <deck>`.
 
+`decks` is not on PATH after a local install; [Commands](#commands) shows how to run it. To have a coding agent write the deck, start with [Working with an agent](agents.md).
+
 ## What a deck directory contains
 
 ```

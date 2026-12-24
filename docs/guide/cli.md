@@ -1,5 +1,7 @@
 # The decks command
 
+The `decks` command ships in `@steamfield/decks`. Run it from the directory that holds `decks.json` as `npx -p @steamfield/decks decks <command>`, or `bunx -p` with Bun. `npx decks` without the `-p` part fetches an unrelated package. `decks --help` lists the commands and `decks <command> --help` the flags of one. A coding agent should start with [Working with an agent](agents.md#how-the-agent-runs-decks), which says which command answers which question.
+
 `decks dev` and `decks build` are in [getting-started.md](getting-started.md); `decks dev --live-term` is in [terminal.md](terminal.md) and `decks dev --remote` in [presenting.md](presenting.md#remote-presenter). This page covers the rest. Every command that takes a deck accepts an alias from `decks.json` or a directory, and a bare name that is neither resolves under `_config.decksDir` (default `decks/`).
 
 ## `decks new <alias> [dir] [--story] [--author "Name"] [--url example.com]`

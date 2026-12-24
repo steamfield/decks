@@ -24,7 +24,12 @@ const entries = [
   doc("getting-started/later", { title: "Later", order: 2 }),
   doc("getting-started/install", { title: "Installation", order: 1, sidebarLabel: "Install" }),
 ];
-const site = { name: "Acme", tagline: "Notes search.", url: "https://example.com" };
+const site = {
+  name: "Acme",
+  tagline: "Notes search.",
+  url: "https://example.com",
+  agentNote: "Run it as acme.",
+};
 
 describe("docsNav", () => {
   it("orders groups by config and pages by order, dropping empty groups", () => {
@@ -81,7 +86,7 @@ describe("agent-readable exports", () => {
 
   it("lists every page in llms.txt by group with absolute Markdown URLs", () => {
     const text = llmsIndex(site, nav);
-    expect(text).toContain("# Acme\n\n> Notes search.");
+    expect(text).toContain("# Acme\n\n> Notes search.\n\nRun it as acme.\n\n## ");
     expect(text).toContain(
       "## Reference\n\n- [Configuration](https://example.com/docs/reference/config.md): About reference/config",
     );

@@ -145,6 +145,8 @@ export const site = {
     },
     { label: "stacks", command: stacksNew },
   ] as InstallOption[],
+  /** Opens llms.txt: what an agent that has read nothing else needs to install and run Decks. */
+  agentNote: `Install with \`npm i ${peers}\`, then run \`${run("npx", "init")}\` to add agent guidance to the project. Run every command as \`${run("npx", "<command>")}\`: a local install does not put \`decks\` on PATH, and \`npx decks\` fetches an unrelated package. In a project that already has the package, read \`node_modules/@steamfield/decks/docs/README.md\` instead of these pages; it matches the installed version.`,
   /** The dev server for the new deck, named in "What you get". */
   devCommand: run("bunx", "dev my-talk"),
   /** Section 2. The only place the page lists what Decks needs and what it can't do. */
@@ -202,6 +204,7 @@ export const site = {
       title: "Docs",
       links: [
         { label: "Quickstart", href: "/docs/getting-started/quickstart/" },
+        { label: "Working with an agent", href: "/docs/agents/" },
         { label: "decks CLI", href: "/docs/cli/" },
         { label: "llms.txt", href: "/llms.txt" },
       ],

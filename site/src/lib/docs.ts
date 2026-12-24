@@ -10,7 +10,7 @@ export type DocEntry = { id: string; data: DocData; body: string };
 export type Group = { readonly id: string; readonly label: string };
 export type NavItem = { id: string; label: string; title: string; description: string };
 export type NavGroup = { id: string; label: string; items: NavItem[] };
-export type SiteInfo = { name: string; tagline: string; url: string };
+export type SiteInfo = { name: string; tagline: string; url: string; agentNote: string };
 
 export const docHref = (id: string) => `/docs/${id}/`;
 export const markdownHref = (id: string) => `/docs/${id}.md`;
@@ -52,7 +52,7 @@ export function toMarkdownExport(entry: DocEntry): string {
   return `# ${entry.data.title}\n\n> ${entry.data.description}\n\n${body}\n`;
 }
 
-/** llms.txt: the product summary, then every page by group with its description. */
+/** llms.txt: the product summary, how an agent installs and runs it, then every page by group with its description. */
 export function llmsIndex(site: SiteInfo, nav: readonly NavGroup[]): string {
   const sections = nav.map((group) => {
     const lines = group.items.map(
@@ -61,7 +61,7 @@ export function llmsIndex(site: SiteInfo, nav: readonly NavGroup[]): string {
     );
     return `## ${group.label}\n\n${lines.join("\n")}`;
   });
-  return `# ${site.name}\n\n> ${site.tagline}\n\n${sections.join("\n\n")}\n`;
+  return `# ${site.name}\n\n> ${site.tagline}\n\n${site.agentNote}\n\n${sections.join("\n\n")}\n`;
 }
 
 /** llms-full.txt: every page's Markdown export in sidebar order. */

@@ -8,6 +8,14 @@ export function guideId(file: string): string {
   return name === "getting-started" ? "getting-started/quickstart" : name;
 }
 
+/** The pages under Getting started, in reading order. */
+const gettingStarted: Record<string, number> = {
+  overview: 0,
+  "getting-started/quickstart": 1,
+  agents: 2,
+  "claude-desktop": 3,
+};
+
 /** The package guide has no frontmatter; the site derives its navigation metadata. */
 export function guideData(id: string, body: string): DocData {
   const title = /^# (.+)$/m.exec(body)?.[1];
@@ -22,19 +30,12 @@ export function guideData(id: string, body: string): DocData {
     title,
     description: summary.length > 160 ? `${summary.slice(0, 157).trimEnd()}...` : summary,
     group:
-      id === "overview" || id === "getting-started/quickstart" || id === "claude-desktop"
+      id in gettingStarted
         ? "getting-started"
         : id === "cli" || id === "config"
           ? "reference"
           : "guides",
-    order:
-      id === "overview"
-        ? 0
-        : id === "getting-started/quickstart"
-          ? 1
-          : id === "claude-desktop"
-            ? 2
-            : 100,
+    order: gettingStarted[id] ?? 100,
   };
 }
 

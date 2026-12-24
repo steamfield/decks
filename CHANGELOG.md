@@ -38,6 +38,7 @@
 ### Agent setup
 
 - `decks new` and the section `decks init` writes to `AGENTS.md` give the command as `npx -p @steamfield/decks decks ...`, which works on a local install. The `AGENTS.md` section also names the commands an agent checks its work with. Run `decks init` again to get it in an existing project.
+- The guide's [Working with an agent](docs/guide/agents.md) page has a setup prompt to paste, says which command answers which question, and covers asking for motion written for one slide. The guide's index and the CLI page now say how to run the command and point an agent there.
 - The deck-motion skill is rewritten around making motion for one slide: which slides to spend it on, what leads each click, and when to write your own instead of using a template. A new reference, `checking-motion.md`, says how to read `decks inspect --motion` and a film, and how to test a second press and Back.
 - The deck-design skill adds the cover test: a recurring object that explains nothing once the headline is covered is decoration.
 
