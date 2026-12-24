@@ -1,15 +1,8 @@
 import { readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
-import {
-  cli,
-  fixture,
-  manifest,
-  serve,
-  testVite,
-  virtual,
-  waitForWatcher,
-} from "./server.test-support";
+import { join, relative } from "node:path";
+import { createLogger, type Logger } from "vite";
+import { describe, expect, it } from "vitest";
+import { manifest, serve, testVite, virtual, waitForWatcher } from "./server.test-support";
 
 /** A config that writes a line to `restarts.txt` each time a restart sets up a server with it. */
 const config = (title: string) => `import { appendFileSync } from "node:fs";
@@ -24,8 +17,8 @@ const themeImport = "import { theme } from";
 
 type App = Awaited<ReturnType<typeof serve>>;
 
-const serveSpot = (files: Record<string, string> = {}) =>
-  serve({ "deck.config.ts": config("First"), "theme.json": spot("#111111"), ...files });
+const serveSpot = (files: Record<string, string> = {}, logger?: Logger) =>
+  serve({ "deck.config.ts": config("First"), "theme.json": spot("#111111"), ...files }, logger);
 const restarts = (app: App) => readFile(join(app.dir, "restarts.txt"), "utf8");
 /** The deck's own tokens, as a page opened at this moment gets them. */
 const servedTokens = (app: App) => app.get("/theme.json?import");
@@ -106,6 +99,8 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
 
   it("holds other edits back while a theme file is broken, and serves them after the repair", async () => {
     const app = await serveSpot();
+    // The first slide a process compiles loads the compiler, which can outlast the wait below.
+    expect(await app.get("/slides/01-first.mdx")).not.toContain("Edited meanwhile");
     await app.put("theme.json", '{ "extends": "spto" }');
     await sawMessage(app, "Themes: planes, spot, classic.");
     await app.put("slides/01-first.mdx", "# Edited meanwhile");
@@ -129,32 +124,45 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
     expect(await restarts(app)).toBe("First\n");
   });
 
-  it("names the broken file in the terminal, and a mistake made again is reported again", async () => {
-    const { dir, put } = await fixture(onTestFinished, {
-      "theme.json": spot("#111111"),
-      "styles/index.css": "h1 { color: green; }",
-    });
-    const process = cli(dir, ["dev", ".", "--port", "0"]);
-    await fetch(await process.url());
-    const typo = 'theme.json: no theme is named "spto". Themes: planes, spot, classic.\n';
-    await put("theme.json", '{ "extends": "spto" }');
-    await waitForWatcher(() => expect(process.output().stderr).toBe(typo));
-    expect(process.output().stdout).toContain(
-      "theme.json is invalid, still serving the last valid config:",
-    );
+  it("names the broken file in the log, and reports a mistake made again", async () => {
+    const log: string[] = [];
+    const logger = createLogger("silent");
+    logger.info = logger.error = (message) => log.push(message);
+    const app = await serveSpot({ "styles/index.css": "h1 { color: green; }" }, logger);
+    const typo = 'theme.json: no theme is named "spto". Themes: planes, spot, classic.';
+    const typoReport = ["theme.json is invalid, still serving the last valid config:", typo];
+    const importReport = [
+      "styles/index.css is invalid, still serving the last valid config:",
+      expect.stringMatching(/^styles\/index\.css:1:1: delete this import/),
+    ];
+    /** What the log says of the deck's files, by their names in the deck. */
+    const reports = () =>
+      log
+        .map((line) => line.replace(`${relative(process.cwd(), app.dir)}/`, ""))
+        .filter((line) => /^(theme\.json|styles\/index\.css)/.test(line));
+
+    await app.put("theme.json", '{ "extends": "spto" }');
+    await waitForWatcher(() => expect(reports()).toEqual(typoReport));
     // The next mistake is found once the name is right, which is when the first one is over.
-    await put("styles/index.css", kitImport);
-    await put("theme.json", spot("#111111"));
-    await waitForWatcher(() => expect(process.output().stderr).toContain("delete this import"));
-    await put("theme.json", '{ "extends": "spto" }');
-    await waitForWatcher(() => expect(process.output().stderr.split(typo)).toHaveLength(3));
-    await put("styles/index.css", "h1 { color: green; }");
-    await put("theme.json", spot("#111111"));
+    await app.put("styles/index.css", kitImport);
+    await app.put("theme.json", spot("#111111"));
+    await waitForWatcher(() => expect(reports()).toEqual([...typoReport, ...importReport]));
+    await app.put("theme.json", '{ "extends": "spto" }');
     await waitForWatcher(() =>
-      expect(process.output().stdout).toContain("theme.json is valid again, restarting."),
+      expect(reports()).toEqual([...typoReport, ...importReport, ...typoReport]),
     );
-    // One error is stored at a time, so a file whose error gave way to another may still be broken.
-    expect(process.output().stdout).not.toContain(": fixed");
+    await app.put("styles/index.css", "h1 { color: green; }");
+    await app.put("theme.json", spot("#111111"));
+    // One error is stored at a time, so a file whose error gave way to another may still be broken
+    // and is never called fixed.
+    await waitForWatcher(() =>
+      expect(reports()).toEqual([
+        ...typoReport,
+        ...importReport,
+        ...typoReport,
+        "theme.json is valid again, restarting.",
+      ]),
+    );
   });
 
   it("serves the last valid theme while deck.config.ts and theme.json are both broken", async () => {

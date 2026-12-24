@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "playwright-core";
-import { createServer, defaultClientConditions, type ViteDevServer } from "vite";
+import { createServer, defaultClientConditions, type Logger, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, inject, onTestFinished, vi } from "vitest";
 import { cliProcess } from "../cli/cli-process.test-support";
 import { loadDeck, type ResolvedDeck, reactDecks, scanSlides } from "../index";
@@ -80,25 +80,26 @@ export async function fixture(
   return { dir, put };
 }
 
-export async function testServer(deck: ResolvedDeck) {
+export async function testServer(deck: ResolvedDeck, customLogger?: Logger) {
   const server = await createServer({
     configFile: false,
     plugins: reactDecks(deck),
     ...testVite,
     server: { port: 0 },
     logLevel: "silent",
+    ...(customLogger && { customLogger }),
   });
   onTestFinished(() => server.close());
   return server;
 }
 
-export async function serve(files: Record<string, string> = {}) {
+export async function serve(files: Record<string, string> = {}, customLogger?: Logger) {
   const markers = Array.from({ length: 16 }, (_, index) => `sentinel-${index}.css`);
   const deck = await fixture(onTestFinished, {
     ...Object.fromEntries(markers.map((file) => [file, "body { --sentinel: 0; }"])),
     ...files,
   });
-  const server = await testServer(await loadDeck(deck.dir));
+  const server = await testServer(await loadDeck(deck.dir), customLogger);
   await server.listen();
   const url = server.resolvedUrls?.local[0];
   if (!url) throw new Error("No Vite URL");
