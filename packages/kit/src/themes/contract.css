@@ -38,6 +38,10 @@
 [data-deck-themed] [data-deck-part="label"] {
   font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
 }
+/* A cover's small lines each have their own, wherever a step puts them. */
+[data-deck-composition="cover"] [data-deck-part="label"] {
+  display: block;
+}
 [data-deck-themed] [data-deck-part="before"] {
   font-size: calc(80px * var(--deck-text-scale, 1));
 }

@@ -36,7 +36,11 @@ const DRAWN_TAGS: ReadonlySet<string | undefined> = new Set([
   "video",
 ]);
 /** The runtime's components that are only what they hold. */
-const TRANSPARENT_COMPONENTS: ReadonlySet<unknown> = new Set(["Link", "Morph"]);
+const TRANSPARENT_COMPONENTS = ["Link", "Morph"];
+const RUNTIME_COMPONENTS: ReadonlySet<string> = new Set([
+  ...LAYOUT_COMPOSITIONS.keys(),
+  ...TRANSPARENT_COMPONENTS,
+]);
 
 /** The kind each modifier of the kit's `od-slide` frame declares. A plain frame has none. */
 const FRAME_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
@@ -88,10 +92,10 @@ export function compositionOf(
   componentNames: ReadonlySet<string>,
   motionNames: ReadonlyMap<string, string> = withoutReplaced(stepNames, componentNames),
 ): Composition | undefined {
-  const layouts = withoutReplaced(LAYOUT_COMPOSITIONS.keys(), componentNames);
+  const components = withoutReplaced(RUNTIME_COMPONENTS, componentNames);
   const builtIns = new Map([
     ...slideStepNames(tree, motionNames),
-    ...slideBuiltIns(tree, layouts, isLayoutImport),
+    ...slideBuiltIns(tree, components, isRuntimeImport),
   ]);
   return classify(visibleContent(tree, builtIns), builtIns);
 }
@@ -107,9 +111,9 @@ function withoutReplaced(
   );
 }
 
-function isLayoutImport(imported: string, source: string): boolean {
+function isRuntimeImport(imported: string, source: string): boolean {
   return (
-    LAYOUT_COMPOSITIONS.has(imported) &&
+    RUNTIME_COMPONENTS.has(imported) &&
     (source === "@react-decks/runtime" || source === PUBLIC_SPECIFIERS.runtime)
   );
 }
@@ -229,10 +233,10 @@ function isDrawn(node: ClickNode, builtIns: BuiltIns): boolean {
   if (node.type === "code") return true;
   if (DRAWN_TAGS.has(tag)) return role === undefined;
   if (!isJsx(node) || tag !== undefined) return false;
-  if (TRANSPARENT_COMPONENTS.has(node.name))
+  const builtIn = builtInOf(node, builtIns);
+  if (builtIn && TRANSPARENT_COMPONENTS.includes(builtIn))
     return visibleContent(node, builtIns).some((held) => isDrawn(held, builtIns));
   // Every other component draws: a template, a chart, a camera, or one of the deck's own.
-  const builtIn = builtInOf(node, builtIns);
   return builtIn === undefined || !(TEXT_STEPS.has(builtIn) || WRAPPER_STEPS.has(builtIn));
 }
 

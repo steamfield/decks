@@ -130,7 +130,15 @@
     font-size: calc(40px * var(--deck-text-scale, 1));
     line-height: 1.2;
   }
-  & > :is(img, picture) {
+  & :is([data-deck-part="support"], [data-deck-part="label"]) {
+    position: static;
+    width: auto;
+    margin: 0;
+  }
+  & img {
+    max-width: 100%;
+  }
+  & > :is(img, picture, p:has(> img)) {
     margin-bottom: 24px;
   }
 }

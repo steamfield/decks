@@ -110,6 +110,19 @@ describe("a slide in a layout or the kit's frame", () => {
     expect(kindOf(`<Cover>\n\n${extra}\n\n# Title\n\n</Cover>`)).toBe("cover");
   });
 
+  it.each(["Link", "Morph"])("<Cover> holding the deck's own %s has no kind", (name) => {
+    expect(
+      kindOf(`<Cover>\n\n# Title\n\n<${name}>Start</${name}>\n\n</Cover>`, [name]),
+    ).toBeUndefined();
+  });
+
+  it("<Cover> is still a cover with a runtime Link the slide imports", () => {
+    const imported = 'import { Link } from "@steamfield/decks";\n\n';
+    expect(kindOf(`${imported}<Cover>\n\n# Title\n\n<Link to="2">Start</Link>\n\n</Cover>`)).toBe(
+      "cover",
+    );
+  });
+
   it.each(["Cover", "Section", "Center"])("<%s> with more than text is what it holds", (layout) => {
     const holding = (inner: string) => kindOf(`<${layout}>\n\n# Title\n\n${inner}\n\n</${layout}>`);
     expect(holding("- A point\n- Another")).toBe("list");

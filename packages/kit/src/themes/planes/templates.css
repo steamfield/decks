@@ -234,11 +234,12 @@
     color: var(--od-canvas);
   }
 }
-[data-deck-composition="quote"]:is(:has([data-deck-template]), :has(> blockquote)) .rd-credit {
+/* A quote written in Markdown is on the same paper, which is the slide itself. The kit's own slide
+   wrapper has its paper in theme.css. */
+[data-deck-composition="quote"]:not(:has(> .od-slide)) .rd-credit {
   color: var(--od-canvas);
 }
-/* A quote written in Markdown is on the same paper, which is the slide itself. */
-[data-deck-composition="quote"]:has(> blockquote) {
+[data-deck-composition="quote"]:not(:has(> .od-slide, [data-deck-template])) {
   &::before,
   &::after {
     content: "";
@@ -254,20 +255,25 @@
     border-radius: var(--od-plane);
     background: var(--deck-accent, var(--od-cyan));
   }
-  & > blockquote {
+  & .rd-layout {
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  & [data-deck-part="title"] {
     max-width: 1640px;
     padding-top: 24px;
     font-size: calc(136px * var(--deck-text-scale, 1));
     color: var(--od-canvas);
   }
-  & > blockquote p:first-child::before {
+  & blockquote p:first-child::before {
     content: open-quote;
     margin-left: -0.42em;
   }
-  & > blockquote p:last-child::after {
+  & blockquote p:last-child::after {
     content: close-quote;
   }
-  & > [data-deck-part="support"] {
+  & [data-deck-part="support"] {
     margin: auto 0 0;
     font-size: calc(40px * var(--deck-text-scale, 1));
     font-weight: 560;
