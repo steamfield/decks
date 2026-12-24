@@ -1,4 +1,4 @@
-import { ink, StoryCard, StoryStage, useStage } from "@steamfield/decks/kit";
+import { defaultAccent, ink, StoryCard, StoryStage, useStage } from "@steamfield/decks/kit";
 import { duration, ease, stagger } from "@steamfield/decks/motion";
 import { useRef } from "react";
 import { FIRST_VALUES } from "../data/01-first";
@@ -35,7 +35,7 @@ export function FirstStage() {
       timeline.fromTo(
         columns.current?.lastElementChild ?? null,
         { fill: ink("slate", 1) },
-        { fill: ink("cyan", 3), duration: duration.slow, ease: ease.heavy },
+        { fill: ink(defaultAccent(), 3), duration: duration.slow, ease: ease.heavy },
         // The column answers the card, so it starts just after the card's new text.
         `+=${2 * stagger}`,
       );

@@ -40,7 +40,7 @@ Write the content with plain Markdown, a layout or a template. No class names ar
 
 There are two more kinds, `change` (one figure before and after, from `stat-compare`) and `close` (the last slide, from `end-card`).
 
-Here is a cover. Planes puts the first `<small>` line under the title and the second on the plane behind. Spot sets all three on its disc.
+Here is a cover. Planes puts the first `<small>` line under the title and the second on the plane behind. Spot sets the title on its disc and both lines in the corner.
 
 ```mdx
 <Cover>

@@ -113,6 +113,22 @@
   line-height: 1.2;
   font-weight: 500;
 }
+/* With two lines, the first stands on the second, however many lines either one wraps to. */
+[data-deck-composition="cover"]
+  :has(> :is([data-deck-part="support"], [data-deck-part="label"]) ~ [data-deck-part="label"]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 120px 104px;
+}
+[data-deck-composition="cover"]
+  :has(> :is([data-deck-part="support"], [data-deck-part="label"]) ~ [data-deck-part="label"])
+  > :is([data-deck-part="support"], [data-deck-part="label"]) {
+  position: static;
+  margin: 0;
+}
 [data-deck-composition="close"] [data-deck-part="title"] {
   max-width: 1500px;
   font-size: calc(196px * var(--deck-text-scale, 1));
