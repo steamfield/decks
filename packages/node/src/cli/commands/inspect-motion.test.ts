@@ -1,6 +1,7 @@
 /** Motion inspection through the published command syntax. */
 import { expect, it, onTestFinished } from "vitest";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 async function inspect(...flags: string[]) {
   const { dir } = await fixture(onTestFinished, {
@@ -9,9 +10,7 @@ async function inspect(...flags: string[]) {
       "@keyframes appear {from {opacity:0} to {opacity:1}} h1 {animation: appear 350ms both}",
     "slides/02-next.mdx": "<canvas />",
   });
-  const command = cli(dir, ["inspect", ".", ...flags]);
-  const [code] = await command.exit;
-  return { code, ...command.output() };
+  return runDecks(dir, ["inspect", ".", ...flags]);
 }
 it.skipIf(skipBrowserTests)(
   "reports the opening, forward, Back and slide arrival in one JSON document",
@@ -57,11 +56,11 @@ it.skipIf(skipBrowserTests)(
           return <h1>Busy</h1>;
         }`,
     });
-    const command = cli(dir, ["inspect", ".", "--motion"]);
-    const [code] = await command.exit;
-    const { stdout } = command.output();
+    const { code, stdout } = await runDecks(dir, ["inspect", ".", "--motion"]);
     expect(code).toBe(1);
-    expect(stdout).toMatch(/slide 2 arrival: could not be traced\. .*endless loop; No loop today/);
+    expect(stdout).toMatch(
+      /slide 2 arrival: could not be traced\. .*did not settle within 10 s.*endless loop; No loop today/,
+    );
     expect(stdout).toMatch(/slide 3 click 1: \d+ ms, 1 moved/);
   },
 );

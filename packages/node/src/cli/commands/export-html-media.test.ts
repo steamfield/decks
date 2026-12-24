@@ -43,23 +43,12 @@ it("warns above 50 MB of inlined media, listing each file with its size", async 
   ]);
 });
 
-it("does not warn when the inlined media fit in 50 MB", async () => {
-  const warnings = await exportWarnings(`${video("clip.mp4")}\n\n${video("voice.mp3")}`, {
-    "clip.mp4": 20,
-    "voice.mp3": 20,
-  });
-  expect(warnings).toEqual([]);
-});
-
-it("does not count large media that no slide references", async () => {
-  const warnings = await exportWarnings(video("clip.mp4"), { "clip.mp4": 10, "unused.mp4": 60 });
-  expect(warnings).toEqual([]);
-});
-
-it("does not count an unreferenced file whose name ends a referenced path", async () => {
-  const warnings = await exportWarnings(video("intro/clip.mp4"), {
+it("counts only the files a slide references, not one whose name ends a referenced path", async () => {
+  const warnings = await exportWarnings(`${video("intro/clip.mp4")}\n\n${video("voice.mp3")}`, {
     "clip.mp4": 51,
-    "intro/clip.mp4": 1,
+    "unused.mp4": 60,
+    "intro/clip.mp4": 20,
+    "voice.mp3": 20,
   });
   expect(warnings).toEqual([]);
 });

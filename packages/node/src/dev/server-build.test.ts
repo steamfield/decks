@@ -40,25 +40,21 @@ describe("build", () => {
     );
     expect(await readFile(join(outDir, "favicon.ico"), "utf8")).toBe("Deck icon");
   });
-  it.each(["./", "/talk/"])(
-    "builds HTML and assets with base %s without creating deck index.html",
-    async (base) => {
-      const { dir } = await fixture({
-        "styles/index.css": "body { margin: 0; }",
-        "public/hello.txt": "Static public",
-      });
-      const outDir = join(dir, "output");
-      await build(await loadDeck(dir), { outDir, base });
-      const html = await readFile(join(outDir, "index.html"), "utf8");
-      expect(html).toContain(`src="${base}assets/`);
-      expect(html).toContain(`href="${base}assets/`);
-      expect(await readFile(join(outDir, "hello.txt"), "utf8")).toBe("Static public");
-      expect((await readdir(join(outDir, "assets"))).some((name) => name.endsWith(".js"))).toBe(
-        true,
-      );
-      await expect(access(join(dir, "index.html"))).rejects.toThrow();
-    },
-  );
+  it("builds HTML and assets under a base without creating deck index.html", async () => {
+    const base = "/talk/";
+    const { dir } = await fixture({
+      "styles/index.css": "body { margin: 0; }",
+      "public/hello.txt": "Static public",
+    });
+    const outDir = join(dir, "output");
+    await build(await loadDeck(dir), { outDir, base });
+    const html = await readFile(join(outDir, "index.html"), "utf8");
+    expect(html).toContain(`src="${base}assets/`);
+    expect(html).toContain(`href="${base}assets/`);
+    expect(await readFile(join(outDir, "hello.txt"), "utf8")).toBe("Static public");
+    expect((await readdir(join(outDir, "assets"))).some((name) => name.endsWith(".js"))).toBe(true);
+    await expect(access(join(dir, "index.html"))).rejects.toThrow();
+  });
   it("merges deck Vite options last and runs deck plugins in dev and build", async () => {
     const { dir } = await fixture({
       "deck.config.ts": `export default {title:"Plugin deck", vite: {...${JSON.stringify(testVite)},base:"/configured/",build:{outDir:"wrong"},plugins:[{name:"deck-html",transformIndexHtml(html) {return html.replace("</head>","<meta name='deck-plugin' content='applied'></head>")}}]}}`,

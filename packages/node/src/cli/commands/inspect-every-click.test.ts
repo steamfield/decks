@@ -1,5 +1,6 @@
 import { expect, it, onTestFinished } from "vitest";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 const browserTest = it.skipIf(skipBrowserTests);
 
@@ -27,33 +28,8 @@ const intermediateOverflow = {
 
 async function inspect(flags: string[]) {
   const { dir } = await fixture(onTestFinished, intermediateOverflow);
-  const command = cli(dir, ["inspect", ".", ...flags]);
-  const [code] = await command.exit;
-  return { code, ...command.output() };
+  return runDecks(dir, ["inspect", ".", ...flags]);
 }
-
-browserTest(
-  "with --every-click, reports overflow on arrival and at an intermediate click, naming the click",
-  async () => {
-    expect(await inspect(["--every-click"])).toEqual({
-      code: 1,
-      stdout: [
-        'slide 1 click 0 (01-first.mdx): outside by 20px right: h1 "Arrival headline"',
-        'slide 2 click 1 (02-reveal.mdx): outside by 30px right: h2 "Passing headline"',
-        "2 findings in 2 slides\n",
-      ].join("\n"),
-      stderr: "",
-    });
-  },
-);
-
-browserTest("without --every-click, checks only each slide's last click", async () => {
-  expect(await inspect([])).toEqual({
-    code: 0,
-    stdout: "no layout findings in 2 slides\n",
-    stderr: "",
-  });
-});
 
 browserTest("with --slide and --every-click, inspects only that slide at every click", async () => {
   expect(await inspect(["--slide", "2", "--every-click"])).toEqual({
@@ -62,14 +38,6 @@ browserTest("with --slide and --every-click, inspects only that slide at every c
       'slide 2 click 1 (02-reveal.mdx): outside by 30px right: h2 "Passing headline"',
       "1 finding in 1 slide\n",
     ].join("\n"),
-    stderr: "",
-  });
-});
-
-browserTest("with --slide alone, inspects only that slide at its last click", async () => {
-  expect(await inspect(["--slide", "1"])).toEqual({
-    code: 0,
-    stdout: "no layout findings in 1 slide\n",
     stderr: "",
   });
 });

@@ -4,7 +4,8 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 // One CLI build, two Chromium passes and two stills on a loaded worker.
 const timeout = 90_000;
@@ -56,13 +57,11 @@ async function centre(path: string) {
   return data[(width * Math.floor(height / 2) + Math.floor(width / 2)) * 4];
 }
 
-it.skipIf(skipBrowserTests).each(["film.png", "x.mp4"])(
-  "writes the settled before and after stills and names both durations when the passes disagree for %s",
+it.skipIf(skipBrowserTests)(
+  "writes the settled before and after stills and names both durations when the passes disagree",
   { timeout },
-  async (out) => {
+  async () => {
     const { dir } = await lengtheningReveal();
-    const stem = out.split(".")[0];
-    const options = out === "x.mp4" ? ["--video", "--out", out] : [];
     await writeFile(
       join(dir, "ffmpeg"),
       '#!/bin/sh\nfor out do :; done\nexec /bin/cat > "$out"\n',
@@ -72,26 +71,27 @@ it.skipIf(skipBrowserTests).each(["film.png", "x.mp4"])(
     onTestFinished(() => {
       vi.unstubAllEnvs();
     });
-    const process = cli(dir, [
+    const result = await runDecks(dir, [
       "film",
       dir,
       "1",
       "1",
-      ...options,
+      "--video",
+      "--out",
+      "x.mp4",
       "--width",
       "320",
       "--height",
       "180",
     ]);
-    const [code] = await process.exit;
-    const before = join(dir, `${stem}-before.png`);
-    const after = join(dir, `${stem}-after.png`);
-    expect({ code, ...process.output() }).toEqual({
+    const before = join(dir, "x-before.png");
+    const after = join(dir, "x-after.png");
+    expect(result).toEqual({
       code: 1,
       stdout: "",
       stderr: `decks film: unverified: slide 1 click 1 motion (passes measured 300 ms and 600 ms); stills written: ${before}, ${after}\nslide 1 click 1 measured 300 ms in the first pass and 600 ms in the second pass.\n`,
     });
     expect([await centre(before), await centre(after)]).toEqual([0, 255]);
-    await expect(access(join(dir, out))).rejects.toThrow("ENOENT");
+    await expect(access(join(dir, "x.mp4"))).rejects.toThrow("ENOENT");
   },
 );

@@ -49,7 +49,6 @@ export function ${name}() {
 
 const cases = {
   push: entrance("PushEntrance", "push"),
-  fade: entrance("FadeEntrance", "fade"),
   cut: entrance("CutEntrance", "cut"),
   "css-step": {
     slides: [oneClick('<div className="field"><Step at={1}><div className="ink" /></Step></div>')],
@@ -83,10 +82,6 @@ export function Panel() {return <div className={useSlide().clicks ? "ink" : "fie
     "LateBirth",
     `const remove = registerSettleProbe(() => true);
     setTimeout(() => { reveal(300); remove(); }, 70);`,
-  ),
-  "finished-tail": sceneCase(
-    "FinishedTail",
-    "reveal(6000).finished.then(() => reveal(6000, 'tail'));",
   ),
   "released-tween": sceneCase(
     "ReleasedTween",

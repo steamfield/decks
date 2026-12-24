@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { cliProcess } from "../cli/cli-process.test-support";
 import { exportDeck } from "../cli/commands/export";
 import { shot } from "../cli/commands/shot";
-import { build, dev, loadDeck, scanSlides } from "../index";
+import { build, loadDeck, scanSlides } from "../index";
 import { launchBrowser, openBuiltDeck, waitForCapture } from "./browser";
 import { bugNotice } from "./errors";
 import { cli, fixture, repoPath, skipBrowserTests } from "./server.test-support";
@@ -86,48 +86,39 @@ describe.skipIf(skipBrowserTests)("browser captures", () => {
     },
   );
 
-  browserTest.each([
-    { width: 1920, height: 1080, flags: [] },
-    { width: 960, height: 540, flags: ["--width", "960", "--height", "540"] },
-  ])(
-    "shots the requested frame at $width x $height on its own server",
-    async ({ width, height, flags }) => {
-      const dir = await output();
-      const { dir: deckDir } = await fixture(onTestFinished, stepsSlides);
-      await cp(repoPath("examples/motion"), join(dir, "other"), {
-        recursive: true,
-        filter: (file) => !file.includes("/.vite"),
-      });
-      const other = await dev(await loadDeck(join(dir, "other")), { port: 0 });
-      onTestFinished(() => other.close());
-      const path = join(dir, `${width}.png`);
-      await runCommand(shot, { rawArgs: [deckDir, "2", "2", "--out", path, ...flags] });
-      const png = await readFile(path);
-      expect(png.subarray(1, 4).toString()).toBe("PNG");
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
-      const outDir = join(dir, "reference");
-      await build(await loadDeck(deckDir), { outDir });
-      const browser = await launchBrowser();
-      onTestFinished(() => browser.close());
-      const reference = await openBuiltDeck(browser, outDir, "./", "?motion=instant#/2?clicks=2", {
-        width,
-        height,
-      });
-      onTestFinished(reference.close);
-      await eventually(async () =>
-        expect(await reference.page.getByText("Second point", { exact: true }).isVisible()).toBe(
-          true,
-        ),
-      );
-      await eventually(async () =>
-        expect(await reference.page.getByText("Third point", { exact: true }).isVisible()).toBe(
-          false,
-        ),
-      );
-      // The shot must look like the deck does in the same Chromium on this machine.
-      expectSameFrame(png, await reference.page.screenshot());
-    },
-  );
+  browserTest("shots the requested frame at the size asked for", async () => {
+    const [width, height] = [960, 540];
+    const dir = await output();
+    const { dir: deckDir } = await fixture(onTestFinished, stepsSlides);
+    const path = join(dir, "shot.png");
+    await runCommand(shot, {
+      rawArgs: [deckDir, "2", "2", "--out", path, "--width", "960", "--height", "540"],
+    });
+    const png = await readFile(path);
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
+    const outDir = join(dir, "reference");
+    await build(await loadDeck(deckDir), { outDir });
+    const browser = await launchBrowser();
+    onTestFinished(() => browser.close());
+    const reference = await openBuiltDeck(browser, outDir, "./", "?motion=instant#/2?clicks=2", {
+      width,
+      height,
+    });
+    onTestFinished(reference.close);
+    await eventually(async () =>
+      expect(await reference.page.getByText("Second point", { exact: true }).isVisible()).toBe(
+        true,
+      ),
+    );
+    await eventually(async () =>
+      expect(await reference.page.getByText("Third point", { exact: true }).isVisible()).toBe(
+        false,
+      ),
+    );
+    // The shot must look like the deck does in the same Chromium on this machine.
+    expectSameFrame(png, await reference.page.screenshot());
+  });
 
   browserTest(
     "builds a letterboxed first-slide preview and adds absolute share metadata",

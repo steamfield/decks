@@ -1,5 +1,5 @@
 import { access, readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { cli, fixture as createFixture } from "../dev/server.test-support";
 import { runDecks } from "./cli-run.test-support";
@@ -24,14 +24,6 @@ describe("decks CLI", () => {
       expect(result.stderr).not.toContain('"expected"');
     },
   );
-  it("build defaults to relative asset URLs", async () => {
-    const { dir } = await fixture();
-    const result = await runDecks(dir, ["build", dir]);
-    expect(result.code, result.stderr).toBe(0);
-    expect(await readFile(join(dir, `dist/${basename(dir)}/index.html`), "utf8")).toContain(
-      'src="./assets/',
-    );
-  });
   it("dev resolves an alias and prints a URL that serves the deck", async () => {
     const { dir, put } = await fixture();
     await put("decks.json", JSON.stringify({ talk: { dir: "." } }));

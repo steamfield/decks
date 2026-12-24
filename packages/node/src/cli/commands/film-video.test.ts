@@ -3,14 +3,13 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 // A loaded worker needs about 11 seconds per CLI build and two Chromium passes.
 const timeout = 90_000;
 async function run(dir: string, args: string[]) {
-  const process = cli(dir, ["film", dir, ...args]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
+  return runDecks(dir, ["film", dir, ...args]);
 }
 
 function samples(stream: Buffer) {
@@ -52,14 +51,14 @@ export function Reveal(){
     onTestFinished(() => {
       vi.unstubAllEnvs();
     });
-    const out = join(dir, "film.mp4");
+    const out = join(dir, "film");
+    expect(await run(dir, ["1", "--video", "--width", "160", "--height", "90"])).toEqual({
+      code: 0,
+      stdout: `${out}\n`,
+      stderr: "",
+    });
     for (const click of ["1", "2"]) {
-      expect(await run(dir, ["1", click, "--video", "--width", "160", "--height", "90"])).toEqual({
-        code: 0,
-        stdout: `${out}\n`,
-        stderr: "",
-      });
-      const reds = samples(await readFile(out));
+      const reds = samples(await readFile(join(out, `01-${click}.mp4`)));
       const poses = click === "1" ? [0, 17, 33, 50, 67, 83, 100] : [100];
       expect(reds.map((red) => Math.round((Number(red) * 100) / 255))).toEqual([
         ...poses,

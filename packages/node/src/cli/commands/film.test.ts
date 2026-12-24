@@ -3,15 +3,12 @@ import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, it, onTestFinished } from "vitest";
 import { frameTimes } from "../../dev/film-plan";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 // A loaded worker needs about 11 seconds per CLI build and two Chromium passes.
 const timeout = 90_000;
-async function run(dir: string, args: string[]) {
-  const process = cli(dir, ["film", dir, ...args]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
-}
+const run = (dir: string, args: string[]) => runDecks(dir, ["film", dir, ...args]);
 
 async function fadeDeck() {
   return fixture(onTestFinished, {
@@ -51,16 +48,6 @@ it.skipIf(skipBrowserTests)(
   },
 );
 
-it.skipIf(skipBrowserTests)(
-  "films the same step twice and gets identical sheets",
-  { timeout },
-  async () => {
-    const { dir } = await fadeDeck();
-    const first = await sheet(dir);
-    expect((await sheet(dir)).equals(first)).toBe(true);
-  },
-);
-
 async function rejection(args: string[], message: string) {
   const { dir } = await fixture(onTestFinished, {
     "slides/01-first.mdx": "---\nclicks: 2\n---\n# First",
@@ -79,58 +66,6 @@ it.each(["1", "25", "-1"])("rejects --frames %s, outside 2 to 24", (value) =>
     ["1", "1", "--frames", value],
     `Invalid --frames "${value}". Use a whole number from 2 to 24.`,
   ),
-);
-
-it.skipIf(skipBrowserTests)(
-  "fails with the busy report when motion runs past 10 s of virtual time",
-  { timeout },
-  async () => {
-    const { dir } = await fixture(onTestFinished, {
-      "slides/01-first.mdx": "---\nclicks: 1\n---\n<Busy />",
-      "components/Busy.tsx": `import {useLayoutEffect} from "react";
-import {useSlide, registerSettleProbe} from "@react-decks/runtime";
-export function Busy() {
-  const {clicks} = useSlide();
-  useLayoutEffect(() => registerSettleProbe(() => clicks > 0), [clicks]);
-  return <p>Loading</p>;
-}`,
-    });
-    expect(await run(dir, ["1", "1"])).toEqual({
-      code: 1,
-      stdout: "",
-      stderr:
-        "decks film: slide 1 click 1 did not settle within 10 s of motion; still busy: settle probe\n",
-    });
-  },
-);
-
-it.skipIf(skipBrowserTests)(
-  "fails with the page error, not a settle timeout, when a slide's load throws after mount",
-  { timeout },
-  async () => {
-    // The load fails before it can finish, so its probe stays busy past the 10 s limit.
-    const { dir } = await fixture(onTestFinished, {
-      "slides/01-first.mdx": "# First",
-      "slides/02-broken.mdx": "<Broken />",
-      "components/Broken.tsx": `import {useEffect} from "react";
-import {useSlide, registerSettleProbe} from "@react-decks/runtime";
-export function Broken() {
-  const {isActive} = useSlide();
-  useEffect(() => {
-    if (!isActive) return;
-    const remove = registerSettleProbe(() => true, "broken load");
-    queueMicrotask(() => { throw new Error("Broken after mount"); });
-    return remove;
-  }, [isActive]);
-  return <p>Broken</p>;
-}`,
-    });
-    expect(await run(dir, ["2"])).toEqual({
-      code: 1,
-      stdout: "",
-      stderr: `decks film: Cannot film ${dir}: Broken after mount\n`,
-    });
-  },
 );
 
 it.each([

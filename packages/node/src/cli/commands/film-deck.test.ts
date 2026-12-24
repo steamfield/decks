@@ -3,7 +3,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, it, onTestFinished } from "vitest";
-import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 it.skipIf(skipBrowserTests)(
   "builds once and finishes the deck after an author error",
@@ -22,11 +23,10 @@ it.skipIf(skipBrowserTests)(
  return <div style={{position:"absolute",inset:0,background:clicks>=2?"white":"black"}}/>;
  }`,
     });
-    const run = cli(dir, ["film", dir, "--all", "--width", "240", "--height", "120"]);
-    const [code] = await run.exit;
+    const result = await runDecks(dir, ["film", dir, "--all", "--width", "240", "--height", "120"]);
     const out = join(dir, "film");
     const error = `Cannot film ${dir}: broken reveal`;
-    expect({ code, ...run.output() }).toEqual({
+    expect(result).toEqual({
       code: 1,
       stdout: "",
       stderr: `decks film: ${join(out, "01-1.png")}: ${error}\n`,
@@ -55,9 +55,8 @@ it("rejects an existing file as a batch directory", async () => {
   const { dir } = await fixture(onTestFinished, {
     "slides/01-first.mdx": "---\nclicks: 2\n---\n# Test",
   });
-  const run = cli(dir, ["film", dir, "1", "--out", "package.json"]);
-  const [code] = await run.exit;
-  expect({ code, ...run.output() }).toEqual({
+  const result = await runDecks(dir, ["film", dir, "1", "--out", "package.json"]);
+  expect(result).toEqual({
     code: 1,
     stdout: "",
     stderr: `decks film: Cannot create output directory "${join(dir, "package.json")}". Pass --out with a writable directory.\n`,

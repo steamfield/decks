@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { runCommand } from "citty";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { launchBrowser } from "../../dev/browser";
 import { cli, fixture, skipBrowserTests } from "../../dev/server.test-support";
 import { exportDeck } from "./export";
@@ -14,16 +14,18 @@ const slides = {
   "slides/02-steps.mdx": "<Step at={1}>Costs fell</Step>\n",
 };
 
-async function exportHtml() {
-  const { dir } = await fixture(onTestFinished, slides);
-  const out = join(dir, "out", "talk.html");
-  await runCommand(exportDeck, { rawArgs: [dir, "--html", "--out", out] });
-  return out;
-}
-
 describe("decks export --html", () => {
+  let out = "";
+  const cleanups: (() => Promise<void>)[] = [];
+  beforeAll(async () => {
+    const { dir } = await fixture((close) => cleanups.push(close), slides);
+    out = join(dir, "out", "talk.html");
+    await runCommand(exportDeck, { rawArgs: [dir, "--html", "--out", out] });
+  }, 30_000);
+  afterAll(() => Promise.all(cleanups.map((close) => close())));
+
   it("writes one file that loads nothing beside it", async () => {
-    const html = await readFile(await exportHtml(), "utf8");
+    const html = await readFile(out, "utf8");
     expect(html).toContain("<script");
     // Inline code can quote tags. Preserve the opening tags and their attributes.
     const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/gi, "$1");
@@ -35,7 +37,6 @@ describe("decks export --html", () => {
   });
 
   it.skipIf(skipBrowserTests)("plays from a file:// URL with no server", async () => {
-    const out = await exportHtml();
     const browser = await launchBrowser();
     onTestFinished(() => browser.close());
     const page = await browser.newPage();
