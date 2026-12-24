@@ -6,7 +6,7 @@ import type { PluggableList } from "unified";
 import type { UserConfig } from "vite";
 import { z } from "zod";
 import { DeckError, displayPath, validationError } from "./errors";
-import { readDeckTheme } from "./theme";
+import { checkThemedStyles, readDeckTheme } from "./theme";
 
 export interface DeckConfig {
   readonly title: string;
@@ -127,5 +127,6 @@ export async function loadDeck(dir: string, name?: string): Promise<ResolvedDeck
       throw new DeckError(`htmlAttrs key ${key} is not a valid HTML attribute name.`, file);
   }
   const theme = await readDeckTheme(absolute);
+  if (theme) await checkThemedStyles(absolute, theme);
   return { name: name ?? basename(absolute), dir: absolute, config, ...(theme && { theme }) };
 }

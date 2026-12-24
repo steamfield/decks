@@ -1,6 +1,6 @@
 import { existsSync, watch } from "node:fs";
 import { isIP } from "node:net";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import mdx from "@mdx-js/rollup";
 import { REMOTE_INTENT, REMOTE_POSITION, type RemoteIntent } from "@react-decks/core";
 import react from "@vitejs/plugin-react";
@@ -23,10 +23,16 @@ import { deckHtml, entryModule } from "./entry";
 import { errorReporting } from "./error-reporting";
 import { compileError, DeckError, displayPath } from "./errors";
 import { layersModule } from "./layers";
-import { themeModule } from "./theme";
+import { readThemeSetup, STYLES_FILE, THEME_FILE, type ThemeSetup, themeModule } from "./theme";
 import { manifestModule, notesModule } from "./virtual-modules";
 
 const prefix = "virtual:react-decks/";
+
+/** What a running dev server was set up from. A changed `key` needs a restart. */
+interface Configuration {
+  readonly key: string;
+  readonly theme: ThemeSetup;
+}
 
 /** Whether a `vite.server.host` value binds the dev server to loopback only. */
 const isLoopback = (host: string) =>
@@ -41,7 +47,8 @@ export function createDeckPlugins(
   options: { remote?: boolean; relay?: ReturnType<typeof createRelay> } = {},
 ) {
   let current = deck;
-  let configSource: string | undefined;
+  let configured: Configuration | undefined;
+  let recheckConfig: (() => void) | undefined;
   let restarting = Promise.resolve();
   let closing = false;
   let serving = false;
@@ -58,13 +65,19 @@ export function createDeckPlugins(
   const deckDir = normalizePath(deck.dir);
   const htmlFile = normalizePath(join(deck.dir, "index.html"));
   const configFile = normalizePath(join(deck.dir, "deck.config.ts"));
-  const readConfig = () => readSource(configFile);
+  const deckPath = (file: string) => normalizePath(relative(deck.dir, file));
+  const themeFiles = [THEME_FILE, STYLES_FILE].map((name) => normalizePath(join(deck.dir, name)));
+  const readConfiguration = async (afterChange: boolean): Promise<Configuration> => {
+    const source = await readSource(configFile, afterChange);
+    const theme = await readThemeSetup(deck.dir, afterChange);
+    return { key: JSON.stringify([source, theme.key]), theme };
+  };
   // A read that follows a change event may catch the file mid-write, so it retries an empty read.
   const readChangedSource = async (file: string) => {
     try {
       return await readSource(file, true);
     } catch (cause) {
-      if (cause instanceof DeckError && file !== configFile) failures.set(file, cause);
+      if (cause instanceof DeckError) failures.set(file, cause);
       throw cause;
     }
   };
@@ -156,7 +169,7 @@ export function createDeckPlugins(
         reportLogger = inline.customLogger;
         reporting = errorReporting(reportLogger, deck.dir);
       }
-      if (command === "serve") configSource ??= await readConfig();
+      if (command === "serve") configured ??= await readConfiguration(false);
       const host = current.config.vite?.server?.host;
       if (options.remote && (host === true || (typeof host === "string" && !isLoopback(host))))
         reporting.logger.warn(
@@ -203,6 +216,10 @@ export function createDeckPlugins(
     },
     async load(id) {
       if (normalizePath(id) === htmlFile) return deckHtml(current, false);
+      const configError = configErrors.get(this.environment.getTopLevelConfig());
+      // A page opened while a theme file is broken still gets the theme the server runs with.
+      if (configError && configError.file !== configFile && themeFiles.includes(normalizePath(id)))
+        return configured?.theme.sources.get(deckPath(id));
       if (id === `\0${prefix}entry`) return entryModule(current, options.remote === true);
       if (id === `\0${prefix}theme` && current.theme) return themeModule(current.theme);
       if (id === `\0${prefix}components`) return (await scanDeck()).componentsCode;
@@ -288,27 +305,30 @@ export function createDeckPlugins(
       };
       server.watcher.on("add", structural);
       server.watcher.on("unlink", structural);
-      const configChanged = (file: string) => {
-        if (closing || !server.httpServer?.listening || normalizePath(file) !== configFile) return;
+      const configChanged = () => {
+        if (closing || !server.httpServer?.listening) return;
         restarting = restarting
           .then(async () => {
             // Re-read after restart too: a save can arrive while the watcher is closed.
             for (;;) {
               if (closing) return;
-              let source = await readChangedSource(configFile);
+              let latest = await readConfiguration(true);
               if (closing) return;
-              if (source === configSource && !configErrors.has(server.config)) return;
+              if (latest.key === configured?.key && !configErrors.has(server.config)) {
+                configured = latest;
+                return;
+              }
               let loaded: ResolvedDeck;
               try {
                 loaded = await loadDeck(deck.dir, deck.name);
               } catch (cause) {
-                const latest = await readChangedSource(configFile);
-                if (latest === source) throw cause;
-                source = latest;
+                const reread = await readConfiguration(true);
+                if (reread.key === latest.key) throw cause;
+                latest = reread;
                 loaded = await loadDeck(deck.dir, deck.name);
               }
               // A save between the read and the load would restart twice, once for each source.
-              if ((await readChangedSource(configFile)) !== source) continue;
+              if ((await readConfiguration(true)).key !== latest.key) continue;
               if (closing) return;
               const previousDeck = current;
               current = loaded;
@@ -321,22 +341,29 @@ export function createDeckPlugins(
                 current = previousDeck;
                 return;
               }
-              configSource = source;
-              if (configErrors.delete(previousConfig)) {
-                reporting.fixed(configFile, "deck.config.ts is valid again, restarting.");
+              configured = latest;
+              const repaired = configErrors.get(previousConfig);
+              if (repaired) {
+                configErrors.delete(previousConfig);
+                const file = repaired.file ?? configFile;
+                reporting.fixed(file, `${deckPath(file)} is valid again, restarting.`);
               }
             }
           })
           .catch((cause: unknown) => {
             if (closing) return;
             if (cause instanceof DeckError) {
+              const file = cause.file ?? configFile;
+              const earlier = configErrors.get(server.config)?.file;
+              // Otherwise the same mistake made in that file again would not be reported.
+              if (earlier && earlier !== file) reporting.fixed(earlier);
               configErrors.set(server.config, cause);
               const graph = server.environments.client?.moduleGraph;
               const manifest = graph?.getModuleById(`\0${prefix}manifest`);
               if (manifest) graph?.invalidateModule(manifest);
               reporting.report(
                 cause,
-                "deck.config.ts is invalid, still serving the last valid config:",
+                `${deckPath(file)} is invalid, still serving the last valid config:`,
               );
               server.ws.send({ type: "error", err: overlay(cause) });
               return;
@@ -382,16 +409,17 @@ export function createDeckPlugins(
           );
         try {
           const configWatch = watch(deck.dir, { persistent: false }, (_event, name) => {
-            if (name !== null && name !== "deck.config.ts") return;
+            if (name !== null && name !== "deck.config.ts" && name !== THEME_FILE) return;
             // An editor that saves by delete and rename reports the delete first.
-            if (existsSync(configFile)) configChanged(configFile);
+            if (existsSync(configFile)) configChanged();
           });
           configWatch.on("error", report);
           http.once("close", () => configWatch.close());
         } catch (cause) {
           report(cause);
         }
-        configChanged(configFile);
+        recheckConfig = configChanged;
+        configChanged();
       });
     },
     closeBundle() {
@@ -400,10 +428,20 @@ export function createDeckPlugins(
     },
     async hotUpdate(context) {
       if (this.environment.name !== "client") return;
+      const configError = configErrors.get(context.server.config);
       try {
-        const configError = configErrors.get(context.server.config);
-        if (configError) this.error(configError);
         const file = normalizePath(context.file);
+        // Before the stored error, because saving one of these files may be what clears it.
+        if (themeFiles.includes(file)) {
+          const theme = await readThemeSetup(deck.dir, true);
+          if (configError || theme.key !== configured?.theme.key) {
+            recheckConfig?.();
+            return [];
+          }
+          configured = { ...configured, theme };
+          return;
+        }
+        if (configError) this.error(configError);
         if (file === `${deckDir}/setup.ts`) {
           reload(context.server, "entry");
           return [];
@@ -471,7 +509,7 @@ export function createDeckPlugins(
         return [];
       } catch (cause) {
         if (!(cause instanceof DeckError)) throw cause;
-        if (cause.file !== configFile) {
+        if (cause !== configError) {
           rememberScan(cause);
           const graph = this.environment.moduleGraph;
           const manifest = graph.getModuleById(`\0${prefix}manifest`);

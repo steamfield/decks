@@ -1,3 +1,4 @@
+import { THEME_NAMES } from "@react-decks/core";
 import classic from "./theme-classic.json";
 import planes from "./theme-planes.json";
 import { type Hue, resolveTheme as resolve, type Theme, themeCss } from "./theme-resolve";
@@ -19,7 +20,10 @@ export function registerTheme(name: string, tokens: unknown): void {
 
 /**
  * The deck's theme merged over the look it `extends`: `planes`, or `classic`, the default before
- * 1.6. A theme that extends nothing was written against that one, so it keeps `classic`.
+ * 1.6. A theme that extends nothing was written against that one, so it keeps `classic`. Any other
+ * name has to be the theme the build loaded, since a theme is a stylesheet as well as tokens.
+ *
+ * @throws {Error} When `extends` names a theme that is not loaded, or a token cannot be used.
  */
 export function resolveTheme(deckTheme?: unknown): Theme {
   if (deckTheme === undefined) return resolve(planes);
@@ -29,6 +33,10 @@ export function resolveTheme(deckTheme?: unknown): Theme {
       : "classic";
   if (registered && look === registered.name)
     return { ...resolve(registered.tokens, deckTheme), look: registered.name };
+  if (THEME_NAMES.some((name) => name === look))
+    throw new Error(
+      `theme: ${JSON.stringify(look)} is not loaded. Name it in the deck's theme.json ("extends": ${JSON.stringify(look)}), where the build can load its styles.`,
+    );
   if (look !== "planes" && look !== "classic")
     throw new Error(`theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`);
   return { ...resolve(LOOKS[look], deckTheme), look };
