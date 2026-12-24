@@ -422,17 +422,24 @@
 [data-deck-composition="chart"] [data-deck-part="source"] {
   font-size: 0.72em;
 }
-/* The disc lands on what the chart found, on the click that says so. */
-[data-deck-composition="chart"]:has([data-deck-part="finding"]) > [data-deck-shape] {
+/* The disc lands on what the chart found, on the click that says so. `--said` is 0 until then. */
+[data-deck-composition="chart"] {
   --said: clamp(0, var(--deck-click) - var(--deck-clicks) + 1, 1);
+}
+[data-deck-composition="chart"]:has([data-deck-part="finding"]) > [data-deck-shape] {
   --d: calc(var(--said) * var(--finding, 250px));
   left: calc(var(--deck-finding-x) + var(--deck-finding-w) / 2 - var(--d) / 2);
   top: calc(var(--deck-finding-y) + var(--deck-finding-h) / 2 - var(--d) / 2);
 }
 [data-deck-composition="chart"] [data-deck-part="finding"],
 [data-deck-composition="chart"] [data-deck-part="finding"] * {
-  --od-data-label: var(--on-disc);
-  color: var(--on-disc) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: answers the colours the chart animates inline */
+  color: color-mix(
+    in oklab,
+    var(--on-disc) calc(var(--said) * 100%),
+    var(--od-data-label)
+  ) !important;
+  transition: color var(--deck-dur-base, 300ms);
 }
 [data-deck-composition="chart"]:has(p[data-deck-part="finding"]) {
   --finding: 340px;
