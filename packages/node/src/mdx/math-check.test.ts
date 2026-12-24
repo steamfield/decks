@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import remarkMath from "remark-math";
 import { expect, it, onTestFinished } from "vitest";
-import { cli, repoPath } from "../dev/server.test-support";
+import { runDecks } from "../cli/cli-run.test-support";
+import { repoPath } from "../dev/server.test-support";
 import { slideRemarkPlugins } from "./math";
 import { findMathErrors } from "./math-check";
 
@@ -68,9 +69,7 @@ async function check(slide: string, config = "math: true") {
     "decks/quarterly/deck.config.ts": `export default { title: "Quarterly", ${config} };`,
     "decks/quarterly/slides/01-cover.mdx": slide,
   });
-  const process = cli(dir, ["check"]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
+  return runDecks(dir, ["check"]);
 }
 
 it("decks check prints one line per invalid expression and exits 1", async () => {

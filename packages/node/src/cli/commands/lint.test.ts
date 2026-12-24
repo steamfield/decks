@@ -1,20 +1,13 @@
-import { spawnSync } from "node:child_process";
 import { relative } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { loadDeck } from "../../dev/config";
 import { bugNotice } from "../../dev/errors";
-import { fixture, repoPath } from "../../dev/server.test-support";
+import { fixture } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 import { lintDecks } from "./lint";
 
-function command(cwd: string, args: string[], input = "") {
-  const result = spawnSync(
-    repoPath("node_modules/.bin/tsx"),
-    [repoPath("packages/node/src/cli/cli.ts"), "lint", ...args],
-    { cwd, input, encoding: "utf8" },
-  );
-  if (result.error) throw result.error;
-  return result;
-}
+const command = (cwd: string, args: string[], input?: string) =>
+  runDecks(cwd, ["lint", ...args], input);
 
 it("returns hits and counts across MDX, TSX and COPY modules while excluding data", async () => {
   const { dir } = await fixture(onTestFinished, {
@@ -50,10 +43,7 @@ it("returns hits and counts across MDX, TSX and COPY modules while excluding dat
   }
 });
 
-// Three tsx processes (about 11s each on a loaded 2-vCPU runner); this only bounds a hang.
-it("uses the registry for a bare run and accepts several aliases or a deck directory", {
-  timeout: 120_000,
-}, async () => {
+it("uses the registry for a bare run and accepts several aliases or a deck directory", async () => {
   const { dir } = await fixture(onTestFinished, {
     "decks.json": JSON.stringify({ a: { dir: "a" }, b: { dir: "b" } }),
     "a/deck.config.ts": 'console.warn("Using draft figures"); export default {title: "A"};',
@@ -64,14 +54,14 @@ it("uses the registry for a bare run and accepts several aliases or a deck direc
     "unregistered/slides/01-x.mdx": "A seamless tide.",
   });
   for (const args of [[], ["a", "b"]]) {
-    const result = command(dir, args);
-    expect(result.status, result.stderr).toBe(1);
+    const result = await command(dir, args);
+    expect(result.code, result.stderr).toBe(1);
     expect(result.stderr).toBe("Using draft figures\n");
     expect(result.stdout).toContain("a/slides/01-x.mdx:1:5  error  em-dash");
     expect(result.stdout).toContain("b/slides/01-x.mdx:1:1  error  banned-phrase");
     expect(result.stdout).not.toContain("unregistered");
   }
-  expect(command(dir, ["./a"]).stdout).toContain("em-dash");
+  expect((await command(dir, ["./a"])).stdout).toContain("em-dash");
 });
 
 it.each([
@@ -81,8 +71,8 @@ it.each([
   ["```\nIt's not just a chart, it's a story.\n```", 0, ""],
 ])("lints stdin as MDX %j", async (input, status, output) => {
   const { dir } = await fixture(onTestFinished);
-  const result = command(dir, ["--stdin"], input);
-  expect(result.status, result.stderr).toBe(status);
+  const result = await command(dir, ["--stdin"], input);
+  expect(result.code, result.stderr).toBe(status);
   expect(result.stdout).toContain(output);
   if (!output) expect(result.stdout).toBe("");
 });
@@ -96,31 +86,31 @@ it.each([
 ])("explains invalid lint arguments %j", async (args, message) => {
   const { dir, put } = await fixture(onTestFinished);
   await put("src/x.ts", "");
-  const result = command(dir, args);
-  expect(result.status).toBe(1);
+  const result = await command(dir, args);
+  expect(result.code).toBe(1);
   expect(result.stderr).toContain(message);
   expect(result.stderr).not.toContain(bugNotice);
 });
 
 it.each(["-h", "--help"])("prints lint usage for %s", async (arg) => {
   const { dir } = await fixture(onTestFinished);
-  const result = command(dir, [arg]);
-  expect(result.status, result.stderr).toBe(0);
+  const result = await command(dir, [arg]);
+  expect(result.code, result.stderr).toBe(0);
   expect(result.stdout).toContain("USAGE decks lint");
 });
 
 it("rejects a stale registry entry on a bare lint run", async () => {
   const { dir } = await fixture(onTestFinished, { "decks.json": '{"gone":{"dir":"missing"}}' });
-  const result = command(dir, []);
-  expect(result.status).toBe(1);
+  const result = await command(dir, []);
+  expect(result.code).toBe(1);
   expect(result.stderr).toContain('entry "gone" points at missing/');
 });
 
 it("keeps Unicode patterns intact when stdin exceeds a pipe buffer", async () => {
   const { dir } = await fixture(onTestFinished);
   // Put the multibyte dash across a 64 KiB read, with padding hidden in an MDX comment.
-  const result = command(dir, ["--stdin"], `{/*${"x".repeat(65526)}*/}\n\nx—x`);
-  expect(result.status, result.stderr).toBe(1);
+  const result = await command(dir, ["--stdin"], `{/*${"x".repeat(65526)}*/}\n\nx—x`);
+  expect(result.code, result.stderr).toBe(1);
   expect(result.stdout).toContain("stdin:3:1  error  em-dash");
 });
 
@@ -130,8 +120,8 @@ it("uses the deck's configured remark syntax extensions", async () => {
       'import math from "remark-math"; export default {title: "Math", mdx: {remarkPlugins: [math]}};',
     "slides/01-first.mdx": "$x^{\\alpha}$\n\nAt its core, tides.",
   });
-  const result = command(dir, ["."]);
-  expect(result.status, result.stderr).toBe(1);
+  const result = await command(dir, ["."]);
+  expect(result.code, result.stderr).toBe(1);
   expect(result.stdout).toContain("banned-phrase");
   expect(result.stderr).toBe("");
 });

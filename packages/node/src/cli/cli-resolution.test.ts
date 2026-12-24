@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import { cli, fixture } from "../dev/server.test-support";
+import { fixture } from "../dev/server.test-support";
+import { runDecks } from "./cli-run.test-support";
 
 it.each([
   { args: [], expected: "/talks/x/" },
@@ -11,8 +12,8 @@ it.each([
     "deck.config.ts": 'export default { title: "Talk", vite: { base: "/talks/x/" } };',
   });
   await put("decks.json", JSON.stringify({ _config: { base: "/registry/" }, talk: { dir: "." } }));
-  const process = cli(dir, ["build", "talk", "--out", "site", ...args]);
-  expect((await process.exit)[0], process.output().stderr).toBe(0);
+  const result = await runDecks(dir, ["build", "talk", "--out", "site", ...args]);
+  expect(result.code, result.stderr).toBe(0);
   expect(await readFile(join(dir, "site/index.html"), "utf8")).toContain(`src="${expected}assets/`);
 });
 
@@ -25,8 +26,8 @@ it.each([false, true])(
       "talks/demo/deck.config.ts": 'export default { title: "Nested talk" };',
       "talks/demo/slides/01-first.mdx": "# Nested slide",
     });
-    const process = cli(dir, ["build", "demo", "--out", "site"]);
-    expect((await process.exit)[0], process.output().stderr).toBe(0);
+    const result = await runDecks(dir, ["build", "demo", "--out", "site"]);
+    expect(result.code, result.stderr).toBe(0);
     expect(await readFile(join(dir, "site/index.html"), "utf8")).toContain("Nested talk");
   },
 );

@@ -40,9 +40,7 @@ function inScope(file: string, project: string) {
   }
 }
 
-function emit(hookSpecificOutput: object) {
-  writeSync(1, `${JSON.stringify({ hookSpecificOutput })}\n`);
-}
+const answer = (hookSpecificOutput: object) => `${JSON.stringify({ hookSpecificOutput })}\n`;
 
 async function lintPayload(payload: z.infer<typeof payloadSchema>, project: string) {
   const tool = payload.tool_name;
@@ -62,7 +60,7 @@ async function lintPayload(payload: z.infer<typeof payloadSchema>, project: stri
         ? [editSchema.parse(payload.tool_input)]
         : z.object({ edits: z.array(editSchema) }).parse(payload.tool_input).edits;
     calls = [{ toolName: tool, file: input.file_path, edits }];
-  } else return;
+  } else return "";
   let patterns: ReturnType<typeof loadPatterns> | undefined;
   const found: string[] = [];
   for (const call of calls) {
@@ -102,12 +100,12 @@ async function lintPayload(payload: z.infer<typeof payloadSchema>, project: stri
         `${hits.map((hit) => formatHit({ ...hit, file: label })).join("\n")}\n\n${call.toolName === "Write" ? `Line numbers refer to the NEW text being written${tool === "apply_patch" ? ` to ${path}` : ""}.` : `Line numbers refer to ${path} as it will read after this edit.`}`,
       );
   }
-  if (found.length)
-    emit({
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: `BLOCKED: AI-rhetoric patterns found in prose.\n\n${found.join("\n\n")} Rewrite the flagged\nphrasing (don't synonym-swap). A rewrite that keeps the same sentence\nskeleton with new words still reads as AI; change the structure, or\njust state the fact plainly. If a hit is a legitimate direct quote,\nappend the lint-allow marker to that exact line:\n  mdx/tsx: {/* lint-allow: pattern-id */}\n  ts: // lint-allow: pattern-id`,
-    });
+  if (!found.length) return "";
+  return answer({
+    hookEventName: "PreToolUse",
+    permissionDecision: "deny",
+    permissionDecisionReason: `BLOCKED: AI-rhetoric patterns found in prose.\n\n${found.join("\n\n")} Rewrite the flagged\nphrasing (don't synonym-swap). A rewrite that keeps the same sentence\nskeleton with new words still reads as AI; change the structure, or\njust state the fact plainly. If a hit is a legitimate direct quote,\nappend the lint-allow marker to that exact line:\n  mdx/tsx: {/* lint-allow: pattern-id */}\n  ts: // lint-allow: pattern-id`,
+  });
 }
 
 const intent =
@@ -115,12 +113,17 @@ const intent =
 const revision =
   /\b(rewrite|reword|rephras|revis|trim|tighten|shorten|cut|polish|slop|headline|bullet|eyebrow|wording|phrasing|too (long|wordy|dense))/i;
 
-function promptPayload(payload: z.infer<typeof payloadSchema>, project: string) {
-  if (!payload.prompt) return;
+function promptPayload(
+  payload: z.infer<typeof payloadSchema>,
+  project: string,
+  env: NodeJS.ProcessEnv,
+) {
+  if (!payload.prompt) return "";
   let fires = intent.test(payload.prompt);
   if (!fires && revision.test(payload.prompt)) {
     const status = spawnSync("git", ["status", "--porcelain", "--untracked-files=all", "-z"], {
       cwd: project,
+      env,
       encoding: "utf8",
     });
     if (status.error)
@@ -129,6 +132,7 @@ function promptPayload(payload: z.infer<typeof payloadSchema>, project: string) 
       });
     const top = spawnSync("git", ["rev-parse", "--show-toplevel"], {
       cwd: project,
+      env,
       encoding: "utf8",
     });
     if (top.error) throw top.error;
@@ -148,17 +152,45 @@ function promptPayload(payload: z.infer<typeof payloadSchema>, project: string) 
       }
     }
   }
-  if (fires)
-    emit({
-      hookEventName: "UserPromptSubmit",
-      additionalContext: readFileSync(
-        new URL(
-          `${import.meta.url.endsWith(".ts") ? "../../../lint/" : "./lint/"}deck-writing-reminder.md`,
-          import.meta.url,
-        ),
-        "utf8",
-      ).trimEnd(),
-    });
+  if (!fires) return "";
+  return answer({
+    hookEventName: "UserPromptSubmit",
+    additionalContext: readFileSync(
+      new URL(
+        `${import.meta.url.endsWith(".ts") ? "../../../lint/" : "./lint/"}deck-writing-reminder.md`,
+        import.meta.url,
+      ),
+      "utf8",
+    ).trimEnd(),
+  });
+}
+
+/** What `decks hook <kind>` prints and exits with for the payload an agent sent on stdin. */
+export async function answerHook(
+  kind: "lint" | "prompt",
+  source: string,
+  env: NodeJS.ProcessEnv,
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  const refuse = (reason: string) => ({ code: 2, stdout: "", stderr: `BLOCKED: ${reason}\n` });
+  let payload: z.infer<typeof payloadSchema>;
+  try {
+    payload = payloadSchema.parse(JSON.parse(source));
+  } catch (cause) {
+    if (kind === "prompt") return { code: 0, stdout: "", stderr: "" };
+    return refuse(
+      `decks hook lint could not parse the hook payload on stdin (${cause instanceof Error ? cause.message : String(cause)}), so the write is refused.`,
+    );
+  }
+  const project = resolve(env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
+  if (kind === "prompt")
+    return { code: 0, stdout: promptPayload(payload, project, env), stderr: "" };
+  try {
+    return { code: 0, stdout: await lintPayload(payload, project), stderr: "" };
+  } catch (cause) {
+    return refuse(
+      `decks hook lint failed (${cause instanceof Error ? cause.message : String(cause)}), so the write is refused. Restore the scanner and lint/ai-rhetoric-patterns.tsv, or check the edit and file syntax.`,
+    );
+  }
 }
 
 export const hook = defineCommand({
@@ -186,28 +218,9 @@ export const hook = defineCommand({
     let source = "";
     process.stdin.setEncoding("utf8");
     for await (const chunk of process.stdin) source += chunk;
-    let payload: z.infer<typeof payloadSchema>;
-    try {
-      payload = payloadSchema.parse(JSON.parse(source));
-    } catch (cause) {
-      if (args.kind === "prompt") return;
-      writeSync(
-        2,
-        `BLOCKED: decks hook lint could not parse the hook payload on stdin (${cause instanceof Error ? cause.message : String(cause)}), so the write is refused.\n`,
-      );
-      process.exitCode = 2;
-      return;
-    }
-    const project = resolve(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
-    if (args.kind === "prompt") return promptPayload(payload, project);
-    try {
-      await lintPayload(payload, project);
-    } catch (cause) {
-      writeSync(
-        2,
-        `BLOCKED: decks hook lint failed (${cause instanceof Error ? cause.message : String(cause)}), so the write is refused. Restore the scanner and lint/ai-rhetoric-patterns.tsv, or check the edit and file syntax.\n`,
-      );
-      process.exitCode = 2;
-    }
+    const { code, stdout, stderr } = await answerHook(args.kind, source, process.env);
+    if (stdout) writeSync(1, stdout);
+    if (stderr) writeSync(2, stderr);
+    process.exitCode = code;
   },
 });

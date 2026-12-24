@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it, onTestFinished } from "vitest";
 import { bugNotice } from "../../dev/errors";
-import { cli, repoPath } from "../../dev/server.test-support";
+import { repoPath } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 async function project(registry?: Record<string, unknown>) {
   await mkdir(repoPath(".tmp"), { recursive: true });
@@ -14,11 +15,7 @@ async function project(registry?: Record<string, unknown>) {
   return dir;
 }
 
-async function run(dir: string, args: string[]) {
-  const process = cli(dir, ["new", ...args]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
-}
+const run = (dir: string, args: string[]) => runDecks(dir, ["new", ...args]);
 
 it("scaffolds a conventional deck and registers it with project defaults", async () => {
   const dir = await project();

@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { bugNotice } from "../../dev/errors";
-import { cli, repoPath } from "../../dev/server.test-support";
+import { repoPath } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 async function project(files: Record<string, string> = {}) {
   await mkdir(repoPath(".tmp"), { recursive: true });
@@ -15,11 +16,7 @@ async function project(files: Record<string, string> = {}) {
   return dir;
 }
 
-async function run(dir: string, args: string[] = []) {
-  const process = cli(dir, ["check", ...args]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
-}
+const run = (dir: string, args: string[] = []) => runDecks(dir, ["check", ...args]);
 
 const valid = {
   "decks.json": JSON.stringify({ q3: { dir: "decks/quarterly" } }),

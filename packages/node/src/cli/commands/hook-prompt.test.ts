@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import { fixture, repoPath } from "../../dev/server.test-support";
+import { fixture } from "../../dev/server.test-support";
+import { answerHook } from "./hook";
 
 // A fixture repository must not read the developer's git config (signing, hooks, templates) or
 // inherit GIT_DIR / GIT_INDEX_FILE from a git hook that is running the suite.
@@ -19,18 +20,8 @@ function git(cwd: string, ...args: string[]) {
   expect(result.status, result.stderr).toBe(0);
 }
 
-function prompt(cwd: string, text: string, raw?: string) {
-  const result = spawnSync(
-    repoPath("node_modules/.bin/tsx"),
-    [repoPath("packages/node/src/cli/cli.ts"), "hook", "prompt"],
-    {
-      cwd,
-      input: raw ?? JSON.stringify({ prompt: text, cwd }),
-      encoding: "utf8",
-      env: { ...gitEnv, CLAUDE_PROJECT_DIR: "" },
-    },
-  );
-  if (result.error) throw result.error;
+async function prompt(cwd: string, text: string, raw = JSON.stringify({ prompt: text, cwd })) {
+  const result = await answerHook("prompt", raw, { ...gitEnv, CLAUDE_PROJECT_DIR: "" });
   return {
     ...result,
     context: result.stdout ? JSON.parse(result.stdout).hookSpecificOutput.additionalContext : "",
@@ -43,8 +34,8 @@ it.each([
   "the presentation needs a rewrite, can you revise it",
 ])("adds the reminder for %j", async (text) => {
   const { dir } = await fixture(onTestFinished);
-  const result = prompt(dir, text);
-  expect(result.status, result.stderr).toBe(0);
+  const result = await prompt(dir, text);
+  expect(result.code, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toMatchObject({
     hookSpecificOutput: { hookEventName: "UserPromptSubmit" },
   });
@@ -60,15 +51,15 @@ it.each([
   "",
 ])("stays silent for %j", async (text) => {
   const { dir } = await fixture(onTestFinished);
-  const result = prompt(dir, text);
-  expect(result.status, result.stderr).toBe(0);
+  const result = await prompt(dir, text);
+  expect(result.code, result.stderr).toBe(0);
   expect(result.stdout).toBe("");
 });
 
 it("ignores malformed prompt payloads because the reminder is advisory", async () => {
   const { dir } = await fixture(onTestFinished);
-  const result = prompt(dir, "", "{not json");
-  expect(result.status, result.stderr).toBe(0);
+  const result = await prompt(dir, "", "{not json");
+  expect(result.code, result.stderr).toBe(0);
   expect(result.stdout).toBe("");
 });
 
@@ -79,13 +70,13 @@ it("recognizes a short revision prompt only when deck prose has uncommitted chan
   git(dir, "init", "-q");
   git(dir, "add", "-A");
   git(dir, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Initial");
-  expect(prompt(dir, "tighten this bullet").stdout).toBe("");
+  expect((await prompt(dir, "tighten this bullet")).stdout).toBe("");
   await put("src/components/S.tsx", "export const S = () => <p>App text.</p>;");
-  expect(prompt(dir, "tighten this bullet").stdout).toBe("");
+  expect((await prompt(dir, "tighten this bullet")).stdout).toBe("");
   await put("slides/01-first.mdx", "# Revised.");
-  expect(prompt(dir, "tighten this bullet").context).toContain("Deck writing reminder");
+  expect((await prompt(dir, "tighten this bullet")).context).toContain("Deck writing reminder");
   git(dir, "add", "slides/01-first.mdx");
-  expect(prompt(dir, "tighten this bullet").context).toContain("Deck writing reminder");
+  expect((await prompt(dir, "tighten this bullet")).context).toContain("Deck writing reminder");
 });
 
 it("resolves modified deck paths against the Git root above the project", async () => {
@@ -101,7 +92,7 @@ it("resolves modified deck paths against the Git root above the project", async 
     git(dir, ...args);
   }
   await put("project/talk/slides/01.mdx", "# Revised.");
-  expect(prompt(resolve(dir, "project"), "tighten this bullet").context).toContain(
+  expect((await prompt(resolve(dir, "project"), "tighten this bullet")).context).toContain(
     "Deck writing reminder",
   );
 });
@@ -116,7 +107,7 @@ it("recognizes a renamed slide's source path when it moves out of the deck", asy
   ]) {
     git(dir, ...args);
   }
-  const result = prompt(dir, "tighten this bullet");
-  expect(result.status, result.stderr).toBe(0);
+  const result = await prompt(dir, "tighten this bullet");
+  expect(result.code, result.stderr).toBe(0);
   expect(result.context).toContain("Deck writing reminder");
 });

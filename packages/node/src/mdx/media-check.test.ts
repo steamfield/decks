@@ -2,8 +2,9 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { expect, it, onTestFinished } from "vitest";
+import { runDecks } from "../cli/cli-run.test-support";
 import { DeckError } from "../dev/errors";
-import { cli, fixture, serve } from "../dev/server.test-support";
+import { fixture, serve } from "../dev/server.test-support";
 import { stepNames } from "./clicks";
 import { checkMedia } from "./media-check";
 
@@ -111,10 +112,9 @@ it("decks check reports a missing video file and exits 1", async () => {
   await put("decks.json", JSON.stringify({ talk: { dir: "." } }));
   await put("slides/01-first.mdx", '# Demo\n\n<Video src="/clip.mp4" label="ok" />');
   await put("slides/02-second.mdx", '# Demo\n\n<Video src="/gone.mp4" label="missing" />');
-  const process = cli(dir, ["check"]);
-  const [code] = await process.exit;
+  const { code, stderr } = await runDecks(dir, ["check"]);
   expect(code).toBe(1);
-  expect(process.output().stderr.trimEnd().split("\n")).toEqual([
+  expect(stderr.trimEnd().split("\n")).toEqual([
     expect.stringMatching(
       /^talk: media: .*slides\/02-second\.mdx:3:1: <Video src="\/gone\.mp4">: no file at public\/gone\.mp4\./,
     ),

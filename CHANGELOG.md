@@ -15,6 +15,7 @@
 - A slide's frontmatter takes `composition`, the kind of slide a theme draws it as, for one that is read as the wrong kind.
 - `decks new --theme spot` starts a deck in a theme. Without it, a new deck is in Planes.
 - `bar-board` no longer cuts off long values.
+- `decks inspect` checks four slides at a time. A deck of 85 slides takes about a third as long.
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 

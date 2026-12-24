@@ -5,6 +5,7 @@ import { TERM_ATTACH, TERM_GONE } from "@react-decks/core";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { cli, fixture, repoPath } from "../dev/server.test-support";
 import { cliProcess } from "./cli-process.test-support";
+import { runDecks } from "./cli-run.test-support";
 
 it.each([false, true])("dev answers terminal attach only with --live-term=%s", async (enabled) => {
   const { dir } = await fixture(onTestFinished, {
@@ -51,11 +52,9 @@ it.each(["build", "check", "lint", "export", "shot", "new", "init", "hook"])(
   "rejects --live-term on %s",
   async (command) => {
     const { dir } = await fixture(onTestFinished);
-    const process = cli(dir, [command, ".", "--live-term"]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toBe(
-      `decks ${command}: --live-term is only available on decks dev.\n`,
-    );
+    const result = await runDecks(dir, [command, ".", "--live-term"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toBe(`decks ${command}: --live-term is only available on decks dev.\n`);
   },
 );
 
@@ -72,18 +71,16 @@ it.each([
   [["extra"], 'unexpected argument "extra". Pass one deck alias or directory.'],
 ])("explains invalid dev arguments %s", async (args, message) => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, ["dev", ".", ...args]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(`decks dev: ${message}\n`);
+  const result = await runDecks(dir, ["dev", ".", ...args]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(`decks dev: ${message}\n`);
 });
 
 it("rejects an unknown build option with the command's options", async () => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, ["build", ".", "--bogus", "1"]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
-    "decks build: unknown option --bogus. Options: --out, --base.\n",
-  );
+  const result = await runDecks(dir, ["build", ".", "--bogus", "1"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe("decks build: unknown option --bogus. Options: --out, --base.\n");
 });
 
 it("keeps an explicit dev port strict without an EADDRINUSE stack", async () => {
@@ -98,12 +95,12 @@ it("keeps an explicit dev port strict without an EADDRINUSE stack", async () => 
   const address = occupied.address();
   if (!address || typeof address === "string") throw new Error("No TCP port");
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, ["dev", ".", "--port", String(address.port)]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["dev", ".", "--port", String(address.port)]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     `decks dev: port ${address.port} is already in use. Stop what is using it or pass a different --port.\n`,
   );
-  expect(process.output().stdout).not.toContain("http:");
+  expect(result.stdout).not.toContain("http:");
 });
 
 it.each<{ args: string[]; code: number; channel: "stderr" | "stdout" }>([
@@ -111,9 +108,9 @@ it.each<{ args: string[]; code: number; channel: "stderr" | "stdout" }>([
   { args: ["wat"], code: 1, channel: "stdout" },
 ])("prints top-level usage for $args", async ({ args, code, channel }) => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, args);
-  expect((await process.exit)[0]).toBe(code);
-  const usage = process.output()[channel];
+  const result = await runDecks(dir, args);
+  expect(result.code).toBe(code);
+  const usage = result[channel];
   expect(usage).toContain("USAGE decks");
   expect(usage).not.toMatch(/cli\.ts|undefined/);
   expect(usage).toContain("Serve a deck");
@@ -125,12 +122,12 @@ it.each([
   ["dev", "Port to listen on", "Open the deck"],
 ])("prints %s options in its help", async (command, first, second) => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, [command, "--help"]);
-  expect((await process.exit)[0]).toBe(0);
-  expect(process.output().stdout).toContain(`USAGE decks ${command}`);
-  expect(process.output().stdout).not.toMatch(/cli\.ts|undefined/);
-  expect(process.output().stdout).toContain(first);
-  expect(process.output().stdout).toContain(second);
+  const result = await runDecks(dir, [command, "--help"]);
+  expect(result.code).toBe(0);
+  expect(result.stdout).toContain(`USAGE decks ${command}`);
+  expect(result.stdout).not.toMatch(/cli\.ts|undefined/);
+  expect(result.stdout).toContain(first);
+  expect(result.stdout).toContain(second);
 });
 
 it.each(["dev", "build", "export", "shot"])(
@@ -139,9 +136,9 @@ it.each(["dev", "build", "export", "shot"])(
     const { dir } = await fixture(onTestFinished, {
       "decks.json": JSON.stringify({ talk: { dir: "." }, demo: { dir: "." } }),
     });
-    const process = cli(dir, [command]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toBe(
+    const result = await runDecks(dir, [command]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toBe(
       `decks ${command}: which deck? Pass an alias from decks.json or a deck directory. Registered: talk, demo. For example: decks ${command} talk\n`,
     );
   },
@@ -149,29 +146,27 @@ it.each(["dev", "build", "export", "shot"])(
 
 it("suggests decks new when no deck is registered and none is given", async () => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, ["dev"]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["dev"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     "decks dev: which deck? Pass a deck directory (no decks are registered in decks.json; decks new <alias> creates one). For example: decks dev <directory>\n",
   );
 });
 
 it("names a missing argument after the deck and points at help", async () => {
   const { dir } = await fixture(onTestFinished);
-  const process = cli(dir, ["shot", "."]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
-    "decks shot: missing <slide>. Run decks shot --help for usage.\n",
-  );
+  const result = await runDecks(dir, ["shot", "."]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe("decks shot: missing <slide>. Run decks shot --help for usage.\n");
 });
 
 it.each([[["--remote"]], [["--remote-port", "3040"]]])(
   "rejects %j on decks build with the only-on-dev message",
   async (args) => {
     const { dir } = await fixture(onTestFinished);
-    const process = cli(dir, ["build", ".", ...args]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toBe("decks build: --remote is only available on decks dev.\n");
+    const result = await runDecks(dir, ["build", ".", ...args]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toBe("decks build: --remote is only available on decks dev.\n");
   },
 );
 
@@ -223,9 +218,8 @@ it.each(["new", "check", "lint", "hook", "export", "shot", "film", "inspect", "i
   "prints %s usage without running the command",
   async (command) => {
     const { dir } = await fixture(onTestFinished);
-    const child = cli(dir, [command, "--help"]);
-    expect((await child.exit)[0]).toBe(0);
-    expect(child.output()).toEqual({
+    expect(await runDecks(dir, [command, "--help"])).toEqual({
+      code: 0,
       stdout: expect.stringContaining(`USAGE decks ${command}`),
       stderr: "",
     });
@@ -235,8 +229,8 @@ it.each(["new", "check", "lint", "hook", "export", "shot", "film", "inspect", "i
 it("shows help without scaffolding a trailing alias", async () => {
   const { dir } = await fixture(onTestFinished);
   const before = await readdir(dir);
-  const child = cli(dir, ["new", "--help", "extra"]);
-  expect((await child.exit)[0]).toBe(0);
-  expect(child.output().stdout).toContain("USAGE decks new");
+  const result = await runDecks(dir, ["new", "--help", "extra"]);
+  expect(result.code).toBe(0);
+  expect(result.stdout).toContain("USAGE decks new");
   expect(await readdir(dir)).toEqual(before);
 });

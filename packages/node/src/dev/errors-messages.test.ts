@@ -1,7 +1,8 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import { cli, fixture } from "./server.test-support";
+import { runDecks } from "../cli/cli-run.test-support";
+import { fixture } from "./server.test-support";
 
 type Expected = string | { start: string; end: string };
 
@@ -48,10 +49,10 @@ it.each<[string, string, Expected]>([
   ],
 ])("reports %s in plain sentences once", async (_name, source, message) => {
   const { dir } = await fixture(onTestFinished, { "deck.config.ts": source });
-  const process = cli(dir, ["build", "."]);
-  expect((await process.exit)[0]).toBe(1);
-  expectReport(process.output().stderr, message);
-  expect(process.output().stdout).toBe("");
+  const result = await runDecks(dir, ["build", "."]);
+  expect(result.code).toBe(1);
+  expectReport(result.stderr, message);
+  expect(result.stdout).toBe("");
 });
 
 it.each<[string, string, Expected]>([
@@ -98,18 +99,18 @@ it.each<[string, string, Expected]>([
   ],
 ])("reports %s from a build once without a stack or JSON", async (_name, source, message) => {
   const { dir } = await fixture(onTestFinished, { "slides/01-first.mdx": source });
-  const process = cli(dir, ["build", "."]);
-  expect((await process.exit)[0]).toBe(1);
-  expectReport(process.output().stderr, message);
-  expect(process.output().stdout).toBe("");
+  const result = await runDecks(dir, ["build", "."]);
+  expect(result.code).toBe(1);
+  expectReport(result.stderr, message);
+  expect(result.stdout).toBe("");
 });
 
 it("explains a missing deck config", async () => {
   const { dir, put } = await fixture(onTestFinished);
   await put("empty/keep.txt", "Keep");
-  const process = cli(dir, ["build", "empty"]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["build", "empty"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     "decks build: no deck.config.ts in empty. A deck directory holds deck.config.ts and slides/.\n",
   );
 });
@@ -117,9 +118,9 @@ it("explains a missing deck config", async () => {
 it("lists registered decks for an unknown deck", async () => {
   const { dir, put } = await fixture(onTestFinished);
   await put("decks.json", JSON.stringify({ basic: { dir: "." }, motion: { dir: "." } }));
-  const process = cli(dir, ["build", "aa"]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["build", "aa"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     'decks build: "aa" is not a registered deck or a directory. Registered in decks.json: basic, motion.\n',
   );
 });
@@ -127,9 +128,9 @@ it("lists registered decks for an unknown deck", async () => {
 it("names a registry entry pointing nowhere", async () => {
   const { dir, put } = await fixture(onTestFinished);
   await put("decks.json", '{"a":{"dir":"nope"}}');
-  const process = cli(dir, ["build", "a"]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["build", "a"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     'decks build: decks.json entry "a" points at nope/, which does not exist.\n',
   );
 });
@@ -138,9 +139,9 @@ it.each([true, false])("explains an empty visible deck (hidden=%s)", async (hidd
   const { dir, put } = await fixture(onTestFinished);
   if (hidden) await put("slides/01-first.mdx", "---\nhide: true\n---\n# Hidden");
   else await rm(join(dir, "slides/01-first.mdx"));
-  const process = cli(dir, ["build", "."]);
-  expect((await process.exit)[0]).toBe(1);
-  expect(process.output().stderr).toBe(
+  const result = await runDecks(dir, ["build", "."]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toBe(
     hidden
       ? "decks build: every slide in ./slides has hide: true.\n"
       : "decks build: no slides/*.mdx files in the current directory.\n",
@@ -151,9 +152,9 @@ it("gives a component syntax error's position and a remedy", async () => {
   const { dir } = await fixture(onTestFinished, {
     "components/X.tsx": "export default function X() {\n  return null;\n",
   });
-  const process = cli(dir, ["build", "."]);
-  expect((await process.exit)[0]).toBe(1);
-  expectReport(process.output().stderr, {
+  const result = await runDecks(dir, ["build", "."]);
+  expect(result.code).toBe(1);
+  expectReport(result.stderr, {
     start: "components/X.tsx:3:1: ",
     end: " Check the component syntax.",
   });

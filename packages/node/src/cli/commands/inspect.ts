@@ -144,6 +144,83 @@ async function inspectMotion(
   if (json) console.log(`[${reports.join(",")}]`);
 }
 
+type SlideReport = { lines: string[]; findings: number; error?: DeckError };
+
+/** Checks one slide on a page of its own. Later clicks move that page by hash instead of reloading. */
+async function inspectSlide(
+  browser: Awaited<ReturnType<typeof launchBrowser>>,
+  preview: Awaited<ReturnType<typeof startPreview>>,
+  { meta }: ScannedSlide,
+  viewport: { width: number; height: number },
+  everyClick: boolean,
+): Promise<SlideReport> {
+  const report: SlideReport = { lines: [], findings: 0 };
+  const clicks = everyClick
+    ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
+    : [meta.clicks];
+  let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
+  try {
+    for (const click of clicks) {
+      const position = everyClick ? `slide ${meta.no} click ${click}` : `slide ${meta.no}`;
+      const label = `${position} (${basename(meta.file)})`;
+      const hash = formatHash({ view: "play", slide: meta.no, click });
+      try {
+        if (capture) await goToHash(capture.page, hash, meta.no, click);
+        else capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, viewport);
+        await waitForCapture(capture.page);
+        const findings = await layoutFindings(capture.page, meta.no, hash);
+        if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
+        report.findings += findings.length;
+        for (const { kind, pixels, side, selector, excerpt } of findings.slice(
+          0,
+          maxFindingsPerSlide,
+        ))
+          report.lines.push(
+            `${label}: ${kind} by ${Math.round(pixels)}px ${side}: ${selector} ${JSON.stringify(excerpt)}`,
+          );
+        const omitted = findings.length - maxFindingsPerSlide;
+        if (omitted > 0) report.lines.push(`... and ${omitted} more on ${position}`);
+      } catch (cause) {
+        const message =
+          capture?.errors.join("; ") || (cause instanceof Error ? cause.message : String(cause));
+        const prefix = `Cannot capture ${preview.outDir}: `;
+        const detail = message.startsWith(prefix) ? message.slice(prefix.length) : message;
+        report.error = new DeckError(`Cannot capture ${label}: ${detail}`, undefined, undefined, {
+          cause,
+        });
+        return report;
+      }
+    }
+    return report;
+  } finally {
+    await capture?.close();
+  }
+}
+
+/** Checks the slides side by side and prints their findings in slide order, up to a failed one. */
+async function inspectLayout(
+  browser: Awaited<ReturnType<typeof launchBrowser>>,
+  preview: Awaited<ReturnType<typeof startPreview>>,
+  slides: readonly ScannedSlide[],
+  viewport: { width: number; height: number },
+  everyClick: boolean,
+) {
+  const reports: SlideReport[] = [];
+  const totals = { findings: 0, slides: 0 };
+  let printed = 0;
+  await runSteps(slides, async (slide, index) => {
+    reports[index] = await inspectSlide(browser, preview, slide, viewport, everyClick);
+    for (let next = reports[printed]; next !== undefined; next = reports[++printed]) {
+      for (const line of next.lines.splice(0)) console.log(line);
+      // The queue stops here: `printed` stays on this slide, so nothing after it is printed.
+      if (next.error) throw next.error;
+      totals.findings += next.findings;
+      if (next.findings > 0) totals.slides++;
+    }
+  });
+  return totals;
+}
+
 /** Inspect one deck. @throws {DeckError} For invalid arguments or failed capture. */
 export const inspect = defineCommand({
   meta: {
@@ -206,59 +283,15 @@ export const inspect = defineCommand({
             );
             return;
           }
-          for (const { meta } of slides) {
-            const clicks = args["every-click"]
-              ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
-              : [meta.clicks];
-            let slideHasFindings = false;
-            let capture: Awaited<ReturnType<typeof openPreviewPage>> | undefined;
-            // One page per slide; later clicks move it by hash instead of reloading.
-            try {
-              for (const click of clicks) {
-                const position = args["every-click"]
-                  ? `slide ${meta.no} click ${click}`
-                  : `slide ${meta.no}`;
-                const label = `${position} (${basename(meta.file)})`;
-                const hash = formatHash({ view: "play", slide: meta.no, click });
-                try {
-                  if (capture) await goToHash(capture.page, hash, meta.no, click);
-                  else
-                    capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, {
-                      width,
-                      height,
-                    });
-                  await waitForCapture(capture.page);
-                  const findings = await layoutFindings(capture.page, meta.no, hash);
-                  if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
-                  if (findings.length > 0) slideHasFindings = true;
-                  findingsCount += findings.length;
-                  for (const { kind, pixels, side, selector, excerpt } of findings.slice(
-                    0,
-                    maxFindingsPerSlide,
-                  ))
-                    console.log(
-                      `${label}: ${kind} by ${Math.round(pixels)}px ${side}: ${selector} ${JSON.stringify(excerpt)}`,
-                    );
-                  const omitted = findings.length - maxFindingsPerSlide;
-                  if (omitted > 0) console.log(`... and ${omitted} more on ${position}`);
-                } catch (cause) {
-                  const message =
-                    capture?.errors.join("; ") ||
-                    (cause instanceof Error ? cause.message : String(cause));
-                  const prefix = `Cannot capture ${outDir}: `;
-                  const detail = message.startsWith(prefix)
-                    ? message.slice(prefix.length)
-                    : message;
-                  throw new DeckError(`Cannot capture ${label}: ${detail}`, undefined, undefined, {
-                    cause,
-                  });
-                }
-              }
-            } finally {
-              await capture?.close();
-            }
-            if (slideHasFindings) slidesWithFindings++;
-          }
+          const totals = await inspectLayout(
+            browser,
+            preview,
+            slides,
+            { width, height },
+            args["every-click"],
+          );
+          findingsCount = totals.findings;
+          slidesWithFindings = totals.slides;
         } finally {
           await browser.close();
         }

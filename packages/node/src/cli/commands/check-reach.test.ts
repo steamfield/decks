@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import { cli, repoPath } from "../../dev/server.test-support";
+import { repoPath } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 async function check(slides: Record<string, string>) {
   await mkdir(repoPath(".tmp"), { recursive: true });
@@ -20,9 +21,7 @@ async function check(slides: Record<string, string>) {
     await mkdir(dirname(join(dir, file)), { recursive: true });
     await writeFile(join(dir, file), contents);
   }
-  const process = cli(dir, ["check"]);
-  const [code] = await process.exit;
-  return { code, ...process.output() };
+  return runDecks(dir, ["check"]);
 }
 
 function slide(clicks: number | undefined, body: string) {

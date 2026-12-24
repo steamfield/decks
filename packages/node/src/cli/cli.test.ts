@@ -2,31 +2,32 @@ import { access, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { cli, fixture as createFixture } from "../dev/server.test-support";
+import { runDecks } from "./cli-run.test-support";
 
 const fixture = (files?: Record<string, string>) => createFixture(onTestFinished, files);
 
 describe("decks CLI", () => {
   it.each(["1.5", "1e3", "abc", "65536"])("rejects --port %s with its value", async (port) => {
     const { dir } = await fixture();
-    const process = cli(dir, ["dev", dir, "--port", port]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toContain(`Invalid --port "${port}"`);
+    const result = await runDecks(dir, ["dev", dir, "--port", port]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(`Invalid --port "${port}"`);
   });
   it.each(["{", '{"_config":{"base":42}}', '{"talk":{"dir":42}}'])(
     "names malformed decks.json without a validation dump: %s",
     async (contents) => {
       const { dir, put } = await fixture();
       await put("decks.json", contents);
-      const process = cli(dir, ["build", "talk"]);
-      expect((await process.exit)[0]).toBe(1);
-      expect(process.output().stderr).toContain("decks.json");
-      expect(process.output().stderr).not.toContain('"expected"');
+      const result = await runDecks(dir, ["build", "talk"]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("decks.json");
+      expect(result.stderr).not.toContain('"expected"');
     },
   );
   it("build defaults to relative asset URLs", async () => {
     const { dir } = await fixture();
-    const process = cli(dir, ["build", dir]);
-    expect((await process.exit)[0], process.output().stderr).toBe(0);
+    const result = await runDecks(dir, ["build", dir]);
+    expect(result.code, result.stderr).toBe(0);
     expect(await readFile(join(dir, `dist/${basename(dir)}/index.html`), "utf8")).toContain(
       'src="./assets/',
     );
@@ -47,29 +48,29 @@ describe("decks CLI", () => {
       "decks.json",
       JSON.stringify({ _config: { outDir: "site/{name}", base: "/default/" }, talk: { dir: "." } }),
     );
-    const process = cli(dir, ["build", "talk"]);
-    expect((await process.exit)[0], process.output().stderr).toBe(0);
+    const result = await runDecks(dir, ["build", "talk"]);
+    expect(result.code, result.stderr).toBe(0);
     expect(await readFile(join(dir, "site/talk/index.html"), "utf8")).toContain(
       'src="/default/assets/',
     );
   });
   it("build accepts a directory and explicit output and base", async () => {
     const { dir } = await fixture();
-    const process = cli(dir, ["build", dir, "--out", "custom", "--base", "./"]);
-    expect((await process.exit)[0], process.output().stderr).toBe(0);
+    const result = await runDecks(dir, ["build", dir, "--out", "custom", "--base", "./"]);
+    expect(result.code, result.stderr).toBe(0);
     expect(await readFile(join(dir, "custom/index.html"), "utf8")).toContain('src="./assets/');
   });
   it.each(["unknown-talk"])("exits 1 and names unknown alias %s in stderr", async (alias) => {
     const { dir } = await fixture();
-    const process = cli(dir, ["dev", alias]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toContain(alias);
+    const result = await runDecks(dir, ["dev", alias]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(alias);
   });
   it("exits 1 and names a directory's missing deck.config.ts in stderr", async () => {
     const { dir, put } = await fixture();
     await put("missing/file.txt", "No config here");
-    const process = cli(dir, ["build", "./missing"]);
-    expect((await process.exit)[0]).toBe(1);
-    expect(process.output().stderr).toContain("no deck.config.ts in missing.");
+    const result = await runDecks(dir, ["build", "./missing"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("no deck.config.ts in missing.");
   });
 });
