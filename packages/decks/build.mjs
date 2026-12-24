@@ -37,7 +37,7 @@ for (const name of ["runtime", "motion", "kit"]) {
 await cp(new URL("../kit/src/", import.meta.url), new URL("dist/kit/", import.meta.url), {
   recursive: true,
   filter: async (source) =>
-    (await stat(source)).isDirectory() || /\.(css|woff2)$|LICENSE\.txt$/.test(source),
+    (await stat(source)).isDirectory() || /\.(css|woff2)$|LICENSE\.txt$|theme\.json$/.test(source),
 });
 await writeFile(new URL("dist/kit/styles.css", import.meta.url), '@import "./styles/index.css";\n');
 await cp(

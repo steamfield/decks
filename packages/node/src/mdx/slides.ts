@@ -1,5 +1,5 @@
 import { basename, join } from "node:path";
-import { assertManifest, type DeckManifest, type SlideMeta } from "@react-decks/core";
+import { assertManifest, COMPOSITIONS, type DeckManifest, type SlideMeta } from "@react-decks/core";
 import matter from "gray-matter";
 import { glob } from "tinyglobby";
 import type { PluggableList } from "unified";
@@ -23,6 +23,7 @@ const frontmatterSchema = z.looseObject({
   transition: z.string().min(1).optional(),
   morphSteps: z.boolean().optional(),
   time: z.number().positive().optional(),
+  composition: z.enum(COMPOSITIONS).optional(),
   layers: z.union([z.literal(false), z.literal("above"), z.literal("below")]).optional(),
 });
 
@@ -36,6 +37,8 @@ export function readSlide(
   previous?: number,
   motionNames?: ReadonlyMap<string, string>,
   remarkPlugins?: PluggableList,
+  /** Set when the deck has a theme, which is what the kind of a slide is for. */
+  themed?: { readonly componentNames: ReadonlySet<string> },
 ) {
   try {
     const { data, content } = matter(source);
@@ -52,7 +55,13 @@ export function readSlide(
           motionNames,
           remarkPlugins,
         ));
-    return { frontmatter, clicks, fingerprint: JSON.stringify([data, clicks]) };
+    const composition = themed && frontmatter.composition;
+    return {
+      frontmatter,
+      clicks,
+      composition,
+      fingerprint: JSON.stringify([data, clicks, composition]),
+    };
   } catch (cause) {
     if (cause instanceof DeckError) throw cause;
     const mark =
@@ -89,12 +98,13 @@ export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<strin
   for (const file of files) {
     const id = basename(file, ".mdx");
     try {
-      const { frontmatter, clicks, fingerprint } = readSlide(
+      const { frontmatter, clicks, composition, fingerprint } = readSlide(
         await readSource(join(deck.dir, file)),
         join(deck.dir, file),
         totals.get(file),
         motionNames,
         slideRemarkPlugins(deck.config),
+        deck.theme && { componentNames },
       );
       metadata.set(file, fingerprint);
       totals.set(file, clicks);
@@ -107,6 +117,7 @@ export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<strin
           file,
           title: frontmatter.title,
           clicks,
+          ...(composition === undefined ? {} : { composition }),
           ...(frontmatter.transition === undefined ? {} : { transition: frontmatter.transition }),
           ...(frontmatter.morphSteps === undefined ? {} : { morphSteps: frontmatter.morphSteps }),
           ...(frontmatter.time === undefined ? {} : { time: frontmatter.time }),

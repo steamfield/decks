@@ -54,5 +54,8 @@
   },
   "motion-stress": {
     "dir": "examples/motion-stress"
+  },
+  "theme-sample": {
+    "dir": "examples/theme-sample"
   }
 }

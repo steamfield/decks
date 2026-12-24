@@ -3,8 +3,8 @@
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
 Started: 2026-12-23. Timebox: none. Landing branch: deliver/themes.
-Gate: `rr rd-check --host prod` (baseline in the Log). Filtered tests: `rr rd-test --host prod <path>`. Typecheck: `bun run typecheck`.
-Runner: `rr`, which queues runs on the prod host. Never run Vitest or Playwright on the laptop.
+Gate: `rr rd-check` (baseline in the Log). Filtered tests: `rr rd-test <path>`, `rr rd-e2e -- <spec>`. Typecheck: `bun run typecheck`.
+Runner: `rr`, which tries the prod host first. Never run Vitest or Playwright on the laptop.
 Worktree setup: `bun install --frozen-lockfile`.
 
 ## Spec
@@ -20,8 +20,11 @@ In scope:
 - Spot finished on every layout, story card and template.
 - Classic decks unchanged to the pixel.
 
+- `decks new --theme <name>`, a themes guide page, the sample deck as an example, and a landing page
+  section that shows a deck changing theme (Riley, 2026-12-23).
+
 Out of scope:
-- The other eight themes, the `/themes/` page, `decks new --theme`, themes from npm or a deck folder,
+- The other eight themes, the `/themes/` page, themes from npm or a deck folder,
   changing theme while a deck runs. These are the RFC's phases 2 to 4.
 - Documenting kinds, parts or variables in `docs/guide/`. They are internal in 1.6.
 
@@ -29,9 +32,10 @@ Assumptions:
 - A deck that names no theme is classic, including `resolveTheme()` with no argument. The change lands
   in phase 2, with the decks that rely on the old meaning. In phase 1 no argument still means Planes.
 - `"extends": "classic"` stays valid everywhere it is today. It means no theme.
-- Planes may shift slightly. Riley approves each slide that differs, at the end of phase 2.
-- 1.6 is not released from `design/slop-pass` before phase 2 lands. Otherwise `theme().look` and
-  `data-od-look` are public and removing them needs a changelog entry.
+- Planes may shift slightly. Riley asked for an end-to-end run, so the orchestrator judges the slides
+  and films at the end of phase 2 and reports what moved.
+- 1.6 is not released before phase 2 lands, which Riley agreed. So `theme().look` and `data-od-look`
+  never become public. This run merges to main and pushes, and does not tag a release.
 
 Error model. Build and dev failures are a `DeckError` with the file, shown in the overlay as today:
 
@@ -88,10 +92,10 @@ export const TEMPLATE_COMPOSITIONS: Readonly<Record<Exclude<MotionTemplateBeatNa
 export const THEME_NAMES: readonly ["spot"]; // phase 2 adds "planes"; "classic" is not a member
 export type ThemeName;
 // node
-/** `builtIns` holds the JSX names that still mean the framework's component in this deck. */
-export function compositionOf(tree: SlideTree, builtIns: ReadonlySet<string>): Composition | undefined;
-export function readSlide(source, file, previous, motionNames, remarkPlugins, themed: boolean); // gains `themed`
-export function nameParts(): (tree: Root) => void;
+/** `componentNames` are the deck's own components, which replace a built-in of the same name. */
+export function compositionOf(tree: SlideTree, componentNames: ReadonlySet<string>): Composition | undefined;
+export function readSlide(source, file, previous, motionNames, remarkPlugins, themed?: { componentNames }); // gains `themed`
+export const nameParts: typeof codeBlocks; // a rehype plugin
 export function readDeckTheme(dir: string): Promise<ThemeName | undefined>; // undefined: classic
 export function themeModule(name: ThemeName): string;
 // kit
@@ -120,7 +124,8 @@ Until phase 2, `"extends": "planes"` keeps going through the existing by-name pa
 
 The scaffold also carries: the `readSlide` signature and its call in `plugins.ts`; `styles/kit.css`; the
 package export and build filter; Spot's tokens, fonts and stylesheet from the spike; the ten-slide sample at
-`examples/theme-sample`, registered in `decks.json`; and phase 1's tests. The spike is readable from
+`examples/theme-sample`, registered in `decks.json`. The loader's happy path is implemented there, not
+stubbed, so every lane can check its work in a real Spot deck. The spike is readable from
 any worktree with `git show spike/themes:<path>`; it is a reference for behaviour, not code to copy
 without the changes the RFC lists.
 
@@ -162,23 +167,23 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/mdx/composition.ts, packages/node/src/mdx/name-parts.ts, packages/node/src/mdx/slides.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/composition-regressions.test.ts | contracts, packages/node/src/mdx/code-blocks.ts | packages/node/src/mdx/composition.test.ts, packages/node/src/mdx/name-parts.test.ts | opus | pending | | classify and name-parts tests pass |
-| b | M | packages/node/src/dev/theme.ts, packages/node/src/dev/entry.ts, packages/node/src/dev/config.ts, packages/node/src/dev/plugins.ts, packages/kit/src/theme/theme.ts, packages/node/src/dev/theme-regressions.test.ts | contracts, packages/node/src/dev/layers.ts | packages/node/src/dev/theme.test.ts, packages/node/src/dev/theme-restart.test.ts, packages/decks/src/dist-theme.test.tsx, packages/kit/src/theme/theme-register.test.tsx | opus | pending | | loader, restart and packed-build tests pass |
-| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts-regressions.test.tsx | contracts, packages/motion/src/carry/shared.ts | packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts | opus | pending | | runtime tests and both specs pass |
-| d | M | packages/kit/src/motion-templates/, packages/kit/src/data-templates/ | contracts, docs/rfcs/0013-themes.md | packages/kit/src/motion-templates/template-parts.test.tsx | opus | pending | | every template has its required parts, and classic pixels are unchanged |
+| a | M | packages/node/src/mdx/composition.ts, packages/node/src/mdx/name-parts.ts, packages/node/src/mdx/slides.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/composition.test.ts, packages/node/src/mdx/name-parts.test.ts | contracts, packages/node/src/mdx/code-blocks.ts | | opus | pending | | classify and name-parts tests pass |
+| b | M | packages/node/src/dev/theme.ts, packages/node/src/dev/entry.ts, packages/node/src/dev/config.ts, packages/node/src/dev/plugins.ts, packages/kit/src/theme/theme.ts, packages/node/src/dev/theme.test.ts, packages/node/src/dev/theme-restart.test.ts, packages/decks/src/dist-theme.test.tsx, packages/kit/src/theme/theme-register.test.tsx | contracts, packages/node/src/dev/layers.ts | | opus | pending | | loader, restart and packed-build tests pass |
+| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts, e2e/fixtures/theme.fixture.ts | contracts, packages/motion/src/carry/shared.ts | | opus | pending | | runtime tests and both specs pass |
+| d | M | packages/kit/src/motion-templates/, packages/kit/src/data-templates/, packages/kit/src/motion-templates/template-parts.test.tsx | contracts, docs/rfcs/0013-themes.md | | opus | pending | | every template has its required parts, and classic pixels are unchanged |
 
 #### Lane a brief
 
 - Goal: say what kind of slide each MDX file is, and name the parts of slides written in Markdown.
 - Interface: `compositionOf`, `nameParts` as in Contracts. `readSlide` returns `composition` and puts
-  it in the reload fingerprint when `themed` is true; `scanSlidesWithCounts` passes `deck.theme !==
-  undefined` and puts the kind in `SlideMeta`. Frontmatter `composition` is validated for every deck.
+  it in the reload fingerprint when `themed` is set; `scanSlidesWithCounts` passes it when `deck.theme` is
+  set and puts the kind in `SlideMeta` (the scaffold does both). Frontmatter `composition` is validated for every deck.
 - Behavior: the RFC's kinds table and the test-case list. `lower-third` is skipped before
   classifying. A slide it cannot classify has no `composition`. `nameParts` never overwrites an
   existing `data-deck-part`, and only names elements the kinds table has a word for.
 - Entry points: `readSlide`, `scanSlidesWithCounts`, and the hot update in `plugins.ts`, which calls
-  `readSlide` itself (the scaffold passes `themed` there). `builtIns` starts from the deck-wide names
-  minus the deck's own components, then follows the slide's imports as `slideStepNames` does. Lane b registers `nameParts` in the compiler in
+  `readSlide` itself (the scaffold passes `themed` there). A deck component of the same name hides
+  a built-in; the slide's own imports and bindings count too, as in `slideStepNames`. Lane b registers `nameParts` in the compiler in
   `plugins.ts`; the scaffold holds the stub it imports.
 - Invalid inputs: broken MDX (undefined, the slide compiler reports it), an empty slide, a template
   name that does not exist (undefined, the component check reports it).
@@ -191,7 +196,8 @@ Test cases:
 #### Lane b brief
 
 - Goal: load exactly the theme a deck names, before the deck's own code, and fail clearly otherwise.
-- Interface: `readDeckTheme`, `themeModule`, `registerTheme` as in Contracts.
+- Interface: `readDeckTheme`, `themeModule`, `registerTheme` as in Contracts. The scaffold implements
+  the happy path; this lane adds the errors, the restart, the failure text and the tests.
 - Behavior: the error table, the import order in Contracts, and the loader and dev test cases.
   `resolveTheme(own)` uses the registered theme when `own.extends` names it, the classic tokens when it
   says `classic` or names none, the built-in Planes tokens for `planes` or no argument until phase 2,
@@ -268,8 +274,8 @@ Planes by it get a `theme.json` with `"extends": "planes"` and lose their kit im
 `e2e/fixtures/live-change`, and the fixtures in `kit.fixture.ts`, `embed.fixture.ts` and
 `embed-show.fixture.ts`, `kit-chart.spec.ts`, `kit-underline.spec.ts` and `scripts/tarball-e2e.mjs`.
 Both `decks new` templates drop the kit import and `setup.ts`. Then the 1.6.0 changelog, `docs/guide/kit.md` and
-architecture sections 3, 4.3, 6.2 and 7.1. Stop for Riley to approve every slide that differs, before
-the tag. Stop also if Planes needs more than eight `data-deck-template` names.
+architecture sections 3, 4.3, 6.2 and 7.1. The orchestrator compares every slide and film with
+`b938a42` before the tag. Stop and ask Riley if Planes needs more than eight `data-deck-template` names.
 
 ### Phase 3: Spot is finished
 
@@ -283,8 +289,24 @@ Depends on: phase 2
 
 Inline: pixel comparison of the custom example decks against `b938a42`.
 
+### Phase 4: people can find and use themes
+
+Demo: `/#themes` on the landing page: pick Spot, and the same slide of the same deck reloads in it,
+beside the one line of `theme.json` that changed.
+Depends on: phase 3
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | site/ | site/AGENTS.md, site/src/pages/index.astro | | opus | pending | | the section works live, without JavaScript and on a phone, and the site's own checks pass |
+| b | S | packages/node/src/cli/commands/new.ts, packages/node/src/cli/commands/new.test.ts, packages/node/templates/ | contracts | | opus | pending | | `decks new talk --theme spot` starts a Spot deck |
+
+Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `cli.md`, the
+`deck-design` skill, the changelog, and the RFC marked with what landed.
+
 ## Log
 
+- Lanes write their own tests from the case list, where the skill asks for a separate test round
+  first. The case list is fixed here and the lane reviews check the tests against it.
 - The RFC had a devil's-advocate review before this plan. Its eight findings are in the RFC.
 - This plan had its own. Eight findings, all checked against the code and applied: a kit stylesheet
   without fonts or looks; `classic` as a valid name; `themed` and `builtIns` in the classifier's

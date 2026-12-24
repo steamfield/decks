@@ -2,6 +2,12 @@
 export { type CanvasFit, fitCanvas } from "./canvas";
 export { clicksForSlide, type StepState, stepState } from "./clicks";
 export {
+  COMPOSITION_PARTS,
+  COMPOSITIONS,
+  type Composition,
+  TEMPLATE_COMPOSITIONS,
+} from "./composition";
+export {
   DATA_TEMPLATE_BEATS,
   DATA_TEMPLATE_NAMES,
   type DataTemplateBeatName,
@@ -71,3 +77,4 @@ export {
   type TermReady,
   type TermState,
 } from "./term-protocol";
+export { THEME_NAMES, type ThemeName } from "./theme-names";

@@ -99,6 +99,7 @@ export {
   type InkStep,
   ink,
   installTheme,
+  registerTheme,
   resolveTheme,
   theme,
 } from "./theme/theme";

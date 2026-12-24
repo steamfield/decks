@@ -1,3 +1,5 @@
+import type { Composition } from "./composition";
+
 export interface SlideMeta {
   /** 1-based position among visible slides. */
   readonly no: number;
@@ -12,6 +14,8 @@ export interface SlideMeta {
   readonly transition?: string;
   /** True when a click on this slide commits through a view transition. */
   readonly morphSteps?: boolean;
+  /** What kind of slide it is, for the theme; undefined without a theme or when it matches none. */
+  readonly composition?: Composition;
   /** Planned minutes on this slide, for the presenter's pace. */
   readonly time?: number;
 }

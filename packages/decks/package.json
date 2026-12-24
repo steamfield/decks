@@ -44,6 +44,10 @@
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
     },
+    "./themes/*": {
+      "@steamfield/decks/source": "./src/themes/*",
+      "default": "./dist/kit/themes/*"
+    },
     "./kit/styles.css": {
       "@steamfield/decks/source": "./src/kit/styles.css",
       "default": "./dist/kit/styles.css"

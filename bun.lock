@@ -152,6 +152,14 @@
         "react-dom": "19.3.1",
       },
     },
+    "examples/theme-sample": {
+      "name": "@steamfield/example-theme-sample",
+      "dependencies": {
+        "@steamfield/decks": "workspace:*",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+    },
     "examples/tides-slide": {
       "name": "@steamfield/example-tides-slide",
       "dependencies": {
@@ -709,6 +717,8 @@
     "@steamfield/example-parity": ["@steamfield/example-parity@workspace:examples/parity"],
 
     "@steamfield/example-terminal": ["@steamfield/example-terminal@workspace:examples/terminal"],
+
+    "@steamfield/example-theme-sample": ["@steamfield/example-theme-sample@workspace:examples/theme-sample"],
 
     "@steamfield/example-tides-slide": ["@steamfield/example-tides-slide@workspace:examples/tides-slide"],
 

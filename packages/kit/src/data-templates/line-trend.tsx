@@ -182,7 +182,10 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
     tl.fromTo(
       focusPath.current,
       { strokeWidth: `${STROKE_WIDTH}em` },
-      { strokeWidth: `${STROKE_WIDTH * FOCUS_WEIGHT[theme().look]}em`, ...timing },
+      {
+        strokeWidth: `${STROKE_WIDTH * FOCUS_WEIGHT[theme().look === "planes" ? "planes" : "classic"]}em`,
+        ...timing,
+      },
       start,
     );
     const appear = { autoAlpha: 1, duration: duration.base + stagger, ease: ease.heavy };

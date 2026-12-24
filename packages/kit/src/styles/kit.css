@@ -1,0 +1,39 @@
+/* The kit's global rules, with no fonts and no look. A theme builds on these. */
+@import "./compat.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./components.css";
+@import "./stats.css";
+@import "./data-template-frame.css";
+@import "./motion-template-frame.css";
+@import "./story-frame.css";
+@import "./story-marks.css";
+@import "../story/story-stage.css";
+@import "../story/story-card.css";
+@import "../story/story-link.css";
+@import "../chrome/od-qr-card.css";
+@import "../chrome/od-byline.css";
+@import "../chrome/od-cover-head.css";
+@import "../chrome/od-logo.css";
+@import "./story-transition.css";
+@import "../ink/unit-grid.css";
+@import "../ink/ink-ping.css";
+@import "../ink/code-ink.css";
+@import "../ink/graph-3d.css";
+@import "../ink/scene-3d.css";
+@import "../ink/ink-number.css";
+@import "../ink/ink-chip.css";
+@import "../ink/ink-rule.css";
+@import "../ink/ink-card-rect.css";
+@import "../chrome/od-eyebrow.css";
+@import "../ink/ink-line.css";
+@import "../ink/ink-bars.css";
+@import "../ink/ink-timeline.css";
+@import "../ink/ink-timeline-cursor.css";
+@import "../ink/underline.css";
+.oc-slide-chart {
+  min-height: 1px;
+}
+.oc-slide-chart .oc-root {
+  background: transparent;
+}

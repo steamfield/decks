@@ -1,0 +1,452 @@
+@import "../contract.css";
+@import "./fonts.css";
+
+/* Spot: one hard-edged disc for the whole deck. It moves and resizes from slide to slide and
+   carries the thing the slide is about. */
+:root {
+  --theme-body: 48px;
+  --theme-title-weight: 800;
+  --theme-title-tracking: -0.04em;
+  --on-disc: #07231b;
+  --disc: var(--od-amber);
+}
+
+/* The disc: a centre and a diameter per composition. */
+[data-deck-shape="1"] {
+  --d: 0px;
+  --x: 960px;
+  --y: 540px;
+  width: var(--d);
+  height: var(--d);
+  left: calc(var(--x) - var(--d) / 2);
+  top: calc(var(--y) - var(--d) / 2);
+  border-radius: 50%;
+  background: var(--disc);
+}
+[data-deck-composition="cover"] > [data-deck-shape] {
+  --d: 1500px;
+  --x: 1250px;
+  --y: 360px;
+}
+[data-deck-composition="section"] > [data-deck-shape] {
+  --d: 330px;
+  --x: 285px;
+  --y: 265px;
+}
+[data-deck-composition="statement"] > [data-deck-shape] {
+  --d: 520px;
+  --x: 1800px;
+  --y: 1010px;
+}
+[data-deck-composition="quote"] > [data-deck-shape] {
+  --d: 150px;
+  --x: 195px;
+  --y: 905px;
+}
+[data-deck-composition="number"] > [data-deck-shape] {
+  --d: 1010px;
+  --x: 560px;
+  --y: 540px;
+}
+[data-deck-composition="list"] > [data-deck-shape] {
+  --d: 1060px;
+  --x: 370px;
+  --y: 540px;
+}
+[data-deck-composition="list"]:not(:has([data-deck-part="title"])) > [data-deck-shape] {
+  --d: 620px;
+  --x: 200px;
+  --y: 160px;
+}
+[data-deck-composition="split"] > [data-deck-shape] {
+  --d: 1040px;
+  --x: 1450px;
+  --y: 480px;
+}
+[data-deck-composition="picture"] > [data-deck-shape] {
+  --d: 460px;
+  --x: 150px;
+  --y: 160px;
+}
+[data-deck-composition="chart"] > [data-deck-shape] {
+  --d: 0px;
+  --x: 1790px;
+  --y: 130px;
+}
+[data-deck-composition="close"] > [data-deck-shape] {
+  --d: 2500px;
+}
+
+/* Type that sits on the disc. */
+[data-deck-composition="cover"] [data-deck-part="title"],
+[data-deck-composition="section"] [data-deck-part="label"],
+[data-deck-composition="number"] :is([data-deck-part="value"], [data-deck-part="support"]),
+[data-deck-composition="list"] [data-deck-part="title"],
+[data-deck-composition="split"] > * [data-deck-part="side"]:last-child,
+[data-deck-composition="close"] * {
+  --od-text: var(--on-disc);
+  --od-text-secondary: var(--on-disc);
+  color: var(--on-disc) !important;
+}
+
+/* ── Cover and close ── */
+[data-deck-composition="cover"] [data-deck-part="title"] {
+  position: absolute;
+  left: 740px;
+  top: 150px;
+  width: 1060px;
+  font-size: calc(158px * var(--deck-text-scale, 1));
+  line-height: 0.94;
+}
+[data-deck-composition="cover"] :is([data-deck-part="support"], [data-deck-part="label"]) {
+  position: absolute;
+  left: 120px;
+  bottom: 104px;
+  width: 460px;
+  font-size: calc(40px * var(--deck-text-scale, 1));
+  line-height: 1.2;
+  font-weight: 500;
+}
+[data-deck-composition="close"] [data-deck-part="title"] {
+  max-width: 1500px;
+  font-size: calc(196px * var(--deck-text-scale, 1));
+  line-height: 0.92;
+}
+[data-deck-composition="close"] [data-deck-part="support"] {
+  border: 0;
+  font: 600 calc(52px * var(--deck-text-scale, 1)) / 1.2 var(--od-font-sans);
+}
+
+/* ── Section: the number is in the disc ── */
+[data-deck-composition="section"] [data-deck-part="label"] {
+  position: absolute;
+  left: 120px;
+  top: 100px;
+  width: 330px;
+  text-align: center;
+  font: 800 calc(150px * var(--deck-text-scale, 1)) / 330px var(--od-font-sans);
+  letter-spacing: -0.05em;
+}
+[data-deck-composition="section"] .rd-layout {
+  gap: 40px;
+}
+[data-deck-composition="section"] [data-deck-part="title"] {
+  position: absolute;
+  left: 120px;
+  bottom: 120px;
+  max-width: 1600px;
+  font-size: calc(190px * var(--deck-text-scale, 1));
+  line-height: 0.92;
+}
+
+[data-deck-composition="section"] .rd-layout [data-deck-part="title"] {
+  position: static;
+  font-size: calc(150px * var(--deck-text-scale, 1));
+}
+
+/* ── Statement ── */
+[data-deck-composition="statement"] [data-deck-part="title"] {
+  margin: auto 0;
+  max-width: 1500px;
+  font-size: calc(170px * var(--deck-text-scale, 1));
+  line-height: 0.95;
+}
+
+[data-deck-composition="statement"] :has(> [data-deck-part="before"]) [data-deck-part="title"] {
+  margin: 0;
+  font-size: calc(124px * var(--deck-text-scale, 1));
+  color: var(--od-text);
+}
+
+/* ── Quote: the disc stands where the speaker would ── */
+[data-deck-composition="quote"] [data-deck-part="title"] {
+  position: absolute;
+  left: 120px;
+  top: 110px;
+  max-width: 1660px;
+  font-size: calc(142px * var(--deck-text-scale, 1));
+  line-height: 0.98;
+}
+[data-deck-composition="quote"] [data-deck-part="support"] {
+  position: absolute;
+  left: 310px;
+  top: 878px;
+  font-size: calc(44px * var(--deck-text-scale, 1));
+  line-height: 1.2;
+}
+
+/* ── Number: the figure fills the disc ── */
+[data-deck-composition="number"] [data-deck-part="mark"] {
+  position: static;
+  display: block;
+  padding: 0;
+}
+[data-deck-composition="number"] [data-deck-part="value"] {
+  position: absolute;
+  left: 560px;
+  top: 540px;
+  translate: -50% -54%;
+  font-size: calc(min(400px, 900px / (var(--chars, 4) * 0.52)) * var(--deck-text-scale, 1));
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+[data-deck-composition="number"] [data-deck-part="support"] {
+  --od-text-secondary: var(--od-text);
+  position: absolute;
+  left: 1160px;
+  top: 420px;
+  width: 640px;
+  text-align: left;
+  font-size: calc(64px * var(--deck-text-scale, 1));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+[data-deck-composition="number"] [data-deck-part="support"] {
+  --od-text: #f4f6ee;
+  color: var(--od-text) !important;
+}
+
+/* ── Change: the disc holds what it is now ── */
+[data-deck-composition="change"] > [data-deck-shape] {
+  --d: 1010px;
+  --x: 1360px;
+}
+[data-deck-composition="change"]
+  :is(
+    [data-deck-part="before"],
+    [data-deck-part="value"],
+    [data-deck-part="delta"],
+    [data-deck-part="support"]
+  ) {
+  position: absolute;
+  border: 0;
+  white-space: nowrap;
+}
+[data-deck-composition="change"] [data-deck-part="before"] {
+  left: 120px;
+  top: 400px;
+  font-size: calc(min(230px, 660px / (var(--chars, 4) * 0.54)) * var(--deck-text-scale, 1));
+}
+[data-deck-composition="change"] [data-deck-part="value"] {
+  left: 855px;
+  width: 1010px;
+  top: 300px;
+  text-align: center;
+  font-size: calc(min(400px, 880px / (var(--chars, 4) * 0.52)) * var(--deck-text-scale, 1));
+  color: var(--on-disc) !important;
+}
+[data-deck-composition="change"] [data-deck-part="delta"] {
+  left: 855px;
+  width: 1010px;
+  top: 700px;
+  text-align: center;
+  font-size: calc(72px * var(--deck-text-scale, 1));
+  color: var(--on-disc);
+}
+[data-deck-composition="change"] [data-deck-part="support"] {
+  left: 120px;
+  top: 640px;
+  width: 640px;
+  white-space: normal;
+}
+
+/* ── Grid: the disc is behind the first ── */
+[data-deck-composition="grid"] > [data-deck-shape] {
+  --d: 0px;
+}
+[data-deck-composition="grid"]:has([data-deck-part="value"]) > [data-deck-shape] {
+  --d: 740px;
+  --x: 325px;
+}
+[data-deck-composition="grid"]:has([data-deck-part="value"]) [data-deck-part="item"]:first-child * {
+  color: var(--on-disc) !important;
+}
+
+/* ── List: the claim is in the disc, its points stand clear of it ── */
+[data-deck-composition="list"] [data-deck-part="title"] {
+  position: absolute;
+  left: 120px;
+  top: 0;
+  height: 1080px;
+  display: flex;
+  align-items: center;
+  width: 700px;
+  margin: 0;
+  font-size: calc(112px * var(--deck-text-scale, 1));
+  line-height: 0.95;
+}
+[data-deck-composition="list"] [data-deck-part="items"] {
+  position: absolute;
+  inset: 120px 120px 120px 1000px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+[data-deck-composition="list"] [data-deck-part="item"] {
+  font-size: calc(68px * var(--deck-text-scale, 1));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+}
+
+/* ── Steps: the disc is on the step being talked about ── */
+[data-deck-composition="steps"] > [data-deck-shape] {
+  --d: 430px;
+  left: calc(var(--deck-current-x) - var(--d) / 2);
+  top: calc(var(--deck-current-y) - var(--d) / 2);
+}
+[data-deck-composition="steps"] [data-deck-part="items"] {
+  position: absolute;
+  inset: 205px 120px 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+}
+[data-deck-composition="steps"] [data-deck-part="item"] {
+  display: block;
+  text-align: center;
+}
+[data-deck-composition="steps"] [data-deck-part="panel"] {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-deck-composition="steps"] [data-deck-part="marker"] {
+  display: block;
+  font: 800 calc(190px * var(--deck-text-scale, 1)) / 430px var(--od-font-sans);
+  letter-spacing: -0.035em;
+}
+[data-deck-composition="steps"] [aria-current] [data-deck-part="marker"] {
+  color: var(--on-disc) !important;
+}
+[data-deck-composition="steps"] [data-deck-part="label"] {
+  display: block;
+  margin-top: 60px;
+  font: 800 calc(80px * var(--deck-text-scale, 1)) / 1 var(--od-font-sans);
+  letter-spacing: -0.035em;
+  padding-bottom: 0.25em;
+}
+
+/* A timeline's stops have no number: the date is the thing to read. */
+[data-deck-composition="steps"] [data-deck-part="marker"]:empty {
+  height: 430px;
+  font-size: 0;
+}
+[data-deck-composition="steps"]:has([data-deck-part="marker"]:empty) > [data-deck-shape] {
+  --d: 200px;
+}
+[data-deck-composition="steps"] [data-deck-part="marker"]:empty {
+  background: radial-gradient(var(--od-surface-raised) 48px, transparent 49px);
+}
+[data-deck-composition="steps"] [data-deck-part="marker"]:empty ~ * {
+  margin-top: 0;
+  font-size: calc(64px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="steps"] [data-deck-part="marker"]:empty ~ [data-deck-part="support"] {
+  font-size: calc(44px * var(--deck-text-scale, 1));
+}
+
+/* ── Split: the disc is on one side, and crosses when the talk does ── */
+[data-deck-composition="split"][data-deck-click="0"]:has([data-deck-part="side"])
+  > [data-deck-shape] {
+  --x: 490px;
+}
+[data-deck-composition="split"] :has(> [data-deck-part="side"]) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+}
+[data-deck-composition="split"] [data-deck-part="side"] {
+  position: absolute;
+  top: 200px;
+  left: 120px;
+  width: 700px;
+}
+[data-deck-composition="split"] [data-deck-part="side"]:last-child {
+  left: 1120px;
+}
+[data-deck-composition="split"][data-deck-click="0"] [data-deck-part="side"]:first-child {
+  --od-text: var(--on-disc);
+  color: var(--on-disc);
+}
+[data-deck-composition="split"] [data-deck-part="title"] {
+  font-size: calc(150px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="split"] [data-deck-part="side"] [data-deck-part="items"] {
+  margin: 64px 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-deck-composition="split"] [data-deck-part="side"] [data-deck-part="item"] {
+  margin: 0 0 30px;
+  padding: 0;
+  font-size: calc(54px * var(--deck-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* A layout's second column is plain text, not a side. */
+[data-deck-composition="split"]:not(:has([data-deck-part="side"])) > [data-deck-shape] {
+  --d: 420px;
+  --x: 1790px;
+  --y: 90px;
+}
+[data-deck-composition="split"]:not(:has([data-deck-part="side"])) [data-deck-part="title"] {
+  font-size: calc(128px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="picture"]:has(.rd-layout) > [data-deck-shape] {
+  --d: 300px;
+  --x: 100px;
+  --y: 60px;
+}
+[data-deck-composition="picture"] .rd-layout [data-deck-part="title"] {
+  font-size: calc(104px * var(--deck-text-scale, 1));
+}
+
+/* ── Chart ── */
+[data-deck-composition="chart"] [data-deck-part="panel"] {
+  padding: 0;
+  background: none;
+}
+[data-deck-composition="chart"] [data-deck-part="title"] {
+  margin-bottom: 0.8em;
+}
+[data-deck-composition="chart"] [data-deck-part="title"] p {
+  max-width: 15em;
+  padding-bottom: 0.14em;
+  font-size: calc(96px * var(--deck-text-scale, 1));
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+[data-deck-composition="chart"] [data-deck-part="source"] {
+  font-size: 0.72em;
+}
+/* The disc lands on what the chart found, on the click that says so. */
+[data-deck-composition="chart"]:has([data-deck-part="finding"]) > [data-deck-shape] {
+  --said: clamp(0, var(--deck-click) - var(--deck-clicks) + 1, 1);
+  --d: calc(var(--said) * var(--finding, 250px));
+  left: calc(var(--deck-finding-x) - var(--d) / 2);
+  top: calc(var(--deck-finding-y) - var(--d) / 2);
+}
+[data-deck-composition="chart"] [data-deck-part="finding"],
+[data-deck-composition="chart"] [data-deck-part="finding"] * {
+  --od-data-label: var(--on-disc);
+  color: var(--on-disc) !important;
+}
+[data-deck-composition="chart"]:has(p[data-deck-part="finding"]) {
+  --finding: 340px;
+}
+[data-deck-composition="chart"] p[data-deck-part="finding"] {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  left: auto;
+  right: 40px;
+  top: -6.2em;
+}

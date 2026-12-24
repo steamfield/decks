@@ -1,10 +1,12 @@
 import { existsSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import type { ThemeName } from "@react-decks/core";
 import { createJiti } from "jiti";
 import type { PluggableList } from "unified";
 import type { UserConfig } from "vite";
 import { z } from "zod";
 import { DeckError, displayPath, validationError } from "./errors";
+import { readDeckTheme } from "./theme";
 
 export interface DeckConfig {
   readonly title: string;
@@ -46,6 +48,8 @@ export interface ResolvedDeck {
     readonly canvas: { readonly width: number; readonly height: number };
     readonly credit: boolean;
   };
+  /** The built-in theme its `theme.json` extends; undefined for a classic deck. */
+  readonly theme?: ThemeName;
 }
 
 export function defineDeck(config: DeckConfig): DeckConfig {
@@ -122,5 +126,6 @@ export async function loadDeck(dir: string, name?: string): Promise<ResolvedDeck
     if (!/^[A-Za-z_:][-A-Za-z0-9_:.]*$/.test(key))
       throw new DeckError(`htmlAttrs key ${key} is not a valid HTML attribute name.`, file);
   }
-  return { name: name ?? basename(absolute), dir: absolute, config };
+  const theme = await readDeckTheme(absolute);
+  return { name: name ?? basename(absolute), dir: absolute, config, ...(theme && { theme }) };
 }

@@ -1,0 +1,111 @@
+{
+  "look": "spot",
+  "surfaces": {
+    "canvas": "#0c3b2e",
+    "canvas-cover": "{surfaces.canvas}",
+    "surface": "#13503f",
+    "surface-raised": "#1c6651",
+    "muted": "#1c6651"
+  },
+  "text": {
+    "primary": "#f4f6ee",
+    "secondary": "#d6e3d9",
+    "muted": "#b0c9bb",
+    "faint": "#97b6a6",
+    "dim": "#8aab9a",
+    "highlight": "{text.primary}"
+  },
+  "borders": {
+    "default": "#2a6a56",
+    "subtle": "#1a5444",
+    "rule": "#2f7460",
+    "axis": "#5d9a85"
+  },
+  "ramps": {
+    "cyan": ["#1f8fa8", "#3fb3cc", "#74d3e6", "#b4ebf5"],
+    "amber": ["#b98a00", "#e0ac1a", "#ffd44a", "#ffe68f"],
+    "rose": ["#e0354f", "#ff5a6e", "#ff8a98", "#ffbcc4"],
+    "emerald": ["#12936a", "#1fbf8c", "#4fdcab", "#a3f0d3"],
+    "violet": ["#7d6be0", "#9c8df0", "#b9aef7", "#d9d3fb"],
+    "slate": ["#4f8a76", "#7fb09d", "#a5cbbb", "#d0e4da"]
+  },
+  "accents": {
+    "cyan": "{ramps.cyan.3}",
+    "cyan-bright": "{ramps.cyan.3}",
+    "cyan-soft": "{ramps.cyan.4}",
+    "blue": "{ramps.violet.2}",
+    "blue-soft": "{ramps.violet.3}",
+    "violet": "{ramps.violet.3}",
+    "violet-dim": "{ramps.violet.1}",
+    "emerald": "{ramps.emerald.3}",
+    "amber": "{ramps.amber.3}",
+    "amber-soft": "{ramps.amber.4}",
+    "rose": "{ramps.rose.3}",
+    "pink": "{ramps.rose.4}",
+    "slate": "{ramps.slate.3}"
+  },
+  "glows": {
+    "primary": "{accents.cyan}",
+    "secondary": "{accents.blue}",
+    "amber": "{accents.amber}",
+    "violet": "{accents.violet-dim}",
+    "emerald": "{accents.emerald}",
+    "rose": "{ramps.rose.1}"
+  },
+  "categorical": [
+    "{ramps.amber.3}",
+    "{ramps.slate.3}",
+    "{ramps.rose.3}",
+    "{ramps.cyan.3}",
+    "{ramps.violet.3}",
+    "{ramps.emerald.4}"
+  ],
+  "fonts": {
+    "sans": "'Hanken Grotesk', sans-serif",
+    "serif": "{fonts.sans}",
+    "mono": "{fonts.sans}"
+  },
+  "shape": {
+    "radius": "0px",
+    "hairline": "0px",
+    "card-width": "40",
+    "dim": "0.4"
+  },
+  "chart": {
+    "text": "{text.muted}",
+    "gridline": "{borders.subtle}",
+    "axis": "{borders.axis}",
+    "eyebrow": "{accents.cyan}",
+    "title": "{text.primary}",
+    "subtitle": "{text.muted}",
+    "source": "{text.faint}",
+    "graph-label": "{text.secondary}"
+  },
+  "data": {
+    "accent": "amber",
+    "neutral": "slate",
+    "panel": "{surfaces.canvas}",
+    "radius": "0",
+    "title": "{chart.title}",
+    "title-weight": "800",
+    "value": "{text.primary}",
+    "value-weight": "800",
+    "label": "{chart.text}",
+    "label-weight": "500",
+    "source": "{text.muted}",
+    "mark": "{ramps.slate.1}",
+    "fall": "{ramps.rose.3}",
+    "rule": "{borders.rule}",
+    "baseline": "{chart.axis}",
+    "step-back": "0.45",
+    "text-step-back": "0.72"
+  },
+  "qr-white": "#ffffff",
+  "brand": {
+    "name": "Decks",
+    "url": null,
+    "wordmark-gradient": "linear-gradient({text.primary}, {text.primary})",
+    "logo": null
+  },
+  "shapes": 1
+}

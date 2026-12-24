@@ -11,6 +11,7 @@ import { checkComponents } from "../mdx/component-check";
 import { slideRehypePlugins, slideRemarkPlugins } from "../mdx/math";
 import { checkMedia } from "../mdx/media-check";
 import { mermaidFences } from "../mdx/mermaid-fence";
+import { nameParts } from "../mdx/name-parts";
 import { removeNotes } from "../mdx/notes";
 import { readSource } from "../mdx/read-source";
 import { readSlide, scanSlidesWithCounts } from "../mdx/slides";
@@ -22,6 +23,7 @@ import { deckHtml, entryModule } from "./entry";
 import { errorReporting } from "./error-reporting";
 import { compileError, DeckError, displayPath } from "./errors";
 import { layersModule } from "./layers";
+import { themeModule } from "./theme";
 import { manifestModule, notesModule } from "./virtual-modules";
 
 const prefix = "virtual:react-decks/";
@@ -202,6 +204,7 @@ export function createDeckPlugins(
     async load(id) {
       if (normalizePath(id) === htmlFile) return deckHtml(current, false);
       if (id === `\0${prefix}entry`) return entryModule(current, options.remote === true);
+      if (id === `\0${prefix}theme` && current.theme) return themeModule(current.theme);
       if (id === `\0${prefix}components`) return (await scanDeck()).componentsCode;
       if (id === `\0${prefix}layers`) return layersModule(deck.dir, deck.config.credit);
       if (id !== `\0${prefix}manifest` && id !== `\0${prefix}notes`) return;
@@ -447,6 +450,7 @@ export function createDeckPlugins(
           totals.get(key),
           motionNames,
           slideRemarkPlugins(current.config),
+          current.theme && { componentNames },
         );
         const wasFailed = failures.delete(file);
         if (wasFailed) reporting.fixed(file);
@@ -491,7 +495,11 @@ export function createDeckPlugins(
         checkMedia(current.dir, () => motionNames),
         checkComponents(() => componentNames),
       ],
-      rehypePlugins: [...slideRehypePlugins(current.config), codeBlocks],
+      rehypePlugins: [
+        ...slideRehypePlugins(current.config),
+        codeBlocks,
+        ...(current.theme ? [nameParts] : []),
+      ],
     });
     return {
       ...mdxPlugin,

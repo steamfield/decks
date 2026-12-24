@@ -21,6 +21,8 @@ export interface DeckSource {
     below?: ComponentType;
     credit?: ComponentType | false;
   };
+  /** The deck's theme, and how many empty shape elements it draws with on each slide. */
+  readonly theme?: { readonly name: string; readonly shapes: number };
   /** Rendered notes keyed by slide id, one entry per segment. */
   readonly loadNotes?: () => Promise<Readonly<Record<string, readonly NoteHtml[]>>>;
 }

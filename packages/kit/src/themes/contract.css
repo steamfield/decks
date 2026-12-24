@@ -1,0 +1,113 @@
+@import "../styles/kit.css";
+/* What every theme starts from. A composed slide has a frame and named parts; the ornaments the
+   templates draw for the classic look step aside, because a theme draws its own. Everything here
+   is `:where()`, so any theme rule wins. */
+[data-deck-composition] {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  padding: var(--theme-frame, 100px 120px) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-size: calc(var(--theme-body, 46px) * var(--deck-text-scale, 1)) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.25 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+[data-deck-composition] :is(h1, h2, h3) {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-weight: var(--theme-title-weight, 700) !important;
+  letter-spacing: var(--theme-title-tracking, -0.03em);
+  line-height: 1;
+  text-wrap: balance;
+}
+[data-deck-composition] [data-deck-part="items"] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: auto;
+}
+[data-deck-composition] [data-deck-part="item"] {
+  margin: 0;
+  padding: 0;
+  line-height: 1.15;
+}
+[data-deck-composition]:not([data-deck-composition="chart"])
+  :is([data-deck-part="rule"], [data-deck-part="mark"] > svg, svg[data-deck-part="mark"]) {
+  display: none;
+}
+[data-deck-composition] [data-deck-part="support"] {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.15 !important;
+}
+/* A theme places a list against the slide, so nothing between them is a containing block. */
+/* The tick a timeline draws for itself; a theme draws the stops. */
+[data-deck-composition="steps"] [data-deck-part="item"]::before {
+  display: none;
+}
+[data-deck-composition="steps"] :has(> [data-deck-part="items"]) {
+  position: static;
+}
+[data-deck-composition] .rd-layout {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  padding: var(--theme-frame, 100px 120px) !important;
+}
+
+/* A readable size and place for every part, so a composition a theme has not drawn, or a part it
+   did not expect, still reads. A theme restates what it wants different. */
+[data-deck-composition] [data-deck-part="title"] {
+  font-size: calc(var(--theme-title, 128px) * var(--deck-text-scale, 1));
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1 !important;
+}
+[data-deck-composition] :is([data-deck-part="support"], [data-deck-part="caption"]) {
+  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
+  color: var(--od-text-secondary);
+}
+[data-deck-composition] [data-deck-part="label"] {
+  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
+}
+[data-deck-composition] [data-deck-part="before"] {
+  font-size: calc(80px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="grid"] [data-deck-part="items"] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  /* biome-ignore lint/complexity/noImportantStyles: answers the columns set inline */
+  grid-template-columns: none !important;
+  gap: 60px;
+  margin: auto 0;
+}
+[data-deck-composition="grid"] [data-deck-part="items"]:has(> :nth-child(5)) {
+  grid-auto-flow: row;
+  /* biome-ignore lint/complexity/noImportantStyles: answers the columns set inline */
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+[data-deck-composition="grid"] [data-deck-part="item"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-deck-composition="grid"] [data-deck-part="value"] {
+  font-size: calc(min(260px, 500px / (var(--chars, 4) * 0.56)) * var(--deck-text-scale, 1));
+  white-space: nowrap;
+}
+[data-deck-composition="grid"] [data-deck-part="label"] {
+  font-size: calc(68px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="grid"] [data-deck-part="media"] {
+  width: 340px;
+  font-size: 2.6em;
+}
+/* Words over a photograph stand on the slide's own ground. */
+[data-deck-composition="picture"]
+  figure:has(> [data-deck-part="media"])
+  > [data-deck-part="caption"] {
+  inset: auto auto 0 0;
+  max-width: 1300px;
+  padding: 60px 80px 70px 120px;
+  background: var(--od-canvas);
+}
+[data-deck-composition="picture"] figure > [data-deck-part="caption"] [data-deck-part="title"] {
+  font-size: calc(88px * var(--deck-text-scale, 1));
+}

@@ -4,12 +4,18 @@ import { type Hue, resolveTheme as resolve, type Theme, themeCss } from "./theme
 
 const LOOKS = { planes, classic };
 
+let registered: { name: string; tokens: unknown } | undefined;
 let active: Theme | undefined;
 let sheet: HTMLStyleElement | undefined;
 export type InkStep = 1 | 2 | 3 | 4;
 const initial = resolveTheme();
 export let CATEGORICAL_COLORS: string[] = initial.categorical;
 export let CANVAS: string = initial.surfaces.canvas;
+
+/** Makes a built-in theme's tokens what `extends: name` means. The generated entry calls it. */
+export function registerTheme(name: string, tokens: unknown): void {
+  registered = { name, tokens };
+}
 
 /**
  * The deck's theme merged over the look it `extends`: `planes`, or `classic`, the default before
@@ -21,6 +27,8 @@ export function resolveTheme(deckTheme?: unknown): Theme {
     typeof deckTheme === "object" && deckTheme && "extends" in deckTheme
       ? deckTheme.extends
       : "classic";
+  if (registered && look === registered.name)
+    return { ...resolve(registered.tokens, deckTheme), look: registered.name };
   if (look !== "planes" && look !== "classic")
     throw new Error(`theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`);
   return { ...resolve(LOOKS[look], deckTheme), look };
