@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { defaultAccent, ink } from "../theme/theme";
 import { Agenda } from "./agenda";
 import { BarBoard } from "./bar-board";
 import { CommandLine } from "./command-line";
@@ -45,7 +46,11 @@ export function MotionTemplate(props: MotionTemplateProps): ReactNode {
       className="od-motion-template"
       data-deck-template={props.template}
       data-placement={placement}
-      style={{ display: "contents" }}
+      // A theme colours its own surfaces with the accent the author picked.
+      style={{
+        display: "contents",
+        "--deck-accent": ink(props.accent ?? defaultAccent(), 3),
+      }}
     >
       {renderTemplate(props)}
     </div>

@@ -60,6 +60,7 @@ ul.rows > .row {
 .bar {
   align-self: stretch;
   flex: none;
+  border-radius: 0 var(--od-data-mark-radius) var(--od-data-mark-radius) 0;
 }
 .value,
 .reserve::after {

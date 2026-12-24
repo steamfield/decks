@@ -238,7 +238,7 @@ export function BarBoard({
             </li>
           ))}
         </ul>
-        <div className={styles.axis} aria-hidden="true">
+        <div data-deck-part="rule" className={styles.axis} aria-hidden="true">
           {ticks.map((tick) => (
             <span key={tick} style={{ left: `${(tick / ceiling) * 100}%` }}>
               {axisFormat.format(tick)}

@@ -4,8 +4,8 @@
    named part, a frame for slides made of parts, and the classic look's ornaments out of the way.
 
    A theme's rules come after these with the same specificity or more, so they win. The custom
-   properties here are the ones most themes set: `--theme-frame`, `--theme-body`, `--theme-title`,
-   `--theme-support`, `--theme-title-weight` and `--theme-title-tracking`. */
+   properties here are the ones most themes set: `--theme-frame`, `--theme-body`, `--theme-leading`,
+   `--theme-title`, `--theme-support`, `--theme-title-weight` and `--theme-title-tracking`. */
 
 /* ── Type, on every slide of a themed deck ── */
 [data-deck-themed] :is(h1, h2, h3, .od-title, .od-h2, .od-h3) {
@@ -15,7 +15,7 @@
   line-height: 1;
   text-wrap: balance;
 }
-[data-deck-themed] [data-deck-part="title"] {
+[data-deck-themed] [data-deck-part="title"]:where(:not([data-deck-part="panel"] > *)) {
   font-size: calc(var(--theme-title, 128px) * var(--deck-text-scale, 1));
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   line-height: 1 !important;
@@ -43,7 +43,7 @@
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   font-size: calc(var(--theme-body, 46px) * var(--deck-text-scale, 1)) !important;
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
-  line-height: 1.25 !important;
+  line-height: var(--theme-leading, 1.25) !important;
   display: flex;
   flex-direction: column;
   overflow: clip;
@@ -51,7 +51,8 @@
 [data-deck-themed]:where(:not([data-deck-composition]):has(> [data-deck-part])) {
   gap: 56px;
 }
-[data-deck-composition] .rd-layout {
+/* An image beside text runs to the slide's edges, so that layout keeps its own padding. */
+[data-deck-composition] .rd-layout:not([data-deck-layout="image-side"]) {
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   padding: var(--theme-frame, 100px 120px) !important;
 }
@@ -72,6 +73,11 @@
   padding: 0;
   list-style: none;
   width: auto;
+}
+/* The numbers of a numbered list are the author's; a template draws its own. */
+[data-deck-composition] ol[data-deck-part="items"]:where(:not([data-deck-template] *)) {
+  padding-left: 1.4em;
+  list-style: decimal;
 }
 [data-deck-composition] [data-deck-part="item"] {
   margin: 0;

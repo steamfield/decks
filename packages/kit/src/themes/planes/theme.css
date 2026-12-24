@@ -2,10 +2,12 @@
 @import "./fonts.css";
 @import "./story.css";
 @import "./data.css";
+@import "./templates.css";
 
 /* Planes: solid planes that overlap, run off the slide's edges and stack, newest on top. A slide
    makes one point and it is the largest thing on it; nothing is smaller than 34px.
-   Story slides are in story.css and what a chart needs beyond its tokens in data.css. */
+   Story slides are in story.css, motion templates in templates.css, and what a chart needs beyond
+   its tokens in data.css. */
 
 [data-deck-slide] {
   /* A plane's corner. A theme that squares `shape.radius` squares the planes with it. */
@@ -21,6 +23,8 @@
 }
 
 :root {
+  --theme-title-weight: 780;
+  --theme-title-tracking: -0.035em;
   --deck-code-background: color-mix(in oklab, var(--od-surface) 62%, var(--od-canvas));
   --deck-code-foreground: var(--od-text);
   --deck-code-keyword: var(--od-violet);
@@ -137,6 +141,21 @@
   line-height: 1.3 !important;
 }
 
+/* A claim in Markdown is a heading over what supports it, so it is smaller than a claim alone. */
+[data-deck-slide] h1[data-deck-part="title"]:not([class], [data-deck-layout] *) {
+  font-size: var(--od-type-head);
+}
+[data-deck-composition] [data-deck-part="item"]:not([data-deck-template] *) {
+  margin-bottom: 0.6em;
+}
+/* The kit's slide frame and the layouts keep their margins, whatever they hold. */
+.od-slide {
+  --theme-frame: 100px 120px;
+}
+[data-deck-layout] {
+  --theme-frame: 96px 120px;
+}
+
 /* ── Cover: the claim on the top plane, who and where below it ──
    A Cover that holds a chart, a list or code is a layout for that, so it gets no planes. */
 [data-deck-layout="cover"]:not(
@@ -145,7 +164,8 @@
   inset: 0 auto auto 0;
   width: 1560px;
   min-height: 850px;
-  padding: 112px 160px 120px 120px;
+  --theme-frame: 112px 160px 120px 120px;
+  padding: var(--theme-frame);
   justify-content: flex-start;
   gap: 48px;
   border-radius: 0 0 var(--od-plane);

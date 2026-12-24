@@ -49,7 +49,7 @@ export function PhotoReveal({ src, alt, caption, credit, at = 0 }: TemplateProps
             onLoad={(event) => finishImage(event.currentTarget)}
             onError={() => finishImage()}
           />
-          <div className={styles.scrim} aria-hidden="true" />
+          <div data-deck-part="rule" className={styles.scrim} aria-hidden="true" />
         </>
       )}
       <div data-deck-part="caption" className={styles.caption}>

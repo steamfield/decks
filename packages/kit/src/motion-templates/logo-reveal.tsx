@@ -52,7 +52,7 @@ export function LogoReveal({
             onLoad={(event) => finishImage(event.currentTarget)}
             onError={() => finishImage()}
           />
-          <hr style={{ backgroundColor: ink(accent, 3) }} />
+          <hr data-deck-part="rule" style={{ backgroundColor: ink(accent, 3) }} />
         </>
       )}
       {tagline && (
