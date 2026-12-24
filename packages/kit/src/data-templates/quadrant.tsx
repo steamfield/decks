@@ -138,6 +138,7 @@ export function Quadrant(props: DataProps<"quadrant">): ReactNode {
 
   return (
     <ChartFrame
+      template="quadrant"
       frame={frame}
       title={title}
       label={`Quadrant chart, ${items.length} items`}

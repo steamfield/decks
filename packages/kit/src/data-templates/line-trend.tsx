@@ -238,6 +238,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
 
   return (
     <ChartFrame
+      template="line-trend"
       frame={frame}
       title={build === "together" ? (takeaway ?? title) : title}
       takeaway={build === "together" ? undefined : takeaway}
@@ -264,7 +265,13 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
         aside={
           <div className={styles.endLabels}>
             {lines.map(({ index, label, last, end, top }) => (
-              <div key={index} className={styles.endLabel} ref={end} style={{ top: `${top}%` }}>
+              <div
+                key={index}
+                data-deck-part={index === focus ? "finding" : undefined}
+                className={styles.endLabel}
+                ref={end}
+                style={{ top: `${top}%` }}
+              >
                 <span>{label}</span>
                 {index === focus && !comparing && (
                   <span className={styles.value} ref={valueRef}>

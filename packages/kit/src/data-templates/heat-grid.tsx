@@ -153,6 +153,7 @@ export function HeatGrid(props: DataProps<"heat-grid">): ReactNode {
 
   return (
     <ChartFrame
+      template="heat-grid"
       frame={frame}
       title={title}
       label={`Heat grid, ${rows.length} rows by ${columns.length} columns`}

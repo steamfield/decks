@@ -25,7 +25,7 @@ export function VennOverlap({
     <div className={`od-body ${styles.diagram} ${sets.length === 3 ? styles.three : ""}`}>
       <div ref={regions} style={{ color: ink(accent, 3), "--accent": ink(accent, 1) }}>
         {Array.from(sets.entries(), ([i, label]) => (
-          <div key={`${i}-${label}`} className={styles.region}>
+          <div key={`${i}-${label}`} data-deck-part="item" className={styles.region}>
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <circle
                 cx="50"
@@ -37,11 +37,13 @@ export function VennOverlap({
                 strokeWidth="0.45"
               />
             </svg>
-            <p className="od-body">{label}</p>
+            <p data-deck-part="label" className="od-body">
+              {label}
+            </p>
           </div>
         ))}
       </div>
-      <h2 ref={shared} className={styles.shared}>
+      <h2 data-deck-part="label" ref={shared} className={styles.shared}>
         {overlap}
       </h2>
     </div>

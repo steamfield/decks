@@ -60,7 +60,7 @@ export function Spotlight({
         color: ink(accent, 3),
       }}
     >
-      <div className={styles.image}>
+      <div data-deck-part="media" className={styles.image}>
         <img ref={photo} src={src} alt={alt} />
         <div hidden={imageState !== "ready"}>
           <img className={styles.light} src={src} alt="" />
@@ -70,7 +70,7 @@ export function Spotlight({
           <span className={styles.leader} aria-hidden="true" />
         </div>
       </div>
-      <p hidden={imageState === "loading"} className={styles.caption}>
+      <p hidden={imageState === "loading"} data-deck-part="caption" className={styles.caption}>
         <strong>{label}</strong>
       </p>
       {imageState !== "loading" && <SpotlightEntrance photo={photo} at={at} />}

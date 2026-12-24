@@ -2,6 +2,7 @@ import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./agenda.module.css";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
@@ -17,16 +18,17 @@ export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProp
     throw new Error(`agenda: invalid current ${current}`);
   const list = useRef<HTMLOListElement>(null);
   const layout = (
-    <ol ref={list} className={`od-body ${styles.agenda}`}>
+    <ol data-deck-part="items" ref={list} className={`od-body ${styles.agenda}`}>
       {Array.from(items.entries(), ([index, item]) => {
         const section = index + 1;
         return (
           <li
+            data-deck-part="item"
             key={section}
             aria-current={section === current ? "step" : undefined}
             style={{ color: section === current ? ink(accent, 3) : undefined }}
           >
-            <span className={styles.marker} aria-hidden="true">
+            <span data-deck-part="marker" className={styles.marker} aria-hidden="true">
               {section < current ? "✓" : String(section).padStart(2, "0")}
             </span>
             {section < current && <span className={styles.done}>Completed: </span>}
@@ -55,6 +57,7 @@ export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProp
       );
       if (selected) {
         slidePlane(tl, row, start);
+        arrive(tl, row, start);
         // Keep the moving number in its own lane until it meets the selected row.
         tl.fromTo(
           row.firstElementChild,

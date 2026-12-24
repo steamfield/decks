@@ -154,6 +154,7 @@ export function Scatter(props: DataProps<"scatter">): ReactNode {
 
   return (
     <ChartFrame
+      template="scatter"
       frame={frame}
       title={title}
       label={`Scatter chart, ${points.length} points, ${x} and ${y}`}

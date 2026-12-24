@@ -1,6 +1,7 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./quote-card.module.css";
 import { slidePlane } from "./slide-plane";
@@ -18,14 +19,23 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
   const split = useRef<SplitText | null>(null);
   const layout = (
     <figure className={styles.card} ref={card} style={{ "--accent": ink(accent, 3) }}>
-      <svg ref={marks} viewBox="0 0 90 52" aria-hidden="true" stroke={ink(accent, 3)} fill="none">
+      <svg
+        data-deck-part="mark"
+        ref={marks}
+        viewBox="0 0 90 52"
+        aria-hidden="true"
+        stroke={ink(accent, 3)}
+        fill="none"
+      >
         <path pathLength="1" strokeDasharray="1" d="M35 6 C19 12 9 26 10 44 L30 44" />
         <path pathLength="1" strokeDasharray="1" d="M76 6 C60 12 50 26 51 44 L71 44" />
       </svg>
       <blockquote>
-        <h2 ref={heading}>{quote}</h2>
+        <h2 data-deck-part="title" ref={heading}>
+          {quote}
+        </h2>
       </blockquote>
-      <figcaption className="od-body" ref={credit}>
+      <figcaption data-deck-part="support" className="od-body" ref={credit}>
         {source}
       </figcaption>
     </figure>
@@ -54,6 +64,8 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
       { strokeDashoffset: 1 },
       { strokeDashoffset: 0, duration: duration.slow, stagger, ease: ease.land },
     );
+    arrive(tl, card.current, 0);
+    arrive(tl, card.current, duration.base, "--deck-arrive-late");
     const frame = 1 / 60;
     tl.fromTo(heading.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, duration.quick);
 

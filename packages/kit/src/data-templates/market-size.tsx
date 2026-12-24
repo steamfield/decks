@@ -155,6 +155,7 @@ export function MarketSize(props: DataProps<"market-size">): ReactNode {
 
   return (
     <ChartFrame
+      template="market-size"
       frame={frame}
       title={title}
       source={source}

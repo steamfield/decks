@@ -55,7 +55,11 @@ export function LogoReveal({
           <hr style={{ backgroundColor: ink(accent, 3) }} />
         </>
       )}
-      {tagline && <p className="od-body">{tagline}</p>}
+      {tagline && (
+        <p data-deck-part="support" className="od-body">
+          {tagline}
+        </p>
+      )}
       {image !== "loading" && <LogoEntrance figure={figure} at={at} />}
     </figure>
   );

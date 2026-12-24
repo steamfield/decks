@@ -1,6 +1,7 @@
 import { duration, ease, rise, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
 import { slidePlane } from "./slide-plane";
@@ -33,11 +34,13 @@ export function TitleReveal({
   }, []);
   const layout = (
     <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
-      <h2 ref={headline}>{title}</h2>
+      <h2 data-deck-part="title" ref={headline}>
+        {title}
+      </h2>
       {subtitle && (
         <>
-          <div className={styles.rule} ref={rule} aria-hidden="true" />
-          <figcaption className="od-body">
+          <div data-deck-part="rule" className={styles.rule} ref={rule} aria-hidden="true" />
+          <figcaption data-deck-part="support" className="od-body">
             <span ref={caption}>{subtitle}</span>
           </figcaption>
         </>
@@ -52,6 +55,7 @@ export function TitleReveal({
       0,
     );
     slidePlane(tl, figure.current, 0);
+    arrive(tl, figure.current, 0);
     const last = riseWords(tl, headline.current, words.current?.words ?? [], 0);
     if (rule.current)
       tl.fromTo(

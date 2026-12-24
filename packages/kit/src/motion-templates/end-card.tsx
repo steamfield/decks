@@ -1,6 +1,7 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import styles from "./end-card.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
@@ -18,15 +19,18 @@ export function EndCard({ title, link, at = 0, accent = "cyan" }: TemplateProps<
   const split = useRef<SplitText | null>(null);
   const layout = (
     <div className={styles.card} ref={card} style={{ "--lit": ink(accent, 3) }}>
-      <h2 ref={heading}>{title}</h2>
+      <h2 data-deck-part="title" ref={heading}>
+        {title}
+      </h2>
       <span
+        data-deck-part="rule"
         className={styles.rule}
         aria-hidden="true"
         ref={rule}
         style={{ backgroundColor: ink(accent, 3) }}
       />
       {link && (
-        <a className="od-body" href={link} ref={address}>
+        <a data-deck-part="support" className="od-body" href={link} ref={address}>
           {link}
         </a>
       )}
@@ -49,6 +53,7 @@ export function EndCard({ title, link, at = 0, accent = "cyan" }: TemplateProps<
   }, []);
   useTemplateMotion(at, (tl) => {
     slidePlane(tl, card.current, 0);
+    arrive(tl, card.current, 0);
     tl.fromTo(
       heading.current,
       { autoAlpha: 0 },

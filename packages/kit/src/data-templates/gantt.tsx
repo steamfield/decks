@@ -161,6 +161,7 @@ export function Gantt(props: DataProps<"gantt">): ReactNode {
 
   return (
     <ChartFrame
+      template="gantt"
       frame={frame}
       title={title}
       label={`Gantt chart, ${tasks.length} tasks, ${ticks[0]} to ${ticks.at(-1)}`}

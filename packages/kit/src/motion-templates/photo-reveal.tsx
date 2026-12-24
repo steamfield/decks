@@ -2,6 +2,7 @@ import { duration, ease } from "@react-decks/motion";
 import { registerSettleProbe } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./photo-reveal.module.css";
 import { slidePlane } from "./slide-plane";
@@ -43,6 +44,7 @@ export function PhotoReveal({ src, alt, caption, credit, at = 0 }: TemplateProps
       {image !== "failed" && (
         <>
           <img
+            data-deck-part="media"
             src={src}
             alt={alt}
             onLoad={(event) => finishImage(event.currentTarget)}
@@ -51,9 +53,13 @@ export function PhotoReveal({ src, alt, caption, credit, at = 0 }: TemplateProps
           <div className={styles.scrim} aria-hidden="true" />
         </>
       )}
-      <div className={styles.caption}>
-        <h2>{caption}</h2>
-        {credit && <p className="od-body">{credit}</p>}
+      <div data-deck-part="caption" className={styles.caption}>
+        <h2 data-deck-part="title">{caption}</h2>
+        {credit && (
+          <p data-deck-part="support" className="od-body">
+            {credit}
+          </p>
+        )}
       </div>
       {image !== "loading" && <PhotoEntrance figure={figure} at={at} />}
     </figure>
@@ -66,6 +72,7 @@ function PhotoEntrance({ figure, at }: { figure: RefObject<HTMLElement | null>; 
     if (!card) return;
     const image = card.querySelector("img");
     slidePlane(tl, card, duration.quick);
+    arrive(tl, card, duration.quick);
     const scrim = card.querySelector('[aria-hidden="true"]');
     const credit = card.querySelector("p");
     const frame = 1 / 60;

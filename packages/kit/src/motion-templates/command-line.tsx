@@ -28,7 +28,7 @@ export function CommandLine({ command, at = 0, accent = "cyan" }: TemplateProps<
     };
   }, []);
   const layout = (
-    <div className={styles.bar} ref={bar}>
+    <div data-deck-part="panel" className={styles.bar} ref={bar}>
       <span className={styles.prompt} aria-hidden="true" style={{ color: ink(accent, 3) }}>
         $
       </span>

@@ -135,6 +135,7 @@ export function Funnel(props: DataProps<"funnel">): ReactNode {
 
   return (
     <ChartFrame
+      template="funnel"
       frame={frame}
       title={title}
       label={`Funnel chart, ${stages.length} stages`}

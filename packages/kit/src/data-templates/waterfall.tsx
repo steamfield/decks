@@ -201,6 +201,7 @@ export function Waterfall(props: DataProps<"waterfall">) {
 
   return (
     <ChartFrame
+      template="waterfall"
       frame={frame}
       source={source}
       title={title}

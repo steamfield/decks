@@ -66,6 +66,7 @@ export function TeamGrid({ people, at = 0, accent = "cyan" }: TemplateProps<"tea
   return (
     <>
       <ul
+        data-deck-part="items"
         ref={cards}
         className={`od-body ${styles.people}`}
         style={{
@@ -80,9 +81,10 @@ export function TeamGrid({ people, at = 0, accent = "cyan" }: TemplateProps<"tea
             .join("")
             .toUpperCase();
           return (
-            <li key={`${i}-${name}`}>
+            <li data-deck-part="item" key={`${i}-${name}`}>
               {src && photos.get(src) !== false ? (
                 <img
+                  data-deck-part="media"
                   src={src}
                   alt={name}
                   aria-hidden="true"
@@ -106,6 +108,7 @@ export function TeamGrid({ people, at = 0, accent = "cyan" }: TemplateProps<"tea
                 />
               ) : (
                 <span
+                  data-deck-part="media"
                   aria-hidden="true"
                   className={styles.initials}
                   style={{ color: ink(accent, 3) }}
@@ -113,8 +116,10 @@ export function TeamGrid({ people, at = 0, accent = "cyan" }: TemplateProps<"tea
                   {initials}
                 </span>
               )}
-              <h2>{name}</h2>
-              <p className="od-body">{role}</p>
+              <h2 data-deck-part="label">{name}</h2>
+              <p data-deck-part="support" className="od-body">
+                {role}
+              </p>
             </li>
           );
         })}

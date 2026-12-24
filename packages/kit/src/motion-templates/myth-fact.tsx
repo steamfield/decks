@@ -1,6 +1,7 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./myth-fact.module.css";
 import { slidePlane } from "./slide-plane";
@@ -19,12 +20,12 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
   const answer = useRef<HTMLHeadingElement>(null);
   const layout = (
     <div ref={statements} className={styles.statements} style={{ "--accent": ink(accent, 3) }}>
-      <h2 ref={claim}>
+      <h2 data-deck-part="before" ref={claim}>
         <span ref={strike} className={styles.strike}>
           {myth}
         </span>
       </h2>
-      <h2 ref={answer}>
+      <h2 data-deck-part="title" ref={answer}>
         <span className={styles.fact}>{fact}</span>
       </h2>
     </div>
@@ -60,6 +61,7 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
         );
         const crossed = tl.duration();
         slidePlane(tl, statements.current, crossed);
+        arrive(tl, statements.current, crossed);
         tl.fromTo(answer.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, crossed);
         tl.fromTo(answer.current, hidden, shown, crossed);
       },

@@ -127,6 +127,7 @@ export function Slope(props: DataProps<"slope">): ReactNode {
 
   return (
     <ChartFrame
+      template="slope"
       frame={frame}
       title={title}
       label={`Slope chart, ${rows.length} categories`}

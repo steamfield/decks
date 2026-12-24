@@ -30,6 +30,7 @@ export function IconArray({
   const layout = (
     <div className={styles.array}>
       <svg
+        data-deck-part="media"
         ref={grid}
         role="img"
         aria-label={`${filled} of ${total} highlighted`}
@@ -43,7 +44,9 @@ export function IconArray({
           );
         })}
       </svg>
-      <h2 ref={heading}>{label}</h2>
+      <h2 data-deck-part="title" ref={heading}>
+        {label}
+      </h2>
     </div>
   );
   useTemplateMotion(at, (tl) => {

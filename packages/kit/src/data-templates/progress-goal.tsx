@@ -117,6 +117,7 @@ export function ProgressGoal({
 
   return (
     <ChartFrame
+      template="progress-goal"
       frame={frame}
       title={title}
       source={source}
