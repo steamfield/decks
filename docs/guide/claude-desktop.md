@@ -60,7 +60,7 @@ Then ask for changes in plain sentences, one at a time: "Make the title on slide
 
 ## See your deck
 
-Claude opens a preview in your web browser. It updates by itself each time Claude changes a slide, so you can keep it open while you chat.
+Claude opens a preview in your web browser. It updates by itself each time Claude changes a slide, so keep it open while you chat.
 
 In the preview, the right and left arrow keys move through the slides and each step within a slide. Press `P` to open the presenter view in a separate window, with your speaker notes and what comes next. Press `F` for full screen. The [presenting guide](presenting.md) lists every key.
 

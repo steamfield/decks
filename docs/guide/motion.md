@@ -198,7 +198,7 @@ Props: `at`, `until`.
 Draws a hand-drawn mark around inline text on click `at`, and removes it at `until`. The text is always visible and readable; only the mark comes and goes. Going back un-draws it.
 
 ```mdx demo="guide-demos/mark"
-The fix was <Mark kind="circle" at={1}>one line</Mark>, and <Mark at={2}>nobody</Mark> had read it.
+The fix was <Mark kind="circle" at={1}>one line</Mark> and <Mark at={2}>nobody</Mark> had read it.
 ```
 
 Props: `at`, `until`, `kind` and `color`.
