@@ -422,7 +422,7 @@
   background: none;
 }
 [data-deck-composition="chart"] [data-deck-part="title"] {
-  margin-bottom: 0.8em;
+  margin-bottom: 102px;
 }
 [data-deck-composition="chart"] [data-deck-part="title"] p {
   max-width: 15em;
