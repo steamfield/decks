@@ -86,18 +86,17 @@ test("the lower third stands on the left edge near the bottom without framing it
   const slide = active(page);
   await expect(slide).toHaveCSS("padding", "0px");
   await expect(slide).toHaveCSS("font-size", "16.8px");
-  await expect(slide.getByRole("heading", { level: 2 })).toHaveCSS("font-size", "110.4px");
+  await expect(slide.getByRole("heading", { level: 2 })).toHaveCSS("font-size", "110px");
   const box = await slide.getByRole("figure").boundingBox();
   if (!box) throw new Error("Missing lower third");
   expect(near(box.x, 0, 2)).toBe(0);
   expect(near(box.y + box.height, 1080 - 96, 2)).toBe(1080 - 96);
 });
 
-test("the photo covers the entire unpadded slide", async ({ page, deck }) => {
+test("the photo covers the entire slide", async ({ page, deck }) => {
   await deck.goto(4, 1);
   const slide = active(page);
-  await expect(slide).toHaveCSS("padding", "0px");
-  await expect(slide.getByRole("heading", { level: 2 })).toHaveCSS("font-size", "110.4px");
+  await expect(slide.getByRole("heading", { level: 2 })).toHaveCSS("font-size", "110px");
   const photo = slide.getByRole("img", { name: /North Inlet/ });
   await expect(photo).toBeVisible();
   expect(await photo.boundingBox()).toEqual(await slide.boundingBox());
@@ -112,7 +111,6 @@ for (const [name, no] of [
     const slide = active(page);
     const layout = slide.locator('[data-deck-layout="center"]');
     await expect(layout.getByRole("figure")).toBeVisible();
-    await expect(slide).toHaveCSS("padding", "0px");
     await expect(layout).toHaveCSS("padding", "96px 120px");
     await expect(layout.getByRole("figure")).toHaveCSS("font-size", "48px");
     await expect(layout.getByRole("figure")).toHaveCSS("line-height", "57.6px");

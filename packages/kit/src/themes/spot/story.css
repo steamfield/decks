@@ -107,8 +107,8 @@
     position: absolute;
     z-index: -1;
     left: calc(26 * var(--sw));
-    top: calc(-36 * var(--sh));
-    width: calc(78 * var(--sw));
+    top: calc(-32 * var(--sh));
+    width: calc(74 * var(--sw));
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--disc);

@@ -126,6 +126,13 @@ describe("a slide in a layout or the kit's frame", () => {
     expect(frame("<YardMap />")).toBeUndefined();
   });
 
+  it("a heading over a motion template is a chart when the template draws one", () => {
+    const under = (template: string) =>
+      kindOf(`${kit}# Four stops\n\n<MotionTemplate template="${template}" />`);
+    expect(under("bar-board")).toBe("chart");
+    expect(under("process-flow")).toBeUndefined();
+  });
+
   it("a story slide has no kind, even as a cover", () => {
     expect(
       kindOf('<div className="od-slide is-story is-cover">\n\n# Title\n\n</div>'),

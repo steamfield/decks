@@ -217,6 +217,9 @@ function roleOf(node: ClickNode, builtIns: BuiltIns): string | undefined {
   const builtIn = builtInOf(node, builtIns);
   if (builtIn === "DataTemplate")
     return DATA_TEMPLATES.has(literalAttribute(node, "template")) ? "chart" : undefined;
+  // Any other motion template is composed for a slide of its own, so beside a heading it has no kind.
+  if (builtIn === "MotionTemplate")
+    return TEMPLATE_KINDS.get(literalAttribute(node, "template")) === "chart" ? "chart" : undefined;
   if (builtIn !== undefined && TEXT_STEPS.has(builtIn)) return "support";
   if (isStepWrapper(node, builtIns)) return typeClassPart(jsxClasses(node)) ?? "support";
   const tag = htmlTag(node);

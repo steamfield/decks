@@ -153,6 +153,10 @@
 /* A layout holding more than text, such as a chart, stacks it close. */
 [data-deck-themed]:not([data-deck-composition]) > .rd-layout {
   gap: 48px;
+
+  & > [data-deck-part="title"] {
+    font-size: calc(108px * var(--deck-text-scale, 1));
+  }
 }
 
 [data-deck-themed] > .od-slide:not(.is-story) > [data-deck-part="title"]:not(:last-child) {
@@ -522,6 +526,12 @@
 }
 [data-deck-composition="chart"] [data-deck-part="source"] {
   font-size: 0.72em;
+}
+/* A board prints its values, so its axis only holds its place in the grid. */
+[data-deck-composition="chart"] [data-deck-part="panel"] > [data-deck-part="rule"] {
+  visibility: hidden;
+  height: 0;
+  margin: 0;
 }
 /* The disc lands on what the chart found, on the click that says so. `--said` is 0 until then. */
 [data-deck-composition="chart"] {

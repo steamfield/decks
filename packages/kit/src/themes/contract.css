@@ -61,7 +61,7 @@
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   padding: 0 !important;
 }
-[data-deck-themed] > .od-slide:not(.is-story) {
+:where([data-deck-themed]) > .od-slide:where(:not(.is-story)) {
   position: static;
   padding: var(--theme-frame, 100px 120px);
   background: none;

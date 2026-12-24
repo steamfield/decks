@@ -703,7 +703,10 @@
   }
 }
 /* A drawn device is a solid body, with the accent on its small parts. */
-[data-deck-composition="picture"] [data-deck-part="media"] > svg > :is(rect, rect + path) {
+[data-deck-composition="picture"]
+  [data-deck-part="media"]
+  > svg
+  > :is(rect, rect + path:not([stroke-linecap])) {
   stroke: none;
 }
 /* A detail of a picture, named beside it. */

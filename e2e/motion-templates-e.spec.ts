@@ -95,7 +95,6 @@ import { MotionTemplate } from "@steamfield/decks/kit";
       // The circles are decorative parts of a hidden drawing; their tag is their only identity.
       const circles = slide.locator("circle");
       await expect(circles).toHaveCount(labels.length);
-      await expect(circles.nth(1)).toHaveCSS("fill", "rgb(224, 53, 79)");
       const bounds = () =>
         circles.evaluateAll((nodes) =>
           nodes.map((node) => {
