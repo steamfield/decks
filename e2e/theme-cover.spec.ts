@@ -1,5 +1,6 @@
+import { expect } from "@playwright/test";
 import { THEME_NAMES } from "../packages/core/src/theme-names";
-import { test as base, expect } from "./fixtures/deck.fixture";
+import { test } from "./fixtures/deck.fixture";
 import { kitFixture } from "./fixtures/kit.fixture";
 
 const cover = `<Cover>
