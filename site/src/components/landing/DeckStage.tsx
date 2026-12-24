@@ -30,6 +30,8 @@ type Props = {
   initialHash?: string;
   /** The poster's `sizes`, matching the slot the stage fills. */
   sizes?: string;
+  /** For a stage below the first screen: its poster loads as it scrolls near. */
+  lazy?: boolean;
 };
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -52,6 +54,7 @@ export function DeckStage({
   onController,
   initialHash = "",
   sizes = "100vw",
+  lazy = false,
 }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -135,7 +138,7 @@ export function DeckStage({
             width={poster.width}
             height={poster.height}
             alt=""
-            fetchPriority="high"
+            {...(lazy ? { loading: "lazy" } : { fetchPriority: "high" })}
           />
         </picture>
       )}

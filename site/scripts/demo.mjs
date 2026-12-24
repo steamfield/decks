@@ -107,9 +107,11 @@ const freePort = () =>
   });
 
 function build(name) {
+  const { theme, deck } = entryOf(name);
+  const source = theme ? themedCopy(name, deck, theme) : aliasOf(name);
   const out = join(site, "public/d", name);
   rmSync(out, { recursive: true, force: true });
-  run("bun", ["run", "decks", "build", aliasOf(name), "--base", `/d/${name}/`, "--out", out], {
+  run("bun", ["run", "decks", "build", source, "--base", `/d/${name}/`, "--out", out], {
     cwd: repo,
   });
 }
@@ -415,16 +417,29 @@ function shot(entry, slide, clicks, outDir) {
   return png;
 }
 
-/** A copy of the deck with demo/light-theme.json merged over its own theme.json. */
-function lightCopy(name) {
-  const copy = join(work, `${name}-light`);
+/** A copy of the deck in examples/<deck>/, as .demo/<name>. */
+function copyDeck(deck, name) {
+  const copy = join(work, name);
   rmSync(copy, { recursive: true, force: true });
-  cpSync(join(repo, "examples", name), copy, {
+  cpSync(join(repo, "examples", deck), copy, {
     recursive: true,
     filter: (source) => !source.includes("node_modules"),
   });
   // Bun installs this deck's direct dependencies beside it, outside the copy.
-  symlinkSync(join(repo, "examples", name, "node_modules"), join(copy, "node_modules"), "dir");
+  symlinkSync(join(repo, "examples", deck, "node_modules"), join(copy, "node_modules"), "dir");
+  return copy;
+}
+
+/** A copy of the deck whose theme.json names `theme` and nothing else. */
+function themedCopy(name, deck, theme) {
+  const copy = copyDeck(deck, name);
+  writeFileSync(join(copy, "theme.json"), `${JSON.stringify({ extends: theme }, null, 2)}\n`);
+  return copy;
+}
+
+/** A copy of the deck with demo/light-theme.json merged over its own theme.json. */
+function lightCopy(name) {
+  const copy = copyDeck(name, `${name}-light`);
   const own = join(copy, "theme.json");
   const light = JSON.parse(readFileSync(join(site, "demo/light-theme.json"), "utf8"));
   const defaults = JSON.parse(

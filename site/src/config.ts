@@ -76,6 +76,16 @@ export const site = {
       label: `Browse all ${count} data templates`,
     }),
   },
+  themeSwitch: {
+    heading: "Change one word in theme.json to restyle a whole deck.",
+    lede: "The name after extends picks the theme. It sets the type, the colors, where things sit on each kind of slide and how they move.",
+    note: "Both decks here are built from the same slide files.",
+    command: "decks new my-talk --theme spot",
+    docs: { href: "/docs/themes/", label: "Choose a theme" },
+    ownHeading: "Set your own colors and fonts on top",
+    ownLede:
+      "A deck's theme.json sets only the keys it lists, and the rest keep the theme's values.",
+  },
   /** The H1. */
   tagline: "Build animated presentations with coding agents.",
   description:
@@ -222,7 +232,7 @@ export const site = {
   /** From the package's package.json. */
   license,
   /** Components that hydrate on the landing page. The build test fails on any other island. */
-  islands: ["AgentSession", "DeckPlayer", "MotionShowcase", "InstallTabs"],
+  islands: ["AgentSession", "DeckPlayer", "MotionShowcase", "ThemeSwitch", "InstallTabs"],
 };
 
 /** Docs sidebar groups, in order. A page's `group` frontmatter must be one of these ids. */

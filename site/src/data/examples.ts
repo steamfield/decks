@@ -27,6 +27,10 @@ import { loadRun, runFigures } from "./fixtures";
 
 export type ExampleEntry = {
   name: string;
+  /** The directory under examples/, when it isn't `name`: a themed build of that deck. */
+  deck?: string;
+  /** The theme the build's theme.json names in place of the deck's own. */
+  theme?: string;
   startSlide?: number;
   startBeat?: number;
   provenance: ProvenanceKind;
@@ -64,7 +68,7 @@ const site = process.cwd();
 const repo = join(site, "..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 
-export const deckDir = (name: string) => join(repo, "examples", name);
+export const deckDir = (name: string) => join(repo, "examples", entryFor(name)?.deck ?? name);
 export const recordingPath = (name: string) => join(site, "fixtures/examples", `${name}.json`);
 export const loopPath = (name: string) => join(site, "fixtures/examples", `${name}.loop.json`);
 export const editsPath = (name: string) => join(site, "fixtures/examples", `${name}.edits.json`);

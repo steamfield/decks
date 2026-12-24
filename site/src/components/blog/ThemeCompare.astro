@@ -31,7 +31,7 @@ const stills = (name: string) => ({
     <input type="radio" name={radioName} id={defaultId} class="sr-only" checked />
     <input type="radio" name={radioName} id={lightId} class="sr-only" />
     <div class="theme-tabs">
-      <label for={defaultId}>Default theme</label>
+      <label for={defaultId}>Before</label>
       <label for={lightId}>With this theme.json</label>
     </div>
     <div class="theme-stills">
@@ -52,7 +52,7 @@ const stills = (name: string) => ({
             width="1280"
             height="720"
             loading="lazy"
-            alt={`A slide from the ${STILL_DECK} deck, "${stillTitle}", with the default theme`}
+            alt={`A slide from the ${STILL_DECK} deck, "${stillTitle}", in the kit's own colors`}
           />
         </picture>
       </figure>

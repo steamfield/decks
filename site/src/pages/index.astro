@@ -7,6 +7,7 @@ import { DeckPlayer } from "../components/landing/DeckPlayer";
 import { InstallTabs } from "../components/landing/InstallTabs";
 import MotionSource from "../components/landing/MotionSource.astro";
 import { MotionShowcase } from "../components/landing/MotionShowcase";
+import { ThemeSwitch } from "../components/landing/ThemeSwitch";
 import {
   DeckProse,
   ExampleGallery,
@@ -18,6 +19,7 @@ import {
 import { agents, site } from "../config";
 import { phoneScript, turns } from "../data/agent-session";
 import { dataTemplateNames, loadDataShowcase } from "../data/data-showcase";
+import { loadThemeSwitch } from "../data/theme-switch";
 import { entryFor, loadExample, loadExamples, loadPosters } from "../data/examples";
 import { loadMotionShowcase } from "../data/motion-showcase";
 import { loadProjectFiles, setupCommands } from "../data/project";
@@ -229,11 +231,20 @@ const files = loadProjectFiles();
     <ExampleGallery examples={examples} />
   </Section>
 
-  <Section
-    id="themes"
-    title="One theme.json restyles every slide."
-    lede="Colors, fonts and cover branding come from one theme file. A deck's theme.json sets only the keys it lists, and the rest keep their defaults."
-  >
+  <Section id="themes" title={site.themeSwitch.heading} lede={site.themeSwitch.lede}>
+    <ThemeSwitch client:visible {...loadThemeSwitch()}>
+      <p>
+        {site.themeSwitch.note} Start a deck in a theme with <code>{site.themeSwitch.command}</code>
+        .
+      </p>
+      <p>
+        <a href={site.themeSwitch.docs.href}>{site.themeSwitch.docs.label}</a>
+      </p>
+    </ThemeSwitch>
+    <div class="theme-own">
+      <h3>{site.themeSwitch.ownHeading}</h3>
+      <p>{site.themeSwitch.ownLede}</p>
+    </div>
     <ThemeCompare />
   </Section>
 
