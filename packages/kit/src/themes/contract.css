@@ -1,8 +1,43 @@
 @import "../styles/kit.css";
-/* What every theme starts from. A composed slide has a frame and named parts; the ornaments the
-   templates draw for the classic look step aside, because a theme draws its own. Everything here
-   is `:where()`, so any theme rule wins. */
-[data-deck-composition] {
+
+/* What every theme starts from, so a slide the theme has not drawn still reads: type for every
+   named part, a frame for slides made of parts, and the classic look's ornaments out of the way.
+
+   A theme's rules come after these with the same specificity or more, so they win. The custom
+   properties here are the ones most themes set: `--theme-frame`, `--theme-body`, `--theme-title`,
+   `--theme-support`, `--theme-title-weight` and `--theme-title-tracking`. */
+
+/* ── Type, on every slide of a themed deck ── */
+[data-deck-themed] :is(h1, h2, h3, .od-title, .od-h2, .od-h3) {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-weight: var(--theme-title-weight, 700) !important;
+  letter-spacing: var(--theme-title-tracking, -0.03em);
+  line-height: 1;
+  text-wrap: balance;
+}
+[data-deck-themed] [data-deck-part="title"] {
+  font-size: calc(var(--theme-title, 128px) * var(--deck-text-scale, 1));
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1 !important;
+}
+[data-deck-themed] :is([data-deck-part="support"], [data-deck-part="caption"]) {
+  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.15 !important;
+  color: var(--od-text-secondary);
+}
+[data-deck-themed] [data-deck-part="label"] {
+  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
+}
+[data-deck-themed] [data-deck-part="before"] {
+  font-size: calc(80px * var(--deck-text-scale, 1));
+}
+
+/* ── The frame ──
+   A slide of a known kind has it, and so does one with parts straight on it, such as a heading over
+   a component of the deck's own. A component that fills the slide by itself keeps the whole canvas. */
+[data-deck-composition],
+[data-deck-themed]:where(:has(> [data-deck-part])) {
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   padding: var(--theme-frame, 100px 120px) !important;
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
@@ -13,13 +48,15 @@
   flex-direction: column;
   overflow: clip;
 }
-[data-deck-composition] :is(h1, h2, h3) {
-  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
-  font-weight: var(--theme-title-weight, 700) !important;
-  letter-spacing: var(--theme-title-tracking, -0.03em);
-  line-height: 1;
-  text-wrap: balance;
+[data-deck-themed]:where(:not([data-deck-composition]):has(> [data-deck-part])) {
+  gap: 56px;
 }
+[data-deck-composition] .rd-layout {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  padding: var(--theme-frame, 100px 120px) !important;
+}
+
+/* ── Lists ── */
 [data-deck-composition] [data-deck-part="items"] {
   margin: 0;
   padding: 0;
@@ -31,44 +68,22 @@
   padding: 0;
   line-height: 1.15;
 }
+
+/* ── What the templates draw for the classic look ── */
 [data-deck-composition]:not([data-deck-composition="chart"])
   :is([data-deck-part="rule"], [data-deck-part="mark"] > svg, svg[data-deck-part="mark"]) {
   display: none;
 }
-[data-deck-composition] [data-deck-part="support"] {
-  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
-  line-height: 1.15 !important;
-}
-/* A theme places a list against the slide, so nothing between them is a containing block. */
 /* The tick a timeline draws for itself; a theme draws the stops. */
 [data-deck-composition="steps"] [data-deck-part="item"]::before {
   display: none;
 }
+/* A theme places these against the slide, so nothing between them is a containing block. */
 [data-deck-composition="steps"] :has(> [data-deck-part="items"]) {
   position: static;
 }
-[data-deck-composition] .rd-layout {
-  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
-  padding: var(--theme-frame, 100px 120px) !important;
-}
 
-/* A readable size and place for every part, so a composition a theme has not drawn, or a part it
-   did not expect, still reads. A theme restates what it wants different. */
-[data-deck-composition] [data-deck-part="title"] {
-  font-size: calc(var(--theme-title, 128px) * var(--deck-text-scale, 1));
-  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
-  line-height: 1 !important;
-}
-[data-deck-composition] :is([data-deck-part="support"], [data-deck-part="caption"]) {
-  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
-  color: var(--od-text-secondary);
-}
-[data-deck-composition] [data-deck-part="label"] {
-  font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
-}
-[data-deck-composition] [data-deck-part="before"] {
-  font-size: calc(80px * var(--deck-text-scale, 1));
-}
+/* ── Grid ── */
 [data-deck-composition="grid"] [data-deck-part="items"] {
   display: grid;
   grid-auto-flow: column;
@@ -99,7 +114,8 @@
   width: 340px;
   font-size: 2.6em;
 }
-/* Words over a photograph stand on the slide's own ground. */
+
+/* ── Picture: words over a photograph stand on the slide's own ground ── */
 [data-deck-composition="picture"]
   figure:has(> [data-deck-part="media"])
   > [data-deck-part="caption"] {

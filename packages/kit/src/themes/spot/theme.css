@@ -288,8 +288,8 @@
 /* ── Steps: the disc is on the step being talked about ── */
 [data-deck-composition="steps"] > [data-deck-shape] {
   --d: 430px;
-  left: calc(var(--deck-current-x) - var(--d) / 2);
-  top: calc(var(--deck-current-y) - var(--d) / 2);
+  left: calc(var(--deck-current-x) + var(--deck-current-w) / 2 - var(--d) / 2);
+  top: calc(var(--deck-current-y) + var(--deck-current-h) / 2 - var(--d) / 2);
 }
 [data-deck-composition="steps"] [data-deck-part="items"] {
   position: absolute;
@@ -426,8 +426,8 @@
 [data-deck-composition="chart"]:has([data-deck-part="finding"]) > [data-deck-shape] {
   --said: clamp(0, var(--deck-click) - var(--deck-clicks) + 1, 1);
   --d: calc(var(--said) * var(--finding, 250px));
-  left: calc(var(--deck-finding-x) - var(--d) / 2);
-  top: calc(var(--deck-finding-y) - var(--d) / 2);
+  left: calc(var(--deck-finding-x) + var(--deck-finding-w) / 2 - var(--d) / 2);
+  top: calc(var(--deck-finding-y) + var(--deck-finding-h) / 2 - var(--d) / 2);
 }
 [data-deck-composition="chart"] [data-deck-part="finding"],
 [data-deck-composition="chart"] [data-deck-part="finding"] * {

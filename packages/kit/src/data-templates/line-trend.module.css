@@ -24,7 +24,8 @@
 .endLabel {
   position: relative;
   grid-area: 1 / 1;
-  translate: 0 -50%;
+  /* Half its one line. A theme measures this label, and measuring ignores transforms. */
+  margin-top: -0.5em;
   font-size: 0.8em;
   font-weight: var(--od-data-label-weight);
   color: var(--od-data-label);
