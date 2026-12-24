@@ -285,11 +285,17 @@
   line-height: 1.04;
 }
 
-/* ── Steps: the disc is on the step being talked about ── */
+/* ── Steps: the disc is on the step being talked about, once there is one ── */
 [data-deck-composition="steps"] > [data-deck-shape] {
-  --d: 430px;
-  left: calc(var(--deck-current-x) + var(--deck-current-w) / 2 - var(--d) / 2);
-  top: calc(var(--deck-current-y) + var(--deck-current-h) / 2 - var(--d) / 2);
+  --step: 430px;
+  left: calc(var(--deck-current-x, 50%) + var(--deck-current-w, 0px) / 2 - var(--d) / 2);
+  top: calc(var(--deck-current-y, 50%) + var(--deck-current-h, 0px) / 2 - var(--d) / 2);
+}
+[data-deck-composition="steps"]:has(
+    [aria-current]:not([aria-current="false"]) [data-deck-part="marker"]
+  )
+  > [data-deck-shape] {
+  --d: var(--step);
 }
 [data-deck-composition="steps"] [data-deck-part="items"] {
   position: absolute;
@@ -332,7 +338,7 @@
   font-size: 0;
 }
 [data-deck-composition="steps"]:has([data-deck-part="marker"]:empty) > [data-deck-shape] {
-  --d: 200px;
+  --step: 200px;
 }
 [data-deck-composition="steps"] [data-deck-part="marker"]:empty {
   background: radial-gradient(var(--od-surface-raised) 48px, transparent 49px);
@@ -346,9 +352,15 @@
 }
 
 /* ── Split: the disc is on one side, and crosses when the talk does ── */
-[data-deck-composition="split"][data-deck-click="0"]:has([data-deck-part="side"])
+[data-deck-composition="split"]:has([data-deck-part="side"]:first-child[data-deck-current])
   > [data-deck-shape] {
   --x: 490px;
+}
+[data-deck-composition="split"]:has([data-deck-part="side"]):not(
+    :has([data-deck-part="side"][data-deck-current])
+  )
+  > [data-deck-shape] {
+  --d: 0px;
 }
 [data-deck-composition="split"] :has(> [data-deck-part="side"]) {
   position: absolute;
@@ -365,7 +377,7 @@
 [data-deck-composition="split"] [data-deck-part="side"]:last-child {
   left: 1120px;
 }
-[data-deck-composition="split"][data-deck-click="0"] [data-deck-part="side"]:first-child {
+[data-deck-composition="split"] [data-deck-part="side"]:first-child[data-deck-current] {
   --od-text: var(--on-disc);
   color: var(--on-disc);
 }
@@ -424,7 +436,10 @@
 }
 /* The disc lands on what the chart found, on the click that says so. `--said` is 0 until then. */
 [data-deck-composition="chart"] {
-  --said: clamp(0, var(--deck-click) - var(--deck-clicks) + 1, 1);
+  --said: 0;
+}
+[data-deck-composition="chart"]:has([data-deck-part="finding"][data-deck-current]) {
+  --said: 1;
 }
 [data-deck-composition="chart"]:has([data-deck-part="finding"]) > [data-deck-shape] {
   --d: calc(var(--said) * var(--finding, 250px));

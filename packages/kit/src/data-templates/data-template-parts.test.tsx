@@ -174,3 +174,18 @@ it.each(DATA_TEMPLATE_NAMES)("%s carries its name and names its parts", async (n
 it.each(DATA_TEMPLATE_NAMES)("%s has no title part when it has no title", async (name) => {
   expect(Object.keys(parts(await show(fixtures[name])))).not.toContain("title");
 });
+
+it.each(["line-trend", "column-growth"] as const)(
+  "%s marks its finding as current from the click that shows it",
+  async (name) => {
+    const view = await setup(() => <DataTemplate {...fixtures[name]} at={1} />, {
+      click: 1,
+      clicks: 9,
+      instant: true,
+    });
+    const finding = () => screen.getByRole("figure").querySelector('[data-deck-part="finding"]');
+    expect(finding()).not.toHaveAttribute("data-deck-current");
+    await view.next();
+    expect(finding()).toHaveAttribute("data-deck-current");
+  },
+);

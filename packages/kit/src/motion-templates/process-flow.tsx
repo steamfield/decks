@@ -1,7 +1,7 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./process-flow.module.css";
 import { useTemplateMotion } from "./use-template-motion";
@@ -10,7 +10,7 @@ import { useTemplateMotion } from "./use-template-motion";
 export function ProcessFlow({
   steps,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"process-flow">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`process-flow: at must be a non-negative whole number, got ${at}`);

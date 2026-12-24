@@ -53,7 +53,8 @@ function writeParts(root: HTMLElement) {
 /**
  * Writes `--deck-<part>-x`, `-y`, `-w` and `-h` on the slide for its title, value, current marker and
  * finding, and clears those of a part it does not show. Measures again when fonts finish loading and
- * when a direct child of the slide changes size.
+ * when a direct child of the slide or a named part changes size. A template's wrapper has no box to
+ * change size, so its parts are what report it.
  *
  * @returns Stops measuring. The variables stay, so the next call can move a shape on from them.
  */
@@ -63,8 +64,8 @@ export function publishParts(root: HTMLElement): () => void {
   // jsdom has neither of these.
   document.fonts?.addEventListener("loadingdone", measure);
   const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-  for (const child of root.children)
-    if (!child.hasAttribute("data-deck-layer")) observer?.observe(child);
+  for (const el of root.querySelectorAll(":scope > :not([data-deck-layer]), [data-deck-part]"))
+    observer?.observe(el);
   return () => {
     document.fonts?.removeEventListener("loadingdone", measure);
     observer?.disconnect();

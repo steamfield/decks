@@ -2,7 +2,7 @@ import { duration, ease } from "@react-decks/motion";
 import { registerSettleProbe } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import styles from "./logo-reveal.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
@@ -12,7 +12,7 @@ export function LogoReveal({
   alt,
   tagline,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"logo-reveal">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`logo-reveal: invalid at ${at}`);
   if (typeof src !== "string" || !src.trim())

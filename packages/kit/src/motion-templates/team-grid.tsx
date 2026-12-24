@@ -1,18 +1,14 @@
 import { duration, ease, type gsap, motionMode } from "@react-decks/motion";
 import { registerSettleProbe, useSlide } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./team-grid.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-export function TeamGrid({
-  people,
-  at = 0,
-  accent = theme().data.accent,
-}: TemplateProps<"team-grid">) {
+export function TeamGrid({ people, at = 0, accent = defaultAccent() }: TemplateProps<"team-grid">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`team-grid: invalid at ${at}`);
   if (people.length < 2 || people.length > 6)
     throw new Error(`team-grid: invalid people ${JSON.stringify(people)}`);

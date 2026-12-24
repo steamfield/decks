@@ -113,6 +113,7 @@ export function ColumnGrowth({
         <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false} labelRow={labelRow}>
           <p
             data-deck-part="finding"
+            data-deck-current={emphasized ? "" : undefined}
             className={
               axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change
             }

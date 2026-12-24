@@ -1,6 +1,6 @@
 import { duration, ease, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
@@ -13,7 +13,7 @@ export function StatCompare({
   label,
   suffix = "",
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"stat-compare">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`stat-compare at must be a nonnegative integer, got ${at}`);

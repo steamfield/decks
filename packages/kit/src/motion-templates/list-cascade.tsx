@@ -1,6 +1,6 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./list-cascade.module.css";
 import type { TemplateProps } from "./motion-template-props";
@@ -9,7 +9,7 @@ import { useTemplateMotion } from "./use-template-motion";
 export function ListCascade({
   items,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"list-cascade">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`list-cascade: invalid at ${at}`);
   if (!items.length || items.length > 6)

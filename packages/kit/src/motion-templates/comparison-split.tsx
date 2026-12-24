@@ -1,6 +1,7 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
+import { useSlide } from "@react-decks/runtime";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./comparison-split.module.css";
 import type { TemplateProps } from "./motion-template-props";
@@ -10,7 +11,7 @@ export function ComparisonSplit({
   left,
   right,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"comparison-split">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`comparison-split: at must be a non-negative whole number, got ${at}`);
@@ -33,6 +34,7 @@ export function ComparisonSplit({
         );
   }
 
+  const { clicks } = useSlide();
   const split = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
@@ -51,11 +53,11 @@ export function ComparisonSplit({
   );
   const layout = (
     <div ref={split} className={styles.split} style={{ "--accent": ink(accent, 3) }}>
-      <div data-deck-part="side" ref={before}>
+      <div data-deck-part="side" data-deck-current={clicks === at ? "" : undefined} ref={before}>
         {panel(left)}
       </div>
       <div data-deck-part="rule" className={styles.divider} aria-hidden="true" ref={divider} />
-      <div data-deck-part="side" ref={after}>
+      <div data-deck-part="side" data-deck-current={clicks > at ? "" : undefined} ref={after}>
         {panel(right)}
       </div>
     </div>

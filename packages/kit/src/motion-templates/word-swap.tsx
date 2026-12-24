@@ -1,7 +1,7 @@
 import { duration, ease, type gsap, SplitText } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useLayoutEffect, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import { HUE_NAMES, type Hue } from "../theme/theme-resolve";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
@@ -19,7 +19,7 @@ export function WordSwap({
   words,
   tone = "palette",
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"word-swap">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`word-swap at must be a nonnegative integer, got ${at}`);

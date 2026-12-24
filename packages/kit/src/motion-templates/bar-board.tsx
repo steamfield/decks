@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { resolveLabel } from "../data-templates/resolve-label";
 import { requireBuild } from "../data-templates/validate";
 import { valueAxis } from "../data-templates/value-axis";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import styles from "./bar-board.module.css";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { Datum, TemplateProps } from "./motion-template-props";
@@ -42,7 +42,7 @@ export function BarBoard({
   prefix = "",
   suffix = "",
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
   highlight,
   build = "steps",
 }: TemplateProps<"bar-board">) {

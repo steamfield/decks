@@ -16,6 +16,9 @@
   color: var(--od-text-faint);
 }
 .agenda li[aria-current] {
+  /* Set out from the others by layout: a theme measures the row, and measuring ignores transforms. */
+  position: relative;
+  left: 0.75em;
   font-weight: 650;
 }
 .marker {

@@ -220,11 +220,15 @@ On the slide root, as CSS variables:
 - `--deck-title-*`, `--deck-value-*`, `--deck-current-*` and `--deck-finding-*`, each with `x`, `y`,
   `w` and `h`: where the title, the figure, the current item's marker and the chart's finding come to
   rest. `x` and `y` are the top left corner in canvas pixels, as in section 4.3's `Box`. They are
-  measured when the slide's content mounts, on each click, when fonts finish loading, and when any
-  direct child of the slide changes size. Transforms are ignored, because entrances animate them, so a
+  measured when the slide's content mounts, on each click, when fonts finish loading, and when a
+  direct child of the slide or a named part changes size. Transforms are ignored, because entrances animate them, so a
   template places these parts without `transform` or `translate`.
 
 Every template's wrapper carries `data-deck-template` with its name.
+
+A template says what is being talked about now, since only it knows which click it starts on:
+`aria-current` on a step or a row, and an empty `data-deck-current` on a side of a comparison or on a
+finding, from the click that shows it. A theme selects on those and never on the click number.
 
 `--deck-arrive` runs from 1 to 0 as a template enters, so a theme can bring its own surfaces in.
 

@@ -54,6 +54,11 @@ export function theme(): Theme {
   return active;
 }
 
+/** The accent of a component that names none: the loaded theme's, or cyan in a deck with no theme. */
+export function defaultAccent(): Hue {
+  return registered ? theme().data.accent : "cyan";
+}
+
 export function ink(hue: Hue, step: 1 | 2 | 3 | 4): string {
   const [one, two, three, four] = theme().ramps[hue];
   return step === 1 ? one : step === 2 ? two : step === 3 ? three : four;
