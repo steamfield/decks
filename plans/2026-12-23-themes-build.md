@@ -367,5 +367,12 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
 - 1c accepted, with `layouts.tsx` outside its files as agreed. Shapes carry `data-deck-layer="shape"`,
   a new value for architecture section 3. A figure that changes width inside a fixed box is measured
   again only on the next click.
+- 1b review: no blockers, three follow-ups, all fixed on the lane with the kept slide kind. The config
+  restart is now `packages/node/src/dev/config-restart.ts`.
+- Inline: the end label of `line-trend` is placed by a margin, because a measured part cannot be placed by
+  a transform; motion templates default to `data.accent`; Spot's chart label is readable before the disc
+  arrives. The ten sample slides match the approved stills.
+- Pixel comparison with `b938a42`, final click of 206 slides in twelve decks: one differs, a label in
+  `data-templates` that moved one pixel. For phase 3: step numbers flash white as the disc leaves them.
 
 ## Follow-ups
