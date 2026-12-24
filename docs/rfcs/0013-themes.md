@@ -224,7 +224,8 @@ On the slide root, as CSS variables:
   direct child of the slide or a named part changes size. Transforms are ignored, because entrances animate them, so a
   template places these parts without `transform` or `translate`.
 
-Every template's wrapper carries `data-deck-template` with its name.
+Every template's wrapper carries `data-deck-template` with its name. A motion template's also has
+`--deck-accent`, the colour of its `accent` or the theme's, so a theme can paint its own surfaces in it.
 
 A template says what is being talked about now, since only it knows which click it starts on:
 `aria-current` on a step or a row, and an empty `data-deck-current` on a side of a comparison or on a

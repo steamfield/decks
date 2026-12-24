@@ -693,7 +693,8 @@ to any slide:
 }
 ```
 
-The defaults are the `planes` look's, with those of `classic` in brackets where they differ.
+The defaults are the `planes` theme's, with those of a deck that names no theme in brackets where
+they differ.
 
 | Token | What it styles | Default |
 | --- | --- | --- |
@@ -708,6 +709,9 @@ The defaults are the `planes` look's, with those of `classic` in brackets where 
 | `mark` | Bars, lines and dots before the focus | a grey violet (the muted text colour) |
 | `fall` | A falling step in `waterfall` | the rose ramp |
 | `rule`, `baseline` | Hairlines and the axis line | the theme's rule and chart axis |
+| `mark-width`, `mark-cap` | How much of its slot a column fills, and the widest it gets, in `em` | `72%`, `7em` (`44%`, `5.5em`) |
+| `mark-radius` | The corners of a column's free end | `0.3em` (`0`) |
+| `line-weight` | How much heavier than the classic line a focused line is drawn, as a number | `1.5` (`1`) |
 | `step-back` | The opacity quiet marks sit at: the other marks on the focus beat, and `market-size`'s outer circles throughout | `0.45` (the theme's `dim`) |
 | `text-step-back` | The opacity quiet text sits at: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.72` (`0.6`) |
 
@@ -715,7 +719,7 @@ A value may point at another token (`"{text.primary}"`, `"{ramps.rose.3}"`), and
 take a hue name. Each token is also a CSS variable, `--od-data-<token>`, for a deck component
 that should match. The rest of the theme carries through as well: the fonts, the six ramps and
 a light or dark surface set once in `theme.json` restyle the charts with everything else.
-[kit.md](kit.md) covers the theme file.
+[kit.md](kit.md) covers the theme file, and [themes.md](themes.md) the built-in themes.
 
 ## Check it
 

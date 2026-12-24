@@ -7,9 +7,9 @@
 
 ## Setting up a deck
 
-Add `@steamfield/decks` to the deck's dependencies, then do three things.
+A deck that names a built-in theme (`"extends": "planes"` in `theme.json`, which `decks new` writes) already has the kit's tokens and styles. Skip to the `story` transition below.
 
-Install a theme in `setup.ts` (`examples/tides-slide/setup.ts`):
+A deck with a design of its own installs the kit itself. Install the tokens in `setup.ts` (`examples/tides-slide/setup.ts`):
 
 ```ts
 import { installTheme, resolveTheme } from "@steamfield/decks/kit";
@@ -23,7 +23,7 @@ Import the stylesheet first in `styles/index.css` (`examples/tides-slide/styles/
 @import "@steamfield/decks/kit/styles.css";
 ```
 
-Set the `story` transition in `deck.config.ts` (`examples/tides-slide/deck.config.ts`):
+For a story deck, set the `story` transition in `deck.config.ts` (`examples/tides-slide/deck.config.ts`):
 
 ```ts
 import { defineDeck } from "@steamfield/decks/node";
@@ -42,7 +42,7 @@ export { StoryCover } from "@steamfield/decks/kit";
 
 | Export | What it is |
 | --- | --- |
-| `resolveTheme`, `installTheme`, `theme`, `ink`, `HUE_NAMES`<br>Types: `Theme`, `Hue` | The theme, and the names of its six hues. |
+| `resolveTheme`, `installTheme`, `theme`, `ink`, `defaultAccent`, `HUE_NAMES`<br>Types: `Theme`, `Hue` | The theme, and the names of its six hues. |
 | `StoryStage`, `StoryLayer`, `StoryCard`, `StoryCover`, `StoryLink`, `STAGE` | Story stage components and the stage's 1920x1080 box. |
 | `useStage`, `useScriptedDemo` | Hooks that drive a stage from clicks. |
 | `OpenChart`, `ChartSteps`, `slideChartTheme`, `scaleChartTheme`, `slideChartAnimation`, `useFrameScale` | Charts, and a chart whose data changes per click. |
@@ -64,45 +64,11 @@ The package also exports `@steamfield/decks/kit/styles.css`. Nothing else is pub
 
 ## Theme
 
-The theme is a set of tokens: surfaces, text colors, borders, six color ramps, accents, glows, fonts, shape values, chart colors, data template tokens and a brand. The kit ships two complete looks, and a deck overrides any part of the one it uses with a `theme.json`.
+The theme is a set of tokens: surfaces, text colors, borders, six color ramps, accents, glows, fonts, shape values, chart colors, data template tokens and a brand. A deck gets a complete design by naming a built-in theme in its `theme.json` ([themes.md](themes.md)), or installs the classic tokens with its own on top, as below.
 
-### The two looks
+### Installing the classic tokens
 
-| Look | What you get | Used when |
-| --- | --- | --- |
-| `planes` | Solid planes that overlap and run off the slide's edges, one large claim per slide, in Mona Sans on near-black violet. | `resolveTheme()` with no argument, `"extends": "planes"` in `theme.json`, and every new `decks new` deck. |
-| `classic` | The default before 1.6: Inter on near-black, with hairlines and panels. | `"extends": "classic"`, and any `theme.json` with no `extends`. |
-
-A look is more than its tokens: the kit's stylesheet composes the slide for it, so changing `extends` changes layouts, type sizes and the templates' entrances, and changing a token recolors or reshapes what is there. Any other name throws and lists the two.
-
-A deck from before 1.6 with a `theme.json` keeps the classic look on upgrade without a change. One with no `theme.json` moves to `planes`; if it has styles of its own that assume the old look, keep it with `installTheme(resolveTheme({ extends: "classic" }))`.
-
-### What `planes` does with a slide
-
-Write the content and the look places it. No class names are needed for these:
-
-| You write | The slide shows |
-| --- | --- |
-| `<Cover>` with an `h1`, then up to two `<small>` lines | The title on the front plane. The first `<small>` (who) sits under it, and the second (where or when) on the plane behind. |
-| `<Section>` with an `h1` | One statement on a full violet ground. |
-| `# A claim` followed by a list | The claim on the left; each point is a plane on the right, laid over the one before. With `<Steps>`, a click adds a plane. |
-| `<TwoCol>` | The second column on its own plane. |
-| `<ImageSide>` | The image as a plane that runs off the top and side. |
-| `<div className="od-slide">` holding only `<p className="od-quote">` | The quote in dark type on a light slide. |
-
-A `Cover` that directly holds a chart, a list, code, an SVG or a `div` is treated as a plain layout and gets no planes. For a chart slide use `<div className="od-slide">` with an `<h1 className="od-h2">`.
-
-```mdx
-<Cover>
-  <h1 className="od-title">The night bus now reaches every district.</h1>
-  <small>Priya Natarajan</small>
-  <small>Transit review, October</small>
-</Cover>
-```
-
-### Installing a theme
-
-`examples/building-for-agents/setup.ts`:
+Only a deck that names no theme needs this. `examples/building-for-agents/setup.ts`:
 
 ```ts
 import { installTheme, resolveTheme } from "@steamfield/decks/kit";
@@ -113,8 +79,8 @@ installTheme(resolveTheme(deckTheme));
 
 | Function | Does |
 | --- | --- |
-| `resolveTheme(deckTheme?)` | Merges the deck's theme over the look it `extends`, resolves aliases, validates, and returns a `Theme`. With no argument it returns the `planes` look. |
-| `installTheme(theme)` | Makes it the active theme: writes its `--od-*` CSS variables into a `<style>` element in `<head>` and its look onto `<html>` as `data-od-look`. Safe to call again; it replaces the previous one. |
+| `resolveTheme(deckTheme?)` | Merges the deck's tokens over the theme they `extend`, resolves aliases, validates, and returns a `Theme`. With no `extends`, or no argument, that is the classic look. A built-in theme has to be named in the deck's `theme.json`, where the build can load its styles. |
+| `installTheme(theme)` | Makes it the active theme: writes its `--od-*` CSS variables into a `<style>` element in `<head>`. Safe to call again; it replaces the previous one. |
 | `theme()` | Returns the active theme. Throws if none is installed. |
 | `ink(hue, step)` | One color of a ramp. `hue` is `"cyan"`, `"amber"`, `"rose"`, `"emerald"`, `"violet"` or `"slate"`; `step` is 1 to 4, darkest to lightest. |
 | `defaultAccent()` | The hue a component uses when its author names none: the named theme's `data.accent`, or `cyan` in a deck with no theme. |
@@ -128,7 +94,7 @@ const DISK_WALL = ink("amber", 3);
 
 ### A deck's `theme.json`
 
-Name the look to build on with `"extends"` and write only what differs from it. This one was written before 1.6 and has no `extends`, so it builds on `classic`. From `examples/building-for-agents/theme.json`:
+Write only what differs from the theme it builds on. With `"extends"`, that is the built-in theme you name; this one has none, so it builds on the classic tokens. From `examples/building-for-agents/theme.json`:
 
 ```json
 {
@@ -171,13 +137,13 @@ Groups and the CSS variables they become:
 | `glows` | `primary`, `secondary`, `amber`, `violet`, `emerald`, `rose` | `--od-glow-<key>-rgb`, an `r, g, b` triplet for `rgba()` |
 | `fonts` | `sans`, `serif`, `mono` | `--od-font-<key>` |
 | `shape` | `radius`, `hairline`, `card-width`, `dim` | `--od-<key>` |
-| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `step-back`, `text-step-back`, `neutral` (a hue name) | `--od-data-<key>`, all but `accent` and `neutral`. Data templates take their colours, weights and step-back opacities from these, plus the ramp of their accent and `--od-font-sans`. |
+| `data` | `accent` (a hue name), `panel`, `radius`, `title`, `title-weight`, `value`, `value-weight`, `label`, `label-weight`, `source`, `mark`, `fall`, `rule`, `baseline`, `mark-width`, `mark-cap`, `mark-radius`, `line-weight`, `step-back`, `text-step-back`, `neutral` (a hue name) | `--od-data-<key>`, all but `accent` and `neutral`. Data templates take their colours, weights, mark sizes and step-back opacities from these, plus the ramp of their accent and `--od-font-sans`. |
 | `ramps`, `categorical`, `chart` | | Not emitted as CSS. Read them with `ink()` and `theme()`. |
 | `brand` | `name`, `url`, `wordmark-gradient`, `logo` | `--od-wordmark-gradient`; the rest is read by `OdCoverHead`. |
 
 In deck CSS use the variables, and in components use `ink()` and `theme()`. Do not write hex colors in either. An accent key you add (`screen-black` above) becomes `--od-screen-black`.
 
-Fonts are not loaded by the theme, except Inter, which the stylesheet ships. A deck that names another font imports it itself, from its stylesheet or `setup.ts`. That includes `mono`, which is Inter by default: for fixed-width text, ship a font in `public/fonts/`, load it with `@font-face` and set `fonts.mono`.
+Fonts are not loaded by the tokens. A built-in theme loads its own, and the kit's stylesheet loads Inter. A deck that names another font imports it itself, from its stylesheet or `setup.ts`. That includes `mono`, which is Inter by default: for fixed-width text, ship a font in `public/fonts/`, load it with `@font-face` and set `fonts.mono`.
 
 ## Story stages
 
@@ -546,7 +512,7 @@ Props: `setup`, `poster` and `label`.
 
 ## The stylesheet
 
-`@import "@steamfield/decks/kit/styles.css";` at the top of the deck's `styles/index.css` loads everything the components need: the Inter and Mona Sans fonts, a small reset scoped to slides, the `od-*` classes, the story frame and marks, and the `story` transition. Put your own rules after it. `examples/building-for-agents/styles/index.css` imports it first and then restyles the headline, the cover and the card with the theme's variables.
+`@import "@steamfield/decks/kit/styles.css";` at the top of the deck's `styles/index.css` loads everything the components need in a deck that names no theme: the Inter font, a small reset scoped to slides, the `od-*` classes, the story frame and marks, and the `story` transition. A deck that names a theme already has all of this and must not import it ([themes.md](themes.md)). Put your own rules after it. `examples/building-for-agents/styles/index.css` imports it first and then restyles the headline, the cover and the card with the theme's variables.
 
 Classes the examples use from it: `od-story-head` (stage headline), `od-stage-label` (SVG label text), `od-mono` (monospace text), `od-dim` (de-emphasized text), `od-enter-a`, `od-enter-b`, `od-enter-c` (entrance groups).
 

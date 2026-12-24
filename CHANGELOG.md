@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.7.0
+
+### Package (`@steamfield/decks`)
+
+- Themes. `"extends"` in a deck's `theme.json` names one, and the whole deck is drawn in it: layouts, plain Markdown slides, story cards, and the motion and data templates, with the theme's own type, colours and movement. No slide changes. `docs/guide/themes.md` covers choosing one, changing its tokens and moving an older deck to it.
+- A new theme, `spot`: black, white and one amber disc that travels to whatever the slide is about, set in Hanken Grotesk.
+- `planes` is now a theme too. A few slides differ slightly from 1.6: the height of a lower third, the line spacing under a timeline's labels and in a list on `Center`, and lighter supporting text in `team-grid` and captions.
+- A deck that names a theme needs no `setup.ts` and no `@import` of the kit's stylesheet. The build loads the theme named in `theme.json`, with its fonts, and no other.
+- Breaking: a deck with `"extends": "planes"` deletes `@import "@steamfield/decks/kit/styles.css"` from its `styles/index.css`. The build stops and names the line.
+- Breaking: `resolveTheme()` with no argument is the classic look again, as it was before 1.6. For Planes, write `{ "extends": "planes" }` in `theme.json`.
+- Breaking: `resolveTheme({ extends: "planes" })` throws in a deck whose `theme.json` does not name the theme, because the build has not loaded its styles.
+- Breaking: `theme().look` and `data-od-look` on `<html>` are gone.
+- A slide's frontmatter takes `composition`, the kind of slide a theme draws it as, for one that is read as the wrong kind.
+- New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
+- `defaultAccent()` in the kit: the hue a component uses when its author names none.
+
 ## 1.6.0
 
 ### Package (`@steamfield/decks`)

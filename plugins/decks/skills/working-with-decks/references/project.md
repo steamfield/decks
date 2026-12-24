@@ -16,14 +16,15 @@ my-deck/
   theme.json
 ```
 
-Only the config and slides are required by the framework. `data/`, `data-sources.md` and `theme.json` are authoring conventions. The story scaffold provides the first two.
+Only the config and slides are required by the framework. `data/` and `data-sources.md` are authoring conventions, which the story scaffold provides.
 
 - Slides are direct `slides/*.mdx` files, sorted by filename as strings. Use `NN-slug.mdx`. `decks check` expects unique two-digit prefixes and lowercase hyphenated slugs. Gaps are fine. A slide id is its basename without the extension; its number is its 1-based visible position.
 - `hide: true` removes a slide before numbering. Keep its evidence so it can be restored safely.
 - `components/*.tsx` direct children expose named exports to all MDX slides; default exports use the filename. Duplicate names and `export *` are errors. Helpers can be `.ts` or live outside this discovery folder.
 - `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Mark`, `Camera`, `ShapeMorph`, `Center`, `Cover`, `Section`, `TwoCol`, `ImageSide`, `Toc`, `Link`, `Video` and `Notes` are available in MDX without imports. Kit components require an explicit import or named re-export from `components/`; a re-exported `ChartSteps` or `MotionTemplate` still adds its clicks to the slide.
-- `styles/index.css` loads after framework styles. Import the kit stylesheet first when using the kit: `@import "@steamfield/decks/kit/styles.css";`.
-- `setup.ts` runs in the browser before component modules. Install the kit theme there with `installTheme(resolveTheme(theme))`, both imported from `@steamfield/decks/kit` and `theme` from `./theme.json`. `"extends": "planes"` in that file is the current default look; a file with no `extends` keeps the look from before 1.6, `classic`. Do not add or change `extends` in an existing deck unless asked.
+- `theme.json` names the deck's built-in theme, `{ "extends": "planes" }`, with any token overrides beside it. The theme loads the kit's styles.
+- `styles/index.css` loads after the theme. Only a deck that names no theme imports the kit stylesheet there, first: `@import "@steamfield/decks/kit/styles.css";`.
+- `setup.ts` runs in the browser before component modules. A deck that names no theme installs its tokens there with `installTheme(resolveTheme(theme))`, both imported from `@steamfield/decks/kit` and `theme` from `./theme.json`; a themed deck usually has no `setup.ts`. Do not add or change `extends` in an existing deck unless asked.
 - `public/` contains assets served at the site root. Only `above.tsx`, `below.tsx` and `credit.tsx` are allowed as React layers under `layers/`; each default-exports a component. They render per slide instance.
 
 ## Presenting controls

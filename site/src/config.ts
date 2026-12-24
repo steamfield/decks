@@ -186,9 +186,8 @@ export const site = {
     "decks/my-talk/components/FirstStage.tsx": "its chart and captions, step by step",
     "decks/my-talk/data/01-first.ts": "its figures, each with a source comment",
     "decks/my-talk/data-sources.md": "slide-by-slide sources for review",
-    "decks/my-talk/setup.ts": "installs the kit theme",
     "decks/my-talk/theme.json": "the deck's look and your changes to it",
-    "decks/my-talk/styles/index.css": "deck CSS and the kit stylesheet",
+    "decks/my-talk/styles/index.css": "the deck's own CSS",
   } as Record<string, string>,
   compare: [] as Comparison[],
   footer: [

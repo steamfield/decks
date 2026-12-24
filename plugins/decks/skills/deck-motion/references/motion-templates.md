@@ -9,7 +9,7 @@ on arrival) and `accent` picks a theme hue. Each template's source ships in the 
 
 ## Titles and numbers: title-reveal, lower-third, stat-burst, stat-compare, metric-grid
 
-Install the kit theme in the deck’s `setup.ts` so the graphics can read its hue ramps.
+The graphics read their hues from the deck's theme: `"extends"` in `theme.json`, or tokens installed in `setup.ts`.
 
 | Template | When to use it and what to supply | Example |
 | --- | --- | --- |

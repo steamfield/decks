@@ -6,7 +6,7 @@ The `decks` command ships in `@steamfield/decks`. Run it from the directory that
 
 ## `decks new <alias> [dir] [--story] [--author "Name"] [--url example.com]`
 
-Scaffolds a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file. `dir` defaults to the alias. Without `--story` you get a conventional deck: a cover and one three-point slide. With `--story` you get a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Both come with a `theme.json` that names the kit's `planes` look; `--url` adds the brand URL to it. The command refuses an alias that is already registered, an alias starting with `_`, a `dir` with a slash, or a directory that exists, and writes nothing in those cases.
+Scaffolds a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file. `dir` defaults to the alias. Without `--story` you get a conventional deck: a cover and one three-point slide. With `--story` you get a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Both come with a `theme.json` that names the `planes` theme ([themes.md](themes.md) has the others); `--url` adds the brand URL to it. The command refuses an alias that is already registered, an alias starting with `_`, a `dir` with a slash, or a directory that exists, and writes nothing in those cases.
 
 ## `decks check`
 

@@ -481,7 +481,7 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-line-number` | a numbered line of a code block | the number shown |
 | `.rd-tray` | the play view's control tray (section 4.5) | |
 
-The kit adds one hook of its own, `data-od-look` on `<html>`: the installed theme's look (section 7.1).
+The slides of a deck that names a theme carry more hooks, for the theme alone (section 7.2).
 
 Framework UI classes are prefixed `rd-` and live in `@layer react-decks`. The framework ships
 no CSS reset.
@@ -499,7 +499,7 @@ no CSS reset.
   layers/below.tsx    optional; drawn under every slide
   layers/credit.tsx   optional; replaces the built-in credit (section 6.5)
   setup.ts            optional; imported first, before any component (section 7.1)
-  theme.json          optional; a kit deck's theme overrides, read by its setup.ts (section 7.1)
+  theme.json          optional; names the deck's theme in `extends`, with token overrides (section 7.2)
   styles/index.css    optional; loaded once, after framework styles
   public/             optional; served at the site root
 ```
@@ -512,6 +512,7 @@ strings (`"02-a" < "10-b"`). A slide's `id` is its filename without `.mdx`. Fron
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
+| `composition` | one of the 13 kinds in section 7.2 | read from the slide's body | what kind of slide a theme draws it as; any other value fails the build |
 | `title` | string | the slide's `id` | shown in the overview; the PDF outline and embed metadata will use it (not built yet, planned for 1.0.0-rc) |
 | `clicks` | integer >= 0 | counted (section 6.2) | number of clicks after the initial state |
 | `morphSteps` | boolean | false | clicks on this slide commit through a view transition (section 4.3) |
@@ -1498,8 +1499,8 @@ with `morphSteps: true`):
   `mdx/code-options.ts`); and `@vitejs/plugin-react`. `dev/server.ts` has `dev` and `build`.
 - Virtual modules: `virtual:react-decks/manifest`, `virtual:react-decks/components`,
   `virtual:react-decks/layers`, `virtual:react-decks/notes`, `virtual:react-decks/entry`
-  (section 6.1). There is no theme module: a kit deck installs its theme in `setup.ts`
-  (section 7.1).
+  (section 6.1). `virtual:react-decks/theme` exists only in a deck that names a theme
+  (section 7.2).
 - `defineDeck` config, loaded with `jiti` and validated with zod at load (`dev/config.ts`).
 - CLI `decks` (`cli/cli.ts`): `dev` and `build` (section 6.1). Not built yet (planned for
   1.0.0-rc): `new` (conventional and story templates; writes `info`), `check`, `lint`,
@@ -1583,7 +1584,8 @@ Modules the plugins serve:
 | `virtual:react-decks/components` | `components: Record<name, Component>` built per section 3.1. Export names are read from each file when the module is generated, so a duplicate name fails `dev` and `build` with the error, not the browser |
 | `virtual:react-decks/notes` | `notes: Record<id, { click: number; html: string }[]>`: each slide's `<Notes>` markdown split with core's `segmentNotes` and each segment rendered to HTML; slides without notes are absent |
 | `virtual:react-decks/layers` | `layers: { above?, below?, credit? }` (section 6.5) |
-| `virtual:react-decks/entry` | no exports; imports the deck's `setup.ts` first when it exists (section 7.1), the motion and layout components (sections 6.3 and 4.4), the deck's `styles/index.css` when it exists, and the manifest, components and layers modules (notes lazily, as `loadNotes`), and calls `mountDeck` from `@react-decks/runtime` |
+| `virtual:react-decks/theme` | `theme: { name, shapes }`, in a deck that names a theme (section 7.2). It imports the kit, then the theme's `theme.css` and tokens, and installs them |
+| `virtual:react-decks/entry` | no exports; imports the theme module first when the deck has one, then the deck's `setup.ts` when it exists (section 7.1), the motion and layout components (sections 6.3 and 4.4), the deck's `styles/index.css` when it exists, and the manifest, components and layers modules (notes lazily, as `loadNotes`), and calls `mountDeck` from `@react-decks/runtime` |
 
 The served HTML also carries what a browser tab and a shared link show: a viewport meta, an
 icon (`public/favicon.svg`, `.png` or `.ico` if the deck has one, otherwise the Decks mark as
@@ -2335,36 +2337,31 @@ planned for 1.0.0-rc; the viewer is deferred (section 8).
 ### Deck setup file
 
 A deck may have `setup.ts` beside `deck.config.ts`. The generated entry imports it for its
-side effects first, before any component module is evaluated and before the deck mounts,
-so a component may read the theme at module level. It is where a deck installs its theme. Editing it in
-dev reloads the page.
+side effects before any component module is evaluated and before the deck mounts, so a
+component may read the theme at module level. A deck that names a theme has it installed
+already (section 7.2); any other kit deck installs its tokens here. Editing it in dev reloads
+the page.
 
 ### Theme
 
 ```ts
-/** The look's tokens with a deck's `theme.json` merged over them and aliases resolved. The look is
- *  the one the file `extends`, `planes` with no argument, and `classic` for a file that extends none. */
+/** The deck's tokens merged over those of the theme they `extend`, with aliases resolved. The base is
+ *  `classic` for tokens that extend nothing and with no argument. Throws for a built-in theme the
+ *  build did not load, because a theme is a stylesheet as well as tokens. */
 export function resolveTheme(deckTheme?: unknown): Theme;
 /** Makes `theme` the active theme: writes its `--od-*` custom properties into one <style>
- *  element in <head>, sets `data-od-look` on <html> and makes `theme()`, `ink()` and the chart themes read it. */
+ *  element in <head> and makes `theme()`, `ink()` and the chart themes read it. */
 export function installTheme(theme: Theme): void;
 /** The active theme. Throws if none is installed. */
 export function theme(): Theme;
 export function ink(hue: Hue, step: 1 | 2 | 3 | 4): string;
 ```
 
-A look is a token file (`theme/theme-planes.json`, `theme/theme-classic.json`) and, for `planes`,
-composition rules scoped to `[data-od-look="planes"]`: `styles/planes.css`, `styles/planes-story.css`
-and a block at the end of a template's own stylesheet. The scope sits in `:where()` in the global
-files, so it adds no specificity and a deck's stylesheet still wins. `classic` is the look from before 1.6 and has
-no rules of its own; what `planes` changes must leave a classic deck's pixels alone. A template whose
-timeline differs by look reads `theme().look`.
-
 `theme/theme-resolve.ts` and `theme/theme-classic.json` are the addon's `resolve.ts` and `default.json`,
 unchanged in behaviour (objects merge, arrays replace, `{group.token}` aliases resolve after
 the merge); its tests come with it (`theme/theme-resolve.test.ts`). The kit also exports the
 `Theme` and `Hue` types. A deck's `setup.ts` is `installTheme(resolveTheme(deckThemeJson))`,
-or `installTheme(resolveTheme())` for the default theme. Installing replaces the
+or `installTheme(resolveTheme())` for the classic tokens. Installing replaces the
 previous style element, so it is safe to run again. Custom-property names are the addon's
 (`--od-canvas`, `--od-text`, `--od-cyan`, `--od-glow-*-rgb`, `--od-font-*`, `--od-radius`,
 ...), so deck CSS written against them is unchanged.
@@ -2434,7 +2431,8 @@ The story decks' cross-slide rules (`html[data-od-story]::view-transition-*`, th
 head and card groups, direction variants) are ported, in `story-transition.css`, onto
 `html[data-deck-transition="story"]`:
 a deck sets `transition: "story"` and gets the addon's cross-fade with the head and card
-holding their places. A deck imports the stylesheet from its `styles/index.css`.
+holding their places. A deck that names no theme imports the stylesheet from its
+`styles/index.css`; a theme brings `styles/kit.css`, the same sheets without `fonts.css`.
 
 ### Proof
 
@@ -2451,6 +2449,70 @@ spike), compared against the Slidev frames in `examples/tides-slide/baseline/`.
 | The cover | Its three rows are present and the deck's `theme.json` colors apply. |
 | An `OpenChart` in a 1280x720 window, cold | The chart's svg fills its host (within a pixel). |
 
+## 7.2 Themes (Outline)
+
+A theme designs each kind of slide once. No template, component or stylesheet names a theme: a
+slide publishes facts about itself, and a theme's one stylesheet selects on those. RFC 0013 has the
+reasons. The setting (`extends`), the theme names and frontmatter `composition` are public. The rest
+of this section is internal and may change in a minor release until four themes have shipped.
+
+### Choosing one
+
+`"extends"` in a deck's `theme.json` names a theme (`THEME_NAMES` in `core`). `"classic"`, no
+`extends` and no file all mean no theme: nothing below applies, and the deck's pixels are its own.
+`dev/theme.ts` reads and checks the file. The entry then imports `virtual:react-decks/theme`, which
+loads the kit's component styles, the theme's `theme.css` and its tokens, in that order; `setup.ts`
+and the deck's `styles/index.css` follow. Import order is the cascade, so the deck wins a tie with
+the theme and the theme wins one with a component. Only the named theme is in a build.
+
+An unknown name fails the build, and so does a themed deck whose `styles/index.css` imports the
+kit's stylesheet, since that would load the kit's rules again over the theme's.
+
+### What a slide publishes
+
+On the slide root:
+
+| Hook | Values |
+| --- | --- |
+| `data-deck-themed` | present on every slide of a deck that names a theme |
+| `data-deck-composition` | the kind of slide, absent when it cannot be told: `cover`, `section`, `statement`, `quote`, `number`, `change`, `list`, `steps`, `grid`, `split`, `picture`, `chart`, `close` |
+| `--deck-no`, `--deck-slides`, `--deck-click`, `--deck-clicks` | the slide's place in the deck and the click it is on |
+| `--deck-{title,value,current,finding}-{x,y,w,h}` | where that part comes to rest, in canvas pixels from the slide's top left |
+
+Inside the slide:
+
+| Hook | Where | Values |
+| --- | --- | --- |
+| `data-deck-part` | an element with a purpose | `title`, `value`, `label`, `support`, `items`, `item`, `marker`, `media` and the others; `rule` and `mark` for decoration a theme may hide |
+| `data-deck-current` | the side of a comparison, or the finding, being talked about | empty |
+| `aria-current` | the current step or row | `step`, `true` |
+| `data-deck-template` | a template's wrapper | its name |
+| `--deck-accent` | a motion template's wrapper | the colour of its `accent`, or the theme's |
+| `--deck-arrive`, `--deck-arrive-late` | a motion template's root | 1 to 0 as it enters, the second for a surface that follows |
+| `data-deck-shape` | the theme's empty elements, first in the slide | 1 up to `shapes` in the theme's `theme.json` |
+| `--deck-shape-away` | set by a theme on a shape | the `translate` it leaves to, or arrives from, when the other slide does not show it; without one it fades |
+
+The MDX compiler works out the kind (`mdx/composition.ts`) and names the parts of Markdown and of
+the kit's type classes (`mdx/name-parts.ts`), in themed decks only. A template's kind is in `core`
+(`TEMPLATE_COMPOSITIONS`), and so are the parts each kind promises (`COMPOSITION_PARTS`), which a
+kit test holds every template to. The kind is stored on `SlideMeta`, so an edit that changes it
+reloads the page.
+
+`runtime/src/slides/theme-facts.tsx` measures the parts when the slide mounts, on a click, when fonts load, and when
+a named part or a direct child of the slide changes size. It ignores transforms, because an entrance
+animates them. A template therefore places a measured part without `transform` or `translate`.
+`carry` moves a shape on the old slide to its place on the new one.
+
+### A theme's folder
+
+`packages/kit/src/themes/<name>/` holds `theme.json` (tokens and `shapes`), `theme.css`, `fonts.css`
+and `fonts/`. `theme.css` starts from `themes/contract.css`, which gives every kind and part a
+readable place and size, so a slide the theme did not foresee is plain and not broken.
+
+A theme's CSS holds no hex colour, no raw duration and no class name from a template's CSS module,
+and it names at most eight templates with `data-deck-template`. `tests/theme-rules.test.ts` and the
+kit's hex guard check this. What a theme changes about a chart's marks is a `data` token.
+
 ## 8. Deferred
 
 Neither built nor planned for 1.0.0-rc. Earlier drafts of this file named them; a contract
@@ -2458,8 +2520,7 @@ that needs one adds it back to the section it belongs to first.
 
 - `registerCaptionProvider`: a runtime registry for reading a slide's caption. No code uses
   it.
-- `defineTheme` and a theme Vite plugin with `virtual:react-decks/theme` and `theme.css`
-  modules. A kit deck installs its theme at runtime from `setup.ts` instead (section 7.1).
+- Themes from a deck's own folder or from npm (`defineTheme`). The built-in ones are section 7.2.
 - The viewer (`viewer.ts`): pinch zoom, pan and reset, on `@use-gesture/react`.
 - CLI commands from the Slidev runner: `list`, `fact-extract`, `review-prose`, `snap`,
   `snap:diff` (with `sharp` contact sheets), `film`, `motion-check`. The rc plan keeps `list`,

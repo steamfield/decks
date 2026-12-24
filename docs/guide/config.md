@@ -136,7 +136,7 @@ By default every slide shows "Created with Decks", with the Decks mark and a lin
 
 A deck may have a `setup.ts` beside `deck.config.ts`. It is imported for its side effects first, before any component module is evaluated and before the deck mounts, so a component can rely on what it set up, even at module level. Editing it reloads the page.
 
-A deck that uses the kit installs its theme there. `examples/building-for-agents/setup.ts`:
+A deck that names a built-in theme in `theme.json` needs no `setup.ts`; its theme is installed first, so a `setup.ts` can read it. A deck with a design of its own installs the kit's tokens there. `examples/building-for-agents/setup.ts`:
 
 ```ts
 import { installTheme, resolveTheme } from "@steamfield/decks/kit";
@@ -145,7 +145,7 @@ import deckTheme from "./theme.json";
 installTheme(resolveTheme(deckTheme));
 ```
 
-It runs in the browser, not in Node. See [kit.md](kit.md) for the theme.
+It runs in the browser, not in Node. See [themes.md](themes.md) for the built-in themes and [kit.md](kit.md#theme) for the tokens.
 
 ## How errors are reported
 

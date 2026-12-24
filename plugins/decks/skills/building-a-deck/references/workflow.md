@@ -19,7 +19,7 @@ decks dev q3 --open
 
 `decks new` registers the deck and creates two starter slides. Replace illustrative data and placeholder copy. A requested six-slide deck needs six actual MDX slides, not six beats of the starter stage. No separate slide manifest is maintained.
 
-The scaffold installs the theme from `setup.ts` and imports the kit stylesheet. To customize, put a partial override in `theme.json` and pass it to `resolveTheme` in that setup file. Use the theme for color, fonts and shape; use local CSS Modules for a component's rules.
+The scaffold's `theme.json` names the `planes` theme, which brings the kit's styles. To customize, change `extends` to another theme or add tokens beside it. Use the theme for color, fonts and shape; use local CSS Modules for a component's rules.
 
 ## Research before claims
 

@@ -16,6 +16,7 @@ my-deck/
   layers/above.tsx      optional: drawn over every slide
   layers/below.tsx      optional: drawn under every slide
   layers/credit.tsx     optional: replaces the built-in credit
+  theme.json            optional: names the deck's theme, with your changes to it
   setup.ts              optional: runs once before the deck mounts
   styles/index.css      optional: loaded once, after the framework's styles
   public/               optional: static files served at the site root
@@ -29,11 +30,12 @@ There is no `index.html` and no slide list to maintain. The framework generates 
 | `slides/*.mdx` | Only `.mdx` files directly under `slides/` are slides. Subdirectories and `.md` files are ignored. |
 | `components/*.tsx` | Only `.tsx` files directly under `components/` are scanned. Each named export is available in every slide under its name, and a default export under the file's basename. See [slides.md](slides.md). |
 | `layers/` | Only `above.tsx`, `below.tsx` and `credit.tsx` are allowed. Any other `.tsx` file there is an error. See [config.md](config.md). |
-| `setup.ts` | Imported for its side effects before any component module. A deck that uses the kit installs its theme here. |
+| `theme.json` | `"extends"` names a built-in theme, and any other key changes one of its tokens. See [themes.md](themes.md). |
+| `setup.ts` | Imported for its side effects before any component module. A deck that uses the kit without a built-in theme installs its tokens here. |
 | `styles/index.css` | The one stylesheet the framework loads for you. Import others from it. |
 | `public/` | Vite's public directory. `public/field.svg` is served as `field.svg`. `public/favicon.svg`, `.png` or `.ico` is used as the page icon (the Decks mark otherwise), and `public/og.png` or `og.jpg` as the link preview image when `url` is set. |
 
-Other files and folders (`data/`, `scene/`, a `theme.json`) are yours. Import them from components or slides.
+Other files and folders (`data/`, `scene/`) are yours. Import them from components or slides.
 
 Use Node 22.12 or later. In your project directory, install the package and its React peers:
 
@@ -78,7 +80,8 @@ What an edit does while `dev` runs:
 | A slide's frontmatter; a slide added, removed or renamed | The page reloads. Slide and click are in the URL, so the position survives. |
 | A component file edited | Hot update. If the edit changes which names the file exports, the page reloads. |
 | A file added to or removed from `components/` or `layers/` | The page reloads. |
-| `setup.ts` | The page reloads. |
+| `setup.ts`, or a token in `theme.json` | The page reloads. |
+| `extends` in `theme.json` | The server restarts with the other theme. |
 | `deck.config.ts` | The server restarts. An invalid config keeps serving the last valid one and shows the error. |
 
 ### `decks build <deck> [--out <dir>] [--base <path>]`
@@ -123,7 +126,7 @@ The deck's name is the alias, or the directory's basename when you pass a path. 
 
 ## A minimal working deck
 
-Create these six files under `decks/hello/`, then register the directory in the project's `decks.json`:
+Create these five files under `decks/hello/`, then register the directory in the project's `decks.json`:
 
 ```json
 {"hello":{"dir":"decks/hello"}}
@@ -137,12 +140,10 @@ import { defineDeck } from "@steamfield/decks/node";
 export default defineDeck({ title: "Hello" });
 ```
 
-`setup.ts` installs the kit's default theme (`decks new` also writes a `theme.json` to put your changes in; see [kit.md](kit.md#theme)):
+`theme.json` names the theme, which also loads the kit's styles and a font (see [themes.md](themes.md)):
 
-```ts
-import { installTheme, resolveTheme } from "@steamfield/decks/kit";
-
-installTheme(resolveTheme());
+```json
+{ "extends": "planes" }
 ```
 
 `components/ImportedStep.tsx`:
@@ -196,12 +197,6 @@ export function Story() {
 <Story />
 ```
 
-`styles/index.css`:
-
-```css
-@import "@steamfield/decks/kit/styles.css";
-```
-
-The kit stylesheet supplies Inter and its component styles. `<Step>` needs no import in MDX. The custom `ImportedStep` component imports the same motion API and becomes available in MDX by its named export. Set `clicks: 2` because the compiler cannot count the step inside that component's body. Press ArrowRight twice to reveal both steps, then once more to reach slide 2.
+`<Step>` needs no import in MDX. The custom `ImportedStep` component imports the same motion API and becomes available in MDX by its named export. Set `clicks: 2` because the compiler cannot count the step inside that component's body. Press ArrowRight twice to reveal both steps, then once more to reach slide 2.
 
 Working decks to copy from: `examples/basic` (the smallest), `examples/motion` (one slide per motion component, transition and layout), `examples/tides-slide` and `examples/building-for-agents` (story decks on the kit).

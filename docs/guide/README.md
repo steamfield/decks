@@ -23,4 +23,5 @@ Each page stands alone. Read the one that answers your question.
 | [cli.md](cli.md) | What do `decks new`, `check`, `lint`, `hook`, `export`, `shot`, `film`, `inspect`, `init` and `mcp` do? |
 | [presenting.md](presenting.md) | Which keys do what, how do the presenter window, overview, sync and text sizing behave, and how do I present from an iPad or second laptop? |
 | [terminal.md](terminal.md) | How do I run real commands in a terminal pane on a slide, and what does the deck show when it can't? |
-| [kit.md](kit.md) | What does `@steamfield/decks/kit` provide: theme, story stages, `OpenChart`, `ChartSteps`, `Scene3D`, the `story` transition? |
+| [themes.md](themes.md) | How do I choose or change a deck's theme, what does a theme do with each kind of slide, and how do I move an older deck to one? |
+| [kit.md](kit.md) | What does `@steamfield/decks/kit` provide: theme tokens, story stages, `OpenChart`, `ChartSteps`, `Scene3D`, the `story` transition? |

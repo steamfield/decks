@@ -17,7 +17,7 @@ With npm, `npm i @steamfield/decks react react-dom` and `npx -p @steamfield/deck
 | `@steamfield/decks` | Hooks (`useDeck`, `useSlide`), layouts, views, deck types |
 | `@steamfield/decks/motion` | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Mark`, `Morph`, `Camera`, `ShapeMorph`, `RouteMarker`, `CodeBlock`, `useTween`, `useTimeline`, `defineTransition` (a slide change of your own), and gsap with SplitText, MorphSVG, MotionPath, DrawSVG and CustomEase registered |
 | `@steamfield/decks/kit` | The theme, story stages (`StoryStage`, `StoryCard`, `useStage`), Ink marks, `OpenChart`, `ChartSteps`, `Graph3D`, `Scene3D`, and `MotionTemplate` (26 fill-in motion graphics) |
-| `@steamfield/decks/kit/styles.css` | The kit stylesheet and self-hosted Inter |
+| `@steamfield/decks/kit/styles.css` | The kit stylesheet and self-hosted Inter, for a deck that names no theme in its `theme.json` |
 | `@steamfield/decks/node` | `defineDeck` for `deck.config.ts`, and the programmatic `dev` and `build` |
 
 The `decks` command: `dev`, `build`, `new`, `check`, `lint`, `export` (PDF), `shot` (PNG), `film` (the motion of a click, a slide or the whole deck, as contact sheets or 60 fps video), `inspect` (content that leaves the canvas or clips its text, or with `--motion` steps that jump, stall or overlap), `hook` and `init`. `decks init` sets a project up for coding agents: it enables the Decks Claude Code plugin (skills, a deck-author agent and prose hooks) and copies the same skills to `.agents/skills/` for Codex. Codex can install them as a plugin instead: `codex plugin marketplace add steamfield/decks`, then `codex plugin add decks@steamfield`.

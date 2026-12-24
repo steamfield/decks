@@ -2,7 +2,7 @@
 
 ## Setup and size
 
-Import `OpenChart`, `slideChartTheme`, `scaleChartTheme`, `slideChartAnimation`, `useFrameScale`, `ink` and `theme` from `@steamfield/decks/kit`. Install the theme in `setup.ts` and import the kit stylesheet before deck CSS. `OpenChart` takes `spec`, optional `onMarkHover` and `onMarkLeave`; it accepts chart or layer specs.
+Import `OpenChart`, `slideChartTheme`, `scaleChartTheme`, `slideChartAnimation`, `useFrameScale`, `ink` and `theme` from `@steamfield/decks/kit`. The deck needs a theme: a built-in one named in `theme.json`, or its own tokens installed in `setup.ts` with the kit stylesheet imported before deck CSS. `OpenChart` takes `spec`, optional `onMarkHover` and `onMarkLeave`; it accepts chart or layer specs.
 
 Give the host a definite size or a flex-fill region with `min-height: 0`. A chart should fill most of a chart slide's free area, not sit in a small decorative card. Avoid duplicate titles in the stage headline and chart chrome.
 
