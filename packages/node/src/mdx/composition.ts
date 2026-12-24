@@ -13,7 +13,7 @@ import {
   slideStepNames,
   stepNames,
 } from "./clicks";
-import { jsxClasses, partOf, typeClassPart } from "./name-parts";
+import { jsxClasses, partAfterTitle, partOf, typeClassPart } from "./name-parts";
 
 /** The kind of each layout the runtime provides. */
 const LAYOUT_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
@@ -48,6 +48,7 @@ const TEXT_NODES: ReadonlySet<string> = new Set([
   "emphasis",
   "strong",
   "link",
+  "linkReference",
   "inlineCode",
   "inlineMath",
   "break",
@@ -60,6 +61,9 @@ type BuiltIns = ReadonlyMap<string, string>;
 
 /**
  * The kind of a slide, or undefined when it has none a theme designs for.
+ *
+ * A layout re-exported from the deck's `components/` counts as the deck's own, because only its name
+ * is known here, so its slide has no kind. Frontmatter `composition` sets one.
  *
  * @param componentNames - The deck's own components, which replace a built-in of the same name.
  * @param motionNames - What the deck's JSX names mean, for a deck that re-exports a step or a
@@ -107,20 +111,43 @@ function builtInOf(node: ClickNode, builtIns: BuiltIns): string | undefined {
 function visibleContent(parent: ClickNode, builtIns: BuiltIns): ClickNode[] {
   return elementChildren(parent).flatMap((node) => {
     if (isUnseen(node) || isOverlay(node, builtIns)) return [];
-    const builtIn = builtInOf(node, builtIns);
-    // A step with a type class is itself the line of text.
-    const isWrapper =
-      builtIn !== undefined && WRAPPER_STEPS.has(builtIn) && !typeClassPart(jsxClasses(node));
+    const isWrapper = isStepWrapper(node, builtIns) && !isLineOfText(node);
     return isWrapper ? visibleContent(node, builtIns) : [node];
   });
+}
+
+function isStepWrapper(node: ClickNode, builtIns: BuiltIns): boolean {
+  const builtIn = builtInOf(node, builtIns);
+  return builtIn !== undefined && WRAPPER_STEPS.has(builtIn);
+}
+
+/** Whether a step is itself a line: it has a type class, or holds text with no block around it. */
+function isLineOfText(step: ClickNode): boolean {
+  return (
+    typeClassPart(jsxClasses(step)) !== undefined ||
+    elementChildren(step).some((child) => TEXT_NODES.has(child.type))
+  );
 }
 
 /** Imports, link definitions, speaker notes and JSX comments. */
 function isUnseen(node: ClickNode): boolean {
   if (node.type === "mdxjsEsm" || node.type === "definition") return true;
   if (node.type === "mdxFlowExpression" || node.type === "mdxTextExpression")
-    return typeof node.value === "string" && /^\s*(?:\/\*[\s\S]*?\*\/\s*)*$/.test(node.value);
+    return holdsNoCode(node.data);
   return isJsx(node) && node.name === "Notes";
+}
+
+/** Whether a parsed `{...}` holds only comments, from the `data` remark-mdx gives it. */
+function holdsNoCode(data: unknown): boolean {
+  if (typeof data !== "object" || data === null || !("estree" in data)) return false;
+  const program = data.estree;
+  return (
+    typeof program === "object" &&
+    program !== null &&
+    "body" in program &&
+    Array.isArray(program.body) &&
+    program.body.length === 0
+  );
 }
 
 /** A template drawn over the slide, which leaves its kind alone. */
@@ -139,7 +166,18 @@ function classify(nodes: readonly ClickNode[], builtIns: BuiltIns): Composition 
     const kind = wholeSlideKind(first, builtIns);
     if (kind) return kind;
   }
-  return shapeKind(nodes.map((node) => roleOf(node, builtIns)));
+  return shapeKind(rolesOf(nodes, builtIns));
+}
+
+/** What each block does beside the others: a heading after the title supports it. */
+function rolesOf(nodes: readonly ClickNode[], builtIns: BuiltIns): (string | undefined)[] {
+  let haveTitle = false;
+  return nodes.map((node) => {
+    const ownRole = roleOf(node, builtIns);
+    const role = haveTitle ? partAfterTitle(htmlTag(node), ownRole) : ownRole;
+    haveTitle ||= role === "title";
+    return role;
+  });
 }
 
 /** The kind of a slide inside the kit's frame: what the frame declares, else what it holds. */
@@ -164,17 +202,18 @@ function wholeSlideKind(node: ClickNode, builtIns: BuiltIns): Composition | unde
   return builtIn === undefined ? undefined : LAYOUT_COMPOSITIONS.get(builtIn);
 }
 
-/** What one block does on the slide: a named part, `quote` or `chart`; undefined when unknown. */
+/** What one block does by itself: a named part, `quote` or `chart`; undefined when unknown. */
 function roleOf(node: ClickNode, builtIns: BuiltIns): string | undefined {
   if (TEXT_NODES.has(node.type)) return "support";
   const builtIn = builtInOf(node, builtIns);
   if (builtIn === "DataTemplate")
     return DATA_TEMPLATES.has(literalAttribute(node, "template")) ? "chart" : undefined;
   if (builtIn !== undefined && TEXT_STEPS.has(builtIn)) return "support";
+  if (isStepWrapper(node, builtIns)) return typeClassPart(jsxClasses(node)) ?? "support";
   const tag = htmlTag(node);
   // A component of the deck's own can draw anything, whatever class it is given.
   if (tag === undefined && builtIn === undefined) return undefined;
-  if (node.type === "paragraph" && holdsOnlyImages(node)) return undefined;
+  if (tag === "p" && holdsOnlyImages(node)) return undefined;
   const classes = jsxClasses(node);
   if (tag === "blockquote" || classes.includes("od-quote")) return "quote";
   return partOf(tag, classes);
@@ -194,21 +233,26 @@ function htmlTag(node: ClickNode): string | undefined {
 
 function holdsOnlyImages(paragraph: ClickNode): boolean {
   const visible = elementChildren(paragraph);
-  return visible.length > 0 && visible.every((child) => child.type === "image");
+  return (
+    visible.length > 0 &&
+    visible.every(
+      (child) =>
+        child.type === "image" || child.type === "imageReference" || htmlTag(child) === "img",
+    )
+  );
 }
 
 /** The kind a set of blocks makes together. At most one of them is the title. */
 function shapeKind(roles: readonly (string | undefined)[]): Composition | undefined {
   const blocks = roles.filter((role) => role !== "title");
-  const titles = roles.length - blocks.length;
-  if (titles > 1) return undefined;
+  const haveTitle = blocks.length < roles.length;
   const figures = blocks.filter((role) => !TEXT_PARTS.has(role));
   const [figure] = figures;
-  if (figures.length === 0) return titles === 1 ? "statement" : undefined;
+  if (figures.length === 0) return haveTitle ? "statement" : undefined;
   if (figures.length > 1) return undefined;
   if (figure === "chart") return "chart";
-  if (figure === "quote" && titles === 0) return "quote";
-  // A list has no part for a paragraph, so a theme has nowhere to put one.
+  if (figure === "quote" && !haveTitle) return "quote";
+  // A list has no part for a second line, so a theme has nowhere to put one.
   if (figure === "items" && blocks.length === 1) return "list";
   return undefined;
 }

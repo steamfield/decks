@@ -1,6 +1,7 @@
+import { readFile } from "node:fs/promises";
 import { COMPOSITIONS, DATA_TEMPLATE_NAMES, TEMPLATE_COMPOSITIONS } from "@react-decks/core";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { fixture, manifest, serve, waitForWatcher } from "../dev/server.test-support";
+import { fixture, manifest, repoPath, serve, waitForWatcher } from "../dev/server.test-support";
 import { loadDeck, scanSlides } from "../index";
 import { readSlide } from "./slides";
 
@@ -24,6 +25,7 @@ describe("a slide written in Markdown", () => {
   it.each([
     ["a heading alone", "# One claim", "statement"],
     ["a heading and paragraphs", "# One claim\n\nWhy it holds.\n\nAnd *since when*.", "statement"],
+    ["a heading and a smaller one under it", "# One claim\n\n## Since May", "statement"],
     ["a heading and a list", "# Three causes\n\n- Mail\n- Phone", "list"],
     ["a heading and an ordered list", "# Three causes\n\n1. Mail\n2. Phone", "list"],
     ["a list alone", "- Mail\n- Phone", "list"],
@@ -40,6 +42,26 @@ describe("a slide written in Markdown", () => {
       "statement",
     ],
     [
+      "a revealed line with inline HTML in it",
+      "# A claim\n\n<Step at={1}>Reply in <b>an hour</b></Step>",
+      "statement",
+    ],
+    [
+      "a revealed line broken in two",
+      "# A claim\n\n<Step at={1}>Reply<br />today</Step>",
+      "statement",
+    ],
+    [
+      "a revealed reference link",
+      "# A claim\n\n<Step at={1}>[The report][report]</Step>\n\n[report]: https://example.com",
+      "statement",
+    ],
+    [
+      "a claim with line comments and several comments in one place",
+      "# One claim\n\n{// check the figure\n}\n\n{/* and */ /* the source */}",
+      "statement",
+    ],
+    [
       "a claim with notes, a comment and an import around it",
       'import { ferry } from "../data/ferry";\n\n# One claim\n\n{/* check the figure */}\n\n<Notes>\n\n- Say hello\n\n</Notes>',
       "statement",
@@ -51,9 +73,12 @@ describe("a slide written in Markdown", () => {
   it.each([
     ["an empty slide", ""],
     ["paragraphs with no heading", "Only a remark."],
-    ["two headings", "# One\n\n# Two"],
+    ["a list under two headings", "# Causes\n\n## Since May\n\n- Mail\n- Phone"],
+    ["a value between two comments", "# Mail fell\n\n{/* a */ chart /* b */}"],
     ["a paragraph between the heading and the list", "# Causes\n\nIn order.\n\n- Mail\n- Phone"],
     ["a heading over a picture", "# The yard\n\n![The yard at noon](/yard.jpg)"],
+    ["a heading over a picture by reference", "# The yard\n\n![Noon][yard]\n\n[yard]: /yard.jpg"],
+    ["a heading over a picture in HTML", '# The yard\n\n<p><img src="/yard.jpg" alt="Noon" /></p>'],
     ["a heading over code", "# The route\n\n```ts\nroute();\n```"],
     ["a heading over a component the deck wrote", "# The yard\n\n<YardMap />"],
     ["a component the deck wrote, whatever its class", '<YardMap className="od-title" />'],
@@ -173,6 +198,14 @@ describe("the kind in a deck's manifest", () => {
         "slides/03-custom.mdx": "<svg />",
       }),
     ).toEqual(["statement", "close", undefined]);
+  });
+
+  it("is a list for the slide `decks new` writes, whose list has a type class", async () => {
+    const slide = await readFile(
+      repoPath("packages/node/templates/conventional/slides/02-first-point.mdx"),
+      "utf8",
+    );
+    expect(await compositions({ ...themed, "slides/01-first.mdx": slide })).toEqual(["list"]);
   });
 
   it("knows a template the deck re-exports, renamed or not, from a component it replaced", async () => {

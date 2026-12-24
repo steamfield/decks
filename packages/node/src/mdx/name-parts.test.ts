@@ -1,5 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, it, onTestFinished } from "vitest";
-import { fixture, renderSlide, testServer } from "../dev/server.test-support";
+import { fixture, renderSlide, repoPath, testServer } from "../dev/server.test-support";
 import { loadDeck } from "../index";
 
 const themed = { "theme.json": '{ "extends": "spot" }' };
@@ -62,6 +63,73 @@ it("makes a block quote the title, unless a heading already is", async () => {
     ["h1", "title"],
     ["blockquote", undefined],
     ["p", "support"],
+  ]);
+});
+
+it("calls a list a list whatever type class it has, as `decks new` writes one", async () => {
+  const slide = await readFile(
+    repoPath("packages/node/templates/conventional/slides/02-first-point.mdx"),
+    "utf8",
+  );
+  expect(await partsOf(slide)).toEqual([
+    ["div", undefined],
+    ["h1", "title"],
+    ["ul", "items"],
+    ["li", "item"],
+    ["li", "item"],
+    ["li", "item"],
+  ]);
+  expect(
+    await partsOf(
+      '<ol><li className="od-body">Mail<ul className="od-body"><li>Post</li></ul></li></ol>',
+    ),
+  ).toEqual([
+    ["ol", "items"],
+    ["li", "item"],
+    ["ul", undefined],
+    ["li", undefined],
+  ]);
+});
+
+it.each(["od-lede", "od-eyebrow", "od-caption"])(
+  "keeps a block quote the title when its type is set by %s",
+  async (name) => {
+    expect(await partsOf(`<blockquote className="${name}">Nobody told me.</blockquote>`)).toEqual([
+      ["blockquote", "title"],
+    ]);
+  },
+);
+
+/** The parts the headings of a slide get, in order. */
+async function headingParts(slide: string) {
+  const components = { Cover: "Cover", Step: "Step", TwoCol: "TwoCol" };
+  return (await compile(slide, themed, components))
+    .elements()
+    .filter(({ type }) => /^h\d$/.test(String(type)))
+    .map(({ props }) => props["data-deck-part"]);
+}
+
+it.each([
+  ["a second heading", "<Cover>\n\n# Title\n\n## Subtitle\n\n### Date\n\n</Cover>"],
+  ["one revealed on a click", "# Title\n\n<Step at={1}>\n\n## Subtitle\n\n### Date\n\n</Step>"],
+])("gives siblings one title and makes %s support", async (_name, slide) => {
+  expect(await headingParts(slide)).toEqual(["title", "support", "support"]);
+});
+
+it.each([
+  [
+    "that wrap them",
+    "<TwoCol>\n<div>\n\n## Before\n\n</div>\n<div>\n\n## After\n\n</div>\n</TwoCol>",
+  ],
+  ["that are the headings", "<TwoCol>\n\n## Before\n\n## After\n\n</TwoCol>"],
+])("leaves each column its own title, in columns %s", async (_name, slide) => {
+  expect(await headingParts(slide)).toEqual(["title", "title"]);
+});
+
+it("does not count a heading the author named something else as the title", async () => {
+  expect(await headingParts('<h1 data-deck-part="value">42</h1>\n\n## Minutes')).toEqual([
+    "value",
+    "title",
   ]);
 });
 

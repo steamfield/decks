@@ -32,6 +32,12 @@ const TYPE_CLASS_PARTS: ReadonlyMap<string, string> = new Map([
   ["od-caption", "caption"],
 ]);
 
+/** Tags that say what an element is whatever its type class, which then only sets its size. */
+const STRUCTURAL_TAGS: ReadonlySet<string | undefined> = new Set(["ul", "ol", "li", "blockquote"]);
+
+/** Step components, whose content belongs with what is around them. */
+const STEP_WRAPPERS: ReadonlySet<unknown> = new Set(["Step", "Steps", "Stagger"]);
+
 /** The slice of a compiled slide's tree that naming reads and writes: HTML and JSX elements. */
 interface PartNode {
   type: string;
@@ -53,12 +59,23 @@ export function typeClassPart(classes: readonly string[]): string | undefined {
 }
 
 /**
- * What an element is for. A type class says more than a tag, so it wins.
+ * What an element is for. On a line of text a type class says more than the tag, so it wins; a
+ * list and a block quote stay what they are.
  *
  * @param tag - The HTML tag, or undefined for a component.
  */
 export function partOf(tag: string | undefined, classes: readonly string[]): string | undefined {
-  return typeClassPart(classes) ?? (tag === undefined ? undefined : TAG_PARTS.get(tag));
+  const tagPart = tag === undefined ? undefined : TAG_PARTS.get(tag);
+  return STRUCTURAL_TAGS.has(tag) ? tagPart : (typeClassPart(classes) ?? tagPart);
+}
+
+/** What a part becomes after its siblings' title: a second title or any heading supports it. */
+export function partAfterTitle(
+  tag: string | undefined,
+  part: string | undefined,
+): string | undefined {
+  const isHeading = part === undefined && tag !== undefined && /^h[1-6]$/.test(tag);
+  return part === "title" || isHeading ? "support" : part;
 }
 
 /** The classes a JSX element is given as a literal `className`. */
@@ -101,46 +118,71 @@ function hasTitle(node: PartNode): boolean {
   });
 }
 
-/** Writes the part unless the author named the element. */
+/** The part the author or a deck's rehype plugin gave the element; undefined when none did. */
+function authoredPart(node: PartNode): unknown {
+  if (isJsx(node)) return literalAttribute(node, "data-deck-part");
+  // A rehype plugin may write either spelling of the property.
+  return node.properties?.["data-deck-part"] ?? node.properties?.dataDeckPart;
+}
+
 function writePart(node: PartNode, part: string): void {
   if (isJsx(node)) {
-    const attributes = node.attributes ?? [];
-    if (attributes.some((own) => own.type === "mdxJsxAttribute" && own.name === "data-deck-part"))
-      return;
     // First, so an author's `{...props}` that carries its own part still wins.
     node.attributes = [
       { type: "mdxJsxAttribute", name: "data-deck-part", value: part },
-      ...attributes,
+      ...(node.attributes ?? []),
     ];
     return;
   }
-  const properties = node.properties ?? {};
-  // A deck's rehype plugin may write either spelling of the property.
-  if ("data-deck-part" in properties || "dataDeckPart" in properties) return;
-  node.properties = { ...properties, "data-deck-part": part };
+  node.properties = { ...node.properties, "data-deck-part": part };
+}
+
+/** Where an element stands, which decides whether its tag names it. */
+interface Place {
+  /**
+   * Whether a named line or list item is around it. A paragraph or a list in there belongs to
+   * that part, so only a type class names a line.
+   */
+  readonly insidePart: boolean;
+  /** Whether a block quote is what the slide says, rather than an aside. */
+  readonly quoteIsTitle: boolean;
+}
+
+/** What an element is for where it stands, before its siblings are considered. */
+function partInPlace(node: PartNode, tag: string | undefined, place: Place): string | undefined {
+  const classes = classesOf(node);
+  if (place.insidePart) return STRUCTURAL_TAGS.has(tag) ? undefined : typeClassPart(classes);
+  const isAside = tag === "blockquote" && !place.quoteIsTitle;
+  if (isAside || (tag === "p" && holdsOnlyImages(node))) return typeClassPart(classes);
+  return partOf(tag, classes);
 }
 
 /**
  * Names the elements below `parent`.
  *
- * @param insidePart - Whether a named line or list item is around them. A paragraph or a list in
- *   there belongs to that part, so only a type class names one.
- * @param quoteIsTitle - Whether a block quote is what the slide says, rather than an aside.
+ * @param siblings - Whether the elements beside these already have their title. A step shares it
+ *   with what is around the step, because it only decides when its content shows.
  */
-function nameWithin(parent: PartNode, insidePart: boolean, quoteIsTitle: boolean): void {
+function nameWithin(parent: PartNode, place: Place, siblings = { haveTitle: false }): void {
   for (const child of parent.children ?? []) {
+    // Each child of a TwoCol is a column of its own.
+    const group = parent.name === "TwoCol" ? { haveTitle: false } : siblings;
     const tag = htmlTag(child);
-    const tagSaysNothing =
-      insidePart ||
-      (tag === "blockquote" && !quoteIsTitle) ||
-      (tag === "p" && holdsOnlyImages(child));
-    const part = partOf(tagSaysNothing ? undefined : tag, classesOf(child));
-    if (part) writePart(child, part);
-    nameWithin(child, insidePart || (part !== undefined && part !== "items"), quoteIsTitle);
+    const ownPart = partInPlace(child, tag, place);
+    const part = group.haveTitle && !place.insidePart ? partAfterTitle(tag, ownPart) : ownPart;
+    const authored = authoredPart(child);
+    if (part && authored === undefined) writePart(child, part);
+    if ((authored ?? part) === "title") group.haveTitle = true;
+    const insidePart = place.insidePart || (part !== undefined && part !== "items");
+    nameWithin(
+      child,
+      { ...place, insidePart },
+      STEP_WRAPPERS.has(child.name) ? group : { haveTitle: false },
+    );
   }
 }
 
 /** A rehype plugin that writes `data-deck-part`. The compiler adds it only to a themed deck. */
 export const nameParts: typeof codeBlocks = () => (tree) => {
-  nameWithin(tree, false, !hasTitle(tree));
+  nameWithin(tree, { insidePart: false, quoteIsTitle: !hasTitle(tree) });
 };
