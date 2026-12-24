@@ -55,8 +55,9 @@ tasks:
     hosts: [prod, m4-mini, m1-mini]
 
   # `bun run check` in shards. Each host takes the next one when it is free, so there are more
-  # shards than hosts, and the browser shards, the longest, go first. Workers are a share of the
-  # host's cores, because each one also runs Vite, Chromium or a CLI.
+  # shards than hosts, and the browser shards, the longest, go first. Memory sets the number of
+  # workers: one that bundles a deck holds about 2 GB, and prod slows the test user down at 14 GB.
+  # Playwright gets a third of the cores, and Vitest the four workers of its config.
   rd-check:
     description: The react-decks gate (lint, typecheck, tests, browser tests), split over every host.
     setup: bun run playwright install chromium
@@ -88,21 +89,21 @@ tasks:
   rd-check-package:
     run: bun run test:tarball && bun run test:mcpb
   rd-check-unit-1:
-    run: bun run test --shard=1/8 --maxWorkers=45%
+    run: bun run test --shard=1/8
   rd-check-unit-2:
-    run: bun run test --shard=2/8 --maxWorkers=45%
+    run: bun run test --shard=2/8
   rd-check-unit-3:
-    run: bun run test --shard=3/8 --maxWorkers=45%
+    run: bun run test --shard=3/8
   rd-check-unit-4:
-    run: bun run test --shard=4/8 --maxWorkers=45%
+    run: bun run test --shard=4/8
   rd-check-unit-5:
-    run: bun run test --shard=5/8 --maxWorkers=45%
+    run: bun run test --shard=5/8
   rd-check-unit-6:
-    run: bun run test --shard=6/8 --maxWorkers=45%
+    run: bun run test --shard=6/8
   rd-check-unit-7:
-    run: bun run test --shard=7/8 --maxWorkers=45%
+    run: bun run test --shard=7/8
   rd-check-unit-8:
-    run: bun run test --shard=8/8 --maxWorkers=45%
+    run: bun run test --shard=8/8
   rd-check-e2e-1:
     run: bun run test:e2e --shard=1/10 --workers=33%
   rd-check-e2e-2:
