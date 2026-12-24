@@ -9,6 +9,15 @@ Load `decks:working-with-decks` for the installed canvas and kit guides. Read [l
 
 Decide what each slide needs the audience to see first. Give that thing the space and contrast. A theme makes styling consistent; it cannot decide which evidence matters.
 
+## Choose a theme first
+
+`"extends"` in the deck's `theme.json` names a theme, and the theme draws every layout, plain Markdown slide and template: its type, colours, placement and movement. `planes` is solid overlapping planes on near-black violet; `spot` is one yellow disc on deep green that travels to what the slide is about. The installed `docs/themes.md` has the current list.
+
+- Pick the theme before writing slides, from what the talk is and where it is shown. When the user has not named one, say which you chose and why.
+- Write the content and let the theme place it. Use a plain heading and list, a layout or a template, and add no classes, wrappers or per-slide colours for looks.
+- For a brand, change tokens beside `extends`. Write CSS in `styles/index.css` only for what no token covers.
+- A deck with a design of its own names no theme. Do not add `extends` to an existing deck unless the user asks for the restyle, because every slide changes.
+
 ## Three tests
 
 **Deletion test:** remove an eyebrow, subtitle, icon, badge, border or card. If the audience loses no information or grouping, leave it out.

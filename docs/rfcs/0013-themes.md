@@ -1,6 +1,8 @@
 # RFC 0013: Themes
 
-Status: Accepted, 2026-12-23. Spec: `plans/specs/2026-12-23-themes.md`. Build plan:
+Status: Accepted, 2026-12-23. Landed for 1.7: phase 1, and from phase 3 `decks new --theme`, the
+guide page, the `deck-design` skill, the inspection of the sample decks in the gate and a switch on
+the landing page. Still to do: the other themes, and the `/themes/` page once there are four. Spec: `plans/specs/2026-12-23-themes.md`. Build plan:
 `plans/2026-12-23-themes-build.md`. Spike: branch `spike/themes`, which is evidence and not code to
 merge.
 

@@ -9,6 +9,8 @@ bunx -p @steamfield/decks decks new talk --story   # scaffold a story deck
 bunx -p @steamfield/decks decks dev talk           # serve it, with presenter view on p
 ```
 
+The deck's look is one word in its `theme.json`: `"extends": "planes"` or `"spot"`. Changing it redraws every slide, and no slide file changes. [Themes](docs/guide/themes.md) shows both.
+
 Node 22.12 or later and React 19. The `-p` form keeps runners from fetching the unrelated `decks` package on npm. The user guide is [docs/guide/](docs/guide/README.md); it also ships inside the package.
 
 Decks was a Slidev addon (`slidev-addon-decks`) until 1.0; the git tag `slidev-final` holds the last Slidev version of this repo.
@@ -19,7 +21,7 @@ Decks was a Slidev addon (`slidev-addon-decks`) until 1.0; the git tag `slidev-f
 | --- | --- |
 | `packages/{core,runtime,motion,node,kit}` | The framework, as private workspaces with enforced boundaries |
 | `packages/decks` | The published package, bundling the five |
-| `examples/` | Decks: `building-for-agents`, `opendata-pitch`, `aisd-showcase`, `texas-2026`, and small fixtures |
+| `examples/` | Decks: `building-for-agents`, `opendata-pitch`, `aisd-showcase`, `texas-2026`, `theme-sample` (one slide of each kind, for trying a theme), and small fixtures |
 | `plugins/decks` | The Claude Code plugin (skills, agent, hooks); the marketplace is `.claude-plugin/marketplace.json` |
 | `site/` | decks.steamfield.io |
 | `docs/` | The guide, the architecture, RFCs and the delegation log |

@@ -13,7 +13,8 @@ one npm package, `@steamfield/decks` (bin `decks`). It replaced a Slidev addon
 packages/{core,runtime,motion,node,kit}   the framework, private workspaces (@react-decks/*)
 packages/decks/                           the published package: bundles the five, subpath exports
 examples/                                 decks: building-for-agents, opendata-pitch, aisd-showcase,
-                                          texas-2026, how-a-key-press-moves (the motion bar), and
+                                          texas-2026, how-a-key-press-moves (the motion bar),
+                                          theme-sample (one slide of each kind), and
                                           the basic, motion, motion-stress and tides-slide fixtures
 plugins/decks/                            the Claude Code plugin (skills, agent, hooks); marketplace
                                           at .claude-plugin/marketplace.json
@@ -192,6 +193,7 @@ Where things live:
 | Motion primitives and tokens | `packages/motion/src/` |
 | A kit component | `packages/kit/src/ink/` (marks, charts, `Graph3D`), `story/` (stages, cards, `useStage`), `chrome/` (`Od*`), with its `.css` beside it |
 | The theme, eases, filters | `packages/kit/src/theme/`; global stylesheets in `packages/kit/src/styles/` |
+| A built-in theme (`planes`, `spot`) and the rules every theme shares | `packages/kit/src/themes/<name>/`, `themes/contract.css` |
 | The published package and its build | `packages/decks/` (`build.mjs`, `src/` re-exports) |
 | Browser tests and their helpers | `e2e/*.spec.ts`, `e2e/fixtures/` |
 | Repo-wide tests (boundaries, kit guards, the shared package build) | `tests/` |
