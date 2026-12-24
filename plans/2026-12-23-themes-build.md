@@ -139,6 +139,7 @@ without the changes the RFC lists.
 
 Demo: `bun run decks dev theme-sample`, then click through it forward and back.
 Scaffold: afbf1826a7a1b65a2208746a89faac4b0aab50bb
+Tag: 2026-12-23-themes-build-phase-1
 Test cases:
 - core: every template except `lower-third` has a kind; every kind has a required-parts entry.
 - classify: heading alone, heading and paragraphs, heading and list, heading and ordered list (`list`),
