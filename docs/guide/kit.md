@@ -117,6 +117,7 @@ installTheme(resolveTheme(deckTheme));
 | `installTheme(theme)` | Makes it the active theme: writes its `--od-*` CSS variables into a `<style>` element in `<head>` and its look onto `<html>` as `data-od-look`. Safe to call again; it replaces the previous one. |
 | `theme()` | Returns the active theme. Throws if none is installed. |
 | `ink(hue, step)` | One color of a ramp. `hue` is `"cyan"`, `"amber"`, `"rose"`, `"emerald"`, `"violet"` or `"slate"`; `step` is 1 to 4, darkest to lightest. |
+| `defaultAccent()` | The hue a component uses when its author names none: the named theme's `data.accent`, or `cyan` in a deck with no theme. |
 
 `setup.ts` runs before any component module, so a component may call `ink()` at module level, as `examples/opendata-pitch/components/BootstrapStage.tsx` does:
 
