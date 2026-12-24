@@ -30,8 +30,8 @@ type Props = {
   initialHash?: string;
   /** The poster's `sizes`, matching the slot the stage fills. */
   sizes?: string;
-  /** For a stage below the first screen: its poster loads as it scrolls near. */
-  lazy?: boolean;
+  /** For a stage below the first screen: its poster loads once the stage hydrates. */
+  deferPoster?: boolean;
 };
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -54,7 +54,7 @@ export function DeckStage({
   onController,
   initialHash = "",
   sizes = "100vw",
-  lazy = false,
+  deferPoster = false,
 }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -94,6 +94,36 @@ export function DeckStage({
   const name =
     reducedLabel === undefined ? { "aria-label": label } : { "aria-labelledby": labelId };
 
+  const picture = (
+    <picture>
+      {reducedPoster && (
+        <>
+          <source
+            media={REDUCED}
+            type="image/avif"
+            srcSet={posterSrcset(reducedPoster, "avif")}
+            sizes={sizes}
+          />
+          <source
+            media={REDUCED}
+            type="image/webp"
+            srcSet={posterSrcset(reducedPoster, "webp")}
+            sizes={sizes}
+          />
+        </>
+      )}
+      <source type="image/avif" srcSet={posterSrcset(poster, "avif")} sizes={sizes} />
+      <source type="image/webp" srcSet={posterSrcset(poster, "webp")} sizes={sizes} />
+      <img
+        src={fallbackSrc(poster)}
+        width={poster.width}
+        height={poster.height}
+        alt=""
+        {...(deferPoster ? {} : { fetchPriority: "high" })}
+      />
+    </picture>
+  );
+
   return (
     <div className="deck-stage" role="img" {...name}>
       {reducedLabel !== undefined && (
@@ -113,35 +143,7 @@ export function DeckStage({
           style={{ visibility: live ? "visible" : "hidden" }}
         />
       )}
-      {!live && (
-        <picture>
-          {reducedPoster && (
-            <>
-              <source
-                media={REDUCED}
-                type="image/avif"
-                srcSet={posterSrcset(reducedPoster, "avif")}
-                sizes={sizes}
-              />
-              <source
-                media={REDUCED}
-                type="image/webp"
-                srcSet={posterSrcset(reducedPoster, "webp")}
-                sizes={sizes}
-              />
-            </>
-          )}
-          <source type="image/avif" srcSet={posterSrcset(poster, "avif")} sizes={sizes} />
-          <source type="image/webp" srcSet={posterSrcset(poster, "webp")} sizes={sizes} />
-          <img
-            src={fallbackSrc(poster)}
-            width={poster.width}
-            height={poster.height}
-            alt=""
-            {...(lazy ? { loading: "lazy" } : { fetchPriority: "high" })}
-          />
-        </picture>
-      )}
+      {!live && (deferPoster && !mounted ? <noscript>{picture}</noscript> : picture)}
     </div>
   );
 }

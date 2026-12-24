@@ -69,7 +69,7 @@ export function ThemeSwitch({
               src={build.src}
               poster={build.poster}
               label={`"${slideTitles[at.slide - 1] ?? `Slide ${at.slide}`}" in the ${build.theme} theme`}
-              lazy
+              deferPoster
               sizes="(min-width: 1024px) 800px, 100vw"
               onController={(stage) => {
                 if (!stage) stages.current.delete(build.theme);
