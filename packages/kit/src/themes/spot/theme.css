@@ -85,7 +85,7 @@
 
 /* Type that sits on the disc. */
 [data-deck-composition="cover"] [data-deck-part="title"],
-[data-deck-composition="section"] [data-deck-part="label"],
+[data-deck-composition="section"] :not(.rd-layout) > [data-deck-part="label"],
 [data-deck-composition="number"] [data-deck-part="value"],
 [data-deck-composition="list"] [data-deck-part="title"],
 [data-deck-composition="split"] > * [data-deck-part="side"]:last-child,
@@ -113,21 +113,26 @@
   line-height: 1.2;
   font-weight: 500;
 }
-/* With two lines, the first stands on the second, however many lines either one wraps to. */
-[data-deck-composition="cover"]
-  :has(> :is([data-deck-part="support"], [data-deck-part="label"]) ~ [data-deck-part="label"]) {
+/* Everything beside the title stands in the corner, one line on the next, however many each wraps to. */
+[data-deck-composition="cover"] .rd-layout {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
   gap: 8px;
-  padding: 0 120px 104px;
-}
-[data-deck-composition="cover"]
-  :has(> :is([data-deck-part="support"], [data-deck-part="label"]) ~ [data-deck-part="label"])
-  > :is([data-deck-part="support"], [data-deck-part="label"]) {
-  position: static;
-  margin: 0;
+  /* biome-ignore lint/complexity/noImportantStyles: answers the frame's !important */
+  padding: 0 120px 104px !important;
+
+  & > :not([data-deck-part="title"]) {
+    position: static;
+    margin: 0;
+    max-width: 460px;
+    font-size: calc(40px * var(--deck-text-scale, 1));
+    line-height: 1.2;
+  }
+  & > :is(img, picture) {
+    margin-bottom: 24px;
+  }
 }
 [data-deck-composition="close"] [data-deck-part="title"] {
   max-width: 1500px;
@@ -140,7 +145,7 @@
 }
 
 /* ── Section: the number is in the disc ── */
-[data-deck-composition="section"] [data-deck-part="label"] {
+[data-deck-composition="section"] :not(.rd-layout) > [data-deck-part="label"] {
   position: absolute;
   left: 120px;
   top: 100px;
@@ -155,15 +160,15 @@
 [data-deck-composition="section"] [data-deck-part="title"] {
   position: absolute;
   left: 120px;
-  bottom: 120px;
-  max-width: 1600px;
-  font-size: calc(190px * var(--deck-text-scale, 1));
-  line-height: 0.92;
+  bottom: 110px;
+  max-width: 1680px;
+  font-size: calc(156px * var(--deck-text-scale, 1));
+  line-height: 0.94;
 }
 
 [data-deck-composition="section"] .rd-layout [data-deck-part="title"] {
   position: static;
-  font-size: calc(150px * var(--deck-text-scale, 1));
+  font-size: calc(136px * var(--deck-text-scale, 1));
 }
 
 /* A layout holding more than text, such as a chart, stacks it close. */
@@ -207,9 +212,9 @@
 [data-deck-composition="quote"] [data-deck-part="title"] {
   position: absolute;
   left: 120px;
-  top: 110px;
-  max-width: 1660px;
-  font-size: calc(142px * var(--deck-text-scale, 1));
+  top: 90px;
+  max-width: 1680px;
+  font-size: calc(124px * var(--deck-text-scale, 1));
   line-height: 0.98;
 }
 [data-deck-composition="quote"] [data-deck-part="support"] {
@@ -432,6 +437,14 @@
   font: 800 calc(80px * var(--deck-text-scale, 1)) / 1 var(--od-font-sans);
   letter-spacing: -0.035em;
   padding-bottom: 0.25em;
+}
+
+/* More steps are narrower ones, and a word has to fit its step. */
+[data-deck-composition="steps"] :has(> :nth-child(4)) [data-deck-part="label"] {
+  font-size: calc(62px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="steps"] :has(> :nth-child(5)) [data-deck-part="label"] {
+  font-size: calc(50px * var(--deck-text-scale, 1));
 }
 
 /* A timeline's stops have no number: the date is the thing to read. */

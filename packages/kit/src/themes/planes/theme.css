@@ -142,7 +142,9 @@
 }
 
 /* A claim in Markdown is a heading over what supports it, so it is smaller than a claim alone. */
-[data-deck-slide] h1[data-deck-part="title"]:not([class], [data-deck-layout] *) {
+[data-deck-slide]
+  :is(h1, h2)[data-deck-part="title"]:not([class], [data-deck-layout] *, [data-deck-template] *),
+[data-deck-layout="two-col"] :is(h1, h2)[data-deck-part="title"]:not([class]) {
   font-size: var(--od-type-head);
 }
 [data-deck-composition] [data-deck-part="item"]:not([data-deck-template] *) {

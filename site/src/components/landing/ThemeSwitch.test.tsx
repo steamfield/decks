@@ -1,8 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Command } from "../../lib/player/protocol";
+import { STAGE_TIMEOUT_MS } from "../../lib/stage/controller";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 const props = {
@@ -76,6 +77,22 @@ describe("ThemeSwitch", () => {
     expect(next).toBeEnabled();
     await user.click(next);
     expect(next).toBeDisabled();
+  });
+
+  it("offers the deck itself when it does not answer", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ThemeSwitch {...props} />);
+    await act(() => vi.advanceTimersByTimeAsync(STAGE_TIMEOUT_MS));
+    expect(screen.getByRole("alert")).toHaveTextContent("The deck did not load.");
+    expect(screen.getByRole("link", { name: "Open it on its own page" })).toHaveAttribute(
+      "href",
+      "/d/theme-planes/index.html",
+    );
   });
 
   it("server-renders the first theme's cover, with controls that wait for the script", () => {

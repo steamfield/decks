@@ -21,7 +21,10 @@ test.skipIf(skipBrowserTests).each(cases)(
       filter: (file) => basename(file) !== "node_modules",
     });
     await writeFile(join(copy, "theme.json"), JSON.stringify({ extends: theme }));
-    const command = cliProcess("bun", ["--silent", "run", "decks", "inspect", copy], {});
+    const command = cliProcess("bun", ["--silent", "run", "decks", "inspect", copy], {
+      // Vitest sets it to "test", which builds the deck with React's development checks.
+      env: { ...process.env, NODE_ENV: undefined },
+    });
     onTestFinished(() => command.close());
     const [code] = await command.exit;
     expect({ code, ...command.output() }).toEqual({

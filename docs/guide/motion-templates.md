@@ -17,7 +17,10 @@ Every template takes two optional props besides its content:
 - `accent`: a theme hue (`cyan`, `amber`, `rose`, `emerald`, `violet`, `slate`) for the accent
   colour. Never a raw colour. The default is the named theme's `data.accent`, or `cyan` in a deck
   that names none. `photo-reveal` has no accent mark and ignores it, and so does `logo-reveal` in
-  the `planes` theme.
+  the `planes` theme. In `spot` the accent is the disc, which has one colour for the whole deck, so
+  these templates ignore `accent` too: `title-reveal`, `section-wipe`, `quote-card`, `stat-burst`,
+  `stat-compare`, `agenda`, `process-flow`, `comparison-split`, `logo-reveal` and `end-card`. The
+  `ramps.amber` tokens recolour the disc.
 
 Like every motion component, a template steps with clicks and reverses when you go back. The
 presenter window, the overview, print, PDF export and instant motion all show its finished pose

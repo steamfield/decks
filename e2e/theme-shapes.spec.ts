@@ -41,15 +41,12 @@ test("the shape glides to the next step", async ({ page, deck }) => {
 
 test("the shape goes back as quickly as the rest of the slide", async ({ page, deck }) => {
   await deck.goto(slides.rail);
-  const glide = () =>
-    activeShape(page).evaluate((el) =>
-      el.getAnimations().map((a) => a.effect?.getTiming().duration),
-    );
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(glide).toContain(600);
+  await deck.press("ArrowRight");
   await deck.settled();
-  await page.keyboard.press("ArrowLeft");
-  await expect.poll(glide).toContain(300);
+  await expect(activeShape(page)).toHaveCSS("transition-duration", "0.6s");
+  await deck.press("ArrowLeft");
+  await deck.settled();
+  await expect(activeShape(page)).toHaveCSS("transition-duration", "0.3s");
 });
 
 test("the shape changes place without moving when motion is off", async ({ page }) => {

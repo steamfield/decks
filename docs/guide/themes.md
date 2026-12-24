@@ -50,7 +50,7 @@ Here is a cover. Planes puts the first `<small>` line under the title and the se
 </Cover>
 ```
 
-A `Cover`, `Section` or `Center` has its own composition only when text is all it holds. With a list in it, the slide is drawn as a `list`. With a chart, code or a component of your own in it, the slide gets the theme's type and colours and no composition, and so does a slide built from your own components. For a chart or a diagram of your own, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
+A `Cover`, `Section` or `Center` has its own composition when it holds text, with or without a picture or a link. With a list in it, the slide is drawn as a `list`. With a chart, code, a `div` or a component of your own in it, the slide gets the theme's type and colours and no composition, and so does a slide built from your own components. For a chart or a diagram of your own, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
 
 When a slide is read as the wrong kind, name the right one in its frontmatter. The value is one of the kinds above, and any other value fails the build with the list.
 

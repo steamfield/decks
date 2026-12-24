@@ -5,6 +5,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { THEME_NAMES } from "@react-decks/core";
 import { z } from "zod";
 import { DeckError } from "../dev/errors";
 import { createCapture, revealInFileManager } from "./capture";
@@ -152,9 +153,15 @@ export function createDecksServer(options: {
       inputSchema: {
         name: z.string().describe("Lowercase letters, digits and hyphens, like q3-review"),
         story: z.boolean().default(false),
+        theme: z
+          .enum(THEME_NAMES)
+          .default("planes")
+          .describe(
+            "The deck's look. planes: solid overlapping planes on near-black violet. spot: one yellow disc on deep green.",
+          ),
       },
     },
-    ({ name, story }, { signal }) =>
+    ({ name, story, theme }, { signal }) =>
       tool(async () => {
         if (!deckName.test(name))
           throw new DeckError(
@@ -163,7 +170,7 @@ export function createDecksServer(options: {
         if (reservedNames.has(name))
           throw new DeckError(`Deck name "${name}" is reserved. Choose another name.`);
         await ready();
-        const args = ["new", name, ...(story ? ["--story"] : [])];
+        const args = ["new", name, "--theme", theme, ...(story ? ["--story"] : [])];
         const created = creating.then(() => runDecks(root, args, "", cancelled(signal)));
         creating = created.catch(() => undefined);
         const result = await created;

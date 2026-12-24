@@ -6,7 +6,7 @@
 
 - Themes. `"extends"` in a deck's `theme.json` names one, and the whole deck is drawn in it: layouts, plain Markdown slides, story cards, and the motion and data templates, with the theme's own type, colours and movement. No slide changes. `docs/guide/themes.md` covers choosing one, changing its tokens and moving an older deck to it.
 - A new theme, `spot`: one yellow disc on deep green that travels to whatever the slide is about, set in Hanken Grotesk.
-- `planes` is now a theme too. A few slides differ slightly from 1.6: the height of a lower third, the line spacing under a timeline's labels and in a list on `Center`, and lighter supporting text in `team-grid` and captions.
+- `planes` is now a theme too. A few slides differ slightly from 1.6: the height of a lower third, the line spacing under a timeline's labels and in a list on `Center`, and lighter supporting text in `team-grid` and captions. A `##` that is a slide's title is now as large as a `#`, a title in `Center` is larger, and a Markdown block quote is set on paper like `quote-card`.
 - A deck that names a theme needs no `setup.ts` and no `@import` of the kit's stylesheet. The build loads the theme named in `theme.json`, with its fonts, and no other.
 - Breaking: a deck with `"extends": "planes"` deletes `@import "@steamfield/decks/kit/styles.css"` from its `styles/index.css`. The build stops and names the line.
 - Breaking: `resolveTheme()` with no argument is the classic look again, as it was before 1.6. For Planes, write `{ "extends": "planes" }` in `theme.json`.

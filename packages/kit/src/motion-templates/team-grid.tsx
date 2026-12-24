@@ -155,11 +155,18 @@ function CardEntrance({
         { yPercent: 0, clipPath: "inset(0% 0 0% 0)", duration: duration.slow, ease: ease.land },
         start,
       );
+      // A theme may draw the portrait square, and then the circle opens past its corners.
+      const portrait = card.firstElementChild;
+      const isDisc = portrait !== null && getComputedStyle(portrait).borderRadius === "50%";
       tl.fromTo(
-        card.firstElementChild,
+        portrait,
         { clipPath: "circle(0%)", scale: 1.2 },
-        // Past the corners of a square one, which a theme may draw.
-        { clipPath: "circle(75%)", scale: 1, duration: duration.slow, ease: ease.heavy },
+        {
+          clipPath: isDisc ? "circle(55%)" : "circle(75%)",
+          scale: 1,
+          duration: duration.slow,
+          ease: ease.heavy,
+        },
         start + duration.quick,
       );
     });

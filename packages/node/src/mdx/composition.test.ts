@@ -99,11 +99,24 @@ describe("a slide in a layout or the kit's frame", () => {
     expect(kindOf(`<${layout}>\n\n# Title\n\n<small>Since May</small>\n\n</${layout}>`)).toBe(kind);
   });
 
+  it.each([
+    ["a logo", "![Acme](/logo.svg)"],
+    ["a link", '<a href="https://example.com">example.com</a>'],
+    ["a link to a slide", '<Link to="2">Start</Link>'],
+    ["a logo that travels", '<Morph id="logo"><img src="/logo.svg" alt="Acme" /></Morph>'],
+    ["a smaller heading", "### Spring review"],
+    ["a value", "{date}"],
+  ])("<Cover> is still a cover with %s on it", (_what, extra) => {
+    expect(kindOf(`<Cover>\n\n${extra}\n\n# Title\n\n</Cover>`)).toBe("cover");
+  });
+
   it.each(["Cover", "Section", "Center"])("<%s> with more than text is what it holds", (layout) => {
     const holding = (inner: string) => kindOf(`<${layout}>\n\n# Title\n\n${inner}\n\n</${layout}>`);
     expect(holding("- A point\n- Another")).toBe("list");
     expect(holding("```ts\nroute();\n```")).toBeUndefined();
     expect(holding("<YardMap />")).toBeUndefined();
+    expect(holding('<Morph id="box"><div>Offline mode</div></Morph>')).toBeUndefined();
+    expect(holding("<table><tbody><tr><td>1</td></tr></tbody></table>")).toBeUndefined();
   });
 
   it.each([

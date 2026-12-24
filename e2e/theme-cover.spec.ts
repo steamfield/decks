@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { THEME_NAMES } from "../packages/core/src/theme-names";
-import { test } from "./fixtures/deck.fixture";
+import { settled, test } from "./fixtures/deck.fixture";
 import { kitFixture } from "./fixtures/kit.fixture";
 
 const cover = `<Cover>
@@ -20,6 +20,7 @@ for (const theme of THEME_NAMES)
     });
     try {
       await page.goto(server.url);
+      await settled(page);
       const who = await page.getByText("Priya Natarajan").boundingBox();
       const where = await page.getByText("Transit review, October").boundingBox();
       if (!who || !where) throw new Error("A line of the cover is missing");

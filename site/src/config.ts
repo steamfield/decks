@@ -80,7 +80,7 @@ export const site = {
     heading: "Change one word in theme.json to restyle a whole deck.",
     lede: "The name after extends picks the theme. It sets the type, the colors, where things sit on each kind of slide and how they move.",
     note: "Both decks here are built from the same slide files.",
-    command: "decks new my-talk --theme spot",
+    command: run("bunx", "new my-talk --theme spot"),
     docs: { href: "/docs/themes/", label: "Choose a theme" },
     ownHeading: "Set your own colors and fonts on top",
     ownLede:

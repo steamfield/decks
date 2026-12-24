@@ -25,17 +25,33 @@ export function ThemeSwitch({
   const at = steps[index];
   if (!at) throw new Error(`The theme switch has no step ${index}`);
 
-  const failed = (error: unknown) => console.error("A theme's deck did not answer.", error);
+  // A deck that never answers keeps its poster, so the reader is told and given the deck itself.
+  const [silent, setSilent] = useState<string[]>([]);
+  const follow = (key: string, moved: ReturnType<StageController["show"]>) => {
+    moved.then(
+      ({ cancelled }) => {
+        if (!cancelled) setSilent((keys) => keys.filter((each) => each !== key));
+      },
+      (error: unknown) => {
+        // A stage that has gone away rejects what was waiting on it.
+        if (!stages.current.has(key)) return;
+        console.error(`The ${key} deck did not answer.`, error);
+        setSilent((keys) => [...keys.filter((each) => each !== key), key]);
+      },
+    );
+  };
 
   const move = (next: number) => {
     const step = steps[next];
     if (!step) return;
     setIndex(next);
     for (const [key, stage] of stages.current)
-      (key === theme
-        ? stage.go(step.slide, step.beat, { direction: next > index ? "forward" : "backward" })
-        : stage.show(step.slide, step.beat)
-      ).catch(failed);
+      follow(
+        key,
+        key === theme
+          ? stage.go(step.slide, step.beat, { direction: next > index ? "forward" : "backward" })
+          : stage.show(step.slide, step.beat),
+      );
   };
 
   return (
@@ -59,7 +75,7 @@ export function ThemeSwitch({
                 if (!stage) stages.current.delete(build.theme);
                 else {
                   stages.current.set(build.theme, stage);
-                  stage.show(at.slide, at.beat).catch(failed);
+                  follow(build.theme, stage.show(at.slide, at.beat));
                 }
               }}
             />
@@ -86,6 +102,13 @@ export function ThemeSwitch({
             Slide {at.slide} of {steps.at(-1)?.slide}
           </span>
         </div>
+        {builds
+          .filter((build) => build.theme === theme && silent.includes(build.theme))
+          .map((build) => (
+            <p key={build.theme} role="alert">
+              The deck did not load. <a href={build.src}>Open it on its own page</a>
+            </p>
+          ))}
       </div>
       <div className="theme-live-source">
         <fieldset className="theme-live-file">

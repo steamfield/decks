@@ -43,6 +43,17 @@ describe("the Decks MCP server", () => {
   );
 
   test(
+    "creates a deck in the theme asked for",
+    async () => {
+      const { call } = await connect(await newFolder());
+      await call("create_deck", { name: "talk", theme: "spot" });
+      const { text } = await call("read_file", { deck: "talk", path: "theme.json" });
+      expect(text).toContain('"extends": "spot"');
+    },
+    cliTimeout,
+  );
+
+  test(
     "registers both decks when two are created at once",
     async () => {
       const { call } = await connect(await newFolder());

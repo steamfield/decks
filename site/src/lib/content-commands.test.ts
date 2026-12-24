@@ -37,6 +37,7 @@ const shown = [
     splitCommands(option.command).map((line) => ({ file: `config: ${option.label}`, line })),
   ),
   { file: "config: what you get", line: site.devCommand },
+  { file: "config: theme switch", line: site.themeSwitch.command },
   ...setupCommands.map((line) => ({ file: "page: what you get", line })),
   ...docsCommands.filter(
     ({ line }) => deckInvocation.test(line) || /^(bun add|npm i|npm install|pnpm add) /.test(line),

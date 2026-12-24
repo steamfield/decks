@@ -24,8 +24,19 @@ const LAYOUT_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
   ["ImageSide", "picture"],
 ]);
 
-/** Layouts that only place what they hold, so a chart or code in one is not a cover or a statement. */
+/** Layouts for text, which become a plain frame around anything drawn that they hold. */
 const TEXT_LAYOUTS: ReadonlySet<string> = new Set(["Cover", "Section", "Center"]);
+/** Blocks that take a text layout over. A picture, a link or another line of text does not. */
+const DRAWN_TAGS: ReadonlySet<string | undefined> = new Set([
+  "div",
+  "figure",
+  "pre",
+  "svg",
+  "table",
+  "video",
+]);
+/** The runtime's components that are only what they hold. */
+const TRANSPARENT_COMPONENTS: ReadonlySet<unknown> = new Set(["Link", "Morph"]);
 
 /** The kind each modifier of the kit's `od-slide` frame declares. A plain frame has none. */
 const FRAME_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
@@ -205,10 +216,24 @@ function wholeSlideKind(node: ClickNode, builtIns: BuiltIns): Composition | unde
   if (builtIn === undefined) return undefined;
   if (TEXT_LAYOUTS.has(builtIn)) {
     const held = visibleContent(node, builtIns);
-    if (!rolesOf(held, builtIns).every((role) => role === "title" || TEXT_PARTS.has(role)))
-      return classify(held, builtIns);
+    if (held.some((block) => isDrawn(block, builtIns))) return classify(held, builtIns);
   }
   return LAYOUT_COMPOSITIONS.get(builtIn);
+}
+
+/** Whether a block is a figure of its own, so the text layout around it only places it. */
+function isDrawn(node: ClickNode, builtIns: BuiltIns): boolean {
+  const role = roleOf(node, builtIns);
+  if (role === "items" || role === "quote" || role === "chart") return true;
+  const tag = htmlTag(node);
+  if (node.type === "code") return true;
+  if (DRAWN_TAGS.has(tag)) return role === undefined;
+  if (!isJsx(node) || tag !== undefined) return false;
+  if (TRANSPARENT_COMPONENTS.has(node.name))
+    return visibleContent(node, builtIns).some((held) => isDrawn(held, builtIns));
+  // Every other component draws: a template, a chart, a camera, or one of the deck's own.
+  const builtIn = builtInOf(node, builtIns);
+  return builtIn === undefined || !(TEXT_STEPS.has(builtIn) || WRAPPER_STEPS.has(builtIn));
 }
 
 /** What one block does by itself: a named part, `quote` or `chart`; undefined when unknown. */

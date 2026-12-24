@@ -20,6 +20,15 @@
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   line-height: 1 !important;
 }
+/* A Markdown quote is the slide's title, so it is set as one, without the browser's indent. */
+[data-deck-themed] :is(blockquote[data-deck-part="title"], blockquote[data-deck-part="title"] p) {
+  margin: 0;
+  font-weight: var(--theme-title-weight, 700);
+  letter-spacing: var(--theme-title-tracking, -0.03em);
+}
+[data-deck-themed] [data-deck-layout="two-col"] > div > [data-deck-part="title"]:not(:last-child) {
+  margin-bottom: 0.4em;
+}
 [data-deck-themed] :is([data-deck-part="support"], [data-deck-part="caption"]) {
   font-size: calc(var(--theme-support, 44px) * var(--deck-text-scale, 1));
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */

@@ -234,8 +234,45 @@
     color: var(--od-canvas);
   }
 }
-[data-deck-composition="quote"]:has([data-deck-template]) .rd-credit {
+[data-deck-composition="quote"]:is(:has([data-deck-template]), :has(> blockquote)) .rd-credit {
   color: var(--od-canvas);
+}
+/* A quote written in Markdown is on the same paper, which is the slide itself. */
+[data-deck-composition="quote"]:has(> blockquote) {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+  }
+  &::before {
+    inset: 0;
+    background: var(--od-text);
+  }
+  &::after {
+    inset: 760px -280px -280px 1500px;
+    border-radius: var(--od-plane);
+    background: var(--deck-accent, var(--od-cyan));
+  }
+  & > blockquote {
+    max-width: 1640px;
+    padding-top: 24px;
+    font-size: calc(136px * var(--deck-text-scale, 1));
+    color: var(--od-canvas);
+  }
+  & > blockquote p:first-child::before {
+    content: open-quote;
+    margin-left: -0.42em;
+  }
+  & > blockquote p:last-child::after {
+    content: close-quote;
+  }
+  & > [data-deck-part="support"] {
+    margin: auto 0 0;
+    font-size: calc(40px * var(--deck-text-scale, 1));
+    font-weight: 560;
+    color: var(--od-canvas);
+  }
 }
 
 /* ── Number: it fills a plane. `--chars` is the length of its finished reading. ── */
@@ -516,6 +553,9 @@
   }
   & > :last-child [data-deck-part="panel"] {
     background: var(--deck-accent);
+  }
+  &:has(> :nth-child(5)) > :last-child [data-deck-part="label"] {
+    font-size: calc(80px * var(--deck-text-scale, 1));
   }
   & > :last-child [data-deck-part="label"] {
     font-size: calc(104px * var(--deck-text-scale, 1));
