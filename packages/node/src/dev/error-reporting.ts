@@ -60,5 +60,9 @@ export function errorReporting(base: Logger = createLogger(), deckDir = process.
       if (!reported.delete(file)) return;
       logger.info(message);
     },
+    /** Drops the report on `file` without calling it fixed, so the same error is reported again. */
+    forget(file: string) {
+      reported.delete(file);
+    },
   };
 }

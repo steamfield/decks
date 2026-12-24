@@ -153,5 +153,103 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
     await waitForWatcher(() =>
       expect(process.output().stdout).toContain("theme.json is valid again, restarting."),
     );
+    // One error is stored at a time, so a file whose error gave way to another may still be broken.
+    expect(process.output().stdout).not.toContain(": fixed");
+  });
+
+  it("serves the last valid theme while deck.config.ts and theme.json are both broken", async () => {
+    const app = await serveSpot();
+    await app.put("deck.config.ts", "export default { title: 42 }");
+    await sawMessage(app, "title must be a string");
+    await app.put("theme.json", '{ "extends": "spot", ');
+    expect(await servedTokens(app)).toContain("#111111");
+  });
+});
+
+describe("the deck's stylesheet coming and going in dev", { timeout: 60_000 }, () => {
+  const styles = { "styles/index.css": "h1 { color: green; }" };
+  const create = (app: App) => app.put("styles/index.css", styles["styles/index.css"]);
+  const remove = (app: App) => rm(join(app.dir, "styles/index.css"));
+  const importsStyles = async (app: App) =>
+    (await app.get(virtual("entry"))).includes("/styles/index.css");
+
+  it.each([
+    { label: "created", before: {}, change: create, imported: true },
+    { label: "deleted", before: styles, change: remove, imported: false },
+  ])(
+    "reloads the page without a restart when it is $label",
+    async ({ before, change, imported }) => {
+      const app = await serveSpot(before);
+      expect(await importsStyles(app)).toBe(!imported);
+      await change(app);
+      await waitForWatcher(async () => expect(await importsStyles(app)).toBe(imported));
+      await sawMessage(app, '"type":"full-reload"');
+      await app.put("deck.config.ts", config("Second"));
+      await waitForWatcher(async () => expect(await restarts(app)).toBe("Second\n"));
+    },
+  );
+
+  it.each([
+    { label: "created", before: {}, change: create, imported: false },
+    { label: "deleted", before: styles, change: remove, imported: true },
+  ])(
+    "keeps a page as it was when it is $label while the config is broken",
+    async ({ before, change, imported }) => {
+      const app = await serveSpot(before);
+      await app.put("deck.config.ts", "export default { title: 42 }");
+      await sawMessage(app, "title must be a string");
+      await change(app);
+      expect(await importsStyles(app)).toBe(imported);
+      if (imported) expect(await app.get("/styles/index.css")).toContain("green");
+    },
+  );
+});
+
+describe("slides of a themed deck in dev", { timeout: 60_000 }, () => {
+  const slide = "slides/01-first.mdx";
+  const isReload = (message: string) => message.includes('"type":"full-reload"');
+  const firstSlide = async (app: App) => (await manifest(app)).manifest.slides[0];
+
+  /** Saves the slide and waits for its update, then says whether the page was reloaded for it. */
+  async function reloadsFor(app: App, source: string) {
+    await app.checkpoint();
+    const start = app.messages.length;
+    await app.put(slide, source);
+    await waitForWatcher(() =>
+      expect(
+        app.messages
+          .slice(start)
+          .some((message) => isReload(message) || message.includes(`"/${slide}"`)),
+      ).toBe(true),
+    );
+    await app.checkpoint();
+    return app.messages.slice(start).some(isReload);
+  }
+
+  it("updates in place on the first edit of a classified slide's text", async () => {
+    const app = await serveSpot();
+    expect(await firstSlide(app)).toMatchObject({ composition: "statement" });
+    await app.get(`/${slide}`);
+    expect(await reloadsFor(app, "# Edited")).toBe(false);
+    expect(await app.get(`/${slide}`)).toContain("Edited");
+  });
+
+  it("keeps a slide's kind while its MDX does not parse, and updates in place when it does", async () => {
+    const app = await serveSpot();
+    expect(await firstSlide(app)).toMatchObject({ composition: "statement" });
+    await app.get(`/${slide}`);
+    expect(await reloadsFor(app, "# Broken\n\n<Step at={1}>")).toBe(false);
+    expect((await fetch(new URL(`/${slide}`, app.url))).status).toBe(500);
+    expect(await reloadsFor(app, "# Repaired")).toBe(false);
+    expect(await app.get(`/${slide}`)).toContain("Repaired");
+  });
+
+  it("gives a page opened on a slide that does not parse its last kind", async () => {
+    const app = await serveSpot();
+    expect(await firstSlide(app)).toMatchObject({ composition: "statement" });
+    await app.get(`/${slide}`);
+    // New frontmatter makes the server read the deck again while the body is still broken.
+    expect(await reloadsFor(app, "---\ntitle: Editing\n---\n<Step at={1}>")).toBe(true);
+    expect(await firstSlide(app)).toMatchObject({ title: "Editing", composition: "statement" });
   });
 });
