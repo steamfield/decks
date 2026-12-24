@@ -8,8 +8,16 @@
     inset: 0;
     pointer-events: none;
   }
-  [data-deck-layer="below"] {
+  [data-deck-layer="below"],
+  [data-deck-layer="shape"] {
     z-index: -1;
+  }
+  /* A theme gives a shape its place and size. After the below layer in the DOM, so over it. */
+  [data-deck-layer="shape"] {
+    inset: auto;
+  }
+  html[data-deck-motion="live"] [data-deck-context="slide"] > [data-deck-shape] {
+    transition: all var(--deck-dur-slow, 600ms) var(--deck-ease-heavy, ease);
   }
   /* In DOM order the credit comes before the above layer, so the above layer covers it. */
   [data-deck-layer="above"],
@@ -72,6 +80,10 @@ html[data-deck-live]
   z-index: 2147482001;
 }
 
-html[data-deck-live] #deck-frame > [data-deck-slide][inert] > [data-deck-layer] {
+/* A theme's shapes are the same objects on both slides, so the transition decides how they leave. */
+html[data-deck-live]
+  #deck-frame
+  > [data-deck-slide][inert]
+  > [data-deck-layer]:not([data-deck-shape]) {
   display: none;
 }

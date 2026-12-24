@@ -86,6 +86,14 @@ function blocked(el: Element, root: HTMLElement, wrapper: Element | undefined) {
   return false;
 }
 
+/** Whether a themed slide's pieces are inside this element. An item or a panel moves as one. */
+function wrapsParts(el: Element) {
+  return (
+    !el.matches('[data-deck-part="item"],[data-deck-part="panel"]') &&
+    el.querySelector("[data-deck-part]") !== null
+  );
+}
+
 function measure(
   root: HTMLElement,
   paired: Set<Drawable>,
@@ -93,6 +101,7 @@ function measure(
 ) {
   const pieces: Piece[] = [];
   const wrapper = wrapperOf(root);
+  const themed = root.hasAttribute("data-deck-themed");
   const children = [...root.children].filter((el) => !el.hasAttribute("data-deck-layer"));
   function visit(el: Element) {
     if (!drawable(el) || paired.has(el) || !visible(el) || el.matches("script,style,defs")) return;
@@ -105,6 +114,7 @@ function measure(
             el.parentElement?.matches(
               '[data-deck-layout="two-col"],[data-deck-layout="image-side"]',
             )) ||
+          (themed && wrapsParts(el)) ||
           [...paired].some((child) => el.contains(child))))
     ) {
       for (const child of el.children) visit(child);

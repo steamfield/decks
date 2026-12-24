@@ -15,6 +15,7 @@ import { type RenderContext, SlideContext, useDeckContext, useDeckSelector } fro
 import { registerSettleProbe } from "../settle/settle";
 import { failedImports } from "../transitions/failed-imports";
 import { DeckCredit } from "./deck-credit";
+import { ThemeShapes, useThemeFacts } from "./theme-facts";
 import "./layers.css";
 
 export function SlideHost({
@@ -40,6 +41,8 @@ export function SlideHost({
     if (!meta) throw new Error(`Unknown slide ${no}`);
     return { meta, context, clicks };
   }, [meta, context, clicks, no]);
+  const theme = useThemeFacts(value.meta, renderedClick);
+  const hidden = context === "slide" && !active && !leaving;
   const module = modules.get(value.meta.id);
   const layers = source.frontmatter[value.meta.id]?.layers;
   const Above = layers !== false && layers !== "below" ? source.layers?.above : undefined;
@@ -71,6 +74,7 @@ export function SlideHost({
     <>
       {Loader && !module.resolved && <Loader />}
       <SlideContent no={no} />
+      <ThemeShapes root={theme.root} click={renderedClick} shown={!hidden} />
       {Credit && (
         <div data-deck-layer="credit">
           <Credit />
@@ -85,7 +89,8 @@ export function SlideHost({
       data-deck-context={context}
       data-deck-active={active ? "" : undefined}
       data-deck-credit={Credit ? "" : undefined}
-      hidden={context === "slide" && !active && !leaving}
+      {...theme.attributes}
+      hidden={hidden}
       inert={!!leaving}
     >
       <SlideContext value={value}>

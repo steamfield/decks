@@ -1,4 +1,5 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, type ReactElement, type ReactNode, useContext } from "react";
+import { DeckContext } from "../hooks";
 import "./layouts.css";
 
 export function Center({ children }: { children?: ReactNode }): ReactElement {
@@ -75,7 +76,12 @@ export function ImageSide({
       data-deck-layout="image-side"
       style={{ gridTemplateColumns: columns[ratio] }}
     >
-      <img src={src} alt={alt} style={{ gridColumn: side === "left" ? 1 : 2 }} />
+      <img
+        src={src}
+        alt={alt}
+        data-deck-part={useContext(DeckContext)?.source.theme && "media"}
+        style={{ gridColumn: side === "left" ? 1 : 2 }}
+      />
       <div className="rd-image-content" style={{ gridColumn: side === "left" ? 2 : 1 }}>
         {children}
       </div>

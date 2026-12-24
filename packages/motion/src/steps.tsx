@@ -61,7 +61,8 @@ export function useReturnTiming(
 }
 
 /**
- * Keep content mounted across its entrance and exit.
+ * Keep content mounted across its entrance and exit. `data-deck-part` says what it is for, to a
+ * theme; the MDX compiler fills it in from the class.
  * @throws {Error} When until is at or before at.
  */
 export function Step({
@@ -71,6 +72,7 @@ export function Step({
   exit,
   as: Element = "div",
   className,
+  "data-deck-part": part,
   children,
 }: {
   at: number;
@@ -79,6 +81,7 @@ export function Step({
   exit?: StepPreset;
   as?: StepElement;
   className?: string;
+  "data-deck-part"?: string;
   children?: ReactNode;
 }) {
   const state = useStepState(at, until);
@@ -86,6 +89,7 @@ export function Step({
   return (
     <Element
       {...stepAttributes(state, enter, exit)}
+      data-deck-part={part}
       className={className}
       style={{ ...timing, display: Element === "span" ? "inline-block" : undefined }}
     >
@@ -100,12 +104,14 @@ export function Steps({
   enter,
   as: Element = "div",
   className,
+  "data-deck-part": part,
   children,
 }: {
   from: number;
   enter?: StepPreset;
   as?: "div" | "ul" | "ol";
   className?: string;
+  "data-deck-part"?: string;
   children?: ReactNode;
 }) {
   const { clicks } = useSlide();
@@ -121,7 +127,11 @@ export function Steps({
     let index = 0;
     return cloneElement(
       list,
-      { className: [list.props.className, className].filter(Boolean).join(" ") || undefined },
+      {
+        className: [list.props.className, className].filter(Boolean).join(" ") || undefined,
+        // Without one of its own, the list keeps the name the MDX compiler gave it.
+        ...(part && { "data-deck-part": part }),
+      },
       Children.map(list.props.children, (child) =>
         isValidElement<HTMLAttributes<HTMLLIElement>>(child) && child.type === "li"
           ? cloneElement(child, stepAttributes(stepState(clicks, from + index++), enter))
@@ -130,7 +140,7 @@ export function Steps({
     );
   }
   return (
-    <Element className={className}>
+    <Element className={className} data-deck-part={part}>
       {Children.map(contents, (child, index) => (
         <Step at={from + index} enter={enter} as={Element === "div" ? "div" : "li"}>
           {child}
@@ -167,6 +177,7 @@ export function Stagger({
   exit,
   as: Element = "div",
   className,
+  "data-deck-part": part,
   children,
 }: {
   at: number;
@@ -175,6 +186,7 @@ export function Stagger({
   exit?: StepPreset;
   as?: "div" | "ul" | "ol";
   className?: string;
+  "data-deck-part"?: string;
   children?: ReactNode;
 }) {
   const attrs = stepAttributes(useStepState(at, until), enter, exit);
@@ -182,7 +194,12 @@ export function Stagger({
   const count = Children.count(children);
   const Item = Element === "div" ? "div" : "li";
   return (
-    <Element {...attrs} style={{ ...groupStyle, ...timing }} className={className}>
+    <Element
+      {...attrs}
+      data-deck-part={part}
+      style={{ ...groupStyle, ...timing }}
+      className={className}
+    >
       {Children.map(children, (child, index) => (
         <Item {...attrs} style={{ ...pieceStyle(index, count), ...timing }}>
           {child}
