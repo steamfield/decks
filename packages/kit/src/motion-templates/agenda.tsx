@@ -1,13 +1,18 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import styles from "./agenda.module.css";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProps<"agenda">) {
+export function Agenda({
+  items,
+  current,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"agenda">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`agenda: invalid at ${at}`);
   if (!items.length || items.length > 7)
     throw new Error(`agenda: invalid items ${JSON.stringify(items)}`);

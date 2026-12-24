@@ -1,6 +1,6 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./comparison-split.module.css";
 import type { TemplateProps } from "./motion-template-props";
@@ -11,7 +11,7 @@ export function ComparisonSplit({
   left,
   right,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"comparison-split">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`comparison-split: at must be a non-negative whole number, got ${at}`);

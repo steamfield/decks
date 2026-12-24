@@ -20,7 +20,7 @@ export function DonutBuild({
   prefix = "",
   suffix = "",
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"donut-build">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`donut-build at must be a nonnegative integer, got ${at}`);

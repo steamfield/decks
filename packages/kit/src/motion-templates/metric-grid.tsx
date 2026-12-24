@@ -1,12 +1,16 @@
 import { duration, ease, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import { numberFormat, useNumberLocale } from "./format-number";
 import styles from "./metric-grid.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"metric-grid">) {
+export function MetricGrid({
+  metrics,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"metric-grid">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`metric-grid at must be a nonnegative integer, got ${at}`);
   if (metrics.length < 2 || metrics.length > 4)

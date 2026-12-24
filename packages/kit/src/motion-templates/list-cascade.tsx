@@ -7,7 +7,11 @@ import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"list-cascade">) {
+export function ListCascade({
+  items,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"list-cascade">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`list-cascade: invalid at ${at}`);
   if (!items.length || items.length > 6)
     throw new Error(`list-cascade: invalid items ${JSON.stringify(items)}`);

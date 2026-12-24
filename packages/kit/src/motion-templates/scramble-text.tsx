@@ -1,6 +1,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./scramble-text.module.css";
 import { useTemplateMotion } from "./use-template-motion";
@@ -11,7 +11,7 @@ export function ScrambleText({
   text,
   label,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"scramble-text">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`scramble-text at must be a nonnegative integer, got ${at}`);

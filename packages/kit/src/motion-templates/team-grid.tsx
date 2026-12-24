@@ -8,7 +8,11 @@ import { useTemplateMotion } from "./use-template-motion";
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-export function TeamGrid({ people, at = 0, accent = "cyan" }: TemplateProps<"team-grid">) {
+export function TeamGrid({
+  people,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"team-grid">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`team-grid: invalid at ${at}`);
   if (people.length < 2 || people.length > 6)
     throw new Error(`team-grid: invalid people ${JSON.stringify(people)}`);

@@ -1,6 +1,6 @@
 import { duration, ease, rise, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
@@ -12,7 +12,7 @@ export function TitleReveal({
   title,
   subtitle,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"title-reveal">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`title-reveal at must be a nonnegative integer, got ${at}`);

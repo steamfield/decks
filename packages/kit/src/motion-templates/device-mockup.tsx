@@ -2,7 +2,7 @@ import { duration, ease } from "@react-decks/motion";
 import { registerSettleProbe } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import styles from "./device-mockup.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
@@ -13,7 +13,7 @@ export function DeviceMockup({
   device,
   caption,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"device-mockup">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`device-mockup: invalid at ${at}`);
   if (typeof src !== "string" || !src.trim())

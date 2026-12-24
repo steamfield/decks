@@ -13,7 +13,7 @@ export function IconArray({
   total,
   label,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"icon-array">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`icon-array: invalid at ${at}`);
   if (!Number.isInteger(total) || total < 1 || total > 100)

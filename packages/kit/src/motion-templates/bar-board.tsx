@@ -42,7 +42,7 @@ export function BarBoard({
   prefix = "",
   suffix = "",
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
   highlight,
   build = "steps",
 }: TemplateProps<"bar-board">) {

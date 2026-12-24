@@ -12,7 +12,7 @@ export function SectionWipe({
   number,
   title,
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"section-wipe">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`section-wipe: invalid at ${at}`);
   if (!number.trim()) throw new Error(`section-wipe: invalid number ${JSON.stringify(number)}`);

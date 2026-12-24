@@ -1,11 +1,15 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import styles from "./command-line.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function CommandLine({ command, at = 0, accent = "cyan" }: TemplateProps<"command-line">) {
+export function CommandLine({
+  command,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"command-line">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`command-line at must be a nonnegative integer, got ${at}`);
   if (!command.trim())

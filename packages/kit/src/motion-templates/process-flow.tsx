@@ -7,7 +7,11 @@ import styles from "./process-flow.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
 /** Reveals a connected sequence, keeping the newest step in focus. */
-export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"process-flow">) {
+export function ProcessFlow({
+  steps,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"process-flow">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`process-flow: at must be a non-negative whole number, got ${at}`);
   if (steps.length === 0 || steps.length > 5)

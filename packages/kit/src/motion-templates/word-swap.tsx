@@ -19,7 +19,7 @@ export function WordSwap({
   words,
   tone = "palette",
   at = 0,
-  accent = "cyan",
+  accent = theme().data.accent,
 }: TemplateProps<"word-swap">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`word-swap at must be a nonnegative integer, got ${at}`);

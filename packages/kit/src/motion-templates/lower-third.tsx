@@ -1,11 +1,16 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import styles from "./lower-third.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
 
-export function LowerThird({ name, role, at = 0, accent = "cyan" }: TemplateProps<"lower-third">) {
+export function LowerThird({
+  name,
+  role,
+  at = 0,
+  accent = theme().data.accent,
+}: TemplateProps<"lower-third">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`lower-third at must be a nonnegative integer, got ${at}`);
   if (!name.trim())
