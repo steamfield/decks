@@ -1,5 +1,11 @@
 import { basename, join } from "node:path";
-import { assertManifest, COMPOSITIONS, type DeckManifest, type SlideMeta } from "@react-decks/core";
+import {
+  assertManifest,
+  COMPOSITIONS,
+  type Composition,
+  type DeckManifest,
+  type SlideMeta,
+} from "@react-decks/core";
 import matter from "gray-matter";
 import { glob } from "tinyglobby";
 import type { PluggableList } from "unified";
@@ -7,7 +13,8 @@ import { z } from "zod";
 import { componentsModule } from "../dev/components";
 import type { ResolvedDeck } from "../dev/config";
 import { compileError, DeckError, displayPath, validationError } from "../dev/errors";
-import { countClicks } from "./clicks";
+import { countClicks, parseSlide } from "./clicks";
+import { compositionOf } from "./composition";
 import { slideRemarkPlugins } from "./math";
 import { readSource } from "./read-source";
 
@@ -31,6 +38,17 @@ export async function scanSlides(deck: ResolvedDeck): Promise<readonly ScannedSl
   return (await scanSlidesWithCounts(deck, new Map())).slides;
 }
 
+/** The kind of the slide `body` draws; undefined when it has none or does not parse. */
+function bodyComposition(
+  body: string,
+  componentNames: ReadonlySet<string>,
+  motionNames: ReadonlyMap<string, string> | undefined,
+  remarkPlugins: PluggableList | undefined,
+): Composition | undefined {
+  const tree = parseSlide(body, remarkPlugins);
+  return tree && compositionOf(tree, componentNames, motionNames);
+}
+
 export function readSlide(
   source: string,
   file: string,
@@ -45,17 +63,16 @@ export function readSlide(
     const parsed = frontmatterSchema.safeParse(data);
     if (!parsed.success) throw validationError(file, parsed.error.issues, data, [], true);
     const frontmatter = parsed.data;
+    // The frontmatter is blanked rather than cut, so an error names the line in the file.
+    const body = source.slice(0, source.length - content.length).replace(/[^\n]/g, " ") + content;
     const clicks = frontmatter.hide
       ? 0
-      : (frontmatter.clicks ??
-        countClicks(
-          source.slice(0, source.length - content.length).replace(/[^\n]/g, " ") + content,
-          file,
-          previous,
-          motionNames,
-          remarkPlugins,
-        ));
-    const composition = themed && frontmatter.composition;
+      : (frontmatter.clicks ?? countClicks(body, file, previous, motionNames, remarkPlugins));
+    const composition =
+      themed && !frontmatter.hide
+        ? (frontmatter.composition ??
+          bodyComposition(body, themed.componentNames, motionNames, remarkPlugins))
+        : undefined;
     return {
       frontmatter,
       clicks,
