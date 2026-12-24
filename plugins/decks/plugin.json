@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "decks",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Skills for writing React and MDX slide decks with @steamfield/decks.",
   "author": { "name": "Steamfield", "url": "https://decks.steamfield.io" },
   "homepage": "https://decks.steamfield.io/docs/agents/",
