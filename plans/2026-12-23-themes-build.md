@@ -358,5 +358,6 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
   event as current. Templates keep `accent = "cyan"`; Spot needs its own default, settled inline.
 - 1a review: five findings, four being fixed on the lane; a layout re-exported from `components/` has no
   kind, which is a stated limit.
+- Baseline gate on `b938a42`, prod host, about 29 minutes: 744 browser tests passed, 1 skipped.
 
 ## Follow-ups
