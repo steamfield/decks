@@ -174,7 +174,7 @@ export function DonutBuild({
 
   return (
     <figure className={styles.figure}>
-      <div className={styles.dial} ref={dial}>
+      <div data-deck-part="media" className={styles.dial} ref={dial}>
         <svg ref={ring} viewBox="0 0 100 100" aria-hidden="true">
           <circle className={styles.track} cx="50" cy="50" r="40" />
           {Array.from(segments.entries(), ([index, segment]) => (
@@ -222,7 +222,7 @@ export function DonutBuild({
           )}${suffix}`}
         </p>
       </div>
-      <ol className={styles.legend} ref={legend}>
+      <ol data-deck-part="items" className={styles.legend} ref={legend}>
         {Array.from(segments.entries(), ([index, segment]) => {
           // The marker arrives with its arc and fades as the next arc takes over.
           const emphasis = (drawn[index] ?? 0) - (drawn[index + 1] ?? 0);

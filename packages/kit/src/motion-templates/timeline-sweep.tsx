@@ -1,6 +1,8 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
+import { useSlide } from "@react-decks/runtime";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
 import styles from "./timeline-sweep.module.css";
@@ -22,25 +24,32 @@ export function TimelineSweep({
           `timeline-sweep: events[${index}].${field} must contain text, got ${JSON.stringify(event[field])}`,
         );
 
+  const { clicks } = useSlide();
+  const current = Math.min(clicks - at, events.length - 1);
   const line = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const layout = (
     <div className={styles.timeline} style={{ color: ink(accent, 3) }}>
-      <div className={styles.line} ref={line} aria-hidden="true" />
-      <div className={styles.head} ref={head} aria-hidden="true" />
-      <ol className={styles.events} ref={list}>
+      <div data-deck-part="rule" className={styles.line} ref={line} aria-hidden="true" />
+      <div data-deck-part="rule" className={styles.head} ref={head} aria-hidden="true" />
+      <ol data-deck-part="items" className={styles.events} ref={list}>
         {Array.from(events.entries(), ([i, { date, label }]) => (
-          <li key={`event-${i + 1}`}>
-            <strong>{date}</strong>
-            <span>{label}</span>
+          <li
+            data-deck-part="item"
+            key={`event-${i + 1}`}
+            aria-current={i === current ? "step" : undefined}
+          >
+            <span data-deck-part="marker" className={styles.stop} aria-hidden="true" />
+            <strong data-deck-part="label">{date}</strong>
+            <span data-deck-part="support">{label}</span>
           </li>
         ))}
       </ol>
     </div>
   );
 
-  const arrive = (index: number) => (tl: gsap.core.Timeline) => {
+  const sweepTo = (index: number) => (tl: gsap.core.Timeline) => {
     const item = list.current?.children[index];
     if (!item || !line.current || !head.current) return;
 
@@ -53,6 +62,7 @@ export function TimelineSweep({
     // The entrance can still be running when the first step adds its distance.
     if (index === 0) {
       slidePlane(tl, track, start);
+      arrive(tl, track, start);
       tl.fromTo(
         track,
         { "--first-date": "0%" },
@@ -90,8 +100,8 @@ export function TimelineSweep({
   };
   useTemplateMotion(
     at,
-    arrive(0),
-    events.slice(1).map((_, i) => arrive(i + 1)),
+    sweepTo(0),
+    events.slice(1).map((_, i) => sweepTo(i + 1)),
   );
   return layout;
 }

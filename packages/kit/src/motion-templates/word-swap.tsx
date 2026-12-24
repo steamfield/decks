@@ -111,7 +111,12 @@ export function WordSwap({
   );
 
   return (
-    <h2 className={styles.swap} ref={heading} aria-label={`${lead.join(" ")} ${current}`}>
+    <h2
+      data-deck-part="title"
+      className={styles.swap}
+      ref={heading}
+      aria-label={`${lead.join(" ")} ${current}`}
+    >
       <span className={styles.leads} ref={leads} aria-hidden="true">
         {Array.from(lead.entries(), ([index, line]) => (
           <span key={`${index}-${line}`} className={styles.lead}>

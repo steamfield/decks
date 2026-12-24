@@ -233,6 +233,7 @@ export function Mekko(props: DataProps<"mekko">): ReactNode {
 
   return (
     <ChartFrame
+      template="mekko"
       frame={frame}
       title={title}
       label={`Mekko chart, ${columns.length} columns, ${segments.length} segments`}

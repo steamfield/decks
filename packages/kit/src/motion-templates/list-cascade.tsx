@@ -1,6 +1,7 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink, theme } from "../theme/theme";
+import { arrive } from "./arrive";
 import styles from "./list-cascade.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
@@ -16,10 +17,16 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
   });
   const list = useRef<HTMLOListElement>(null);
   const layout = (
-    <ol ref={list} className={`od-body ${styles.list}`} style={{ "--accent": ink(accent, 3) }}>
+    <ol
+      data-deck-part="items"
+      ref={list}
+      className={`od-body ${styles.list}`}
+      style={{ "--accent": ink(accent, 3) }}
+    >
       {Array.from(items.entries(), ([index, item]) => (
-        <li key={at + index}>
+        <li data-deck-part="item" key={at + index}>
           <span
+            data-deck-part="marker"
             className={styles.marker}
             aria-hidden="true"
             style={{ backgroundColor: ink(accent, 3) }}
@@ -38,6 +45,7 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
       const frame = 1 / 60;
       tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
       slidePlane(tl, row, start);
+      arrive(tl, row, start);
       tl.fromTo(
         row.firstElementChild,
         { scaleX: 0 },

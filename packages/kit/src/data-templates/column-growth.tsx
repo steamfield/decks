@@ -100,6 +100,7 @@ export function ColumnGrowth({
 
   return (
     <ChartFrame
+      template="column-growth"
       frame={frame}
       title={together && takeaway !== undefined ? takeaway : title}
       takeaway={together ? undefined : takeaway}
@@ -111,6 +112,7 @@ export function ColumnGrowth({
       <div className={axis.calloutNeedsRoom ? `${styles.plot} ${styles.calloutRoom}` : styles.plot}>
         <ValuePlot axis={axis} labels={labels} spread="bands" ticks={false} labelRow={labelRow}>
           <p
+            data-deck-part="finding"
             className={
               axis.calloutSide === "right" ? `${styles.change} ${styles.decline}` : styles.change
             }

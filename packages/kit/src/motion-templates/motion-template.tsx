@@ -41,7 +41,12 @@ export function MotionTemplate(props: MotionTemplateProps): ReactNode {
         : "standalone";
   // Decks with their own stylesheet also need the figure to stay a direct flex item.
   return (
-    <div className="od-motion-template" data-placement={placement} style={{ display: "contents" }}>
+    <div
+      className="od-motion-template"
+      data-deck-template={props.template}
+      data-placement={placement}
+      style={{ display: "contents" }}
+    >
       {renderTemplate(props)}
     </div>
   );

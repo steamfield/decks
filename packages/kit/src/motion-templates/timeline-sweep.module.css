@@ -46,6 +46,10 @@
   height: 0.8em;
   background: currentColor;
 }
+/* A stop for a theme to draw on. The built-in looks mark the stops with a tick or the head. */
+.stop:global(:not([data-deck-themed] *)) {
+  display: none;
+}
 .events strong {
   font-family: var(--od-font-mono);
   font-size: 1.2em;

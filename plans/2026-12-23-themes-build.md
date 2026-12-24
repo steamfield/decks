@@ -134,6 +134,7 @@ without the changes the RFC lists.
 ### Phase 1: a deck that says "extends": "spot" is a Spot deck (MVP)
 
 Demo: `bun run decks dev theme-sample`, then click through it forward and back.
+Scaffold: afbf1826a7a1b65a2208746a89faac4b0aab50bb
 Test cases:
 - core: every template except `lower-third` has a kind; every kind has a required-parts entry.
 - classify: heading alone, heading and paragraphs, heading and list, heading and ordered list (`list`),
@@ -167,10 +168,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/mdx/composition.ts, packages/node/src/mdx/name-parts.ts, packages/node/src/mdx/slides.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/composition.test.ts, packages/node/src/mdx/name-parts.test.ts | contracts, packages/node/src/mdx/code-blocks.ts | | opus | pending | | classify and name-parts tests pass |
-| b | M | packages/node/src/dev/theme.ts, packages/node/src/dev/entry.ts, packages/node/src/dev/config.ts, packages/node/src/dev/plugins.ts, packages/kit/src/theme/theme.ts, packages/node/src/dev/theme.test.ts, packages/node/src/dev/theme-restart.test.ts, packages/decks/src/dist-theme.test.tsx, packages/kit/src/theme/theme-register.test.tsx | contracts, packages/node/src/dev/layers.ts | | opus | pending | | loader, restart and packed-build tests pass |
-| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts, e2e/fixtures/theme.fixture.ts | contracts, packages/motion/src/carry/shared.ts | | opus | pending | | runtime tests and both specs pass |
-| d | M | packages/kit/src/motion-templates/, packages/kit/src/data-templates/, packages/kit/src/motion-templates/template-parts.test.tsx | contracts, docs/rfcs/0013-themes.md | | opus | pending | | every template has its required parts, and classic pixels are unchanged |
+| a | M | packages/node/src/mdx/composition.ts, packages/node/src/mdx/name-parts.ts, packages/node/src/mdx/slides.ts, packages/node/src/mdx/clicks.ts, packages/node/src/mdx/composition.test.ts, packages/node/src/mdx/name-parts.test.ts | contracts, packages/node/src/mdx/code-blocks.ts | | opus | running | deliver/themes-1a | classify and name-parts tests pass |
+| b | M | packages/node/src/dev/theme.ts, packages/node/src/dev/entry.ts, packages/node/src/dev/config.ts, packages/node/src/dev/plugins.ts, packages/kit/src/theme/theme.ts, packages/node/src/dev/theme.test.ts, packages/node/src/dev/theme-restart.test.ts, packages/decks/src/dist-theme.test.tsx, packages/kit/src/theme/theme-register.test.tsx | contracts, packages/node/src/dev/layers.ts | | opus | running | deliver/themes-1b | loader, restart and packed-build tests pass |
+| c | M | packages/runtime/src/slides/part-geometry.ts, packages/runtime/src/slides/theme-facts.tsx, packages/runtime/src/slides/slide-host.tsx, packages/runtime/src/slides/layers.css, packages/runtime/src/transitions/live/scene.ts, packages/motion/src/carry/shapes.ts, packages/motion/src/carry/carry.ts, packages/motion/src/steps.tsx, packages/runtime/src/slides/theme-facts.test.tsx, e2e/theme-parts.spec.ts, e2e/theme-shapes.spec.ts, e2e/fixtures/theme.fixture.ts | contracts, packages/motion/src/carry/shared.ts | | opus | running | deliver/themes-1c | runtime tests and both specs pass |
+| d | M | packages/kit/src/motion-templates/, packages/kit/src/data-templates/, packages/kit/src/motion-templates/template-parts.test.tsx | contracts, docs/rfcs/0013-themes.md | | opus | merged | deliver/themes-1d | every template has its required parts, and classic pixels are unchanged |
 
 #### Lane a brief
 
@@ -264,7 +265,40 @@ Depends on: phase 1
 | a | M | packages/kit/src/themes/planes/theme.css, packages/kit/src/themes/planes/story.css, packages/kit/src/motion-templates/, packages/kit/src/styles/ | contracts, packages/kit/src/styles/planes.css | e2e/theme-planes.spec.ts | opus | pending | | no motion template or global stylesheet names a look |
 | b | M | packages/kit/src/data-templates/, packages/kit/src/themes/planes/data.css | contracts, packages/kit/src/data-templates/chart-frame.tsx | packages/kit/src/data-templates/data-tokens.test.tsx, e2e/theme-planes-data.spec.ts | opus | pending | | bar width, corner and line weight are `data` tokens, and no data template names a look |
 
-Scaffold: the new `data` keys (bar width, corner, line weight) with their checks in
+#### Lane 2a brief
+
+- Goal: Planes comes from `themes/planes/` and looks like it does at `b938a42`.
+- Behavior: `styles/planes.css` and `styles/planes-story.css` select on layouts, Markdown and `od-*`
+  classes, so they move into `theme.css` and `story.css` with their rules intact and the
+  `:where([data-od-look="planes"])` scope replaced by `:where([data-deck-themed])`. Only the blocks in
+  the motion templates' CSS Modules are rewritten, against `data-deck-part` and the kinds. The spike's
+  Planes shows that this works; the target here is closer to today's than the spike got.
+- Its planes stay pseudo-elements where the moved rules draw them. A shape is used where a plane is
+  the slide's subject and travels well: cover, section, quote, number, change, split, close.
+- `slidePlane` becomes `arrive()`; the `theme().look` branches in `section-wipe`, `team-grid` and
+  `list-cascade` go, either as one timing for every deck that keeps classic's frames, or as a CSS
+  variable the theme sets. `slide-plane.ts` is deleted.
+- Invalid inputs: `<Cover>` holding a chart, list or code gets no planes, as now.
+- Mutations: a hex value or a hashed class in the theme; a plane left on a `Cover` with a chart; the
+  classic timeline of `section-wipe` changed.
+- Out of scope: new designs. Where parity costs a rule per template, count it against the eight.
+- Done when: `recipes`, `guide-demos` and `motion-showcase` compared slide by slide with `b938a42`,
+  every difference listed, and classic decks identical.
+
+#### Lane 2b brief
+
+- Goal: what Planes changes in charts is `data` tokens, and no data template names a look.
+- Interface: the new keys are in the scaffold: `mark-width`, `mark-cap`, `mark-radius`, `line-weight`.
+  Each is a CSS variable `--od-data-<key>` as the others are, and every template that draws bars or
+  lines reads them.
+- Behavior: classic keeps today's value in each template, so a key's classic value has to be the one
+  the templates share, or the template scales it. Panel padding and the heading's size are CSS in
+  `themes/planes/data.css`, on `panel`, `title` and `source` parts.
+- Mutations: one template ignoring `mark-radius`; `line-weight` applied to the quiet line too.
+- Done when: `data-templates` compared slide by slide with `b938a42`, every difference listed, classic
+  identical.
+
+Scaffold: the new `data` keys (`mark-width`, `mark-cap`, `mark-radius`, `line-weight`) with their checks in
 `theme-resolve.ts`, and their values in the classic, Planes and Spot token files, since `data` is
 checked key by key; `planes` joins `THEME_NAMES`; both lanes' tests, written while phase 1 runs.
 
@@ -313,5 +347,16 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
   signatures; the stylesheet and `extends` in the config restart; bad tokens shown on the page; the
   decks that relied on `resolveTheme()` meaning Planes; phase 2's tokens in its scaffold; lane d cut to
   part names, with Spot's design after the merge, and a review for lane a.
+- 1a accepted: `compositionOf` takes an optional `motionNames`, so a template re-exported from
+  `components/` still counts. Hidden slides, `is-story`, two headings, and a paragraph between a heading
+  and a list have no kind.
+- After 1a and 1b merge: keep a slide's last kind when an edit breaks its syntax, so a syntax error shows
+  the overlay without a reload.
+- `Step`, `Steps`, `Stagger` and `ImageSide` pass their part on; given to 1c.
+- 1d accepted: 451 print pages (recipes, data-templates, motion, guide-demos) identical before and
+  after. A data template's name is on its `ChartFrame` figure. `timeline-sweep` marks the newest shown
+  event as current. Templates keep `accent = "cyan"`; Spot needs its own default, settled inline.
+- 1a review: five findings, four being fixed on the lane; a layout re-exported from `components/` has no
+  kind, which is a stated limit.
 
 ## Follow-ups

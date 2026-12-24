@@ -121,6 +121,7 @@ export function DataTable(props: DataProps<"data-table">): ReactNode {
 
   return (
     <ChartFrame
+      template="data-table"
       frame={frame}
       title={title}
       label={`Data table, ${rows.length} rows, ${columns.length} columns`}

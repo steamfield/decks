@@ -1,6 +1,7 @@
 import { duration, ease, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
@@ -44,11 +45,12 @@ export function StatCompare({
       }}
     >
       <div className={styles.row}>
-        <h2>
+        <h2 data-deck-part="before">
           {baseline}
           {suffix}
         </h2>
         <svg
+          data-deck-part="mark"
           viewBox="0 0 100 50"
           aria-hidden="true"
           fill="none"
@@ -58,15 +60,17 @@ export function StatCompare({
           <polyline ref={arrow} points="2,25 96,25" />
           <polyline ref={tip} points="75,4 96,25 75,46" />
         </svg>
-        <h2 ref={destination} aria-label={format(to)}>
+        <h2 data-deck-part="value" ref={destination} aria-label={format(to)}>
           <span aria-hidden="true">{format(value)}</span>
         </h2>
-        <strong ref={change}>
+        <strong data-deck-part="delta" ref={change}>
           {signed}
           {suffix === "%" ? " pp" : suffix}
         </strong>
       </div>
-      <figcaption className="od-body">{label}</figcaption>
+      <figcaption data-deck-part="support" className="od-body">
+        {label}
+      </figcaption>
     </figure>
   );
   useTemplateMotion(at, (tl) => {
@@ -76,6 +80,8 @@ export function StatCompare({
     tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
     slidePlane(tl, card, 0);
     slidePlane(tl, card, duration.quick, "--plane-2");
+    arrive(tl, card, 0);
+    arrive(tl, card, duration.quick, "--deck-arrive-late");
     tl.fromTo(
       card.querySelector("h2"),
       { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },

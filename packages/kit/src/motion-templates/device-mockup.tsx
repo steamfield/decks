@@ -48,7 +48,7 @@ export function DeviceMockup({
       style={{ visibility: image === "loading" ? "hidden" : undefined }}
     >
       {image !== "failed" && (
-        <div className={styles[device]}>
+        <div data-deck-part="media" className={styles[device]}>
           <svg
             aria-hidden="true"
             viewBox={
@@ -95,7 +95,11 @@ export function DeviceMockup({
           />
         </div>
       )}
-      {caption && <p className="od-body">{caption}</p>}
+      {caption && (
+        <p data-deck-part="support" className="od-body">
+          {caption}
+        </p>
+      )}
       {image !== "loading" && <DeviceEntrance figure={figure} at={at} />}
     </figure>
   );

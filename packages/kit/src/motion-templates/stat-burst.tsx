@@ -1,6 +1,7 @@
 import { duration, ease, stagger, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
@@ -45,7 +46,7 @@ export function StatBurst({
       ref={figure}
       style={{ color: ink(accent, 3), "--chars": (prefix + widest + suffix).length }}
     >
-      <div className={styles.dial}>
+      <div data-deck-part="mark" className={styles.dial}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           {percent && (
             <path
@@ -69,6 +70,7 @@ export function StatBurst({
           />
         </svg>
         <h2
+          data-deck-part="value"
           ref={reading}
           aria-label={prefix + formatter.format(value) + suffix}
           data-value={prefix + widest + suffix}
@@ -80,7 +82,7 @@ export function StatBurst({
           </span>
         </h2>
       </div>
-      <figcaption ref={caption} className="od-body">
+      <figcaption data-deck-part="support" ref={caption} className="od-body">
         {label}
       </figcaption>
     </figure>
@@ -88,6 +90,7 @@ export function StatBurst({
   useTemplateMotion(at, (tl) => {
     const openingScale = 0.76;
     slidePlane(tl, figure.current, 0);
+    arrive(tl, figure.current, 0);
     tl.fromTo(
       figure.current,
       { autoAlpha: 0 },

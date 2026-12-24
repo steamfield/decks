@@ -249,6 +249,7 @@ export function StackedBars(props: DataProps<"stacked-bars">): ReactNode {
 
   return (
     <ChartFrame
+      template="stacked-bars"
       frame={frame}
       title={title}
       label={`Stacked column chart, ${groups.length} groups, ${segments.length} segments`}

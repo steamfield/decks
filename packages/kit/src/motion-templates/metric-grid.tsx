@@ -28,7 +28,7 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
     [metrics, locale],
   );
   const layout = (
-    <figure className={styles.figure} ref={figure}>
+    <figure data-deck-part="items" className={styles.figure} ref={figure}>
       {formatted.map(({ value, suffix = "", label, formatter }, index) => (
         <div
           key={JSON.stringify([
@@ -38,15 +38,18 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
           ref={(el) => {
             tiles.current[index] = el;
           }}
+          data-deck-part="item"
           className={styles.tile}
           style={{ "--lit": ink(accent, 3), "--chars": (formatter.format(value) + suffix).length }}
         >
-          <h2 aria-label={formatter.format(value) + suffix}>
+          <h2 data-deck-part="value" aria-label={formatter.format(value) + suffix}>
             <span aria-hidden="true" style={{ color: ink(accent, 3) }}>
               {formatter.format(value * (counts[index] ?? 0)) + suffix}
             </span>
           </h2>
-          <p className="od-body">{label}</p>
+          <p data-deck-part="support" className="od-body">
+            {label}
+          </p>
         </div>
       ))}
     </figure>

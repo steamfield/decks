@@ -1,6 +1,7 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
+import { arrive } from "./arrive";
 import styles from "./comparison-split.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
@@ -39,19 +40,25 @@ export function ComparisonSplit({
   const divider = useRef<HTMLDivElement>(null);
   const panel = (side: typeof left) => (
     <>
-      <h2>{side.title}</h2>
-      <ul>
+      <h2 data-deck-part="title">{side.title}</h2>
+      <ul data-deck-part="items">
         {Array.from(side.points.entries(), ([i, point]) => (
-          <li key={`point-${i + 1}`}>{point}</li>
+          <li data-deck-part="item" key={`point-${i + 1}`}>
+            {point}
+          </li>
         ))}
       </ul>
     </>
   );
   const layout = (
     <div ref={split} className={styles.split} style={{ "--accent": ink(accent, 3) }}>
-      <div ref={before}>{panel(left)}</div>
-      <div className={styles.divider} aria-hidden="true" ref={divider} />
-      <div ref={after}>{panel(right)}</div>
+      <div data-deck-part="side" ref={before}>
+        {panel(left)}
+      </div>
+      <div data-deck-part="rule" className={styles.divider} aria-hidden="true" ref={divider} />
+      <div data-deck-part="side" ref={after}>
+        {panel(right)}
+      </div>
     </div>
   );
 
@@ -84,6 +91,7 @@ export function ComparisonSplit({
         if (!after.current) return;
         const start = tl.duration();
         slidePlane(tl, split.current, start);
+        arrive(tl, split.current, start);
         tl.fromTo(
           divider.current,
           { scaleY: 0 },

@@ -32,13 +32,13 @@ export function ScrambleText({
   const caption = useRef<HTMLElement>(null);
   const layout = (
     <figure className={styles.figure} ref={figure} style={{ "--accent": ink(accent, 3) }}>
-      <h2 aria-label={text} style={{ color: ink(accent, 3) }}>
+      <h2 data-deck-part="title" aria-label={text} style={{ color: ink(accent, 3) }}>
         <span ref={word} aria-hidden="true">
           {text}
         </span>
       </h2>
       {label && (
-        <figcaption className="od-body" ref={caption}>
+        <figcaption data-deck-part="support" className="od-body" ref={caption}>
           {label}
         </figcaption>
       )}

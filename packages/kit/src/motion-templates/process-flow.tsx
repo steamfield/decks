@@ -25,13 +25,24 @@ export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"p
   const lit = ink(accent, 3);
   const list = useRef<HTMLOListElement>(null);
   const layout = (
-    <ol ref={list} className={styles.flow} style={{ color: lit, "--lit": lit }}>
+    <ol
+      data-deck-part="items"
+      ref={list}
+      className={styles.flow}
+      style={{ color: lit, "--lit": lit }}
+    >
       {Array.from(steps.entries(), ([i, label]) => (
-        <li key={`step-${i + 1}`} aria-current={i === current ? "step" : undefined}>
-          {i > 0 && <span className={styles.connector} aria-hidden="true" />}
-          <div className={styles.box}>
-            <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-            <strong>{label}</strong>
+        <li
+          data-deck-part="item"
+          key={`step-${i + 1}`}
+          aria-current={i === current ? "step" : undefined}
+        >
+          {i > 0 && <span data-deck-part="rule" className={styles.connector} aria-hidden="true" />}
+          <div data-deck-part="panel" className={styles.box}>
+            <span data-deck-part="marker" aria-hidden="true">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <strong data-deck-part="label">{label}</strong>
           </div>
         </li>
       ))}

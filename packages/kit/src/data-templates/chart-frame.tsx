@@ -7,6 +7,7 @@ import { duration, ease, type gsap, rise } from "@react-decks/motion";
 import { type ReactNode, type RefObject, useId, useRef } from "react";
 import { theme } from "../theme/theme";
 import styles from "./chart-frame.module.css";
+import type { DataTemplateName } from "./data-template-props";
 
 /** The frame's animated parts, made by `useChartFrame` and read by `addFrameEntrance`. */
 export interface ChartFrameParts {
@@ -34,6 +35,7 @@ export function useChartFrame(): ChartFrameParts {
  * never moves when the heading swaps.
  */
 export function ChartFrame({
+  template,
   frame,
   title,
   takeaway,
@@ -43,6 +45,8 @@ export function ChartFrame({
   hidden,
   children,
 }: {
+  /** The data template this frames, which the figure carries for a theme to select on. */
+  template?: DataTemplateName;
   frame: ChartFrameParts;
   /** The finding, as the panel's heading; `DataTemplate` validates it. */
   title?: string;
@@ -65,13 +69,14 @@ export function ChartFrame({
     <figure
       // The kit stylesheet frames a slide around this class (styles/data-template-frame.css).
       className={`od-data-template ${styles.figure}`}
+      data-deck-template={template}
       aria-labelledby={named || undefined}
       aria-label={named ? undefined : label}
       aria-hidden={hidden}
     >
-      <div className={styles.panel} ref={frame.panel}>
+      <div data-deck-part="panel" className={styles.panel} ref={frame.panel}>
         {title === undefined && takeaway === undefined ? null : (
-          <div className={styles.heading}>
+          <div data-deck-part="title" className={styles.heading}>
             {title === undefined ? null : (
               <div className={styles.line} ref={frame.entrance}>
                 <p className={styles.title} id={titleId} ref={frame.heading} aria-hidden="true">
@@ -95,7 +100,7 @@ export function ChartFrame({
         )}
         {children}
       </div>
-      <figcaption className={styles.source}>
+      <figcaption data-deck-part="source" className={styles.source}>
         <p ref={frame.credit}>{source}</p>
       </figcaption>
     </figure>

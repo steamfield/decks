@@ -218,7 +218,7 @@ export function BarBoard({
 
   return (
     <figure className={styles.figure}>
-      <div className={styles.board} ref={board}>
+      <div data-deck-part="panel" className={styles.board} ref={board}>
         <ul className={styles.rows}>
           {Array.from(rows.entries(), ([index, row]) => (
             <li
@@ -247,7 +247,7 @@ export function BarBoard({
         </div>
         <span className={styles.reserve} aria-hidden="true" data-value={widest} />
       </div>
-      <figcaption className={styles.source}>
+      <figcaption data-deck-part="source" className={styles.source}>
         <p ref={credit}>{source}</p>
       </figcaption>
     </figure>

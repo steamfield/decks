@@ -1,6 +1,7 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
 import { ink, theme } from "../theme/theme";
+import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
 import styles from "./section-wipe.module.css";
@@ -45,15 +46,18 @@ export function SectionWipe({
       style={{ "--accent": ink(accent, 3) }}
     >
       <div
+        data-deck-part="rule"
         ref={panel}
         aria-hidden="true"
         className={styles.panel}
         style={{ backgroundColor: ink(accent, 3) }}
       />
-      <div className={styles.number} ref={numeral}>
+      <div data-deck-part="label" className={styles.number} ref={numeral}>
         {number}
       </div>
-      <h2 ref={heading}>{title}</h2>
+      <h2 data-deck-part="title" ref={heading}>
+        {title}
+      </h2>
     </div>
   );
   useTemplateMotion(at, (tl) => {
@@ -83,6 +87,9 @@ export function SectionWipe({
         duration.base,
       );
     slidePlane(tl, section.current, duration.slow, "--plane-2");
+    // The sheet hides the slide at this moment, so what is under it is in place when it clears.
+    arrive(tl, section.current, duration.base, "--deck-arrive", 1 / 60);
+    arrive(tl, section.current, duration.slow, "--deck-arrive-late");
     const [digits, words] = splits.current;
     const parts = [
       [numeral.current, digits?.words ?? [], duration.base],
