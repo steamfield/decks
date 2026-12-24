@@ -39,9 +39,7 @@ export const test = base.extend<object, { embedURL: string }>({
       try {
         const files = {
           "deck.config.ts": 'export default { title: "Embed fixture", credit: false };',
-          "setup.ts":
-            'import { installTheme, resolveTheme } from "@steamfield/decks/kit"; installTheme(resolveTheme());',
-          "styles/index.css": '@import "@steamfield/decks/kit/styles.css";',
+          "theme.json": '{ "extends": "planes" }',
           "slides/01-cover.mdx": "---\ntitle: Cover\n---\n# Embed cover\n\n<Marks />",
           "slides/02-story.mdx": "---\ntitle: Story\nclicks: 2\nmorphSteps: true\n---\n<Caption />",
           "slides/03-stage.mdx": "---\ntitle: Stage\nclicks: 1\n---\n<OwnKeys />",

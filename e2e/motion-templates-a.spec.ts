@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { settled as settleDeck } from "./fixtures/deck-driver";
+import { classicDeck } from "./fixtures/kit.fixture";
 import { templateTest, test } from "./fixtures/motion.fixture";
 import { gallery, position, settled, slideNo } from "./fixtures/motion-gallery";
 import { expectStableReload } from "./fixtures/motion-recorder";
@@ -149,6 +150,7 @@ const accentTest = templateTest(
     `${lowerThird}<div style={{position:"absolute",inset:0,background:"var(--od-canvas)"}} />`,
   ],
   {
+    ...classicDeck,
     "setup.ts": `import {installTheme, resolveTheme} from "@steamfield/decks/kit"; installTheme(resolveTheme(${JSON.stringify({ ramps })}));`,
   },
 );

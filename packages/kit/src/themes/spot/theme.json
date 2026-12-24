@@ -1,5 +1,4 @@
 {
-  "look": "spot",
   "surfaces": {
     "canvas": "#0c3b2e",
     "canvas-cover": "{surfaces.canvas}",

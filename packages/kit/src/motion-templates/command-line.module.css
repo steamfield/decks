@@ -29,9 +29,3 @@
   background: currentColor;
   opacity: var(--caret, 0);
 }
-
-:global([data-od-look="planes"]) .bar {
-  padding: 0.7em 1em 0.75em;
-  border-radius: var(--od-radius);
-  background: var(--od-surface);
-}

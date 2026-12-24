@@ -56,6 +56,13 @@ export const test = base.extend<object, { kitURL: string }>({
 
 export { settled } from "./deck-driver";
 
+/** Files that make a kit fixture a classic deck, for a spec that installs tokens of its own. */
+export const classicDeck = {
+  "theme.json": '{ "extends": "classic" }',
+  "styles/index.css": '@import "@steamfield/decks/kit/styles.css";',
+};
+
+/** A deck on Planes in a temporary directory, with `files` over the defaults. */
 export async function kitFixture(
   start: (dir: string) => Promise<DevServer>,
   files: Record<string, string>,
@@ -65,9 +72,7 @@ export async function kitFixture(
   for (const [file, content] of Object.entries({
     "package.json": '{"private":true,"type":"module"}',
     "deck.config.ts": 'export default { title: "Kit test" };',
-    "setup.ts":
-      'import { installTheme, resolveTheme } from "@steamfield/decks/kit"; installTheme(resolveTheme());',
-    "styles/index.css": '@import "@steamfield/decks/kit/styles.css";',
+    "theme.json": '{ "extends": "planes" }',
     ...files,
   })) {
     await mkdir(dirname(join(dir, file)), { recursive: true });

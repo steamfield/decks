@@ -27,20 +27,3 @@
   margin: 0;
   color: var(--od-text-secondary);
 }
-
-:global(
-    [data-od-look="planes"]
-      [data-deck-slide]
-      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
-        1 of :not([data-deck-layer])
-      )
-  )
-  .figure
-  h2 {
-  font-size: calc(200px * var(--deck-text-scale, 1));
-  letter-spacing: -0.05em;
-
-  & span {
-    color: var(--accent);
-  }
-}

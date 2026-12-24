@@ -5,7 +5,6 @@ import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
 import styles from "./section-wipe.module.css";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function SectionWipe({
@@ -79,14 +78,6 @@ export function SectionWipe({
         immediateRender: false,
       },
     );
-    if (theme().look === "planes")
-      tl.fromTo(
-        section.current,
-        { "--plane": 1 },
-        { "--plane": 0, duration: 1 / 60 },
-        duration.base,
-      );
-    slidePlane(tl, section.current, duration.slow, "--plane-2");
     // The sheet hides the slide at this moment, so what is under it is in place when it clears.
     arrive(tl, section.current, duration.base, "--deck-arrive", 1 / 60);
     arrive(tl, section.current, duration.slow, "--deck-arrive-late");

@@ -31,10 +31,4 @@ describe("installTheme", () => {
     expect(half.fonts.sizes.axisTick).toBe(slideChartTheme.fonts.sizes.axisTick * 0.5);
     expect(half.spacing.xAxisHeight).toBe(slideChartTheme.spacing.xAxisHeight * 0.5);
   });
-  it("names the installed look on the document, where the kit's stylesheets read it", () => {
-    installTheme(resolveTheme());
-    expect(document.documentElement).toHaveAttribute("data-od-look", "planes");
-    installTheme(resolveTheme({ extends: "classic" }));
-    expect(document.documentElement).toHaveAttribute("data-od-look", "classic");
-  });
 });

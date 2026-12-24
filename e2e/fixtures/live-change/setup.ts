@@ -1,9 +1,7 @@
 /** Deck-authored tracks and a record of what the public API supplied. */
 import { defineTransition } from "@steamfield/decks";
-import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 import { gsap } from "@steamfield/decks/motion";
 
-installTheme(resolveTheme());
 const mode = new URLSearchParams(location.search).get("mode");
 declare global {
   interface Window {

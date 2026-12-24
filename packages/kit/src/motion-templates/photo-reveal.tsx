@@ -5,7 +5,6 @@ import { flushSync } from "react-dom";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./photo-reveal.module.css";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function PhotoReveal({ src, alt, caption, credit, at = 0 }: TemplateProps<"photo-reveal">) {
@@ -71,7 +70,6 @@ function PhotoEntrance({ figure, at }: { figure: RefObject<HTMLElement | null>; 
     const card = figure.current;
     if (!card) return;
     const image = card.querySelector("img");
-    slidePlane(tl, card, duration.quick);
     arrive(tl, card, duration.quick);
     const scrim = card.querySelector('[aria-hidden="true"]');
     const credit = card.querySelector("p");

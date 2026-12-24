@@ -31,9 +31,7 @@ it("typechecks the conventional and story templates", { timeout: 120_000 }, asyn
       // Source resolution compiles the kit, whose CSS properties need this augmentation.
       "packages/kit/src/style.d.ts",
       "packages/node/templates/conventional/deck.config.ts",
-      "packages/node/templates/conventional/setup.ts",
       "packages/node/templates/story/deck.config.ts",
-      "packages/node/templates/story/setup.ts",
       "packages/node/templates/story/components/FirstStage.tsx",
       "packages/node/templates/story/data/01-first.ts",
     ],

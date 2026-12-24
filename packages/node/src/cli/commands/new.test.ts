@@ -32,7 +32,6 @@ it("scaffolds a conventional deck and registers it with project defaults", async
   const deckDir = join(dir, "decks/quarterly");
   expect((await readdir(deckDir)).sort()).toEqual([
     "deck.config.ts",
-    "setup.ts",
     "slides",
     "styles",
     "theme.json",
@@ -42,12 +41,12 @@ it("scaffolds a conventional deck and registers it with project defaults", async
   expect(config).toContain('title: "Quarterly"');
   expect(config).toContain(`author: ${JSON.stringify(author)}`);
   expect(config).toContain("Replace this description");
-  expect(await readFile(join(deckDir, "styles/index.css"), "utf8")).toContain(
-    '@import "@steamfield/decks/kit/styles.css"',
-  );
+  expect(JSON.parse(await readFile(join(deckDir, "theme.json"), "utf8"))).toEqual({
+    extends: "planes",
+  });
 });
 
-it("scaffolds a story with a stage, provenance, theme setup and story transition", async () => {
+it("scaffolds a story with a stage, provenance, a theme and story transition", async () => {
   const dir = await project();
   const result = await run(dir, ["q3", "--story"]);
   expect(result.code, result.stderr).toBe(0);
@@ -64,7 +63,6 @@ it("scaffolds a story with a stage, provenance, theme setup and story transition
   expect(JSON.parse(await readFile(join(deck, "theme.json"), "utf8"))).toEqual({
     extends: "planes",
   });
-  expect(await readFile(join(deck, "setup.ts"), "utf8")).toContain("resolveTheme(theme)");
 });
 
 it.each([false, true])("writes a brand URL into the theme with story %s", async (story) => {
@@ -75,10 +73,6 @@ it.each([false, true])("writes a brand URL into the theme with story %s", async 
     extends: "planes",
     brand: { url: "example.com" },
   });
-  expect(await readFile(join(dir, "decks/q3/setup.ts"), "utf8")).toContain(
-    'import theme from "./theme.json"',
-  );
-  expect(await readFile(join(dir, "decks/q3/setup.ts"), "utf8")).toContain("resolveTheme(theme)");
 });
 
 it("uses the alias as the directory when the directory is omitted", async () => {

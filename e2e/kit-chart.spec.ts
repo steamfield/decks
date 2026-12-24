@@ -11,14 +11,10 @@ test("An OpenChart fills its counter-scaled host on a cold 1280x720 load", async
   try {
     await mkdir(join(dir, "node_modules/@steamfield"), { recursive: true });
     await symlink(resolve("packages/decks"), join(dir, "node_modules/@steamfield/decks"), "dir");
-    for (const sub of ["slides", "components", "styles"]) await mkdir(join(dir, sub));
+    for (const sub of ["slides", "components"]) await mkdir(join(dir, sub));
     await writeFile(join(dir, "package.json"), '{"private":true,"type":"module"}');
     await writeFile(join(dir, "deck.config.ts"), 'export default { title: "Chart geometry" };');
-    await writeFile(
-      join(dir, "setup.ts"),
-      'import { installTheme, resolveTheme } from "@steamfield/decks/kit"; installTheme(resolveTheme());',
-    );
-    await writeFile(join(dir, "styles/index.css"), '@import "@steamfield/decks/kit/styles.css";');
+    await writeFile(join(dir, "theme.json"), '{ "extends": "planes" }');
     await writeFile(join(dir, "slides/01-chart.mdx"), "<ChartProbe />");
     await writeFile(
       join(dir, "components/ChartProbe.tsx"),

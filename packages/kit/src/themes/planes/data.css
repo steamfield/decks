@@ -1,0 +1,19 @@
+/* The chart is the slide, not a panel on it, and its finding is the headline. */
+[data-deck-composition="chart"] [data-deck-part="panel"] {
+  padding: 0;
+}
+[data-deck-composition="chart"] [data-deck-part="title"] {
+  margin-bottom: 0.7em;
+}
+[data-deck-composition="chart"] [data-deck-part="title"] p {
+  max-width: 20em;
+  font-size: 1.55em;
+  font-stretch: 104%;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  /* The heading clips at its edge, which is tighter than this line's descenders. */
+  padding-bottom: 0.14em;
+}
+[data-deck-composition="chart"] [data-deck-part="source"] {
+  font-size: 0.7em;
+}

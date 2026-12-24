@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import styles from "./agenda.module.css";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function Agenda({
@@ -61,7 +60,6 @@ export function Agenda({
         start,
       );
       if (selected) {
-        slidePlane(tl, row, start);
         arrive(tl, row, start);
         // Keep the moving number in its own lane until it meets the selected row.
         tl.fromTo(

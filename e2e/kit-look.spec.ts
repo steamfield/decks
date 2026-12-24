@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { settled, test } from "./fixtures/deck.fixture";
-import { kitFixture } from "./fixtures/kit.fixture";
+import { classicDeck, kitFixture } from "./fixtures/kit.fixture";
 import { paintAt } from "./fixtures/paint";
 
 const slides = {
@@ -86,6 +86,7 @@ test("a new deck's cover stands on two planes, and each click lays the next poin
 test("a theme.json that extends nothing draws no planes", async ({ page, deckServer }) => {
   const server = await kitFixture(deckServer, {
     ...slides,
+    ...classicDeck,
     "theme.json": '{ "surfaces": { "canvas": "#102030" } }',
     "setup.ts": `import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 import theme from "./theme.json";

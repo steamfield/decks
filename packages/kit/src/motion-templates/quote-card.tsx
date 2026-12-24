@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./quote-card.module.css";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function QuoteCard({
@@ -62,8 +61,6 @@ export function QuoteCard({
   useTemplateMotion(at, (tl) => {
     const words = split.current?.words;
     if (!words || !marks.current) return;
-    slidePlane(tl, card.current, 0);
-    slidePlane(tl, card.current, duration.base, "--plane-2");
     tl.fromTo(
       marks.current.children,
       { strokeDashoffset: 1 },

@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
-import { slidePlane } from "./slide-plane";
 import styles from "./title-reveal.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -54,7 +53,6 @@ export function TitleReveal({
       { autoAlpha: 1, duration: duration.base, ease: ease.heavy },
       0,
     );
-    slidePlane(tl, figure.current, 0);
     arrive(tl, figure.current, 0);
     const last = riseWords(tl, headline.current, words.current?.words ?? [], 0);
     if (rule.current)

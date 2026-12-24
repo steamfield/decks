@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import styles from "./timeline-sweep.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -61,7 +60,6 @@ export function TimelineSweep({
     const timing = { duration: duration.slow, ease: ease.heavy };
     // The entrance can still be running when the first step adds its distance.
     if (index === 0) {
-      slidePlane(tl, track, start);
       arrive(tl, track, start);
       tl.fromTo(
         track,

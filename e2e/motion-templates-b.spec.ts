@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { kitFixture } from "./fixtures/kit.fixture";
+import { classicDeck, kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
 import { expectStableReload } from "./fixtures/motion-recorder";
@@ -67,6 +67,7 @@ import { MotionTemplate } from "@steamfield/decks/kit";
 <MotionTemplate template="quote-card" quote="Quote" source="Source" accent="rose" />
 <MotionTemplate template="section-wipe" title="Chapter" number="02" />
 <MotionTemplate template="end-card" title="End" link="https://example.org" />`,
+    ...classicDeck,
     "setup.ts": `import {installTheme, resolveTheme} from "@steamfield/decks/kit";
 installTheme(resolveTheme({ramps: {rose: ["#501020", "#aa3040", "#dd6688", "#ffddee"]}}));`,
   });

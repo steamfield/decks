@@ -9,8 +9,8 @@ import { DeckError } from "./errors";
 export const THEME_FILE = "theme.json";
 export const STYLES_FILE = "styles/index.css";
 
-/** Names `extends` accepts that load no theme here: the kit still resolves these two by name. */
-const NAMES_WITHOUT_A_THEME = ["planes", "classic"];
+/** What `extends` accepts besides a theme's name. It means the kit's own look, so no theme loads. */
+const NO_THEME = "classic";
 
 const KIT_STYLES = "@steamfield/decks/kit/styles.css";
 
@@ -21,14 +21,14 @@ export async function readDeckTheme(dir: string): Promise<ThemeName | undefined>
   if (json === undefined) return undefined;
   const name = namedTheme(json, file);
   if (name === undefined) return undefined;
-  const known = [...THEME_NAMES, ...NAMES_WITHOUT_A_THEME].join(", ");
+  const known = [...THEME_NAMES, NO_THEME].join(", ");
   if (typeof name !== "string")
     throw new DeckError(
       `extends must be the name of a theme, got ${JSON.stringify(name)}. Themes: ${known}.`,
       file,
     );
   const theme = THEME_NAMES.find((theme) => theme === name);
-  if (!theme && !NAMES_WITHOUT_A_THEME.includes(name))
+  if (!theme && name !== NO_THEME)
     throw new DeckError(`no theme is named ${JSON.stringify(name)}. Themes: ${known}.`, file);
   return theme;
 }

@@ -110,10 +110,7 @@ async function writeDeck(project) {
 
 export default defineDeck({ title: "Hello", math: true });
 `,
-    "decks/hello/setup.ts": `import { installTheme, resolveTheme } from "@steamfield/decks/kit";
-
-installTheme(resolveTheme());
-`,
+    "decks/hello/theme.json": '{ "extends": "planes" }\n',
     "decks/hello/components/ImportedStep.tsx": `import { Step } from "@steamfield/decks/motion";
 
 export function ImportedStep() {
@@ -163,8 +160,6 @@ $$
 flowchart LR
   Draft --> Published
 \`\`\`
-`,
-    "decks/hello/styles/index.css": `@import "@steamfield/decks/kit/styles.css";
 `,
   };
   for (const [file, content] of Object.entries(files)) {
@@ -293,7 +288,6 @@ async function newStory(project) {
   );
   for (const file of [
     "deck.config.ts",
-    "setup.ts",
     "theme.json",
     "slides/01-cover.mdx",
     "slides/02-first-point.mdx",

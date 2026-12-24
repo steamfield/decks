@@ -1,9 +1,6 @@
 import { THEME_NAMES } from "@react-decks/core";
 import classic from "./theme-classic.json";
-import planes from "./theme-planes.json";
 import { type Hue, resolveTheme as resolve, type Theme, themeCss } from "./theme-resolve";
-
-const LOOKS = { planes, classic };
 
 let registered: { name: string; tokens: unknown } | undefined;
 let active: Theme | undefined;
@@ -19,27 +16,26 @@ export function registerTheme(name: string, tokens: unknown): void {
 }
 
 /**
- * The deck's theme merged over the look it `extends`: `planes`, or `classic`, the default before
- * 1.6. A theme that extends nothing was written against that one, so it keeps `classic`. Any other
- * name has to be the theme the build loaded, since a theme is a stylesheet as well as tokens.
+ * The deck's theme merged over the one it `extends`. A deck that extends nothing, or `"classic"`, is
+ * drawn in the kit's own look. Any other name has to be the theme the build loaded, since a theme is
+ * a stylesheet as well as tokens.
  *
  * @throws {Error} When `extends` names a theme that is not loaded, or a token cannot be used.
  */
 export function resolveTheme(deckTheme?: unknown): Theme {
-  if (deckTheme === undefined) return resolve(planes);
-  const look =
+  const name =
     typeof deckTheme === "object" && deckTheme && "extends" in deckTheme
       ? deckTheme.extends
       : "classic";
-  if (registered && look === registered.name)
-    return { ...resolve(registered.tokens, deckTheme), look: registered.name };
-  if (THEME_NAMES.some((name) => name === look))
+  if (registered && name === registered.name) return resolve(registered.tokens, deckTheme);
+  if (name === "classic") return resolve(classic, deckTheme);
+  if (THEME_NAMES.some((known) => known === name))
     throw new Error(
-      `theme: ${JSON.stringify(look)} is not loaded. Name it in the deck's theme.json ("extends": ${JSON.stringify(look)}), where the build can load its styles.`,
+      `theme: ${JSON.stringify(name)} is not loaded. Name it in the deck's theme.json ("extends": ${JSON.stringify(name)}), where the build can load its styles.`,
     );
-  if (look !== "planes" && look !== "classic")
-    throw new Error(`theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`);
-  return { ...resolve(LOOKS[look], deckTheme), look };
+  throw new Error(
+    `theme: extends must be one of ${[...THEME_NAMES, "classic"].map((known) => JSON.stringify(known)).join(", ")}, got ${JSON.stringify(name)}`,
+  );
 }
 
 export function installTheme(value: Theme): void {
@@ -48,8 +44,6 @@ export function installTheme(value: Theme): void {
   if (sheet?.isConnected) sheet.replaceWith(next);
   else document.head.append(next);
   sheet = next;
-  // The stylesheet's rules for a look select on this.
-  document.documentElement.dataset.odLook = value.look;
   active = value;
   CATEGORICAL_COLORS = value.categorical;
   CANVAS = value.surfaces.canvas;

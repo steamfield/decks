@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import styles from "./stat-compare.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -78,8 +77,6 @@ export function StatCompare({
     if (!card) return;
     const frame = 1 / 60;
     tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
-    slidePlane(tl, card, 0);
-    slidePlane(tl, card, duration.quick, "--plane-2");
     arrive(tl, card, 0);
     arrive(tl, card, duration.quick, "--deck-arrive-late");
     tl.fromTo(

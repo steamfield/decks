@@ -56,8 +56,6 @@ export interface BrandLogo {
 }
 
 export interface Theme {
-  /** The kit look the deck's tokens are merged over. */
-  look: string;
   surfaces: Record<"canvas" | "canvas-cover" | "surface" | "surface-raised" | "muted", string>;
   text: Record<"primary" | "secondary" | "muted" | "faint" | "dim" | "highlight", string>;
   borders: Record<"default" | "subtle" | "rule" | "axis", string>;

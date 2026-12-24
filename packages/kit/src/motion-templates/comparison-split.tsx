@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./comparison-split.module.css";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function ComparisonSplit({
@@ -90,7 +89,6 @@ export function ComparisonSplit({
       (tl) => {
         if (!after.current) return;
         const start = tl.duration();
-        slidePlane(tl, split.current, start);
         arrive(tl, split.current, start);
         tl.fromTo(
           divider.current,

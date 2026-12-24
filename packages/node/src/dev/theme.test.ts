@@ -31,13 +31,13 @@ describe("the theme a deck names", () => {
     {
       label: "a name with the wrong case",
       json: '{ "extends": "Spot" }',
-      message: 'theme.json: no theme is named "Spot". Themes: spot, planes, classic.',
+      message: 'theme.json: no theme is named "Spot". Themes: planes, spot, classic.',
     },
     {
       label: "a number",
       json: '{ "extends": 3 }',
       message:
-        "theme.json: extends must be the name of a theme, got 3. Themes: spot, planes, classic.",
+        "theme.json: extends must be the name of a theme, got 3. Themes: planes, spot, classic.",
     },
     {
       label: "an empty file",

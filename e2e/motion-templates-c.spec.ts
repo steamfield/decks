@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, type Route } from "@playwright/test";
 import { PNG } from "pngjs";
-import { kitFixture } from "./fixtures/kit.fixture";
+import { classicDeck, kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
 import { expectStableReload } from "./fixtures/motion-recorder";
@@ -70,6 +70,7 @@ const themed = test.extend<object, { themedURL: string }>({
       const files: Record<string, string> = {
         "public/nested/field.svg":
           '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360"><rect width="520" height="360" fill="rgb(80,80,80)"/></svg>',
+        ...classicDeck,
         "setup.ts": `import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 // Resolve public images as a deck deployed in a subdirectory would.
 const base = document.createElement("base"); base.href = "/nested/"; document.head.prepend(base);

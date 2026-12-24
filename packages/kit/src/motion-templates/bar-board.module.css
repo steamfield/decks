@@ -102,23 +102,3 @@ ul.rows > .row {
 .source p {
   margin: 0;
 }
-
-/* The planes look: the board is the slide, not a panel on it. */
-:global([data-od-look="planes"]) .board {
-  --gutter: 0em;
-  padding: 0;
-  background: none;
-
-  & .bar {
-    border-radius: 0 0.35em 0.35em 0;
-  }
-  & .track {
-    border-left: 0;
-  }
-  /* Each bar carries its value, so the axis only holds its place in the grid. */
-  & .axis {
-    visibility: hidden;
-    height: 0;
-    margin: 0;
-  }
-}

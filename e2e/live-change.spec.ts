@@ -68,7 +68,7 @@ for (const classic of [true, false])
         : 'export default {title:"Plain"};',
       "slides/01-one.mdx": "# One",
       "slides/02-two.mdx": "# Two",
-      "styles/index.css": "",
+      "theme.json": "{}",
       "setup.ts": classic
         ? `import {defineTransition} from "@steamfield/decks/motion";
  defineTransition("carry",()=>{throw new Error("Unexpected carry");});`

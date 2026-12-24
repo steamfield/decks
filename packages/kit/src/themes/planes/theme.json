@@ -1,5 +1,4 @@
 {
-  "look": "planes",
   "surfaces": {
     "canvas": "#0c0b14",
     "canvas-cover": "{surfaces.canvas}",

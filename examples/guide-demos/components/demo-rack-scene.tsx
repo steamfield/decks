@@ -1,14 +1,12 @@
-import { resolveTheme, Scene3D } from "@steamfield/decks/kit";
+import { ink, Scene3D } from "@steamfield/decks/kit";
 import { duration, ease } from "@steamfield/decks/motion";
 import type { ComponentProps } from "react";
-
-const { ramps } = resolveTheme();
 
 // Three server racks, the middle one in the accent; the camera moves in on click 1.
 const setup: ComponentProps<typeof Scene3D>["setup"] = ({ three, scene, camera }, tl, beat) => {
   const geometry = new three.BoxGeometry(1.2, 2.6, 1.2);
-  const quiet = new three.MeshStandardMaterial({ color: ramps.slate[1] });
-  const loud = new three.MeshStandardMaterial({ color: ramps.rose[2] });
+  const quiet = new three.MeshStandardMaterial({ color: ink("slate", 2) });
+  const loud = new three.MeshStandardMaterial({ color: ink("rose", 3) });
   const racks = [-2, 0, 2].map((x) => {
     const rack = new three.Mesh(geometry, x === 0 ? loud : quiet);
     rack.position.x = x;
@@ -39,7 +37,7 @@ function RackPoster() {
           y={-192}
           width={196}
           height={385}
-          fill={x === 0 ? ramps.rose[2] : ramps.slate[1]}
+          fill={x === 0 ? ink("rose", 3) : ink("slate", 2)}
         />
       ))}
     </svg>

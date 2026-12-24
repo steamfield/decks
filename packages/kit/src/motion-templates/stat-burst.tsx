@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import styles from "./stat-burst.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -89,7 +88,6 @@ export function StatBurst({
   );
   useTemplateMotion(at, (tl) => {
     const openingScale = 0.76;
-    slidePlane(tl, figure.current, 0);
     arrive(tl, figure.current, 0);
     tl.fromTo(
       figure.current,

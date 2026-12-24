@@ -5,7 +5,6 @@ import { arrive } from "./arrive";
 import styles from "./end-card.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function EndCard({
@@ -57,7 +56,6 @@ export function EndCard({
     return () => chars.revert();
   }, []);
   useTemplateMotion(at, (tl) => {
-    slidePlane(tl, card.current, 0);
     arrive(tl, card.current, 0);
     tl.fromTo(
       heading.current,

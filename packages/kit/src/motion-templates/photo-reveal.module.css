@@ -34,18 +34,3 @@
   margin: 0.5em 0 0;
   color: var(--od-text-secondary);
 }
-
-/* The planes look: the caption stands on a plane at the corner of the picture. */
-:global([data-od-look="planes"]) .photo {
-  & .scrim {
-    display: none;
-  }
-  & .caption {
-    inset: auto auto 0 0;
-    max-width: 1300px;
-    padding: 60px 100px 88px 120px;
-    border-radius: 0 calc(2 * var(--od-radius)) 0 0;
-    background: var(--od-canvas);
-    translate: calc(var(--plane, 0) * -110%) 0;
-  }
-}

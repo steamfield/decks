@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { PNG } from "pngjs";
 import { startSettling } from "./fixtures/deck-driver";
-import { kitFixture } from "./fixtures/kit.fixture";
+import { classicDeck, kitFixture } from "./fixtures/kit.fixture";
 import { test } from "./fixtures/motion.fixture";
 import { position, settled, slideNo } from "./fixtures/motion-gallery";
 import { expectStableReload } from "./fixtures/motion-recorder";
@@ -162,6 +162,7 @@ test("the accent prop changes the accent colour to that hue's step 3", async ({
 <MotionTemplate template="logo-reveal" src="./stamp.svg" alt="Stamp" accent="rose" />`,
     "public/stamp.svg":
       '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="30"/></svg>',
+    ...classicDeck,
     "setup.ts": `import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 installTheme(resolveTheme({ramps: {rose: ["#501020", "#aa3040", "#dd6688", "#ffddee"]}}));`,
   });

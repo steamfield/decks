@@ -55,24 +55,3 @@
 .source p {
   margin: 0;
 }
-
-/* The planes look: the chart is the slide, not a panel on it, and its finding is the headline. */
-:global([data-od-look="planes"]) .panel {
-  padding: 0;
-
-  & .heading {
-    margin-bottom: 0.7em;
-  }
-  & .title {
-    max-width: 20em;
-    font-size: 1.55em;
-    font-stretch: 104%;
-    letter-spacing: -0.035em;
-    line-height: 1.02;
-    /* The heading clips at its edge, which is tighter than this line's descenders. */
-    padding-bottom: 0.14em;
-  }
-}
-:global([data-od-look="planes"]) .source {
-  font-size: 0.7em;
-}

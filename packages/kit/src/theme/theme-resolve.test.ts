@@ -18,21 +18,14 @@ describe("theme resolution", () => {
       l: [7],
     });
   });
-  it("gives a deck with no theme the planes look and a theme that extends nothing the classic one", () => {
-    expect(resolveTheme().look).toBe("planes");
-    expect(resolveTheme({ brand: { url: "example.com" } }).look).toBe("classic");
-    expect(resolveTheme({ brand: { url: "example.com" } }).surfaces).toEqual(
-      resolveTheme({ extends: "classic" }).surfaces,
-    );
-  });
-  it("merges a theme over the look it extends", () => {
-    const value = resolveTheme({ extends: "planes", shape: { radius: "20px" } });
-    expect(value.shape).toEqual({ ...resolveTheme().shape, radius: "20px" });
-    expect(value.surfaces).toEqual(resolveTheme().surfaces);
+  it("gives a deck with no theme, or one that extends nothing, the classic look", () => {
+    const { surfaces } = resolveTheme({ extends: "classic" });
+    expect(resolveTheme().surfaces).toEqual(surfaces);
+    expect(resolveTheme({ brand: { url: "example.com" } }).surfaces).toEqual(surfaces);
   });
   it.each(["paper", 2, null])("rejects extends: %j", (look) => {
     expect(() => resolveTheme({ extends: look })).toThrow(
-      `theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`,
+      `theme: extends must be one of "planes", "spot", "classic", got ${JSON.stringify(look)}`,
     );
   });
   it("expands 1-based ramp aliases, embedded aliases and alias chains", () => {
@@ -62,6 +55,10 @@ describe("theme resolution", () => {
     [{ shape: { radius: "12px; color: red" } }, "shape.radius"],
     [{ data: { accent: "teal" } }, "data.accent"],
     [{ data: { radius: "round" } }, "data.radius"],
+    [{ data: { "mark-width": "wide" } }, "data.mark-width"],
+    [{ data: { "mark-radius": "1.5" } }, "data.mark-radius"],
+    [{ data: { "line-weight": "0" } }, "data.line-weight"],
+    [{ data: { "line-weight": "2px" } }, "data.line-weight"],
     [{ data: { colour: "#ffffff" } }, "data.colour"],
     [{ data: { mark: "red; --od-canvas: #fff" } }, "data.mark"],
   ])("rejects malformed tokens in %j", (override, problem) => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import spot from "../themes/spot/theme.json";
+import classic from "./theme-classic.json";
 
 let kit: typeof import("./theme");
 
@@ -22,26 +23,21 @@ describe("a deck whose build loaded Spot", () => {
 
   it("puts the deck's tokens over Spot's", () => {
     const resolved = kit.resolveTheme({ extends: "spot", surfaces: { canvas: "#101820" } });
-    expect(resolved.look).toBe("spot");
     expect(resolved.surfaces.canvas).toBe("#101820");
     expect(resolved.surfaces["canvas-cover"]).toBe("#101820");
     expect(resolved.text.primary).toBe(spot.text.primary);
   });
 
   it.each([
-    { label: "extends classic", own: { extends: "classic" }, canvas: "#09090b" },
-    { label: "extends nothing", own: {}, canvas: "#09090b" },
-  ])("resolves tokens that $label to the classic look", ({ own, canvas }) => {
-    const resolved = kit.resolveTheme(own);
-    expect(resolved.look).toBe("classic");
-    expect(resolved.surfaces.canvas).toBe(canvas);
+    { label: "no tokens", own: undefined },
+    { label: "tokens that extend classic", own: { extends: "classic" } },
+    { label: "tokens that extend nothing", own: {} },
+  ])("resolves $label to the classic look", ({ own }) => {
+    expect(kit.resolveTheme(own).surfaces.canvas).toBe(classic.surfaces.canvas);
   });
 
-  it.each([
-    { label: "no tokens", own: undefined },
-    { label: "tokens that extend planes", own: { extends: "planes" } },
-  ])("resolves $label to Planes", ({ own }) => {
-    expect(kit.resolveTheme(own).look).toBe("planes");
+  it("refuses another theme, since only one is loaded", () => {
+    expect(() => kit.resolveTheme({ extends: "planes" })).toThrow('"planes" is not loaded');
   });
 
   it("still refuses a name that is no theme", () => {

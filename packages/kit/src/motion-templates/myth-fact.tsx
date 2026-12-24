@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./myth-fact.module.css";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function MythFact({
@@ -65,7 +64,6 @@ export function MythFact({
           },
         );
         const crossed = tl.duration();
-        slidePlane(tl, statements.current, crossed);
         arrive(tl, statements.current, crossed);
         tl.fromTo(answer.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, crossed);
         tl.fromTo(answer.current, hidden, shown, crossed);

@@ -28,8 +28,8 @@ for (const style of ["clean", "marker"]) {
   }) => {
     const fonts = Promise.withResolvers<void>();
     const server = await kitFixture(deckServer, {
-      "setup.ts": `import { installTheme, resolveTheme, STORY_STYLE } from "@steamfield/decks/kit";
-installTheme(resolveTheme()); STORY_STYLE.ink = "${style}";`,
+      "setup.ts": `import { STORY_STYLE } from "@steamfield/decks/kit";
+STORY_STYLE.ink = "${style}";`,
       "slides/01-underline.mdx": "<UnderlineProbe />",
       "components/UnderlineProbe.tsx": `import { StoryStage, Underline } from "@steamfield/decks/kit";
 export function UnderlineProbe() {

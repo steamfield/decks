@@ -150,11 +150,6 @@ function CardEntrance({
     const people = Array.from(cards.current.children);
     const frame = 1 / 60;
     const spread = duration.base + duration.quick;
-    // The classic portrait is a disc, so it opens as one; a plane is uncovered from its top edge.
-    const [shut, open] =
-      theme().look === "planes"
-        ? ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"]
-        : ["circle(0%)", "circle(55%)"];
     people.forEach((card, index) => {
       const start = spread * Math.sqrt(index / (people.length - 1));
       tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
@@ -166,8 +161,9 @@ function CardEntrance({
       );
       tl.fromTo(
         card.firstElementChild,
-        { clipPath: shut, scale: 1.2 },
-        { clipPath: open, scale: 1, duration: duration.slow, ease: ease.heavy },
+        { clipPath: "circle(0%)", scale: 1.2 },
+        // Past the corners of a square one, which a theme may draw.
+        { clipPath: "circle(75%)", scale: 1, duration: duration.slow, ease: ease.heavy },
         start + duration.quick,
       );
     });

@@ -4,7 +4,6 @@ import { ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./list-cascade.module.css";
 import type { TemplateProps } from "./motion-template-props";
-import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function ListCascade({
@@ -48,7 +47,6 @@ export function ListCascade({
 
       const frame = 1 / 60;
       tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
-      slidePlane(tl, row, start);
       arrive(tl, row, start);
       tl.fromTo(
         row.firstElementChild,
@@ -65,8 +63,7 @@ export function ListCascade({
           duration: duration.slow,
           ease: ease.heavy,
         },
-        // A plane has to cross most of the slide before there is ground under the words.
-        start + (theme().look === "planes" ? duration.base : duration.quick),
+        start + duration.quick,
       );
       const previous = row.previousElementSibling;
       if (previous) {

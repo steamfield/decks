@@ -67,7 +67,7 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
       label: "a theme that does not exist",
       file: "theme.json",
       broken: '{ "extends": "spto" }',
-      error: "Themes: spot, planes, classic.",
+      error: "Themes: planes, spot, classic.",
       fixed: spot("#333333"),
     },
     {
@@ -107,7 +107,7 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
   it("holds other edits back while a theme file is broken, and serves them after the repair", async () => {
     const app = await serveSpot();
     await app.put("theme.json", '{ "extends": "spto" }');
-    await sawMessage(app, "Themes: spot, planes, classic.");
+    await sawMessage(app, "Themes: planes, spot, classic.");
     await app.put("slides/01-first.mdx", "# Edited meanwhile");
     await app.put("theme.json", spot("#333333"));
     await waitForWatcher(async () => expect(await restarts(app)).toBe("First\n"));
@@ -136,7 +136,7 @@ describe("theme changes in dev", { timeout: 60_000 }, () => {
     });
     const process = cli(dir, ["dev", ".", "--port", "0"]);
     await fetch(await process.url());
-    const typo = 'theme.json: no theme is named "spto". Themes: spot, planes, classic.\n';
+    const typo = 'theme.json: no theme is named "spto". Themes: planes, spot, classic.\n';
     await put("theme.json", '{ "extends": "spto" }');
     await waitForWatcher(() => expect(process.output().stderr).toBe(typo));
     expect(process.output().stdout).toContain(
