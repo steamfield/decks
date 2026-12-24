@@ -79,8 +79,8 @@ bun run release <x.y.z[-rc.N]>       # bump every place the version lives; never
 ```
 
 Agents run tests and the gate as `rr rd-test [path]`, `rr rd-e2e -- [spec]` and `rr rd-check`:
-the same commands on a free host in `.rr.yaml`, so parallel agents queue instead of starving one
-machine (a Codex hook blocks the direct forms). rr syncs the working tree as it stands, so
+the same commands on a free host in `.rr.yaml` (`prod`, the Ubuntu box, first; never the laptop), so
+parallel agents queue instead of starving one machine (a Codex hook blocks the direct forms). rr syncs the working tree as it stands, so
 don't edit it mid-run.
 
 A `bun.lock` changes only through `bun add`, `bun update` or `bun install`; never edit it, and
