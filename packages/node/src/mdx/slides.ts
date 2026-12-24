@@ -38,15 +38,22 @@ export async function scanSlides(deck: ResolvedDeck): Promise<readonly ScannedSl
   return (await scanSlidesWithCounts(deck, new Map())).slides;
 }
 
-/** The kind of the slide `body` draws; undefined when it has none or does not parse. */
+/** What naming the kind of a slide needs from its deck. */
+interface ThemedSlide {
+  readonly componentNames: ReadonlySet<string>;
+  /** The slide's last kind, which it keeps mid-edit while its body does not parse. */
+  readonly previous?: Composition | undefined;
+}
+
+/** The kind of the slide `body` draws; undefined when it has none. */
 function bodyComposition(
   body: string,
-  componentNames: ReadonlySet<string>,
+  { componentNames, previous }: ThemedSlide,
   motionNames: ReadonlyMap<string, string> | undefined,
   remarkPlugins: PluggableList | undefined,
 ): Composition | undefined {
   const tree = parseSlide(body, remarkPlugins);
-  return tree && compositionOf(tree, componentNames, motionNames);
+  return tree ? compositionOf(tree, componentNames, motionNames) : previous;
 }
 
 export function readSlide(
@@ -56,7 +63,7 @@ export function readSlide(
   motionNames?: ReadonlyMap<string, string>,
   remarkPlugins?: PluggableList,
   /** Set when the deck has a theme, which is what the kind of a slide is for. */
-  themed?: { readonly componentNames: ReadonlySet<string> },
+  themed?: ThemedSlide,
 ) {
   try {
     const { data, content } = matter(source);
@@ -70,8 +77,7 @@ export function readSlide(
       : (frontmatter.clicks ?? countClicks(body, file, previous, motionNames, remarkPlugins));
     const composition =
       themed && !frontmatter.hide
-        ? (frontmatter.composition ??
-          bodyComposition(body, themed.componentNames, motionNames, remarkPlugins))
+        ? (frontmatter.composition ?? bodyComposition(body, themed, motionNames, remarkPlugins))
         : undefined;
     return {
       frontmatter,
@@ -103,7 +109,15 @@ export function readSlide(
   }
 }
 
-export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<string, number>) {
+/**
+ * Reads every slide of the deck. `totals` and `compositions` carry each slide's last click count and
+ * kind from one scan to the next, for a slide that does not parse.
+ */
+export async function scanSlidesWithCounts(
+  deck: ResolvedDeck,
+  totals: Map<string, number>,
+  compositions = new Map<string, Composition | undefined>(),
+) {
   const {
     motionNames,
     code: componentsCode,
@@ -121,10 +135,11 @@ export async function scanSlidesWithCounts(deck: ResolvedDeck, totals: Map<strin
         totals.get(file),
         motionNames,
         slideRemarkPlugins(deck.config),
-        deck.theme && { componentNames },
+        deck.theme && { componentNames, previous: compositions.get(file) },
       );
       metadata.set(file, fingerprint);
       totals.set(file, clicks);
+      compositions.set(file, composition);
       if (frontmatter.hide) continue;
       frontmatter.title ??= id;
       slides.push({

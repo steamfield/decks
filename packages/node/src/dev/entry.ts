@@ -9,8 +9,15 @@ import { PUBLIC_SPECIFIERS } from "./specifiers";
 export const SHOW_START_FAILURE =
   'document.getElementById("deck-root").textContent = "The deck failed to start: " + error.message;';
 
-/** `remote` is set by `decks dev --remote`; the window then reports to the remote relay. */
-export function entryModule(deck: ResolvedDeck, remote = false): string {
+/**
+ * `remote` is set by `decks dev --remote`; the window then reports to the remote relay. `hasStyles`
+ * says whether the deck has a stylesheet to import, for a server that holds on to an earlier one.
+ */
+export function entryModule(
+  deck: ResolvedDeck,
+  remote = false,
+  hasStyles = existsSync(join(deck.dir, "styles/index.css")),
+): string {
   const options = remote
     ? `, undefined, { remote: import.meta.hot && {
     report(position) { import.meta.hot.send("${REMOTE_POSITION}", position); },
@@ -24,7 +31,7 @@ export function entryModule(deck: ResolvedDeck, remote = false): string {
   // The theme goes first, so `setup.ts` can read it and the deck's stylesheet wins over it.
   return `${deck.theme ? 'import { theme } from "virtual:react-decks/theme";\n' : ""}${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video } from "${PUBLIC_SPECIFIERS.runtime}";
 import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, RouteMarker, ShapeMorph } from "${PUBLIC_SPECIFIERS.motion}";
-${math ? `import ${JSON.stringify(math)};\n` : ""}${existsSync(join(deck.dir, "styles/index.css")) ? 'import "/styles/index.css";' : ""}
+${math ? `import ${JSON.stringify(math)};\n` : ""}${hasStyles ? 'import "/styles/index.css";' : ""}
 Promise.all([
   import("virtual:react-decks/manifest"),
   import("virtual:react-decks/components"),
