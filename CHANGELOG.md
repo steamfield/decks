@@ -11,6 +11,7 @@
 - Mona Sans is bundled beside Inter, with its licence. A deck loads only the font its look uses.
 - `decks new` writes a `theme.json` in both kinds of deck. The story scaffold's first stage is a small column chart that points at one column.
 - `decks inspect --motion` no longer asks for a stagger on Back, where every element has the same 300 ms to return.
+- `decks film` and `decks inspect --motion` no longer fail now and then with "ArrowRight reached slide 1 click 1" on a busy machine.
 - `stat-burst` no longer clips the edge of its last digit, `quote-card` its final full stop, or `line-trend` its focused line. This applies to both looks.
 
 ## 1.5.0
