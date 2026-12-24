@@ -2,8 +2,9 @@
 import { defineTransition, type Scene, type SlideChange, type Track } from "@react-decks/runtime";
 import { duration } from "../tokens";
 import { figure, typePose, unclip } from "./paint";
+import { shapes } from "./shapes";
 import { shared } from "./shared";
-import { delay, end, release } from "./timing";
+import { delay, end, flight, release } from "./timing";
 import { splitHeading } from "./words";
 
 /** Two slides that are each one figure, such as full-panel charts, carry their own headlines. */
@@ -54,6 +55,12 @@ function scene(
 const filmRate = 60;
 const samples = Math.ceil(end * filmRate);
 
+/** The curve of a shared object, for keyframes the browser interpolates itself. */
+function flightEasing() {
+  const points = Array.from({ length: samples + 1 }, (_, i) => flight((end * i) / samples));
+  return `linear(${points.map((point) => point.toFixed(4)).join(",")})`;
+}
+
 /**
  * Build a reversible track with no independently running animations.
  * @throws Rethrows preparation errors after undoing partial work.
@@ -72,7 +79,9 @@ export function carry(change: SlideChange): Track {
     composite: CompositeOperation = "add",
   ) {
     const frames = Array.from({ length: samples + 1 }, (_, i) => pose((end * i) / samples));
-    const animation = el.animate(frames, { duration: durationMs, fill: "both", composite });
+    hold(el.animate(frames, { duration: durationMs, fill: "both", composite }));
+  }
+  function hold(animation: Animation) {
     animations.push(animation);
     animation.pause();
     animation.currentTime = 0;
@@ -85,6 +94,10 @@ export function carry(change: SlideChange): Track {
     scene(change, change.from, false, sign, scale, cleanups, animate);
     scene(change, change.to, true, sign, scale, cleanups, animate);
     shared(change, scale, animate);
+    const easing = flightEasing();
+    shapes(change, (el, keyframes, composite) =>
+      hold(el.animate(keyframes, { duration: durationMs, fill: "both", easing, composite })),
+    );
   } catch (error) {
     dispose();
     throw error;
