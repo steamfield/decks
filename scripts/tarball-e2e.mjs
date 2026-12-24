@@ -294,6 +294,7 @@ async function newStory(project) {
   for (const file of [
     "deck.config.ts",
     "setup.ts",
+    "theme.json",
     "slides/01-cover.mdx",
     "slides/02-first-point.mdx",
     "components/FirstStage.tsx",

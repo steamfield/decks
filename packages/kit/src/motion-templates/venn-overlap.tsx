@@ -23,7 +23,7 @@ export function VennOverlap({
   const shared = useRef<HTMLHeadingElement>(null);
   const layout = (
     <div className={`od-body ${styles.diagram} ${sets.length === 3 ? styles.three : ""}`}>
-      <div ref={regions} style={{ color: ink(accent, 3) }}>
+      <div ref={regions} style={{ color: ink(accent, 3), "--accent": ink(accent, 1) }}>
         {Array.from(sets.entries(), ([i, label]) => (
           <div key={`${i}-${label}`} className={styles.region}>
             <svg viewBox="0 0 100 100" aria-hidden="true">

@@ -49,3 +49,13 @@
   position: relative;
   display: inline-block;
 }
+
+:global([data-od-look="planes"]) .plate .fill {
+  border-radius: 0.18em;
+}
+:global([data-od-look="planes"]) .swap {
+  font-size: 3.7em;
+}
+:global([data-od-look="planes"]) .plate {
+  padding: 0.04em 0.2em 0.12em 0.18em;
+}

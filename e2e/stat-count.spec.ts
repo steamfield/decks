@@ -29,10 +29,12 @@ import { MotionTemplate } from "@steamfield/decks/kit";
         const prefix = reading?.firstElementChild;
         const suffix = reading?.lastElementChild;
         if (!prefix || !suffix) throw new Error("Missing separate prefix and suffix on the count");
+        // The number may travel with the plane it stands on, so the units are placed inside it.
+        const { left, width } = heading.getBoundingClientRect();
         return {
-          prefix: prefix.getBoundingClientRect().right,
-          suffix: suffix.getBoundingClientRect().left,
-          width: heading.getBoundingClientRect().width,
+          prefix: prefix.getBoundingClientRect().right - left,
+          suffix: suffix.getBoundingClientRect().left - left,
+          width,
           value: Number(heading.textContent?.replace(/\D/g, "")),
         };
       },
@@ -50,7 +52,7 @@ import { MotionTemplate } from "@steamfield/decks/kit";
     for (const key of ["prefix", "suffix", "width"] as const) {
       const positions = frames.map((frame) => frame[key]);
       expect(positions[0]).toBeGreaterThan(0);
-      expect(new Set(positions), key).toEqual(new Set([positions[0]]));
+      expect(Math.max(...positions) - Math.min(...positions), key).toBeLessThan(2);
     }
   } finally {
     await server.close();

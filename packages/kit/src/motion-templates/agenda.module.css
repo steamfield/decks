@@ -31,3 +31,45 @@
   overflow: hidden;
   white-space: nowrap;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .agenda {
+  gap: 20px;
+
+  & li {
+    justify-self: start;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    font-size: calc(56px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    font-feature-settings: "tnum" 0;
+    letter-spacing: -0.02em;
+  }
+  & li[aria-current] {
+    margin-block: 56px;
+    font-size: calc(108px * var(--deck-text-scale, 1));
+    font-weight: 780;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  & li[aria-current]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+    inset: -52px -96px -60px -400px;
+    background: currentColor;
+    translate: calc(var(--plane, 0) * -110%) 0;
+  }
+  & li[aria-current] > span {
+    color: var(--od-canvas);
+  }
+}

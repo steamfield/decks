@@ -75,22 +75,12 @@ export const newDeck = defineCommand({
         text = text.replace(/\{\{(title|author|alias)\}\}/g, (_match, key: string) =>
           JSON.stringify(variables[key]).slice(1, -1),
         );
-        if (file === "setup.ts" && args.url !== undefined)
-          text = text.replace(
-            "installTheme(resolveTheme());",
-            'import theme from "./theme.json";\n\ninstallTheme(resolveTheme(theme));',
-          );
+        if (file === "theme.json" && args.url !== undefined)
+          text = `${JSON.stringify({ ...JSON.parse(text), brand: { url: args.url } }, null, 2)}\n`;
         const target = join(deckDir, file);
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, text);
         console.log(`Wrote ${target}`);
-      }
-      if (args.url !== undefined) {
-        await writeFile(
-          join(deckDir, "theme.json"),
-          `${JSON.stringify({ brand: { url: args.url } }, null, 2)}\n`,
-        );
-        console.log(`Wrote ${join(deckDir, "theme.json")}`);
       }
       contents[alias] = { dir: deckDir };
       await writeFile(registry.path, `${JSON.stringify(contents, null, 2)}\n`);

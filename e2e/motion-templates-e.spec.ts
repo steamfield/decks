@@ -95,7 +95,7 @@ import { MotionTemplate } from "@steamfield/decks/kit";
       // The circles are decorative parts of a hidden drawing; their tag is their only identity.
       const circles = slide.locator("circle");
       await expect(circles).toHaveCount(labels.length);
-      await expect(circles.first()).toHaveCSS("stroke", "rgb(251, 113, 133)");
+      await expect(circles.nth(1)).toHaveCSS("fill", "rgb(224, 53, 79)");
       const bounds = () =>
         circles.evaluateAll((nodes) =>
           nodes.map((node) => {
@@ -176,8 +176,8 @@ test("the accent prop changes the accent colour to that hue's step 3 on the icon
         for (let x = 0; x < width; x++) {
           const offset = (y * width + x) * 4;
           const rgb = data.readUIntBE(offset, 3);
-          if (rgb !== 0xfb7185 && rgb !== 0x52525b) continue;
-          ink.push({ x, y, highlight: rgb === 0xfb7185 });
+          if (rgb !== 0xff8a98 && rgb !== 0x8880b0) continue;
+          ink.push({ x, y, highlight: rgb === 0xff8a98 });
           left = Math.min(left, x);
           right = Math.max(right, x);
           top = Math.min(top, y);
@@ -192,7 +192,7 @@ test("the accent prop changes the accent colour to that hue's step 3 on the icon
       expect(cells.map((cell) => [...cell])).toEqual(
         Array.from({ length: 100 }, (_, j) => [j < filled]),
       );
-      await expect(slide.getByText("SW", { exact: true })).toHaveCSS("color", "rgb(251, 113, 133)");
+      await expect(slide.getByText("SW", { exact: true })).toHaveCSS("color", "rgb(255, 138, 152)");
     }
   } finally {
     await fixture.close();

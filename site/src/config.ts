@@ -187,6 +187,7 @@ export const site = {
     "decks/my-talk/data/01-first.ts": "its figures, each with a source comment",
     "decks/my-talk/data-sources.md": "slide-by-slide sources for review",
     "decks/my-talk/setup.ts": "installs the kit theme",
+    "decks/my-talk/theme.json": "the deck's look and your changes to it",
     "decks/my-talk/styles/index.css": "deck CSS and the kit stylesheet",
   } as Record<string, string>,
   compare: [] as Comparison[],

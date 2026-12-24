@@ -1,7 +1,7 @@
 import { duration, ease, type gsap, motionMode } from "@react-decks/motion";
 import { registerSettleProbe, useSlide } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./team-grid.module.css";
 import { useTemplateMotion } from "./use-template-motion";
@@ -141,6 +141,11 @@ function CardEntrance({
     const people = Array.from(cards.current.children);
     const frame = 1 / 60;
     const spread = duration.base + duration.quick;
+    // The classic portrait is a disc, so it opens as one; a plane is uncovered from its top edge.
+    const [shut, open] =
+      theme().look === "planes"
+        ? ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"]
+        : ["circle(0%)", "circle(55%)"];
     people.forEach((card, index) => {
       const start = spread * Math.sqrt(index / (people.length - 1));
       tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
@@ -152,8 +157,8 @@ function CardEntrance({
       );
       tl.fromTo(
         card.firstElementChild,
-        { clipPath: "circle(0%)", scale: 1.2 },
-        { clipPath: "circle(55%)", scale: 1, duration: duration.slow, ease: ease.heavy },
+        { clipPath: shut, scale: 1.2 },
+        { clipPath: open, scale: 1, duration: duration.slow, ease: ease.heavy },
         start + duration.quick,
       );
     });

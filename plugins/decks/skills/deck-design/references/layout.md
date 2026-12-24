@@ -32,15 +32,18 @@ Prefer a component's co-located `.module.css` for local rules; use `styles/index
 
 ## Kit theme
 
-Install with `installTheme(resolveTheme())` in `setup.ts`, importing both from `@steamfield/decks/kit`. For overrides pass the imported `theme.json` to `resolveTheme`. Import `@steamfield/decks/kit/styles.css` first in `styles/index.css`.
+Install with `installTheme(resolveTheme(theme))` in `setup.ts`, importing both from `@steamfield/decks/kit` and `theme` from `./theme.json`. Import `@steamfield/decks/kit/styles.css` first in `styles/index.css`.
 
+- `"extends": "planes"` in `theme.json` is the default look; `"classic"` is the look from before 1.6, which a `theme.json` with no `extends` keeps. Leave an existing deck's look alone unless asked.
+- With `planes`, write the content and let the look place it: `Cover` with an `h1` and up to two `<small>` lines (who, then where or when), `Section` for one statement, `# Claim` and a list for points, `TwoCol`, `ImageSide`, and `<div className="od-slide">` holding only `<p className="od-quote">`. The guide's `kit.md` has the table. Do not restyle these per slide, draw extra planes behind them or add cards inside them.
+- Put a chart, diagram or code under `<h1 className="od-h2">` in `<div className="od-slide">`. A slide with planes already has its emphasis; a chart slide gets it from the accent mark.
 - Objects merge key by key; arrays replace whole. Aliases such as `{surfaces.canvas}` and `{ramps.rose.2}` resolve after merging.
 - The fixed ramp names are `cyan`, `amber`, `rose`, `emerald`, `violet`, `slate`. Recolor them instead of adding or renaming slots. Each has four steps, darkest to lightest. Keep visible mark contrast against the canvas; step 1 should clear 3:1. Inspect contrast after recoloring rather than assuming a project test does it.
 - Define color literals only in `theme.json`. Components and chart specs read `ink(hue, step)` or `theme()`; CSS reads the emitted variables. Do not put hex literals in components, specs or CSS. OpenChart needs resolved color strings, not CSS variable strings.
 - Theme groups cover surfaces, text, borders, accents, glows, fonts, shape, ramps, categorical colors, chart colors, data template tokens (`data`, see the visualization skill's data-templates reference) and brand. Keep the deck dark when using the kit's dark-only `OpenChart` wrapper.
 - Useful CSS variables include `--od-canvas`, `--od-surface`, `--od-text`, `--od-text-secondary`, `--od-text-muted`, `--od-text-faint`, `--od-border`, `--od-cyan`, `--od-rose`, `--od-amber`, `--od-font-sans`, `--od-font-serif`, `--od-font-mono`.
-- Shape tokens are `radius`, `hairline`, `card-width`, `dim`. Lengths are CSS length strings; `card-width` and `dim` are unitless numeric strings. The card width is `calc(var(--od-card-width) * var(--lw))`. Set these once instead of fighting component selectors.
-- Inter is bundled. Another font must be loaded by the deck as well as named in the theme. Do not assume a family exists because CSS accepts its name.
+- Shape tokens are `radius`, `hairline`, `card-width`, `dim`. Lengths are CSS length strings; `card-width` and `dim` are unitless numeric strings. The card width is `calc(var(--od-card-width) * var(--lw))`. Set these once instead of fighting component selectors. In `planes`, `radius` also sets how round the planes' corners are.
+- Mona Sans (`planes`) and Inter (`classic`) are bundled. Another font must be loaded by the deck as well as named in the theme. Do not assume a family exists because CSS accepts its name.
 
 ## Story frame
 

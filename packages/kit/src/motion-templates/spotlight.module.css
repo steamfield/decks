@@ -65,3 +65,12 @@
     overflow-wrap: anywhere;
   }
 }
+
+:global([data-od-look="planes"]) .image img {
+  max-height: 17em;
+  border-radius: calc(2 * var(--od-radius));
+}
+:global([data-od-look="planes"]) .caption {
+  font-size: 1.3em;
+  line-height: 1.05;
+}

@@ -137,7 +137,7 @@ import { defineDeck } from "@steamfield/decks/node";
 export default defineDeck({ title: "Hello" });
 ```
 
-`setup.ts` installs the kit's default theme:
+`setup.ts` installs the kit's default theme (`decks new` also writes a `theme.json` to put your changes in; see [kit.md](kit.md#theme)):
 
 ```ts
 import { installTheme, resolveTheme } from "@steamfield/decks/kit";

@@ -1,7 +1,7 @@
 import { installTheme, resolveTheme } from "@steamfield/decks/kit";
 import { defineTransition, duration, ease, gsap } from "@steamfield/decks/motion";
 
-installTheme(resolveTheme());
+installTheme(resolveTheme({ extends: "classic" }));
 
 // A paused timeline lets the host scrub the same wipe in either direction.
 defineTransition("harbor", ({ from, to, direction, restore }) => {

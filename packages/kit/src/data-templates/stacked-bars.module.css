@@ -75,3 +75,12 @@
   max-inline-size: none;
   color: var(--od-data-panel);
 }
+
+:global([data-od-look="planes"]) .block {
+  --mark-width: 64%;
+  --mark-cap: 7em;
+
+  & .value {
+    line-height: 1.4;
+  }
+}

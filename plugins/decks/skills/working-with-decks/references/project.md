@@ -23,7 +23,7 @@ Only the config and slides are required by the framework. `data/`, `data-sources
 - `components/*.tsx` direct children expose named exports to all MDX slides; default exports use the filename. Duplicate names and `export *` are errors. Helpers can be `.ts` or live outside this discovery folder.
 - `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Mark`, `Camera`, `ShapeMorph`, `Center`, `Cover`, `Section`, `TwoCol`, `ImageSide`, `Toc`, `Link`, `Video` and `Notes` are available in MDX without imports. Kit components require an explicit import or named re-export from `components/`; a re-exported `ChartSteps` or `MotionTemplate` still adds its clicks to the slide.
 - `styles/index.css` loads after framework styles. Import the kit stylesheet first when using the kit: `@import "@steamfield/decks/kit/styles.css";`.
-- `setup.ts` runs in the browser before component modules. Install the kit theme there with `installTheme(resolveTheme())`, imported from `@steamfield/decks/kit`. For an override, import `./theme.json` and pass it to `resolveTheme`.
+- `setup.ts` runs in the browser before component modules. Install the kit theme there with `installTheme(resolveTheme(theme))`, both imported from `@steamfield/decks/kit` and `theme` from `./theme.json`. `"extends": "planes"` in that file is the current default look; a file with no `extends` keeps the look from before 1.6, `classic`. Do not add or change `extends` in an existing deck unless asked.
 - `public/` contains assets served at the site root. Only `above.tsx`, `below.tsx` and `credit.tsx` are allowed as React layers under `layers/`; each default-exports a component. They render per slide instance.
 
 ## Presenting controls

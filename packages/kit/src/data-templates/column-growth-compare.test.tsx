@@ -58,9 +58,9 @@ it("accents the to column, keeps the from column forward and steps the rest back
   await tick(1.5);
   expect(toMark).toHaveStyle({ backgroundColor: ink("violet", 3) });
   expect(fromMark).not.toHaveStyle({ backgroundColor: ink("violet", 3) });
-  expect(marks()).toEqual([0.4, 1, 0.4, 1, 0.4]);
-  expect(values()).toEqual([0.6, 1, 0.6, 1, 0.6]);
-  expect(periods()).toEqual([0.6, 1, 0.6, 1, 0.6]);
+  expect(marks()).toEqual([0.45, 1, 0.45, 1, 0.45]);
+  expect(values()).toEqual([0.72, 1, 0.72, 1, 0.72]);
+  expect(periods()).toEqual([0.72, 1, 0.72, 1, 0.72]);
   expect(screen.getByText("+71%")).toBeVisible();
   expect(screen.getByText("2022 to 2024")).toBeVisible();
   expect(screen.getAllByRole("img", { current: true })).toEqual([toMark]);

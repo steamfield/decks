@@ -1,9 +1,10 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
 import styles from "./section-wipe.module.css";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function SectionWipe({
@@ -15,6 +16,7 @@ export function SectionWipe({
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`section-wipe: invalid at ${at}`);
   if (!number.trim()) throw new Error(`section-wipe: invalid number ${JSON.stringify(number)}`);
   if (!title.trim()) throw new Error(`section-wipe: invalid title ${JSON.stringify(title)}`);
+  const section = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const numeral = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -37,7 +39,11 @@ export function SectionWipe({
     };
   }, []);
   const layout = (
-    <div className={`od-body ${styles.section}`}>
+    <div
+      ref={section}
+      className={`od-body ${styles.section}`}
+      style={{ "--accent": ink(accent, 3) }}
+    >
       <div
         ref={panel}
         aria-hidden="true"
@@ -69,6 +75,14 @@ export function SectionWipe({
         immediateRender: false,
       },
     );
+    if (theme().look === "planes")
+      tl.fromTo(
+        section.current,
+        { "--plane": 1 },
+        { "--plane": 0, duration: 1 / 60 },
+        duration.base,
+      );
+    slidePlane(tl, section.current, duration.slow, "--plane-2");
     const [digits, words] = splits.current;
     const parts = [
       [numeral.current, digits?.words ?? [], duration.base],

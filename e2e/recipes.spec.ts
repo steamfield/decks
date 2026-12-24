@@ -74,8 +74,8 @@ async function ranking(slide: Locator, page: Page, leaderStandsOut: boolean) {
 }
 
 /**
- * Whether the highlight paints behind "who goes next": the colour at the top left of its first
- * line against the gap just before it, both from one screenshot.
+ * Whether the highlight paints behind "who goes next": the colour at the left of its first line,
+ * inside the band and above the letters, against the gap just before it, both from one screenshot.
  */
 async function highlighted(slide: Locator) {
   const emphasis = slide.getByText("who goes next", { exact: true });
@@ -83,11 +83,11 @@ async function highlighted(slide: Locator) {
   const line = await emphasis.evaluate((element) => {
     const first = element.getClientRects()[0];
     if (!first) throw new Error("The emphasis has no line box");
-    return { x: first.x, y: first.y };
+    return { x: first.x, y: first.y + first.height * 0.28 };
   });
   const [inside, before] = await paintAt(slide.page(), [
-    { x: line.x + 2, y: line.y + 2 },
-    { x: line.x - 3, y: line.y + 2 },
+    { x: line.x + 2, y: line.y },
+    { x: line.x - 3, y: line.y },
   ]);
   return inside !== before;
 }

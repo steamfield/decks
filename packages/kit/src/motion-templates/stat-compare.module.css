@@ -28,3 +28,76 @@
   color: inherit;
   border-bottom: 0.08em solid currentColor;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .figure {
+  position: static;
+  margin: 0;
+  display: block;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+  }
+  &::before {
+    inset: 440px auto -80px -80px;
+    width: 900px;
+    background: var(--od-surface);
+    translate: calc(var(--plane, 0) * -110%) 0;
+  }
+  &::after {
+    inset: -80px -80px 230px 740px;
+    background: currentColor;
+    translate: calc(var(--plane-2, 0) * 110%) 0;
+  }
+  & .row {
+    display: contents;
+  }
+  & svg {
+    display: none;
+  }
+  /* `--chars` is the length of the longer reading. */
+  & h2 {
+    position: absolute;
+    left: 112px;
+    top: 560px;
+    font-size: calc(min(220px, 540px / (var(--chars) * 0.56)) * var(--deck-text-scale, 1));
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+  & h2 ~ h2 {
+    --od-text: var(--od-canvas);
+    left: 832px;
+    top: 160px;
+    font-size: calc(min(460px, 980px / (var(--chars) * 0.56)) * var(--deck-text-scale, 1));
+    line-height: 0.95;
+  }
+  & strong {
+    position: absolute;
+    left: 840px;
+    top: 690px;
+    border: 0;
+    font-size: calc(72px * var(--deck-text-scale, 1));
+    font-weight: 720;
+    line-height: 1;
+    color: var(--od-canvas);
+  }
+  & figcaption {
+    position: absolute;
+    left: 840px;
+    bottom: 100px;
+    max-width: 960px;
+    font-weight: 560;
+    color: var(--od-text);
+  }
+}

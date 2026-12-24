@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0
+
+### Package (`@steamfield/decks`)
+
+- A new default look, `planes`: solid planes that overlap and run off the slide's edges, one large claim per slide, set in Mona Sans. It covers the built-in layouts, plain Markdown slides, story cards and covers, and the motion and data templates. `docs/guide/kit.md` shows what it does with each kind of slide.
+- Breaking: a deck that calls `resolveTheme()` with no argument gets the new look on upgrade. To keep the old one, use `resolveTheme({ extends: "classic" })` in `setup.ts`. Do this if the deck has styles or components of its own that were drawn for the old look.
+- A deck with a `theme.json` keeps the look it has. Add `"extends": "planes"` to the file to move it to the new one, with its own tokens on top.
+- `theme.json` takes `extends`, `"planes"` or `"classic"`, and the file's own tokens go on top. `theme().look` is the look in use, and `installTheme` writes it to `<html>` as `data-od-look`.
+- Mona Sans is bundled beside Inter, with its licence. A deck loads only the font its look uses.
+- `decks new` writes a `theme.json` in both kinds of deck. The story scaffold's first stage is a small column chart that points at one column.
+- `decks inspect --motion` no longer asks for a stagger on Back, where every element has the same 300 ms to return.
+
 ## 1.5.0
 
 ### Package (`@steamfield/decks`)

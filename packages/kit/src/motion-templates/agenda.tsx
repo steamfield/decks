@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./agenda.module.css";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProps<"agenda">) {
@@ -53,6 +54,7 @@ export function Agenda({ items, current, at = 0, accent = "cyan" }: TemplateProp
         start,
       );
       if (selected) {
+        slidePlane(tl, row, start);
         // Keep the moving number in its own lane until it meets the selected row.
         tl.fromTo(
           row.firstElementChild,

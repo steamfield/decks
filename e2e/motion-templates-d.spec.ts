@@ -132,7 +132,7 @@ test("device-mockup draws each of the three devices with the screenshot inside i
       const offset =
         (Math.floor(pixels.height * y) * pixels.width + Math.floor(pixels.width * x)) * 4;
       const [r, g, b] = pixels.data.subarray(offset, offset + 3);
-      if (device === "laptop") expect([r, g, b]).toEqual([24, 24, 27]);
+      if (device === "laptop") expect([r, g, b]).toEqual([61, 44, 134]);
       else expect((g ?? 0) - (r ?? 0)).toBeGreaterThan(50);
       shapes.push(frame.width / frame.height);
     }

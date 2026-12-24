@@ -19,7 +19,7 @@ describe("installTheme", () => {
     installTheme(second);
     expect(document.head.querySelectorAll("style")).toHaveLength(initial + 1);
     expect(getComputedStyle(document.documentElement).getPropertyValue("--od-radius")).toBe(
-      resolveTheme().shape.radius,
+      resolveTheme({}).shape.radius,
     );
     expect(getComputedStyle(document.documentElement).getPropertyValue("--od-cyan")).toBe(
       "#223344",
@@ -30,5 +30,11 @@ describe("installTheme", () => {
     const half = scaleChartTheme(slideChartTheme, 0.5);
     expect(half.fonts.sizes.axisTick).toBe(slideChartTheme.fonts.sizes.axisTick * 0.5);
     expect(half.spacing.xAxisHeight).toBe(slideChartTheme.spacing.xAxisHeight * 0.5);
+  });
+  it("names the installed look on the document, where the kit's stylesheets read it", () => {
+    installTheme(resolveTheme());
+    expect(document.documentElement).toHaveAttribute("data-od-look", "planes");
+    installTheme(resolveTheme({ extends: "classic" }));
+    expect(document.documentElement).toHaveAttribute("data-od-look", "classic");
   });
 });

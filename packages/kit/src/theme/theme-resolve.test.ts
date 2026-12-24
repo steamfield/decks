@@ -11,12 +11,29 @@ describe("theme resolution", () => {
     expect(value.accents.cyan).toBe("#234567");
     expect(value.glows.primary).toBe("#234567");
     expect(value.categorical).toEqual(["#abcdef"]);
-    expect(value.ramps.amber).toEqual(resolveTheme().ramps.amber);
+    expect(value.ramps.amber).toEqual(resolveTheme({}).ramps.amber);
     expect(JSON.stringify(value)).not.toMatch(/\{[\w.-]+\}/);
     expect(deepMerge({ a: { b: 1, c: 2 }, l: [1, 2] }, { a: { c: 9 }, l: [7] })).toEqual({
       a: { b: 1, c: 9 },
       l: [7],
     });
+  });
+  it("gives a deck with no theme the planes look and a theme that extends nothing the classic one", () => {
+    expect(resolveTheme().look).toBe("planes");
+    expect(resolveTheme({ brand: { url: "example.com" } }).look).toBe("classic");
+    expect(resolveTheme({ brand: { url: "example.com" } }).surfaces).toEqual(
+      resolveTheme({ extends: "classic" }).surfaces,
+    );
+  });
+  it("merges a theme over the look it extends", () => {
+    const value = resolveTheme({ extends: "planes", shape: { radius: "20px" } });
+    expect(value.shape).toEqual({ ...resolveTheme().shape, radius: "20px" });
+    expect(value.surfaces).toEqual(resolveTheme().surfaces);
+  });
+  it.each(["paper", 2, null])("rejects extends: %j", (look) => {
+    expect(() => resolveTheme({ extends: look })).toThrow(
+      `theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`,
+    );
   });
   it("expands 1-based ramp aliases, embedded aliases and alias chains", () => {
     expect(resolveAliases({ ramps: { cyan: ["one", "two"] }, a: "{ramps.cyan.2}" })).toMatchObject({
@@ -63,7 +80,7 @@ describe("theme resolution", () => {
     );
   });
   it("emits the original custom property names, shape defaults and RGB glow triplets", () => {
-    const css = themeCss(resolveTheme());
+    const css = themeCss(resolveTheme({}));
     for (const property of [
       "--od-radius: 12px;",
       "--od-hairline: 1px;",
@@ -78,7 +95,7 @@ describe("theme resolution", () => {
     );
   });
   it("gives every data template one set of tokens that follows the rest of the theme", () => {
-    const base = resolveTheme();
+    const base = resolveTheme({});
     expect(base.data).toMatchObject({
       accent: "cyan",
       neutral: "slate",

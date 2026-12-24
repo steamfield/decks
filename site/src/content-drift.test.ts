@@ -68,7 +68,7 @@ describe("example decks", () => {
 
 describe("the LIGHT still's theme.json", () => {
   const light = JSON.parse(readFileSync(join(process.cwd(), "demo/light-theme.json"), "utf8"));
-  const defaults = JSON.parse(read("packages/kit/src/theme/theme-default.json"));
+  const defaults = JSON.parse(read("packages/kit/src/theme/theme-classic.json"));
 
   it("is a valid override", () => {
     expect(() => resolveTheme(defaults, light)).not.toThrow();

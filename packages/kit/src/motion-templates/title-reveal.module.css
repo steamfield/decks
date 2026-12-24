@@ -36,3 +36,51 @@
   transform-origin: left;
   margin: 0.65em 0;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 24px 0 0;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+  }
+  &::before {
+    inset: 420px -110px 80px 1130px;
+    background: var(--od-violet-dim);
+    translate: calc(var(--plane, 0) * 110%) 0;
+  }
+  &::after {
+    inset: -80px 360px 230px -80px;
+    background: currentColor;
+    translate: calc(var(--plane, 0) * -110%) 0;
+  }
+  & h2 {
+    --od-text: var(--od-canvas);
+    max-width: 1400px;
+    font-size: calc(160px * var(--deck-text-scale, 1));
+    line-height: 0.98;
+  }
+  & figcaption {
+    margin-top: auto;
+    font-size: calc(40px * var(--deck-text-scale, 1));
+    font-weight: 560;
+    color: var(--od-text);
+  }
+  & .rule {
+    display: none;
+  }
+}

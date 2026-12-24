@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { ink } from "../theme/theme";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import styles from "./stat-burst.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -39,7 +40,11 @@ export function StatBurst({
   const percent = suffix === "%" && value >= 0 && value <= 100;
   const amount = count.progress * value;
   const layout = (
-    <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
+    <figure
+      className={styles.figure}
+      ref={figure}
+      style={{ color: ink(accent, 3), "--chars": (prefix + widest + suffix).length }}
+    >
       <div className={styles.dial}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           {percent && (
@@ -82,6 +87,7 @@ export function StatBurst({
   );
   useTemplateMotion(at, (tl) => {
     const openingScale = 0.76;
+    slidePlane(tl, figure.current, 0);
     tl.fromTo(
       figure.current,
       { autoAlpha: 0 },
@@ -96,8 +102,8 @@ export function StatBurst({
     );
     tl.fromTo(
       reading.current,
-      { clipPath: "inset(50% 0% 50% 0%)" },
-      { clipPath: "inset(-20% 0% -20% 0%)", duration: duration.base, ease: ease.heavy },
+      { clipPath: "inset(50% -10% 50% -10%)" },
+      { clipPath: "inset(-20% -10% -20% -10%)", duration: duration.base, ease: ease.heavy },
       0,
     );
     tl.fromTo(

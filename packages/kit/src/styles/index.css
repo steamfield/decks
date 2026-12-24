@@ -4,6 +4,7 @@
 @import "./layout.css";
 @import "./components.css";
 @import "./stats.css";
+@import "./planes.css";
 @import "./data-template-frame.css";
 @import "./motion-template-frame.css";
 @import "./story-frame.css";
@@ -31,6 +32,7 @@
 @import "../ink/ink-timeline.css";
 @import "../ink/ink-timeline-cursor.css";
 @import "../ink/underline.css";
+@import "./planes-story.css";
 .oc-slide-chart {
   min-height: 1px;
 }

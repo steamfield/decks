@@ -3,7 +3,7 @@ import { duration, ease } from "@steamfield/decks/motion";
 import { type ComponentProps, useId } from "react";
 import "./SceneOrbit.css";
 
-const { ramps } = resolveTheme();
+const { ramps } = resolveTheme({ extends: "classic" });
 const setup: ComponentProps<typeof Scene3D>["setup"] = ({ three, scene, camera }, tl, beat) => {
   const sphere = new three.Mesh(
     new three.SphereGeometry(0.75, 48, 32),

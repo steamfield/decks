@@ -26,3 +26,68 @@
 .tile p {
   margin-top: 0.5em;
 }
+
+:global([data-od-look="planes"]) .tile {
+  border-radius: var(--od-radius);
+}
+/* The planes look, when the template has the slide to itself: the first figure is the point, and
+   the others stand beside it. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .figure {
+  flex: 1;
+  grid-auto-flow: row;
+  grid-auto-rows: 1fr;
+  margin: 0;
+  padding-left: 1160px;
+
+  & .tile {
+    align-self: center;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* `--chars` is the length of the finished reading. */
+  & .tile h2 {
+    font-size: calc(min(200px, 560px / (var(--chars) * 0.58)) * var(--deck-text-scale, 1));
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+  & .tile h2 span {
+    /* biome-ignore lint/complexity/noImportantStyles: answers the accent set inline */
+    color: var(--od-text) !important;
+  }
+  & .tile p {
+    margin-top: 0.2em;
+  }
+  & .tile:first-child {
+    --od-text: var(--od-canvas);
+    --od-text-secondary: var(--od-canvas);
+    position: absolute;
+    inset: -80px auto auto -80px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 48px;
+    width: 1230px;
+    height: 1000px;
+    padding: 0 100px 0 192px;
+    border-radius: var(--od-plane);
+    background: var(--lit);
+  }
+  & .tile:first-child h2 {
+    font-size: calc(min(480px, 900px / (var(--chars) * 0.58)) * var(--deck-text-scale, 1));
+    line-height: 0.9;
+  }
+  & .tile:first-child p {
+    font-size: calc(56px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    letter-spacing: -0.015em;
+  }
+}

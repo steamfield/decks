@@ -53,3 +53,49 @@
 .events span {
   color: var(--od-text);
 }
+
+/* The planes look, when the template has the slide to itself: the line is
+   the top edge of a plane the events stand on. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .timeline {
+  margin: 340px 0 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 6px -192px -1000px;
+    border-radius: 0;
+    background: var(--od-surface);
+    translate: 0 calc(var(--plane, 0) * 110%);
+  }
+  & .line {
+    height: 12px;
+  }
+  & .head {
+    width: 52px;
+    height: 52px;
+    margin: -20px 0 0 -26px;
+  }
+  & .events {
+    padding-top: 84px;
+  }
+  & .events li::before {
+    display: none;
+  }
+  & .events strong {
+    font-size: calc(68px * var(--deck-text-scale, 1));
+    font-weight: 780;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  & .events span {
+    font-weight: 560;
+  }
+}

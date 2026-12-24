@@ -8,8 +8,8 @@
   list-style: none;
 }
 .line > div {
-  /* Half the focused stroke (0.18em) lies beyond the pen at each end. */
-  --bleed: -0.1em;
+  /* Half the focused stroke, 0.26em at its thickest, lies beyond the pen at each end. */
+  --bleed: -0.15em;
 }
 .endLabels {
   display: grid;

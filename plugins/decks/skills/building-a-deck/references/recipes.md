@@ -15,18 +15,18 @@ Use this when one measured quantity carries the argument. Show a comparison or a
 title: The median wait exceeds half an hour.
 ---
 
-<Center>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>The median wait exceeds half an hour.</h1>
+<div className="od-slide">
+  <h1 className="od-h2">The median wait exceeds half an hour.</h1>
   <Step at={1}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-      <span style={{ fontSize: "calc(200px * var(--deck-text-scale, 1))", lineHeight: 1, color: "var(--od-cyan-soft)" }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 40 }}>
+      <span className="od-title" style={{ fontSize: "calc(560px * var(--deck-text-scale, 1))", color: "var(--od-cyan)" }}>
         <CountUp at={1} to={42} />
       </span>
-      <span className="od-h2">minutes</span>
+      <span className="od-title">minutes</span>
     </div>
   </Step>
-  <small style={{ fontSize: "calc(30px * var(--deck-text-scale, 1))", color: "var(--od-text-secondary)" }}>Demo data · Median wait before routing</small>
-</Center>
+  <small className="od-caption">Demo data · Median wait before routing</small>
+</div>
 ~~~~
 
 ## Ranked bars
@@ -79,17 +79,17 @@ export function RankedBars() {
   }));
 
   return (
-    <div style={{ width: "100%", height: 540 }}>
+    <div style={{ width: "100%", height: 600 }}>
       <ChartSteps specs={specs} at={1} />
     </div>
   );
 }
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>West handles the most requests.</h1>
+<div className="od-slide">
+  <h1 className="od-h2">West handles the most requests.</h1>
   <RankedBars />
-  <small style={{ fontSize: "calc(30px * var(--deck-text-scale, 1))", color: "var(--od-text-secondary)" }}>Demo data · Requests by desk during the pilot</small>
-</Cover>
+  <small className="od-caption">Demo data · Requests by desk during the pilot</small>
+</div>
 ~~~~
 
 ## Before and after
@@ -102,18 +102,15 @@ title: Routing rules give each request an owner.
 transition: rise
 ---
 
-<h1 className="od-title" style={{ position: "absolute", top: "var(--deck-pad-y)", insetInline: "var(--deck-pad-x)", fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>
-  Routing rules give each request an owner.
-</h1>
-
 <TwoCol align="center">
   <div>
-    <h2 className="od-h2" style={{ fontSize: "calc(42px * var(--deck-text-scale, 1))" }}>Before</h2>
-    <div className="od-body" style={{ fontSize: "calc(44px * var(--deck-text-scale, 1))" }}>A dispatcher manually picks a queue.</div>
+    <h1 className="od-title">Routing rules give each request an owner.</h1>
+    <h2 className="od-h3" style={{ marginTop: 96 }}>Before</h2>
+    <p className="od-body">A dispatcher manually picks a queue.</p>
   </div>
   <Step at={1}>
-    <h2 className="od-h2" style={{ fontSize: "calc(42px * var(--deck-text-scale, 1))" }}>After</h2>
-    <div className="od-body" style={{ fontSize: "calc(44px * var(--deck-text-scale, 1))" }}>The rules assign an owner at intake.</div>
+    <h2 className="od-h3">After</h2>
+    <p className="od-body">The rules assign an owner at intake.</p>
   </Step>
 </TwoCol>
 ~~~~
@@ -134,23 +131,23 @@ export function Milestone({ date, children }) {
   }).format(new Date(date));
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "9ch 1fr", gap: 48, paddingBlock: 8 }}>
-      <time className="od-mono" dateTime={date} style={{ color: "var(--od-cyan-soft)" }}>{label}</time>
+    <div style={{ display: "grid", gridTemplateColumns: "6ch 1fr", gap: 48, paddingBlock: 20, fontSize: "calc(76px * var(--deck-text-scale, 1))" }}>
+      <time className="od-mono" dateTime={date} style={{ color: "var(--od-cyan)" }}>{label}</time>
       <span>{children}</span>
     </div>
   );
 }
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>The pilot ended manual sorting.</h1>
-  <Steps from={1} className="od-h2">
+<div className="od-slide">
+  <h1 className="od-h2">The pilot ended manual sorting.</h1>
+  <Steps from={1} className="od-h3">
     <Milestone date="2025-04-07">Pilot opened.</Milestone>
     <Milestone date="2025-04-14">West joined.</Milestone>
     <Milestone date="2025-04-21">Rules went live.</Milestone>
     <Milestone date="2025-04-28">Manual sorting ended.</Milestone>
   </Steps>
-  <small style={{ fontSize: "calc(30px * var(--deck-text-scale, 1))", color: "var(--od-text-secondary)" }}>Demo data · Dispatch pilot milestones</small>
-</Cover>
+  <small className="od-caption">Demo data · Dispatch pilot milestones</small>
+</div>
 ~~~~
 
 ## Quote
@@ -162,17 +159,17 @@ Use this when a speaker’s wording is itself evidence. Highlight a single phras
 title: Dispatchers need to see who owns the next request.
 ---
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>Dispatchers need to see who owns the next request.</h1>
-  <figure style={{ margin: 0 }}>
-    <blockquote className="od-title" style={{ margin: 0, fontSize: "calc(92px * var(--deck-text-scale, 1))" }}>
+<div className="od-slide">
+  <h1 className="od-h3">Dispatchers need to see who owns the next request.</h1>
+  <figure style={{ margin: "auto 0" }}>
+    <blockquote className="od-title" style={{ margin: 0, fontSize: "calc(132px * var(--deck-text-scale, 1))" }}>
       “Show me <Highlight at={1}>who goes next</Highlight>.”
     </blockquote>
-    <figcaption style={{ marginTop: 36, fontSize: "calc(30px * var(--deck-text-scale, 1))", color: "var(--od-text-secondary)" }}>
+    <figcaption className="od-caption" style={{ marginTop: 56 }}>
       Demo data · Dispatcher in a simulated handoff
     </figcaption>
   </figure>
-</Cover>
+</div>
 ~~~~
 
 ## Three-step process
@@ -184,16 +181,15 @@ Use this when consecutive actions each need a moment of explanation. Show action
 title: Dispatch confirms the owner before handoff.
 ---
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>Dispatch confirms the owner before handoff.</h1>
-  <Steps from={1} className="od-h2">
-    <ol style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 64, width: "100%", padding: 0, listStylePosition: "inside" }}>
-      <li>Read the request.</li>
-      <li>Pick a route.</li>
-      <li>Confirm the owner.</li>
-    </ol>
-  </Steps>
-</Cover>
+# Dispatch confirms the owner before handoff.
+
+<Steps from={1}>
+  <ol>
+    <li>Read the request.</li>
+    <li>Pick a route.</li>
+    <li>Confirm the owner.</li>
+  </ol>
+</Steps>
 ~~~~
 
 ## Diagram tour
@@ -205,16 +201,16 @@ Use this when the audience needs the whole diagram for orientation and separate 
 title: Every request passes through a routing desk.
 ---
 
-<Center>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>Every request passes through a routing desk.</h1>
-  <div role="region" aria-label="Routing diagram" style={{ width: 920, height: 480, background: "var(--od-surface)" }}>
+<div className="od-slide">
+  <h1 className="od-h2">Every request passes through a routing desk.</h1>
+  <div role="region" aria-label="Routing diagram" style={{ width: 1288, height: 672, background: "var(--od-surface)" }}>
     <Camera at={1} stops={[
-      { x: 460, y: 240, zoom: 1 },
-      { x: 240, y: 150, zoom: 1.35 },
-      { x: 460, y: 240, zoom: 1.35 },
-      { x: 680, y: 340, zoom: 1.35 },
+      { x: 644, y: 336, zoom: 1 },
+      { x: 336, y: 210, zoom: 1.35 },
+      { x: 644, y: 336, zoom: 1.35 },
+      { x: 952, y: 476, zoom: 1.35 },
     ]}>
-      <svg width="920" height="480" viewBox="0 0 920 480" role="img" aria-label="Request flow from intake to dispatch" style={{ display: "block" }}>
+      <svg width="1288" height="672" viewBox="0 0 920 480" role="img" aria-label="Request flow from intake to dispatch" style={{ display: "block" }}>
         <desc>Web and phone requests meet at intake, pass through the routing desk, and leave dispatch in the general or priority queue.</desc>
         <g fill="none" stroke="var(--od-text-muted)" strokeWidth="3">
           <path d="M60 65V105H240V115M60 225V195H240V185M340 150H370V240H395M525 240H555V340H580M780 340H820V265H860M780 340H820V415H860" />
@@ -238,7 +234,7 @@ title: Every request passes through a routing desk.
       </svg>
     </Camera>
   </div>
-</Center>
+</div>
 ~~~~
 
 ## Code walkthrough
@@ -250,8 +246,8 @@ Use this when successive edits to the same snippet explain a change in behavior.
 title: Urgent requests take the priority route.
 ---
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>Urgent requests take the priority route.</h1>
+<div className="od-slide">
+  <h1 className="od-h2">Urgent requests take the priority route.</h1>
   <div style={{ width: "100%" }}>
 
 ````md magic-move "route.ts"
@@ -270,5 +266,5 @@ dispatch(queue, request);
 ````
 
   </div>
-</Cover>
+</div>
 ~~~~

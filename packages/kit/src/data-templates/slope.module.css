@@ -69,3 +69,7 @@
   font-weight: var(--od-data-value-weight);
   font-variant-numeric: tabular-nums;
 }
+
+:global([data-od-look="planes"]) .line {
+  stroke-width: 0.18em;
+}

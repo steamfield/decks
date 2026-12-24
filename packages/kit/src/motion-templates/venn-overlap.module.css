@@ -71,3 +71,32 @@
   top: 48%;
   width: 17%;
 }
+
+/* The planes look: solid colours that lighten where they cross. */
+:global([data-od-look="planes"]) .region {
+  color: var(--od-surface-raised);
+  mix-blend-mode: screen;
+
+  & circle {
+    /* biome-ignore lint/complexity/noImportantStyles: answers the opacity set inline */
+    fill-opacity: 1 !important;
+    stroke: none;
+  }
+  &:nth-child(2) {
+    color: var(--accent);
+  }
+  &:nth-child(3) {
+    color: var(--od-surface);
+  }
+  & p {
+    font-weight: 620;
+  }
+}
+:global([data-od-look="planes"]) .three .region p {
+  font-size: 0.86em;
+  letter-spacing: -0.02em;
+}
+/* The circles add up to a light ground where all of them cross. */
+:global([data-od-look="planes"]) .shared {
+  --od-text: var(--od-canvas);
+}

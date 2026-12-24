@@ -86,3 +86,15 @@ ol.legend > li {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+:global([data-od-look="planes"]) .figure {
+  & .track {
+    stroke: var(--od-surface);
+  }
+  & :is(.track, .arc) {
+    stroke-width: 16;
+  }
+  & .legend {
+    font-size: 1.15em;
+  }
+}

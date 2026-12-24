@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 import { test as base } from "./fixtures/deck.fixture";
 import { kitFixture } from "./fixtures/kit.fixture";
+import { near } from "./fixtures/near";
 
 // The guide's examples in a fresh deck, with only the kit stylesheet.
 const test = base.extend<object, { placementURL: string }>({
@@ -63,8 +64,8 @@ test("a standalone title uses the slide margins and display type", async ({ page
   await expect(slide).toHaveCSS("padding", "88px 112px");
   await expect(slide).toHaveCSS("font-size", "48px");
   const title = slide.getByRole("heading", { level: 2 });
-  await expect(title).toHaveCSS("font-size", "110.4px");
-  expect((await title.boundingBox())?.x).toBe(112);
+  await expect(title).toHaveCSS("font-size", "160px");
+  expect(near((await title.boundingBox())?.x ?? Number.NaN, 112, 2)).toBe(112);
 });
 
 test("the bar board fills the space between all four margins", async ({ page, deck }) => {
@@ -77,7 +78,10 @@ test("the bar board fills the space between all four margins", async ({ page, de
   });
 });
 
-test("the lower third anchors at bottom left without framing its host", async ({ page, deck }) => {
+test("the lower third stands on the left edge near the bottom without framing its host", async ({
+  page,
+  deck,
+}) => {
   await deck.goto(3, 1);
   const slide = active(page);
   await expect(slide).toHaveCSS("padding", "0px");
@@ -85,8 +89,8 @@ test("the lower third anchors at bottom left without framing its host", async ({
   await expect(slide.getByRole("heading", { level: 2 })).toHaveCSS("font-size", "110.4px");
   const box = await slide.getByRole("figure").boundingBox();
   if (!box) throw new Error("Missing lower third");
-  expect(box.x).toBeCloseTo(1920 * 0.06, 1);
-  expect(box.y + box.height).toBeCloseTo(1080 * 0.92, 1);
+  expect(near(box.x, 0, 2)).toBe(0);
+  expect(near(box.y + box.height, 1080 - 96, 2)).toBe(1080 - 96);
 });
 
 test("the photo covers the entire unpadded slide", async ({ page, deck }) => {

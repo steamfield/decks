@@ -43,14 +43,14 @@ export function RankedBars() {
   }));
 
   return (
-    <div style={{ width: "100%", height: 540 }}>
+    <div style={{ width: "100%", height: 600 }}>
       <ChartSteps specs={specs} at={1} />
     </div>
   );
 }
 
-<Cover>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>West handles the most requests.</h1>
+<div className="od-slide">
+  <h1 className="od-h2">West handles the most requests.</h1>
   <RankedBars />
-  <small style={{ fontSize: "calc(30px * var(--deck-text-scale, 1))", color: "var(--od-text-secondary)" }}>Demo data · Requests by desk during the pilot</small>
-</Cover>
+  <small className="od-caption">Demo data · Requests by desk during the pilot</small>
+</div>

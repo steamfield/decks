@@ -60,7 +60,7 @@ const arrived = [
 ];
 const emphasised = [
   ["North", "42", 1, 1, 1, true],
-  ["East", "30", 0.4, 0.6, 0.6, false],
+  ["East", "30", 0.45, 0.72, 0.72, false],
 ];
 
 it('build="together" with at 0 lands the emphasis on arrival and replays nothing on click 1', async () => {

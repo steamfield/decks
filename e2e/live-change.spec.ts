@@ -34,8 +34,10 @@ for (const slide of [1, 2])
     await openChange(slide);
     await page.keyboard.press(slide === 1 ? "ArrowRight" : "ArrowLeft");
     await motionClock.step(slide === 1 ? 400 : 160);
+    // The bottom left corner, which neither slide's planes cover.
+    const y = (page.viewportSize()?.height ?? Number.NaN) - 10;
     const { data } = PNG.sync.read(
-      await page.screenshot({ clip: { x: 10, y: 10, width: 1, height: 1 } }),
+      await page.screenshot({ clip: { x: 10, y, width: 1, height: 1 } }),
     );
     expect([...data]).toEqual(slide === 1 ? [128, 0, 0, 255] : [0, 0, 128, 255]);
   });

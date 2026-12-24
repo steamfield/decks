@@ -38,3 +38,52 @@
 .card a:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .card {
+  flex: 1;
+  align-content: end;
+  gap: 40px;
+  margin: 0;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+  }
+  &::before {
+    inset: -80px -110px 560px 1130px;
+    background: var(--od-violet-dim);
+    translate: calc(var(--plane, 0) * 110%) 0;
+  }
+  &::after {
+    inset: 230px 360px -80px -80px;
+    background: var(--lit);
+    translate: calc(var(--plane, 0) * -110%) 0;
+  }
+  & h2 {
+    --od-text: var(--od-canvas);
+    max-width: 1400px;
+    font-size: calc(168px * var(--deck-text-scale, 1));
+    line-height: 0.98;
+  }
+  & a {
+    border: 0;
+    font-size: calc(52px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    letter-spacing: -0.015em;
+    color: var(--od-canvas);
+  }
+  & .rule {
+    display: none;
+  }
+}

@@ -38,3 +38,28 @@
 .mask {
   overflow: hidden;
 }
+
+/* The planes look: one plane in the accent that runs off the left edge. */
+:global([data-od-look="planes"]) .figure {
+  --od-text: var(--od-canvas);
+  --od-text-secondary: var(--od-canvas);
+  inset: auto auto 96px 0;
+  padding: 44px 80px 48px 112px;
+  border-radius: 0 calc(2 * var(--od-radius)) calc(2 * var(--od-radius)) 0;
+  background: currentColor;
+
+  & h2 {
+    line-height: 1.15;
+  }
+  & p {
+    margin-top: 0.3em;
+    font-weight: 560;
+    line-height: 1.4;
+  }
+  & .mask {
+    padding-bottom: 0.1em;
+  }
+  & .bar {
+    display: none;
+  }
+}

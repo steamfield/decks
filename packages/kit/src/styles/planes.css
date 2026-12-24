@@ -1,0 +1,559 @@
+/* ── The planes look ──────────────────────────────────────────────────────
+   Solid planes that overlap, run off the slide's edges and stack, newest on top. A slide makes
+   one point and it is the largest thing on it; nothing is smaller than 34px.
+
+   Every rule is scoped to `:where([data-od-look="planes"])`, which installTheme sets from the
+   theme's `look`. The `:where()` adds no specificity, so a deck's own stylesheet, loaded after
+   this one, wins as it does over the rest of the kit. Story slides are in planes-story.css. */
+
+:where([data-od-look="planes"]) [data-deck-slide] {
+  /* A plane's corner. A theme that squares `shape.radius` squares the planes with it. */
+  --od-plane: calc(2 * var(--od-radius));
+  --od-type-title: calc(168px * var(--deck-text-scale, 1));
+  --od-type-head: calc(92px * var(--deck-text-scale, 1));
+  --od-type-sub: calc(56px * var(--deck-text-scale, 1));
+  --od-type-body: calc(46px * var(--deck-text-scale, 1));
+  --od-type-small: calc(36px * var(--deck-text-scale, 1));
+  /* Mona Sans draws its tabular figures as a typewriter's, so numbers keep the proportional ones. */
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-feature-settings: "tnum" 0 !important;
+}
+
+:where([data-od-look="planes"]) {
+  --deck-code-background: color-mix(in oklab, var(--od-surface) 62%, var(--od-canvas));
+  --deck-code-foreground: var(--od-text);
+  --deck-code-keyword: var(--od-violet);
+  --deck-code-string: var(--od-emerald);
+  --deck-code-comment: var(--od-text-faint);
+  --deck-code-constant: var(--od-amber);
+  --deck-code-function: var(--od-cyan-soft);
+  --deck-code-punctuation: var(--od-text-muted);
+  --deck-code-caption: var(--od-text-muted);
+  --deck-highlight: var(--od-violet-dim);
+}
+:where([data-od-look="planes"]) [data-deck-slide] pre {
+  border-radius: var(--od-radius);
+}
+
+/* ── Type ── */
+:where([data-od-look="planes"]) [data-deck-slide] :is(h1, h2, h3) {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-weight: 780 !important;
+  font-stretch: 104%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-wrap: balance;
+}
+:where([data-od-look="planes"]) [data-deck-slide] h1 {
+  margin: 0;
+  font-size: var(--od-type-head);
+}
+:where([data-od-look="planes"]) [data-deck-slide] h2 {
+  font-size: var(--od-type-sub);
+}
+:where([data-od-look="planes"]) [data-deck-slide] h3 {
+  font-size: var(--od-type-body);
+}
+:where([data-od-look="planes"]) [data-deck-slide] :is(.od-title, .od-h2, .od-h3) {
+  margin: 0;
+  font-weight: 780;
+  font-stretch: 104%;
+  letter-spacing: -0.035em;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 0.98 !important;
+  text-wrap: balance;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-title {
+  font-size: var(--od-type-title);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-h2 {
+  font-size: var(--od-type-head);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-h3 {
+  font-size: var(--od-type-sub);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-lede {
+  font-size: calc(52px * var(--deck-text-scale, 1));
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.18 !important;
+  color: var(--od-text);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-body {
+  font-size: var(--od-type-body);
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.3 !important;
+}
+:where([data-od-look="planes"])
+  [data-deck-slide]
+  :is(.od-caption, .od-slide-source, .od-byline, .od-cover-url, .od-intro-label) {
+  font-size: var(--od-type-small);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.3 !important;
+  color: var(--od-text-secondary);
+}
+
+/* Headline lines sit closer than a font's own box is tall, so a highlight that filled the box would
+   cover the line above. */
+:where([data-od-look="planes"]) :is(h1, h2, h3, .od-title, .od-h2, .od-h3) mark[data-step-state] {
+  background-position: left 69%;
+  background-size: 0% 72%;
+}
+:where([data-od-look="planes"])
+  :is(h1, h2, h3, .od-title, .od-h2, .od-h3)
+  mark:is([data-step-state="current"], [data-step-state="after"]) {
+  background-size: 100% 72%;
+}
+
+/* A label is a line of small type. The rule beside it said nothing. */
+:where([data-od-look="planes"]) [data-deck-slide] .od-eyebrow {
+  font-size: var(--od-type-small);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-eyebrow-rule {
+  display: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-section-num {
+  font-size: var(--od-type-sub);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+
+/* ── Markdown straight on the slide: `# Claim` and what supports it ── */
+:where([data-od-look="planes"])
+  [data-deck-slide]:where(:has(> :is(h1, h2)):not(:has(.rd-layout, .od-slide))) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  padding: 100px 120px !important;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  font-size: var(--od-type-body) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.3 !important;
+}
+
+/* ── Cover: the claim on the top plane, who and where below it ──
+   A Cover that holds a chart, a list or code is a layout for that, so it gets no planes. */
+:where([data-od-look="planes"])
+  [data-deck-layout="cover"]:not(
+    :has(> :is(figure, pre, ul, ol, table, svg), > div:not([data-step-state]))
+  ) {
+  inset: 0 auto auto 0;
+  width: 1560px;
+  min-height: 850px;
+  padding: 112px 160px 120px 120px;
+  justify-content: flex-start;
+  gap: 48px;
+  border-radius: 0 0 var(--od-plane);
+  background: var(--od-cyan);
+}
+:where([data-od-look="planes"])
+  [data-deck-layout="cover"]:not(
+    :has(> :is(figure, pre, ul, ol, table, svg), > div:not([data-step-state]))
+  )::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 1130px;
+  top: calc(100% - 430px);
+  width: 900px;
+  height: 580px;
+  border-radius: var(--od-plane);
+  background: var(--od-violet-dim);
+}
+/* Type on the bright plane is the canvas colour, whichever token it asks for. */
+:where([data-od-look="planes"])
+  :is(
+    [data-deck-layout="cover"]:not(
+        :has(> :is(figure, pre, ul, ol, table, svg), > div:not([data-step-state]))
+      )
+      > :not(small),
+    .od-slide.is-cover > :not(:last-child),
+    .od-slide.is-close > :not(:last-child)
+  ) {
+  --od-text: var(--od-canvas);
+  --od-text-secondary: var(--od-canvas);
+  --od-text-muted: var(--od-canvas);
+  --od-text-faint: var(--od-canvas);
+  --od-text-dim: var(--od-canvas);
+  --od-text-highlight: var(--od-canvas);
+  --od-cyan: var(--od-canvas);
+  --od-cyan-bright: var(--od-canvas);
+  --od-cyan-soft: var(--od-canvas);
+  --deck-highlight: color-mix(in oklab, currentColor 22%, transparent);
+  color: var(--od-canvas);
+}
+:where([data-od-look="planes"])
+  [data-deck-layout="cover"]:not(
+    :has(> :is(figure, pre, ul, ol, table, svg), > div:not([data-step-state]))
+  )
+  > small {
+  position: absolute;
+  top: calc(100% + 98px);
+  left: 120px;
+  width: max-content;
+  font-size: var(--od-type-small);
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--od-text);
+}
+:where([data-od-look="planes"])
+  [data-deck-layout="cover"]:not(
+    :has(> :is(figure, pre, ul, ol, table, svg), > div:not([data-step-state]))
+  )
+  > small
+  ~ small {
+  top: calc(100% + 44px);
+  left: 1196px;
+}
+
+/* ── Section: one statement, filling the slide ── */
+:where([data-od-look="planes"]) [data-deck-layout="section"] {
+  isolation: isolate;
+  gap: 40px;
+  background: var(--od-violet-dim);
+}
+:where([data-od-look="planes"]) [data-deck-layout="section"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 1560px;
+  top: -90px;
+  width: 600px;
+  height: 640px;
+  border-radius: var(--od-plane);
+  background: var(--od-cyan);
+}
+:where([data-od-look="planes"])
+  :is([data-deck-layout="section"], .od-slide.is-section, .od-slide.is-section-viz)
+  > * {
+  --od-text-secondary: var(--od-text);
+  --od-text-muted: var(--od-text);
+  --od-text-faint: var(--od-text);
+  --deck-highlight: color-mix(in oklab, currentColor 28%, transparent);
+}
+
+/* ── Two columns: the second is a plane that runs off the top and right ── */
+:where([data-od-look="planes"]) [data-deck-layout="two-col"]:first-child {
+  isolation: isolate;
+  grid-template-rows: minmax(0, 1fr);
+}
+:where([data-od-look="planes"]) [data-deck-layout="two-col"]:first-child::before {
+  content: "";
+  z-index: -1;
+  grid-area: 1 / 2;
+  align-self: stretch;
+  margin: -176px -200px -16px -72px;
+  border-radius: var(--od-plane);
+  background: var(--od-surface);
+}
+:where([data-od-look="planes"]) [data-deck-layout="two-col"]:first-child > :first-child {
+  grid-area: 1 / 1;
+  padding-right: 48px;
+}
+:where([data-od-look="planes"]) [data-deck-layout="two-col"]:first-child > :nth-child(2) {
+  grid-area: 1 / 2;
+}
+
+/* ── Image beside text: the image is the plane ── */
+:where([data-od-look="planes"]) [data-deck-layout="image-side"] > img {
+  height: 960px;
+  border-radius: 0 0 0 var(--od-plane);
+}
+:where([data-od-look="planes"])
+  [data-deck-layout="image-side"]
+  > img:where([style*="grid-column: 1"]) {
+  border-radius: 0 0 var(--od-plane) 0;
+}
+
+:where([data-od-look="planes"])
+  :is([data-deck-layout="two-col"], [data-deck-layout="image-side"])
+  .od-title {
+  font-size: calc(112px * var(--deck-text-scale, 1));
+}
+
+/* On arrival the back plane slides out from under the front one. Going back, and wherever motion
+   is off, it is already in place. */
+@keyframes od-plane-out {
+  from {
+    translate: -60% -55%;
+  }
+}
+:where([data-od-look="planes"]:not([data-deck-nav="backward"]))
+  [data-deck-context="slide"]
+  :is([data-deck-layout="cover"], .od-slide.is-cover, .od-slide.is-close, .od-cover-frame)::before {
+  animation: od-plane-out var(--deck-dur-long) var(--deck-ease-heavy) var(--deck-dur-quick)
+    backwards;
+}
+@keyframes od-plane-in {
+  from {
+    translate: 100%;
+  }
+}
+:where([data-od-look="planes"]:not([data-deck-nav="backward"]))
+  [data-deck-context="slide"]
+  :is([data-deck-layout="section"], .od-slide:has(> .od-quote:only-child))::before {
+  animation: od-plane-in var(--deck-dur-long) var(--deck-ease-heavy) var(--deck-dur-quick) backwards;
+}
+
+/* ── The kit's own slide frame ── */
+:where([data-od-look="planes"]) .od-slide {
+  font-feature-settings: "tnum" 0;
+}
+:where([data-od-look="planes"]) .od-slide:not(.is-story) {
+  padding: 100px 120px;
+  padding-bottom: max(100px, var(--deck-credit-space, 0px));
+  gap: 56px;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-bullets li {
+  margin-bottom: 0.7em;
+  padding-left: 0;
+  font-size: var(--od-type-body);
+  line-height: 1.3;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-bullets li::before {
+  display: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-quote-cite {
+  margin-top: 56px;
+  font-size: var(--od-type-small);
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--od-text-secondary);
+}
+/* A claim and its list, in the kit's frame or in plain Markdown: each point is a plane laid over
+   the one before it. Anything else on the slide sits under the claim. */
+:where([data-od-look="planes"])
+  :is([data-deck-slide]:not(:has(.rd-layout, .od-slide)), .od-slide:not(.is-story)):has(
+    > :is(h1, h2):first-child
+  ):has(
+    > :is(ul, ol):is(.od-body, .od-bullets, :not([class])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  ) {
+  display: grid;
+  grid-template-columns: 640px minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 48px 80px;
+
+  & > :not([data-deck-layer]) {
+    grid-column: 1;
+  }
+  & > :is(ul, ol):nth-last-child(1 of :not([data-deck-layer])) {
+    position: absolute;
+    inset: 0 0 0 840px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: calc(52px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    letter-spacing: -0.015em;
+
+    & > li {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      margin: 0;
+      padding: 40px 110px 40px 76px;
+      border-radius: var(--od-plane) 0 0 var(--od-plane);
+      background: var(--od-violet-dim);
+      font-size: inherit;
+      line-height: 1.16;
+      color: var(--od-text);
+    }
+    /* Each plane but the last runs on under the next one's corner. */
+    & > li:not(:last-child) {
+      margin-bottom: calc(-1 * var(--od-plane));
+      padding-bottom: calc(40px + var(--od-plane));
+    }
+    & > li:first-child {
+      border-top-left-radius: 0;
+    }
+    & > li:last-child {
+      border-bottom-left-radius: 0;
+    }
+    & > li:nth-last-child(2) {
+      background: var(--od-surface-raised);
+    }
+    & > li:nth-last-child(3) {
+      background: var(--od-surface);
+    }
+    & > li:nth-last-child(n + 4) {
+      background: color-mix(in oklab, var(--od-surface) 62%, var(--od-canvas));
+    }
+    & > li:nth-last-child(n + 5) {
+      background: color-mix(in oklab, var(--od-surface) 30%, var(--od-canvas));
+    }
+    & > li::before {
+      display: none;
+    }
+    /* Under `<Steps>` a plane comes in from the edge it belongs to, unless the author picked
+       another entrance. A faded plane would show the one below through it. */
+    & > li[data-step-enter="fade"]:is([data-step-state="current"], [data-step-state="after"]) {
+      --step-time: calc(2 * var(--deck-dur-base));
+      --step-curve: var(--deck-ease-land);
+    }
+    & > li[data-step-enter="fade"][data-step-state="before"] {
+      opacity: 1;
+      transform: translateX(100%);
+    }
+  }
+}
+
+/* ── Cover, close and section written with the kit's slide frame ── */
+:where([data-od-look="planes"]) .od-slide:is(.is-cover, .is-close) {
+  position: relative;
+  isolation: isolate;
+  padding: 112px 120px 92px;
+  background: var(--od-canvas);
+}
+:where([data-od-look="planes"]) .od-slide:is(.is-cover, .is-close)::before,
+:where([data-od-look="planes"]) .od-slide:is(.is-cover, .is-close)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--od-plane);
+}
+:where([data-od-look="planes"]) .od-slide:is(.is-cover, .is-close)::before {
+  inset: 420px -110px 80px 1130px;
+  background: var(--od-violet-dim);
+}
+:where([data-od-look="planes"]) .od-slide:is(.is-cover, .is-close)::after {
+  inset: -80px 360px 230px -80px;
+  background: var(--od-cyan);
+}
+:where([data-od-look="planes"]) .od-slide.is-section {
+  isolation: isolate;
+  justify-content: flex-end;
+  background: var(--od-violet-dim);
+}
+
+:where([data-od-look="planes"]) [data-deck-layout="center"] {
+  text-align: center;
+}
+:where([data-od-look="planes"]) [data-deck-layout="center"] :is(pre, ul, ol, table) {
+  text-align: start;
+}
+:where([data-od-look="planes"]) [data-deck-slide] :is(h2, h3) + :is(p, .od-body) {
+  margin-top: 28px;
+}
+
+/* A quote alone on a slide turns the lights on. */
+:where([data-od-look="planes"]) .od-slide:not(.is-story):has(> .od-quote:only-child) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--od-text);
+}
+:where([data-od-look="planes"]) .od-slide:not(.is-story):has(> .od-quote:only-child)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 760px -280px -280px 1500px;
+  border-radius: var(--od-plane);
+  background: var(--od-cyan);
+}
+:where([data-od-look="planes"]) .od-slide:not(.is-story) > .od-quote:only-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 1600px;
+  font-size: calc(136px * var(--deck-text-scale, 1));
+  color: var(--od-canvas);
+
+  & > .od-quote-cite {
+    margin-top: auto;
+    color: var(--od-canvas);
+  }
+}
+
+:where([data-od-look="planes"])
+  [data-deck-slide]:has(> .od-slide > .od-quote:only-child)
+  .rd-credit {
+  color: var(--od-canvas);
+}
+
+/* ── Kit pieces ── */
+:where([data-od-look="planes"]) [data-deck-slide] .od-brand-name {
+  font-size: var(--od-type-small);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--od-text);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-footer {
+  border-top: 0;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-stats {
+  background: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-stat {
+  padding: 0;
+  border-left: 0;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-stat-num {
+  font-size: calc(230px * var(--deck-text-scale, 1));
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--od-text);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-stat:first-child .od-stat-num {
+  color: var(--od-cyan);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-stat-num .unit {
+  font-size: 0.45em;
+  letter-spacing: -0.03em;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+:where([data-od-look="planes"]) [data-deck-slide] :is(.od-stat-label, .od-stat-delta) {
+  font-size: calc(40px * var(--deck-text-scale, 1));
+  line-height: 1.2;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-quote {
+  margin: 0;
+  padding: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--od-type-head);
+  font-style: normal;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  line-height: 1.04 !important;
+  color: var(--od-text);
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-intro-photo {
+  border: 0;
+  border-radius: var(--od-plane);
+  box-shadow: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-compare th {
+  font-size: var(--od-type-small);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:where([data-od-look="planes"]) [data-deck-slide] .od-compare td {
+  font-size: calc(42px * var(--deck-text-scale, 1));
+  font-weight: 560;
+}
+:where([data-od-look="planes"]) [data-deck-slide] :is(.od-kv-key, .od-kv-val) {
+  font-size: var(--od-type-small);
+}

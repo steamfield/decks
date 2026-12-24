@@ -428,7 +428,7 @@ function lightCopy(name) {
   const own = join(copy, "theme.json");
   const light = JSON.parse(readFileSync(join(site, "demo/light-theme.json"), "utf8"));
   const defaults = JSON.parse(
-    readFileSync(join(repo, "packages/kit/src/theme/theme-default.json"), "utf8"),
+    readFileSync(join(repo, "packages/kit/src/theme/theme-classic.json"), "utf8"),
   );
   const override = existsSync(own)
     ? deepMerge(JSON.parse(readFileSync(own, "utf8")), light)

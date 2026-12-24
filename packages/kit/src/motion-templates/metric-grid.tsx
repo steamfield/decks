@@ -39,6 +39,7 @@ export function MetricGrid({ metrics, at = 0, accent = "cyan" }: TemplateProps<"
             tiles.current[index] = el;
           }}
           className={styles.tile}
+          style={{ "--lit": ink(accent, 3), "--chars": (formatter.format(value) + suffix).length }}
         >
           <h2 aria-label={formatter.format(value) + suffix}>
             <span aria-hidden="true" style={{ color: ink(accent, 3) }}>

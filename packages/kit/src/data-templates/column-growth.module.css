@@ -80,3 +80,9 @@
   color: var(--od-data-label);
   font-size: 0.8em;
 }
+
+:global([data-od-look="planes"]) .mark {
+  width: 72%;
+  max-width: 7em;
+  border-radius: 0.35em 0.35em 0 0;
+}

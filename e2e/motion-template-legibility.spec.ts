@@ -23,8 +23,8 @@ test("the larger ring points to Security and distinguishes the two $1M entries w
     await settled(page);
     await expect(security.getByText("●")).toBeVisible();
     await expect(maintenance.getByText("●")).toHaveCount(0);
-    await expect(security.getByText("Security")).toHaveCSS("font-weight", "800");
-    await expect(maintenance.getByText("Maintenance")).toHaveCSS("font-weight", "500");
+    await expect(security.getByText("Security")).toHaveCSS("font-weight", "780");
+    await expect(maintenance.getByText("Maintenance")).toHaveCSS("font-weight", "560");
     await expect(list.getByText(/^\$\dM$/)).toHaveText(["$5M", "$2M", "$1M", "$1M"]);
     const amounts = await list
       .getByText(/^\$\dM$/)
@@ -40,8 +40,8 @@ test("the larger ring points to Security and distinguishes the two $1M entries w
     // The cyan slice ends at twelve o'clock. Its leader crosses the arc in white,
     // between the callout and the centre, with cyan on either side.
     const pixel = (x: number, y: number) => frame.data.readUInt32BE((y * frame.width + x) * 4);
-    const cyan = 0x22d3eeff;
-    const white = 0xf7f8f8ff;
+    const cyan = 0x2bd4f0ff;
+    const white = 0xf7f5efff;
     const middle = total.y + total.height / 2;
     let top = middle;
     let leader = false;

@@ -110,8 +110,8 @@ it("lands only the focus at a larger size, steps the other items back, and rever
   expect(getComputedStyle(lead).transform).toMatch(/scale\(1\.3(?:,\s*1\.3)?\)/);
   expect(lead).toHaveStyle({ backgroundColor: ink(theme().data.accent, 3) });
   expect(screen.getByText("Rail")).toHaveStyle({ fontWeight: theme().data["title-weight"] });
-  expect(names.map(mark).map(opacity)).toEqual([0.4, 0.4, 1]);
-  expect(["Ferry", "Bus", "Rail"].map(labelOpacity)).toEqual([0.6, 0.6, 1]);
+  expect(names.map(mark).map(opacity)).toEqual([0.45, 0.45, 1]);
+  expect(["Ferry", "Bus", "Rail"].map(labelOpacity)).toEqual([0.72, 0.72, 1]);
   await view.previous();
   await tick(1);
   expect(screen.queryByRole("img", { current: true })).not.toBeInTheDocument();
@@ -152,7 +152,7 @@ it("shows the finished picture at the last click in print", async () => {
   await show({ click: 2, context: "print" });
   expect(screen.getByRole("figure", { name: "Quadrant chart, 3 items" })).toBeVisible();
   expect(screen.getByRole("img", { name: names[2], current: true })).toBeVisible();
-  expect(names.map(mark).map(opacity)).toEqual([0.4, 0.4, 1]);
+  expect(names.map(mark).map(opacity)).toEqual([0.45, 0.45, 1]);
 });
 
 it("announces the midpoint as high on both axes, defaults to the first focus, and leaves unnamed corners empty", async () => {
@@ -179,7 +179,7 @@ it("announces the midpoint as high on both axes, defaults to the first focus, an
 it("draws both items when their positions and labels match", async () => {
   const twin = { label: "Ferry", x: 0.2, y: 0.8 };
   await show({ click: 2, instant: true }, { items: [twin, twin], focus: 1 });
-  expect(screen.getAllByRole("img", { name: names[0] }).map(opacity)).toEqual([0.4, 1]);
+  expect(screen.getAllByRole("img", { name: names[0] }).map(opacity)).toEqual([0.45, 1]);
 });
 
 it("accepts eight items, both coordinate endpoints, and the longest axis, item, and quadrant labels", async () => {

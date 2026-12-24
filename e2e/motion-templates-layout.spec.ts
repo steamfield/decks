@@ -55,7 +55,7 @@ test("donut-build draws a segment smaller than the gap between segments", async 
   expect(drawn).toHaveLength(2);
   for (const length of drawn) expect(length).toBeGreaterThan(0);
   // Only the active arc is cyan. The previous arc, track and leader are neutral.
-  expect(await paints(active(page).locator("figure svg"), 0x22d3ee)).toBe(true);
+  expect(await paints(active(page).locator("figure svg"), 0x2bd4f0)).toBe(true);
 });
 
 test("title-reveal draws its accent rule under a subtitle and none without one", async ({

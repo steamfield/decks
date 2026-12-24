@@ -35,6 +35,7 @@ it("scaffolds a conventional deck and registers it with project defaults", async
     "setup.ts",
     "slides",
     "styles",
+    "theme.json",
   ]);
   expect(await readdir(join(deckDir, "slides"))).toEqual(["01-cover.mdx", "02-first-point.mdx"]);
   const config = await readFile(join(deckDir, "deck.config.ts"), "utf8");
@@ -60,14 +61,18 @@ it("scaffolds a story with a stage, provenance, theme setup and story transition
     "not measured observations",
   );
   expect(await readFile(join(deck, "data-sources.md"), "utf8")).toContain("Sources for q3");
-  expect(await readFile(join(deck, "setup.ts"), "utf8")).toContain("installTheme(resolveTheme())");
+  expect(JSON.parse(await readFile(join(deck, "theme.json"), "utf8"))).toEqual({
+    extends: "planes",
+  });
+  expect(await readFile(join(deck, "setup.ts"), "utf8")).toContain("resolveTheme(theme)");
 });
 
-it.each([false, true])("writes a brand URL and loads its theme with story %s", async (story) => {
+it.each([false, true])("writes a brand URL into the theme with story %s", async (story) => {
   const dir = await project();
   const result = await run(dir, ["q3", ...(story ? ["--story"] : []), "--url", "example.com"]);
   expect(result.code, result.stderr).toBe(0);
   expect(JSON.parse(await readFile(join(dir, "decks/q3/theme.json"), "utf8"))).toEqual({
+    extends: "planes",
     brand: { url: "example.com" },
   });
   expect(await readFile(join(dir, "decks/q3/setup.ts"), "utf8")).toContain(

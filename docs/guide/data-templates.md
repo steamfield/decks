@@ -693,21 +693,23 @@ to any slide:
 }
 ```
 
+The defaults are the `planes` look's, with those of `classic` in brackets where they differ.
+
 | Token | What it styles | Default |
 | --- | --- | --- |
 | `accent` | The hue the focus takes when a template has no `accent` prop | `cyan` |
 | `neutral` | The hue of tinted fills that are not the focus (stack segments, mekko cells) | `slate` |
-| `panel` | The panel's background | the theme's surface |
+| `panel` | The panel's background | the canvas, so no panel shows (the theme's surface) |
 | `radius` | The panel's corner | `0` |
-| `title`, `title-weight` | The finding's colour and weight | the chart title colour, `800` |
-| `value`, `value-weight` | Printed values | the primary text colour, `700` |
-| `label`, `label-weight` | Category names, axis ticks and row labels | the chart text colour, `500` |
+| `title`, `title-weight` | The finding's colour and weight | the chart title colour, `780` (`800`) |
+| `value`, `value-weight` | Printed values | the primary text colour, `720` (`700`) |
+| `label`, `label-weight` | Category names, axis ticks and row labels | the chart text colour, `560` (`500`) |
 | `source` | The credit line | the muted text colour |
-| `mark` | Bars, lines and dots before the focus | the muted text colour |
+| `mark` | Bars, lines and dots before the focus | a grey violet (the muted text colour) |
 | `fall` | A falling step in `waterfall` | the rose ramp |
 | `rule`, `baseline` | Hairlines and the axis line | the theme's rule and chart axis |
-| `step-back` | The opacity quiet marks sit at: the other marks on the focus beat, and `market-size`'s outer circles throughout | the theme's `dim` |
-| `text-step-back` | The opacity quiet text sits at: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.6` |
+| `step-back` | The opacity quiet marks sit at: the other marks on the focus beat, and `market-size`'s outer circles throughout | `0.45` (the theme's `dim`) |
+| `text-step-back` | The opacity quiet text sits at: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.72` (`0.6`) |
 
 A value may point at another token (`"{text.primary}"`, `"{ramps.rose.3}"`), and the two hues
 take a hue name. Each token is also a CSS variable, `--od-data-<token>`, for a deck component

@@ -45,3 +45,7 @@
   stroke: var(--od-data-rule);
   stroke-width: 0.06em;
 }
+
+:global([data-od-look="planes"]) .mark {
+  border-radius: 0.2em;
+}

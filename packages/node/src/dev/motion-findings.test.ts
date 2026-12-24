@@ -63,6 +63,11 @@ it("allows 1500 ms forward and 300 ms Back, each measured to a tick", () => {
   expect(kinds({ ...back, span: 317 })).toEqual([]);
   expect(kinds({ ...back, span: 334 })).toEqual(["slow-back"]);
 });
+it("lets every mark start together on Back", () => {
+  const tracks = [track(1, 17), track(2, 17), track(3, 17)];
+  expect(kinds({ tracks, span: 300 })).toEqual(["together"]);
+  expect(kinds({ from: step.to, to: step.from, tracks, span: 300 })).toEqual([]);
+});
 it("reports three simultaneous starts after a blank lead-in", () => {
   const tracks = [track(1, 217), track(2, 217), track(3, 234)];
   expect(kinds({ tracks })).toEqual(["delay", "together"]);

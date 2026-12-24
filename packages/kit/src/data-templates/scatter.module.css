@@ -86,3 +86,7 @@
   left: auto;
   right: 0.45em;
 }
+
+:global([data-od-look="planes"]) .trend {
+  stroke-width: 0.14em;
+}

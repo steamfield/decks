@@ -481,6 +481,8 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-line-number` | a numbered line of a code block | the number shown |
 | `.rd-tray` | the play view's control tray (section 4.5) | |
 
+The kit adds one hook of its own, `data-od-look` on `<html>`: the installed theme's look (section 7.1).
+
 Framework UI classes are prefixed `rd-` and live in `@layer react-decks`. The framework ships
 no CSS reset.
 
@@ -2340,17 +2342,25 @@ dev reloads the page.
 ### Theme
 
 ```ts
-/** The kit's default tokens with a deck's `theme.json` merged over them and aliases resolved. */
+/** The look's tokens with a deck's `theme.json` merged over them and aliases resolved. The look is
+ *  the one the file `extends`, `planes` with no argument, and `classic` for a file that extends none. */
 export function resolveTheme(deckTheme?: unknown): Theme;
 /** Makes `theme` the active theme: writes its `--od-*` custom properties into one <style>
- *  element in <head> and makes `theme()`, `ink()` and the chart themes read it. */
+ *  element in <head>, sets `data-od-look` on <html> and makes `theme()`, `ink()` and the chart themes read it. */
 export function installTheme(theme: Theme): void;
 /** The active theme. Throws if none is installed. */
 export function theme(): Theme;
 export function ink(hue: Hue, step: 1 | 2 | 3 | 4): string;
 ```
 
-`theme/theme-resolve.ts` and `theme/theme-default.json` are the addon's `resolve.ts` and `default.json`,
+A look is a token file (`theme/theme-planes.json`, `theme/theme-classic.json`) and, for `planes`,
+composition rules scoped to `[data-od-look="planes"]`: `styles/planes.css`, `styles/planes-story.css`
+and a block at the end of a template's own stylesheet. The scope sits in `:where()` in the global
+files, so it adds no specificity and a deck's stylesheet still wins. `classic` is the look from before 1.6 and has
+no rules of its own; what `planes` changes must leave a classic deck's pixels alone. A template whose
+timeline differs by look reads `theme().look`.
+
+`theme/theme-resolve.ts` and `theme/theme-classic.json` are the addon's `resolve.ts` and `default.json`,
 unchanged in behaviour (objects merge, arrays replace, `{group.token}` aliases resolve after
 the merge); its tests come with it (`theme/theme-resolve.test.ts`). The kit also exports the
 `Theme` and `Hue` types. A deck's `setup.ts` is `installTheme(resolveTheme(deckThemeJson))`,

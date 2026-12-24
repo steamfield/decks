@@ -31,7 +31,7 @@ export function ScrambleText({
   const word = useRef<HTMLSpanElement>(null);
   const caption = useRef<HTMLElement>(null);
   const layout = (
-    <figure className={styles.figure} ref={figure}>
+    <figure className={styles.figure} ref={figure} style={{ "--accent": ink(accent, 3) }}>
       <h2 aria-label={text} style={{ color: ink(accent, 3) }}>
         <span ref={word} aria-hidden="true">
           {text}

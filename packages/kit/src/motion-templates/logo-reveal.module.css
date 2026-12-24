@@ -23,3 +23,7 @@
   text-align: center;
   text-wrap: balance;
 }
+
+:global([data-od-look="planes"]) .logo hr {
+  display: none;
+}

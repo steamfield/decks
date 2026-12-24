@@ -18,3 +18,86 @@
   align-self: center;
   transform-origin: left;
 }
+
+/* The planes look, when the template has the slide to itself: each line
+   is a plane laid over the one before it, stepped in from the left. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .list {
+  position: absolute;
+  inset: 0 -80px 0 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+
+  & li {
+    /* Its own layer, so its plane covers the end of the one before it. */
+    isolation: isolate;
+    flex: 1 1 0;
+    min-height: 0;
+    position: relative;
+    align-items: center;
+    margin: 0;
+    padding: 0 280px 0 120px;
+    font-size: calc(56px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--od-text);
+  }
+  & li::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+    inset: 0 -80px calc(-1 * var(--od-plane)) 0;
+    background: var(--accent);
+    translate: calc(var(--plane, 0) * 110%) 0;
+  }
+  & li:first-child::before {
+    top: -80px;
+    left: -160px;
+  }
+  & li:nth-child(2) {
+    margin-left: 80px;
+  }
+  & li:nth-child(3) {
+    margin-left: 160px;
+  }
+  & li:nth-child(4) {
+    margin-left: 240px;
+  }
+  & li:nth-child(5) {
+    margin-left: 320px;
+  }
+  & li:nth-child(6) {
+    margin-left: 400px;
+  }
+  & li:last-child {
+    color: var(--od-canvas);
+  }
+  & li:nth-last-child(2)::before {
+    background: var(--od-surface-raised);
+  }
+  & li:nth-last-child(3)::before {
+    background: var(--od-surface);
+  }
+  & li:nth-last-child(n + 4)::before {
+    background: color-mix(in oklab, var(--od-surface) 62%, var(--od-canvas));
+  }
+  & li:nth-last-child(n + 5)::before {
+    background: color-mix(in oklab, var(--od-surface) 34%, var(--od-canvas));
+  }
+  & li:nth-last-child(n + 6)::before {
+    background: color-mix(in oklab, var(--od-surface) 14%, var(--od-canvas));
+  }
+  & .marker {
+    display: none;
+  }
+}

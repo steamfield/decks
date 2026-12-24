@@ -38,3 +38,53 @@
   padding: 0.22em 0.12em;
   margin: -0.22em -0.12em;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  margin: 12px 0 0;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+  }
+  /* The slide's ground, uncovered as the accent sheet clears. */
+  &::before {
+    inset: 0;
+    border-radius: 0;
+    background: var(--od-violet-dim);
+    opacity: calc(1 - var(--plane, 0));
+  }
+  &::after {
+    inset: -90px -240px auto 1560px;
+    height: 640px;
+    background: var(--accent);
+    translate: calc(var(--plane-2, 0) * 110%) 0;
+  }
+  & .number {
+    font-size: calc(72px * var(--deck-text-scale, 1));
+    font-weight: 720;
+    font-feature-settings: "tnum" 0;
+    letter-spacing: -0.03em;
+    color: var(--od-text);
+  }
+  & h2 {
+    max-width: 1560px;
+    margin-top: auto;
+    font-size: calc(184px * var(--deck-text-scale, 1));
+    line-height: 0.96;
+  }
+}

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./myth-fact.module.css";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<"myth-fact">) {
@@ -12,11 +13,12 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
     if (!value.trim())
       throw new Error(`myth-fact: ${field} must contain text, got ${JSON.stringify(value)}`);
 
+  const statements = useRef<HTMLDivElement>(null);
   const claim = useRef<HTMLHeadingElement>(null);
   const strike = useRef<HTMLSpanElement>(null);
   const answer = useRef<HTMLHeadingElement>(null);
   const layout = (
-    <div className={styles.statements} style={{ "--accent": ink(accent, 3) }}>
+    <div ref={statements} className={styles.statements} style={{ "--accent": ink(accent, 3) }}>
       <h2 ref={claim}>
         <span ref={strike} className={styles.strike}>
           {myth}
@@ -57,6 +59,7 @@ export function MythFact({ myth, fact, at = 0, accent = "cyan" }: TemplateProps<
           },
         );
         const crossed = tl.duration();
+        slidePlane(tl, statements.current, crossed);
         tl.fromTo(answer.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, crossed);
         tl.fromTo(answer.current, hidden, shown, crossed);
       },

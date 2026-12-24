@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ink } from "../theme/theme";
 import styles from "./comparison-split.module.css";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function ComparisonSplit({
@@ -32,6 +33,7 @@ export function ComparisonSplit({
         );
   }
 
+  const split = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
   const divider = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ export function ComparisonSplit({
     </>
   );
   const layout = (
-    <div className={styles.split} style={{ "--accent": ink(accent, 3) }}>
+    <div ref={split} className={styles.split} style={{ "--accent": ink(accent, 3) }}>
       <div ref={before}>{panel(left)}</div>
       <div className={styles.divider} aria-hidden="true" ref={divider} />
       <div ref={after}>{panel(right)}</div>
@@ -81,6 +83,7 @@ export function ComparisonSplit({
       (tl) => {
         if (!after.current) return;
         const start = tl.duration();
+        slidePlane(tl, split.current, start);
         tl.fromTo(
           divider.current,
           { scaleY: 0 },

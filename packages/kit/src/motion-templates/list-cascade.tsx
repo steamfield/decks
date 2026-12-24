@@ -1,8 +1,9 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink } from "../theme/theme";
+import { ink, theme } from "../theme/theme";
 import styles from "./list-cascade.module.css";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"list-cascade">) {
@@ -15,7 +16,7 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
   });
   const list = useRef<HTMLOListElement>(null);
   const layout = (
-    <ol ref={list} className={`od-body ${styles.list}`}>
+    <ol ref={list} className={`od-body ${styles.list}`} style={{ "--accent": ink(accent, 3) }}>
       {Array.from(items.entries(), ([index, item]) => (
         <li key={at + index}>
           <span
@@ -36,6 +37,7 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
 
       const frame = 1 / 60;
       tl.fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, start);
+      slidePlane(tl, row, start);
       tl.fromTo(
         row.firstElementChild,
         { scaleX: 0 },
@@ -51,7 +53,8 @@ export function ListCascade({ items, at = 0, accent = "cyan" }: TemplateProps<"l
           duration: duration.slow,
           ease: ease.heavy,
         },
-        start + duration.quick,
+        // A plane has to cross most of the slide before there is ground under the words.
+        start + (theme().look === "planes" ? duration.base : duration.quick),
       );
       const previous = row.previousElementSibling;
       if (previous) {

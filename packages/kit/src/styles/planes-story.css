@@ -1,0 +1,145 @@
+/* ── The planes look on story slides ──────────────────────────────────────
+   Loads last, because it answers rules in story-frame.css, story-marks.css and the components'
+   own files. Scoping is explained in planes.css. */
+
+:where([data-od-look="planes"]) .od-slide.is-story {
+  /* From the frame's bottom edge to the window's: the credit's band and any letterbox. */
+  --od-bleed-bottom: calc(100cqh - (var(--od-avail-h) + var(--od-fh)) / 2);
+}
+
+/* The card is a plane that runs off the bottom corner of the window, under the stage's ink. Its
+   text keeps the frame's margin, and the beat rail sits inside it. */
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-card {
+  bottom: calc(-1 * var(--od-bleed-bottom));
+  width: calc((var(--od-card-width, 40) + 5.7) * var(--lw) + var(--od-bleed-x));
+  padding: calc(2.9 * var(--sw)) calc(3.2 * var(--sw)) calc(9 * var(--sh) + var(--od-bleed-bottom));
+  border: 0;
+  background: var(--od-surface);
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-card.anchor-left {
+  left: calc(-1 * var(--od-bleed-x));
+  padding-left: calc(5.7 * var(--lw) + var(--od-bleed-x));
+  border-radius: 0 var(--od-plane) 0 0;
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-card.anchor-right {
+  right: calc(-1 * var(--od-bleed-x));
+  padding-right: calc(5.7 * var(--lw) + var(--od-bleed-x));
+  border-radius: var(--od-plane) 0 0;
+}
+:where([data-od-look="planes"]) .od-slide.is-story :is(.od-rowstrip, .od-dataset-card) {
+  border: 0;
+  background: var(--od-surface);
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-lead {
+  font-size: calc(2.3 * var(--sw) * var(--deck-text-scale, 1));
+  font-weight: 720;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-copy {
+  margin-top: calc(1 * var(--sw));
+  font-size: calc(1.95 * var(--sw) * var(--deck-text-scale, 1));
+  line-height: 1.3;
+  color: var(--od-text-secondary);
+}
+
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-head {
+  font-size: calc(4.4 * var(--sw) * var(--deck-text-scale, 1));
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-story-head.is-wide {
+  font-size: calc(3.5 * var(--sw) * var(--deck-text-scale, 1));
+}
+
+:where([data-od-look="planes"]) .od-story-foot {
+  gap: calc(0.5 * var(--sw));
+}
+:where([data-od-look="planes"]) .od-beat {
+  height: calc(0.4 * var(--sw));
+  border-radius: calc(0.2 * var(--sw));
+  background: var(--od-text-faint);
+}
+:where([data-od-look="planes"]) .od-beat.is-done {
+  background: var(--od-text-secondary);
+}
+:where([data-od-look="planes"]) .od-beat.is-current {
+  background: var(--od-cyan);
+}
+
+/* ── Stage text ── */
+:where([data-od-look="planes"]) .od-slide.is-story .od-stage-label {
+  font-size: calc(34px * var(--deck-text-scale, 1));
+  font-weight: 560;
+  letter-spacing: 0;
+  fill: var(--od-text-muted);
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-stage-name {
+  font-size: calc(34px * var(--deck-text-scale, 1));
+  font-weight: 720;
+}
+:where([data-od-look="planes"]) .od-slide.is-story :is(.od-stage-note, .od-stage-value) {
+  font-size: calc(26px * var(--deck-text-scale, 1));
+  font-weight: 560;
+  fill: var(--od-text-muted);
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-stage-tag {
+  font-size: calc(24px * var(--deck-text-scale, 1));
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+  fill: var(--od-text-muted);
+}
+
+/* ── Cover ── */
+:where([data-od-look="planes"]) .od-slide.is-story.is-story-cover {
+  background: var(--od-canvas);
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-cover-frame {
+  padding: calc(10.4 * var(--sh)) calc(6.25 * var(--lw)) calc(8 * var(--sh));
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-title {
+  font-size: calc(8.4 * var(--sw) * var(--deck-text-scale, 1));
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-cover-body {
+  max-width: calc(72 * var(--lw));
+}
+:where([data-od-look="planes"]) .od-slide.is-story .od-cover-lede {
+  margin-top: calc(2.4 * var(--sw));
+  max-width: calc(60 * var(--lw));
+}
+/* The planes take the picture's place, so a cover with its own picture has none. */
+:where([data-od-look="planes"])
+  .is-story-cover:where(:not(:has(.od-stage-background)))
+  .od-cover-frame:only-child {
+  isolation: isolate;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--od-plane);
+  }
+  &::before {
+    inset: 38.9% calc(-1 * var(--od-bleed-x)) 7.4% 58.9%;
+    border-radius: var(--od-plane) 0 0 var(--od-plane);
+    background: var(--od-violet-dim);
+  }
+  &::after {
+    inset: calc(-30 * var(--sh)) 18.75% 21.3% calc(-4 * var(--sw) - var(--od-bleed-x));
+    background: var(--od-cyan);
+  }
+  & > .od-cover-body {
+    margin-block: calc(4 * var(--sh)) auto;
+  }
+  & > :not(.od-byline) {
+    --od-text: var(--od-canvas);
+    --od-text-secondary: var(--od-canvas);
+    --od-text-muted: var(--od-canvas);
+    --od-text-faint: var(--od-canvas);
+    --od-text-dim: var(--od-canvas);
+    --od-cyan: var(--od-canvas);
+    color: var(--od-canvas);
+  }
+}

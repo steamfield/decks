@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { ink } from "../theme/theme";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import styles from "./stat-compare.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -34,7 +35,14 @@ export function StatCompare({
   const signed = useMemo(() => numberFormat(delta, locale, true).format(delta), [delta, locale]);
   const format = (n: number) => formatter.format(n) + suffix;
   const layout = (
-    <figure className={styles.figure} ref={figure} style={{ color: ink(accent, 3) }}>
+    <figure
+      className={styles.figure}
+      ref={figure}
+      style={{
+        color: ink(accent, 3),
+        "--chars": Math.max(baseline.length + suffix.length, format(to).length),
+      }}
+    >
       <div className={styles.row}>
         <h2>
           {baseline}
@@ -66,6 +74,8 @@ export function StatCompare({
     if (!card) return;
     const frame = 1 / 60;
     tl.fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: frame }, 0);
+    slidePlane(tl, card, 0);
+    slidePlane(tl, card, duration.quick, "--plane-2");
     tl.fromTo(
       card.querySelector("h2"),
       { clipPath: "inset(-20% -10% 120% -10%)", yPercent: 35 },

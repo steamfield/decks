@@ -46,3 +46,9 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/* The planes look: solid bodies, with the accent on their small parts. */
+:global([data-od-look="planes"]) .mockup svg rect,
+:global([data-od-look="planes"]) .laptop svg path:nth-child(2) {
+  stroke: none;
+}

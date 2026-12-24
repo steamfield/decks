@@ -1,5 +1,8 @@
-import defaults from "./theme-default.json";
+import classic from "./theme-classic.json";
+import planes from "./theme-planes.json";
 import { type Hue, resolveTheme as resolve, type Theme, themeCss } from "./theme-resolve";
+
+const LOOKS = { planes, classic };
 
 let active: Theme | undefined;
 let sheet: HTMLStyleElement | undefined;
@@ -8,8 +11,19 @@ const initial = resolveTheme();
 export let CATEGORICAL_COLORS: string[] = initial.categorical;
 export let CANVAS: string = initial.surfaces.canvas;
 
+/**
+ * The deck's theme merged over the look it `extends`: `planes`, or `classic`, the default before
+ * 1.6. A theme that extends nothing was written against that one, so it keeps `classic`.
+ */
 export function resolveTheme(deckTheme?: unknown): Theme {
-  return resolve(defaults, deckTheme);
+  if (deckTheme === undefined) return resolve(planes);
+  const look =
+    typeof deckTheme === "object" && deckTheme && "extends" in deckTheme
+      ? deckTheme.extends
+      : "classic";
+  if (look !== "planes" && look !== "classic")
+    throw new Error(`theme: extends must be "planes" or "classic", got ${JSON.stringify(look)}`);
+  return { ...resolve(LOOKS[look], deckTheme), look };
 }
 
 export function installTheme(value: Theme): void {
@@ -18,6 +32,8 @@ export function installTheme(value: Theme): void {
   if (sheet?.isConnected) sheet.replaceWith(next);
   else document.head.append(next);
   sheet = next;
+  // The stylesheet's rules for a look select on this.
+  document.documentElement.dataset.odLook = value.look;
   active = value;
   CATEGORICAL_COLORS = value.categorical;
   CANVAS = value.surfaces.canvas;

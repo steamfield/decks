@@ -87,7 +87,7 @@ for (const template of ["donut-build", "process-flow"] as const) {
         const text = within(item).getByText(label);
         const active = i === click - 1;
         if (template === "process-flow") {
-          expect(opacity(text)).toBe(active ? 1 : 0.6);
+          expect(opacity(text)).toBe(active ? 1 : 0.72);
         } else {
           expect(opacity(text)).toBeGreaterThanOrEqual(0.6);
           expect(opacity(within(item).getByText(`$${value}M`))).toBeGreaterThanOrEqual(0.6);
@@ -113,7 +113,7 @@ it("process-flow quiets the previous label as the next box appears", async () =>
   expect(opacity(first)).toBeLessThan(1);
   expect(opacity(second)).toBe(1);
   await tick(duration.slow * 0.7);
-  expect([opacity(first), opacity(second)]).toEqual([0.6, 1]);
+  expect([opacity(first), opacity(second)]).toEqual([0.72, 1]);
 });
 
 it("donut-build fades the previous marker with the new arc and softens the row colour", async () => {
@@ -127,8 +127,8 @@ it("donut-build fades the previous marker with the new arc and softens the row c
   await tick(duration.long * 0.3);
   expect(opacity(marker())).toBeGreaterThan(0);
   expect(opacity(marker())).toBeLessThan(1);
-  expect(getComputedStyle(first).color).not.toBe("rgb(208, 214, 224)");
+  expect(getComputedStyle(first).color).not.toBe("rgb(217, 213, 230)");
   await tick(duration.long * 0.7);
   expect(within(first).queryByText("●")).toBeNull();
-  expect(getComputedStyle(first).color).toBe("rgb(208, 214, 224)");
+  expect(getComputedStyle(first).color).toBe("rgb(217, 213, 230)");
 });

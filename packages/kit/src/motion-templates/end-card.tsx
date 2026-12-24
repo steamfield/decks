@@ -4,18 +4,20 @@ import { ink } from "../theme/theme";
 import styles from "./end-card.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function EndCard({ title, link, at = 0, accent = "cyan" }: TemplateProps<"end-card">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`end-card: invalid at ${at}`);
   if (!title.trim()) throw new Error(`end-card: invalid title ${JSON.stringify(title)}`);
+  const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const rule = useRef<HTMLSpanElement>(null);
   const address = useRef<HTMLAnchorElement>(null);
   const words = useRef<SplitText | null>(null);
   const split = useRef<SplitText | null>(null);
   const layout = (
-    <div className={styles.card}>
+    <div className={styles.card} ref={card} style={{ "--lit": ink(accent, 3) }}>
       <h2 ref={heading}>{title}</h2>
       <span
         className={styles.rule}
@@ -46,6 +48,7 @@ export function EndCard({ title, link, at = 0, accent = "cyan" }: TemplateProps<
     return () => chars.revert();
   }, []);
   useTemplateMotion(at, (tl) => {
+    slidePlane(tl, card.current, 0);
     tl.fromTo(
       heading.current,
       { autoAlpha: 0 },

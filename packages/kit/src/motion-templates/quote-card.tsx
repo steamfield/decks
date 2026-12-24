@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./quote-card.module.css";
+import { slidePlane } from "./slide-plane";
 import { useTemplateMotion } from "./use-template-motion";
 
 export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplateProps<"quote-card">) {
@@ -10,12 +11,13 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
   if (!quote.trim()) throw new Error(`quote-card: invalid quote ${JSON.stringify(quote)}`);
   if (!source.trim()) throw new Error(`quote-card: invalid source ${JSON.stringify(source)}`);
 
+  const card = useRef<HTMLElement>(null);
   const marks = useRef<SVGSVGElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const credit = useRef<HTMLElement>(null);
   const split = useRef<SplitText | null>(null);
   const layout = (
-    <figure className={styles.card}>
+    <figure className={styles.card} ref={card} style={{ "--accent": ink(accent, 3) }}>
       <svg ref={marks} viewBox="0 0 90 52" aria-hidden="true" stroke={ink(accent, 3)} fill="none">
         <path pathLength="1" strokeDasharray="1" d="M35 6 C19 12 9 26 10 44 L30 44" />
         <path pathLength="1" strokeDasharray="1" d="M76 6 C60 12 50 26 51 44 L71 44" />
@@ -45,6 +47,8 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
   useTemplateMotion(at, (tl) => {
     const words = split.current?.words;
     if (!words || !marks.current) return;
+    slidePlane(tl, card.current, 0);
+    slidePlane(tl, card.current, duration.base, "--plane-2");
     tl.fromTo(
       marks.current.children,
       { strokeDashoffset: 1 },
@@ -74,12 +78,12 @@ export function QuoteCard({ quote, source, at = 0, accent = "cyan" }: TemplatePr
     const spread = duration.base + duration.quick;
     const unit = spread / Math.max(1, time);
     const delay = (index: number) => (starts[index] ?? 0) * unit;
-    // The masks open past the line box, which accents and tails can cross.
+    // The masks open past the line box, which accents and tails can cross, and a full stop is wider than its own tight box.
     tl.fromTo(
       words,
-      { clipPath: "inset(-20% -100% 120% -100%)" },
+      { clipPath: "inset(-20% -1em 120% -1em)" },
       {
-        clipPath: "inset(-20% -100% -20% -100%)",
+        clipPath: "inset(-20% -1em -20% -1em)",
         duration: duration.base,
         ease: ease.heavy,
         stagger: delay,

@@ -78,7 +78,13 @@ function timing(trace: StepTrace, tracks: MotionTrack[]): MotionFinding[] {
       stop: first,
       try: "Start a visible change within 200 ms.",
     });
-  if (tracks.length >= 3 && last - first <= tick && (trace.transition !== "snapshot" || first > 0))
+  // Back has 300 ms for everything, so its marks return together.
+  if (
+    !back &&
+    tracks.length >= 3 &&
+    last - first <= tick &&
+    (trace.transition !== "snapshot" || first > 0)
+  )
     findings.push({
       kind: "together",
       elements,

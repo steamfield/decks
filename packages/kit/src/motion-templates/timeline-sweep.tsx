@@ -2,6 +2,7 @@ import { duration, ease, type gsap } from "@react-decks/motion";
 import { useRef } from "react";
 import { ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
+import { slidePlane } from "./slide-plane";
 import styles from "./timeline-sweep.module.css";
 import { useTemplateMotion } from "./use-template-motion";
 
@@ -51,6 +52,7 @@ export function TimelineSweep({
     const timing = { duration: duration.slow, ease: ease.heavy };
     // The entrance can still be running when the first step adds its distance.
     if (index === 0) {
+      slidePlane(tl, track, start);
       tl.fromTo(
         track,
         { "--first-date": "0%" },

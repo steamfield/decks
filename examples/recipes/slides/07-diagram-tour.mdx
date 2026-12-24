@@ -2,16 +2,16 @@
 title: Every request passes through a routing desk.
 ---
 
-<Center>
-  <h1 className="od-title" style={{ fontSize: "calc(64px * var(--deck-text-scale, 1))" }}>Every request passes through a routing desk.</h1>
-  <div role="region" aria-label="Routing diagram" style={{ width: 920, height: 480, background: "var(--od-surface)" }}>
+<div className="od-slide">
+  <h1 className="od-h2">Every request passes through a routing desk.</h1>
+  <div role="region" aria-label="Routing diagram" style={{ width: 1288, height: 672, background: "var(--od-surface)" }}>
     <Camera at={1} stops={[
-      { x: 460, y: 240, zoom: 1 },
-      { x: 240, y: 150, zoom: 1.35 },
-      { x: 460, y: 240, zoom: 1.35 },
-      { x: 680, y: 340, zoom: 1.35 },
+      { x: 644, y: 336, zoom: 1 },
+      { x: 336, y: 210, zoom: 1.35 },
+      { x: 644, y: 336, zoom: 1.35 },
+      { x: 952, y: 476, zoom: 1.35 },
     ]}>
-      <svg width="920" height="480" viewBox="0 0 920 480" role="img" aria-label="Request flow from intake to dispatch" style={{ display: "block" }}>
+      <svg width="1288" height="672" viewBox="0 0 920 480" role="img" aria-label="Request flow from intake to dispatch" style={{ display: "block" }}>
         <desc>Web and phone requests meet at intake, pass through the routing desk, and leave dispatch in the general or priority queue.</desc>
         <g fill="none" stroke="var(--od-text-muted)" strokeWidth="3">
           <path d="M60 65V105H240V115M60 225V195H240V185M340 150H370V240H395M525 240H555V340H580M780 340H820V265H860M780 340H820V415H860" />
@@ -35,4 +35,4 @@ title: Every request passes through a routing desk.
       </svg>
     </Camera>
   </div>
-</Center>
+</div>

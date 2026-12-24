@@ -23,6 +23,7 @@ const RECORDING = [
       "Wrote decks/talk/slides/01-cover.mdx",
       "Wrote decks/talk/slides/02-first-point.mdx",
       "Wrote decks/talk/styles/index.css",
+      "Wrote decks/talk/theme.json",
       'Registered "talk" in decks.json.',
       "Next: decks dev talk",
     ],

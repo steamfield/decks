@@ -72,3 +72,7 @@
   visibility: hidden;
   font-variant-numeric: tabular-nums;
 }
+
+:global([data-od-look="planes"]) .mark {
+  border-radius: 0.35em;
+}

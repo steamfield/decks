@@ -25,7 +25,7 @@ export function ProcessFlow({ steps, at = 0, accent = "cyan" }: TemplateProps<"p
   const lit = ink(accent, 3);
   const list = useRef<HTMLOListElement>(null);
   const layout = (
-    <ol ref={list} className={styles.flow} style={{ color: lit }}>
+    <ol ref={list} className={styles.flow} style={{ color: lit, "--lit": lit }}>
       {Array.from(steps.entries(), ([i, label]) => (
         <li key={`step-${i + 1}`} aria-current={i === current ? "step" : undefined}>
           {i > 0 && <span className={styles.connector} aria-hidden="true" />}

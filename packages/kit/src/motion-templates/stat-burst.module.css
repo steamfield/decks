@@ -49,3 +49,54 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
+
+/* The planes look, when the template has the slide to itself. */
+:global(
+    [data-od-look="planes"]
+      [data-deck-slide]
+      > .od-motion-template:nth-child(1 of :not([data-deck-layer])):nth-last-child(
+        1 of :not([data-deck-layer])
+      )
+  )
+  .figure {
+  --od-text: var(--od-canvas);
+  --od-text-secondary: var(--od-canvas);
+  position: absolute;
+  inset: -80px auto auto -80px;
+  box-sizing: border-box;
+  min-width: 1230px;
+  max-width: 1900px;
+  height: 1000px;
+  margin: 0;
+  padding: 0 140px 0 200px;
+  place-content: center start;
+  justify-items: start;
+  gap: 48px;
+  text-align: left;
+  border-radius: var(--od-plane);
+  background: currentColor;
+  translate: calc(var(--plane, 0) * -110%) 0;
+
+  & .dial {
+    display: block;
+    min-width: 0;
+    aspect-ratio: auto;
+    padding: 0;
+  }
+  & svg {
+    display: none;
+  }
+  /* The number fills the plane: `--chars` is the length of its finished reading. */
+  & h2 {
+    font-size: calc(min(460px, 1560px / (var(--chars) * 0.6)) * var(--deck-text-scale, 1));
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+  }
+  & figcaption {
+    max-width: 1000px;
+    font-size: calc(56px * var(--deck-text-scale, 1));
+    font-weight: 620;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+}
