@@ -44,9 +44,11 @@ type Element = Extract<
   { type: "mdxJsxFlowElement" }
 >;
 
-interface ClickNode {
+/** The slice of a slide's syntax tree that counting clicks and classifying a slide read. */
+export interface ClickNode {
   type: string;
   name?: unknown;
+  depth?: number;
   value?: unknown;
   meta?: string | null;
   lang?: string | null;
@@ -56,7 +58,11 @@ interface ClickNode {
   position?: { start: { line: number; column: number; offset?: number }; end: { offset?: number } };
 }
 
-function elementChildren(node: ClickNode | undefined): ClickNode[] {
+/**
+ * A node's children as MDX renders them: a paragraph holding only JSX elements stands for those
+ * elements, and blank text is dropped.
+ */
+export function elementChildren(node: ClickNode | undefined): ClickNode[] {
   return (node?.children ?? [])
     .flatMap((child) =>
       child.type === "paragraph" &&
@@ -141,21 +147,26 @@ function arrayLiteralLength(
   );
 }
 
+/** An attribute as written. MDX applies JSX props in source order, so the last occurrence wins. */
+function attributeValue(node: Pick<ClickNode, "attributes">, name: string) {
+  const attribute = node.attributes?.findLast(
+    (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === name,
+  );
+  return attribute?.type === "mdxJsxAttribute" ? attribute.value : undefined;
+}
+
+/** A string attribute, or the literal inside `{...}`; anything else comes back as written. */
+export function literalAttribute(node: Pick<ClickNode, "attributes">, name: string): unknown {
+  const value = attributeValue(node, name);
+  const statement = value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
+  const expression = statement?.type === "ExpressionStatement" ? statement.expression : undefined;
+  return expression?.type === "Literal" ? expression.value : value;
+}
+
 function templateAttributes(node: ClickNode, file: string) {
   // MDX applies JSX props in source order, so the last occurrence wins.
   const attributes = node.attributes?.toReversed();
-  const attributeValue = (name: string) => {
-    const attr = attributes?.find((a) => a.type === "mdxJsxAttribute" && a.name === name);
-    return attr?.type === "mdxJsxAttribute" ? attr.value : undefined;
-  };
-  // A string attribute, or the literal inside `{...}`; anything else comes back as written.
-  const literalValue = (name: string) => {
-    const value = attributeValue(name);
-    const statement = value && typeof value === "object" ? value.data?.estree?.body[0] : undefined;
-    const expression = statement?.type === "ExpressionStatement" ? statement.expression : undefined;
-    return expression?.type === "Literal" ? expression.value : value;
-  };
-  const name = literalValue("template");
+  const name = literalAttribute(node, "template");
   if (typeof name !== "string")
     throw new DeckError(
       `<${node.name}> template must be a literal string. To compute it, set clicks: in the frontmatter.`,
@@ -163,7 +174,7 @@ function templateAttributes(node: ClickNode, file: string) {
       node.position?.start,
     );
   const at =
-    attributeValue("at") === undefined
+    attributeValue(node, "at") === undefined
       ? 0
       : integerAttribute(
           { ...node, attributes, name: `${node.name} template=${JSON.stringify(name)}` },
@@ -172,7 +183,9 @@ function templateAttributes(node: ClickNode, file: string) {
         );
   // Checked once the template's family is known, so a misspelt name reads as unknown.
   const build =
-    attributeValue("build") === undefined ? undefined : { value: literalValue("build") };
+    attributeValue(node, "build") === undefined
+      ? undefined
+      : { value: literalAttribute(node, "build") };
   return { name, at, build };
 }
 
@@ -316,6 +329,18 @@ function rejectExpressionSteps(
   for (const child of Object.values(node)) rejectExpressionSteps(child, file, names);
 }
 
+/** Whether importing `imported` from the module `source` brings in one of the framework's steps. */
+function isStepImport(imported: string, source: string): boolean {
+  if (!stepNames.has(imported)) return false;
+  if (source === "@react-decks/motion" || source === PUBLIC_SPECIFIERS.motion) return true;
+  if (imported === "Video")
+    return source === "@react-decks/runtime" || source === PUBLIC_SPECIFIERS.runtime;
+  return (
+    ["ChartSteps", "MotionTemplate", "DataTemplate"].includes(imported) &&
+    source === "@steamfield/decks/kit"
+  );
+}
+
 /**
  * The step components a slide's JSX names resolve to: the deck-wide `motionNames`, minus names
  * the slide rebinds (a local import, function, class or variable), plus names it imports from
@@ -325,7 +350,21 @@ export function slideStepNames(
   tree: { children: readonly SlideTreeNode[] },
   motionNames: ReadonlyMap<string, string>,
 ): Map<string, string> {
-  const names = new Map(motionNames);
+  return slideBuiltIns(tree, motionNames, isStepImport);
+}
+
+/**
+ * The built-ins a slide's JSX names resolve to, as `slideStepNames` resolves the steps.
+ *
+ * @param deckNames - What each JSX name means before the slide's own imports and bindings.
+ * @param isBuiltInImport - Whether importing `imported` from `source` brings in a built-in.
+ */
+export function slideBuiltIns(
+  tree: { children: readonly SlideTreeNode[] },
+  deckNames: ReadonlyMap<string, string>,
+  isBuiltInImport: (imported: string, source: string) => boolean,
+): Map<string, string> {
+  const names = new Map(deckNames);
   for (const node of tree.children) {
     if (node.type !== "mdxjsEsm") continue;
     for (const statement of node.data?.estree?.body ?? []) {
@@ -341,15 +380,8 @@ export function slideStepNames(
           const source = statement.source.value;
           if (
             typeof imported === "string" &&
-            stepNames.has(imported) &&
-            (source === "@react-decks/motion" ||
-              source === PUBLIC_SPECIFIERS.motion ||
-              (imported === "Video" &&
-                (source === "@react-decks/runtime" || source === PUBLIC_SPECIFIERS.runtime)) ||
-              ((imported === "ChartSteps" ||
-                imported === "MotionTemplate" ||
-                imported === "DataTemplate") &&
-                source === "@steamfield/decks/kit"))
+            typeof source === "string" &&
+            isBuiltInImport(imported, source)
           )
             names.set(local, imported);
         }
@@ -406,6 +438,32 @@ export interface SlideReach {
 
 const defaultMotionNames = new Map(Array.from(stepNames, (name) => [name, name]));
 
+/**
+ * Parses a slide's MDX, or returns undefined when it has a syntax error, which the slide compiler
+ * reports.
+ *
+ * @param remarkPlugins - The deck's slide remark plugins, so its syntax (math) parses as compiled.
+ * @throws When a plugin fails for any reason but the slide's syntax.
+ */
+export function parseSlide(
+  source: string,
+  remarkPlugins: PluggableList = [],
+): SlideTree | undefined {
+  try {
+    return parser().use(remarkPlugins).parse(source);
+  } catch (cause) {
+    if (
+      cause instanceof Error &&
+      "source" in cause &&
+      typeof cause.source === "string" &&
+      "ruleId" in cause &&
+      typeof cause.ruleId === "string"
+    )
+      return undefined;
+    throw cause;
+  }
+}
+
 /** Syntax errors belong to the slide compiler; mid-edit they retain the last total. */
 export function countClicks(
   source: string,
@@ -446,20 +504,8 @@ function walkClicks(
   remarkPlugins: PluggableList,
   uncounted: UncountedTemplate[] | undefined,
 ): { clicks: number; reachedBy: string | undefined; reachedLine: number | undefined } {
-  let tree: ReturnType<typeof parser.parse>;
-  try {
-    tree = parser().use(remarkPlugins).parse(source);
-  } catch (cause) {
-    if (
-      cause instanceof Error &&
-      "source" in cause &&
-      typeof cause.source === "string" &&
-      "ruleId" in cause &&
-      typeof cause.ruleId === "string"
-    )
-      return { clicks: previous, reachedBy: undefined, reachedLine: undefined };
-    throw cause;
-  }
+  const tree = parseSlide(source, remarkPlugins);
+  if (!tree) return { clicks: previous, reachedBy: undefined, reachedLine: undefined };
   const names = slideStepNames(tree, motionNames);
   let total = 0;
   let reachedBy: string | undefined;
