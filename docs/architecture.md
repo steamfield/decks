@@ -474,7 +474,7 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `#deck-print` | the print container | |
 | `data-step-state` | each step primitive's element | `before`, `current`, `after`, `gone` |
 | `data-step-enter`, `data-step-exit` | the same element | the preset names (section 5.1) |
-| `data-deck-layer` | a layer's element inside a slide root | `above`, `below`, `credit` |
+| `data-deck-layer` | a layer's element inside a slide root | `above`, `below`, `credit`, and `shape` for a theme's shapes (section 7.2) |
 | `data-deck-credit` | a slide root that shows the credit (section 6.5) | |
 | `data-deck-layout` | a layout component's element | `center`, `cover`, `section`, `two-col`, `image-side` |
 | `data-line`, `data-line-state` | a line of a code block | the line number; `active`, `dim` |

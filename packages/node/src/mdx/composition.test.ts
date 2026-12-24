@@ -96,7 +96,14 @@ describe("a slide in a layout or the kit's frame", () => {
     ["TwoCol", "split"],
     ["ImageSide", "picture"],
   ])("<%s> is a %s slide", (layout, kind) => {
-    expect(kindOf(`<${layout}>\n\n# Title\n\n- A point\n\n</${layout}>`)).toBe(kind);
+    expect(kindOf(`<${layout}>\n\n# Title\n\n<small>Since May</small>\n\n</${layout}>`)).toBe(kind);
+  });
+
+  it.each(["Cover", "Section", "Center"])("<%s> with more than text is what it holds", (layout) => {
+    const holding = (inner: string) => kindOf(`<${layout}>\n\n# Title\n\n${inner}\n\n</${layout}>`);
+    expect(holding("- A point\n- Another")).toBe("list");
+    expect(holding("```ts\nroute();\n```")).toBeUndefined();
+    expect(holding("<YardMap />")).toBeUndefined();
   });
 
   it.each([

@@ -24,6 +24,9 @@ const LAYOUT_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
   ["ImageSide", "picture"],
 ]);
 
+/** Layouts that only place what they hold, so a chart or code in one is not a cover or a statement. */
+const TEXT_LAYOUTS: ReadonlySet<string> = new Set(["Cover", "Section", "Center"]);
+
 /** The kind each modifier of the kit's `od-slide` frame declares. A plain frame has none. */
 const FRAME_COMPOSITIONS: ReadonlyMap<string, Composition> = new Map([
   ["is-cover", "cover"],
@@ -199,7 +202,13 @@ function frameKind(
 function wholeSlideKind(node: ClickNode, builtIns: BuiltIns): Composition | undefined {
   const builtIn = builtInOf(node, builtIns);
   if (builtIn === "MotionTemplate") return TEMPLATE_KINDS.get(literalAttribute(node, "template"));
-  return builtIn === undefined ? undefined : LAYOUT_COMPOSITIONS.get(builtIn);
+  if (builtIn === undefined) return undefined;
+  if (TEXT_LAYOUTS.has(builtIn)) {
+    const held = visibleContent(node, builtIns);
+    if (!rolesOf(held, builtIns).every((role) => role === "title" || TEXT_PARTS.has(role)))
+      return classify(held, builtIns);
+  }
+  return LAYOUT_COMPOSITIONS.get(builtIn);
 }
 
 /** What one block does by itself: a named part, `quote` or `chart`; undefined when unknown. */

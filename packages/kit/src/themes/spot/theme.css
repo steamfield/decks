@@ -1,5 +1,6 @@
 @import "../contract.css";
 @import "./fonts.css";
+@import "./story.css";
 
 /* Spot: one hard-edged disc for the whole deck. It moves and resizes from slide to slide and
    carries the thing the slide is about. */
@@ -53,15 +54,20 @@
   --x: 370px;
   --y: 540px;
 }
+/* With no claim to hold, the disc rises from the left edge beside the points. */
 [data-deck-composition="list"]:not(:has([data-deck-part="title"])) > [data-deck-shape] {
-  --d: 620px;
-  --x: 200px;
-  --y: 160px;
+  --d: 860px;
+  --x: 20px;
+}
+/* On an agenda it is on the number of the part that comes next. */
+[data-deck-composition="list"]:has([aria-current] > [data-deck-part="marker"]) > [data-deck-shape] {
+  --d: 170px;
+  left: calc(var(--deck-current-x) + var(--deck-current-w) / 2 - var(--d) / 2);
+  top: calc(var(--deck-current-y) + var(--deck-current-h) / 2 - var(--d) / 2);
 }
 [data-deck-composition="split"] > [data-deck-shape] {
-  --d: 1040px;
+  --d: 1240px;
   --x: 1450px;
-  --y: 480px;
 }
 [data-deck-composition="picture"] > [data-deck-shape] {
   --d: 460px;
@@ -144,18 +150,37 @@
   font-size: calc(150px * var(--deck-text-scale, 1));
 }
 
+/* A layout holding more than text, such as a chart, stacks it close. */
+[data-deck-themed]:not([data-deck-composition]) > .rd-layout {
+  gap: 48px;
+}
+
+[data-deck-themed] > .od-slide:not(.is-story) > [data-deck-part="title"]:not(:last-child) {
+  margin-bottom: 28px;
+}
+
 /* ── Statement ── */
+[data-deck-composition="statement"]:has(> [data-deck-part="title"]),
+[data-deck-composition="statement"] > .od-slide,
+[data-deck-composition="statement"] .rd-layout {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 48px;
+}
 [data-deck-composition="statement"] [data-deck-part="title"] {
-  margin: auto 0;
+  margin: 0;
   max-width: 1500px;
   font-size: calc(170px * var(--deck-text-scale, 1));
   line-height: 0.95;
 }
 
 [data-deck-composition="statement"] :has(> [data-deck-part="before"]) [data-deck-part="title"] {
-  margin: 0;
   font-size: calc(124px * var(--deck-text-scale, 1));
-  color: var(--od-text);
+
+  /* The claim is struck out and the answer is not, which is all the colour says. */
+  & > span {
+    color: var(--od-text);
+  }
 }
 
 /* ── Quote: the disc stands where the speaker would ── */
@@ -254,6 +279,34 @@
   --d: 740px;
   --x: 325px;
 }
+[data-deck-composition="grid"]:has([data-deck-part="value"]):has(
+    [data-deck-part="item"]:nth-child(3)
+  )
+  > [data-deck-shape] {
+  --d: 600px;
+  --x: 320px;
+}
+[data-deck-composition="grid"]:has([data-deck-part="value"]):has(
+    [data-deck-part="item"]:nth-child(4)
+  )
+  > [data-deck-shape] {
+  --d: 470px;
+  --x: 285px;
+}
+/* The figures stand on one line however long each is, with their labels under it. */
+[data-deck-composition="grid"] [data-deck-part="items"]:has([data-deck-part="value"]) {
+  grid-template-rows: auto auto;
+  row-gap: 0;
+}
+[data-deck-composition="grid"] [data-deck-part="item"]:has([data-deck-part="value"]) {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: last baseline;
+  & > :last-child {
+    align-self: start;
+  }
+}
 [data-deck-composition="grid"]:has([data-deck-part="value"]) [data-deck-part="item"]:first-child * {
   color: var(--on-disc) !important;
 }
@@ -283,6 +336,33 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.04;
+}
+
+[data-deck-composition="list"]:not(:has([data-deck-part="title"])) [data-deck-part="items"] {
+  left: 600px;
+}
+[data-deck-composition="list"]:not(:has([data-deck-part="title"])) [data-deck-part="item"] {
+  font-size: calc(80px * var(--deck-text-scale, 1));
+}
+[data-deck-composition="list"]:has([aria-current] > [data-deck-part="marker"])
+  [data-deck-part="items"] {
+  left: 170px;
+}
+[data-deck-composition="list"] [aria-current] {
+  /* biome-ignore lint/complexity/noImportantStyles: answers the accent the template sets inline */
+  color: var(--od-text) !important;
+
+  & > [data-deck-part="marker"] {
+    color: var(--on-disc);
+  }
+}
+
+[data-deck-composition="list"]:has([aria-current] > [data-deck-part="marker"])
+  [data-deck-part="item"] {
+  column-gap: 80px;
+}
+[data-deck-composition="list"] [data-deck-part="item"]:not([data-deck-template] *)::before {
+  display: none;
 }
 
 /* ── Steps: the disc is on the step being talked about, once there is one ── */
@@ -320,6 +400,8 @@
   display: block;
   font: 800 calc(190px * var(--deck-text-scale, 1)) / 430px var(--od-font-sans);
   letter-spacing: -0.035em;
+  /* The number turns dark as the disc arrives and light as it leaves. */
+  transition: color var(--deck-dur-base, 300ms);
 }
 [data-deck-composition="steps"] [aria-current] [data-deck-part="marker"] {
   color: var(--on-disc) !important;
@@ -334,6 +416,7 @@
 
 /* A timeline's stops have no number: the date is the thing to read. */
 [data-deck-composition="steps"] [data-deck-part="marker"]:empty {
+  width: 100%;
   height: 430px;
   font-size: 0;
 }
@@ -342,6 +425,9 @@
 }
 [data-deck-composition="steps"] [data-deck-part="marker"]:empty {
   background: radial-gradient(var(--od-surface-raised) 48px, transparent 49px);
+}
+[data-deck-composition="steps"] [aria-current] [data-deck-part="marker"]:empty {
+  background: none;
 }
 [data-deck-composition="steps"] [data-deck-part="marker"]:empty ~ * {
   margin-top: 0;
@@ -382,7 +468,7 @@
   color: var(--on-disc);
 }
 [data-deck-composition="split"] [data-deck-part="title"] {
-  font-size: calc(150px * var(--deck-text-scale, 1));
+  font-size: calc(140px * var(--deck-text-scale, 1));
 }
 [data-deck-composition="split"] [data-deck-part="side"] [data-deck-part="items"] {
   margin: 64px 0 0;
@@ -423,6 +509,9 @@
 }
 [data-deck-composition="chart"] [data-deck-part="title"] {
   margin-bottom: 102px;
+}
+[data-deck-composition="chart"] [data-deck-part="title"]:has(+ table) {
+  margin-bottom: 48px;
 }
 [data-deck-composition="chart"] [data-deck-part="title"] p {
   max-width: 15em;
@@ -466,4 +555,39 @@
   left: auto;
   right: 40px;
   top: -6.2em;
+}
+/* A line's name stands at its end, with another line's name close by. The disc marks the end itself
+   and leaves both to be read. */
+[data-deck-composition="chart"]:has(div[data-deck-part="finding"]) > [data-deck-shape] {
+  --finding: 44px;
+  left: calc(var(--deck-finding-x) - 26px - var(--d) / 2);
+}
+[data-deck-composition="chart"] div[data-deck-part="finding"],
+[data-deck-composition="chart"] div[data-deck-part="finding"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: answers the colours the chart animates inline */
+  color: color-mix(
+    in oklab,
+    var(--od-text) calc(var(--said) * 100%),
+    var(--od-data-label)
+  ) !important;
+}
+
+/* ── The overlay: a tab in the accent that runs off the left edge and ends in half a disc ── */
+[data-deck-template="lower-third"] > * {
+  --od-text: var(--on-disc);
+  --od-text-secondary: var(--on-disc);
+  inset: auto auto 96px 0;
+  padding: 40px 130px 44px 120px;
+  border-radius: 0 999px 999px 0;
+  background: var(--deck-accent);
+
+  & h2 {
+    font-size: calc(88px * var(--deck-text-scale, 1));
+    line-height: 1.1;
+  }
+  & p {
+    font-size: calc(44px * var(--deck-text-scale, 1));
+    font-weight: 500;
+    line-height: 1.25;
+  }
 }

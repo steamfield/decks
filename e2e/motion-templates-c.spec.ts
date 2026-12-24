@@ -264,8 +264,7 @@ import { MotionTemplate } from "@steamfield/decks/kit";
 <div dir="${direction}">
   <MotionTemplate template="myth-fact" myth="${myth}" fact="Correction" accent="rose" at={1} />
 </div>`,
-      "styles/index.css":
-        '@import "@steamfield/decks/kit/styles.css"; h2 { width: 10ch; font: 60px/1.3 monospace !important; }',
+      "styles/index.css": "h2 { width: 10ch; font: 60px/1.3 monospace !important; }",
     });
     try {
       await page.goto(`${server.url}#/1?clicks=1`);

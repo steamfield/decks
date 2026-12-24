@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 /** A theme that needs more templates by name is styling templates and not kinds of slide. */
 const NAMED_TEMPLATES = 8;
 /** Classes the kit and the runtime publish. Any other one belongs to a template's CSS Module. */
-const PUBLIC_CLASS = /^\.(?:od|rd|is|anchor)-/;
+const PUBLIC_CLASS = /^\.(?:(?:od|rd|is|anchor)-|unit$)/;
 
 const uncommented = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -20,7 +20,7 @@ const rawDurations = (css: string) =>
 const privateClasses = (css: string) =>
   Array.from(uncommented(css).matchAll(/([^{};]+)\{/g), ([, selector = ""]) => selector)
     .filter((selector) => !selector.trimStart().startsWith("@"))
-    .flatMap((selector) => selector.match(/\.[A-Za-z_][\w-]*|\[class[^\]]*\]/g) ?? [])
+    .flatMap((selector) => selector.match(/\.[A-Za-z_][\w-]*|\[class\W*=[^\]]*\]/g) ?? [])
     .filter((name) => !PUBLIC_CLASS.test(name));
 
 const namedTemplates = (css: string) =>

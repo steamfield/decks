@@ -13,7 +13,7 @@ Change the name, and every slide is redrawn in the other theme. Slides name what
 | Theme | What you get | Font |
 | --- | --- | --- |
 | `planes` | Solid planes that overlap and run off the slide's edges, with one large claim per slide, on near-black violet. | Mona Sans |
-| `spot` | Black, white and one amber disc. The disc grows, shrinks and travels to whatever the slide is about. | Hanken Grotesk |
+| `spot` | One yellow disc on deep green. It grows, shrinks and travels to whatever the slide is about. | Hanken Grotesk |
 | `classic` | The look the kit had before themes: hairlines and panels on near-black. The deck installs it itself, see [Decks without a theme](#decks-without-a-theme). | Inter |
 
 `decks new` writes `"extends": "planes"`. A `theme.json` with no `extends`, or a deck with no `theme.json`, has no theme and looks as it did before 1.6.

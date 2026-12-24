@@ -1,0 +1,126 @@
+/* Spot on story slides. The stage's own marks carry the subject there, so the disc is small: it opens
+   the card, and marks the beat the talk is on. A story cover has the full disc. */
+
+.od-slide.is-story .od-story-head {
+  font-size: calc(4.6 * var(--sw) * var(--deck-text-scale, 1));
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+.od-slide.is-story .od-story-head.is-wide {
+  font-size: calc(3.7 * var(--sw) * var(--deck-text-scale, 1));
+}
+
+/* ── Card ── */
+.od-slide.is-story .od-story-card {
+  padding: calc(1.5 * var(--sw)) calc(2 * var(--sw)) calc(1.5 * var(--sw)) calc(4.4 * var(--sw));
+  border: 0;
+  background: var(--od-surface);
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: calc(1.5 * var(--sw));
+    top: calc(1.65 * var(--sw));
+    width: calc(1.8 * var(--sw) * var(--deck-text-scale, 1));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--disc);
+  }
+}
+.od-slide.is-story :is(.od-rowstrip, .od-dataset-card) {
+  border: 0;
+  background: var(--od-surface);
+}
+.od-slide.is-story .od-story-lead {
+  font-size: calc(2 * var(--sw) * var(--deck-text-scale, 1));
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.od-slide.is-story .od-story-copy {
+  margin-top: calc(0.8 * var(--sw));
+  font-size: calc(1.6 * var(--sw) * var(--deck-text-scale, 1));
+  line-height: 1.3;
+  color: var(--od-text-secondary);
+}
+
+/* ── Beats ── */
+.od-beat,
+.od-beat.is-current {
+  width: calc(0.7 * var(--sw));
+  height: calc(0.7 * var(--sw));
+  border-radius: 50%;
+  background: var(--od-text-faint);
+}
+.od-beat.is-done {
+  background: var(--od-text-secondary);
+}
+.od-beat.is-current {
+  background: var(--disc);
+}
+
+/* ── Stage text ── */
+.od-slide.is-story :is(.od-stage-label, .od-stage-name) {
+  font-size: calc(34px * var(--deck-text-scale, 1));
+  letter-spacing: 0;
+}
+.od-slide.is-story .od-stage-label {
+  font-weight: 500;
+  fill: var(--od-text-muted);
+}
+.od-slide.is-story .od-stage-name {
+  font-weight: 800;
+}
+.od-slide.is-story :is(.od-stage-note, .od-stage-value, .od-stage-tag) {
+  font-size: calc(26px * var(--deck-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  fill: var(--od-text-muted);
+}
+
+/* ── Cover ── */
+.od-slide.is-story.is-story-cover {
+  background: var(--od-canvas);
+}
+.od-slide.is-story .od-cover-frame {
+  padding: calc(9.3 * var(--sh)) calc(6.25 * var(--lw));
+}
+.od-slide.is-story .od-title {
+  font-size: calc(7.6 * var(--sw) * var(--deck-text-scale, 1));
+  line-height: 0.94;
+}
+.od-slide.is-story .od-cover-lede {
+  margin-top: calc(2.2 * var(--sw));
+  font-size: calc(2.2 * var(--sw) * var(--deck-text-scale, 1));
+}
+.od-slide.is-story .od-byline {
+  max-width: calc(24 * var(--sw));
+  font-size: calc(1.5 * var(--sw) * var(--deck-text-scale, 1));
+}
+/* A cover with its own picture has no disc. */
+.is-story-cover:where(:not(:has(.od-stage-background))) .od-cover-frame:only-child {
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: calc(26 * var(--sw));
+    top: calc(-36 * var(--sh));
+    width: calc(78 * var(--sw));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--disc);
+  }
+  & > .od-cover-body {
+    --od-text: var(--on-disc);
+    --od-text-secondary: var(--on-disc);
+    --od-text-muted: var(--on-disc);
+    --od-cyan: var(--on-disc);
+    margin-block: calc(4 * var(--sh)) auto;
+    margin-left: calc(32 * var(--sw));
+    max-width: calc(54 * var(--sw));
+    color: var(--on-disc);
+  }
+}
