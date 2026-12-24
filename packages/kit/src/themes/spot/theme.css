@@ -7,7 +7,7 @@
   --theme-body: 48px;
   --theme-title-weight: 800;
   --theme-title-tracking: -0.04em;
-  --on-disc: #07231b;
+  --on-disc: color-mix(in oklab, var(--od-canvas) 62%, black);
   --disc: var(--od-amber);
 }
 
@@ -80,7 +80,7 @@
 /* Type that sits on the disc. */
 [data-deck-composition="cover"] [data-deck-part="title"],
 [data-deck-composition="section"] [data-deck-part="label"],
-[data-deck-composition="number"] :is([data-deck-part="value"], [data-deck-part="support"]),
+[data-deck-composition="number"] [data-deck-part="value"],
 [data-deck-composition="list"] [data-deck-part="title"],
 [data-deck-composition="split"] > * [data-deck-part="side"]:last-child,
 [data-deck-composition="close"] * {
@@ -202,11 +202,6 @@
   letter-spacing: -0.02em;
   line-height: 1.08;
 }
-[data-deck-composition="number"] [data-deck-part="support"] {
-  --od-text: #f4f6ee;
-  color: var(--od-text) !important;
-}
-
 /* ── Change: the disc holds what it is now ── */
 [data-deck-composition="change"] > [data-deck-shape] {
   --d: 1010px;
