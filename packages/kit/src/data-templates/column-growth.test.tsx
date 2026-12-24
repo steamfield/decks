@@ -138,9 +138,9 @@ it("accents the last column and value, dims the others and reveals the change, t
   expect(lastMark).toHaveStyle({ backgroundColor: ink("violet", 3) });
   expect(lastValue).toHaveStyle({ color: ink("violet", 3) });
   expect(items().map(opacity)).toEqual(full);
-  expect(marks()).toEqual([0.45, 0.45, 1]);
-  expect(text()).toEqual([0.72, 0.72, 1]);
-  expect(periods()).toEqual([0.72, 0.72, 1]);
+  expect(marks()).toEqual([0.4, 0.4, 1]);
+  expect(text()).toEqual([0.6, 0.6, 1]);
+  expect(periods()).toEqual([0.6, 0.6, 1]);
   expect(screen.getByText(summary)).toBeVisible();
   expect(screen.getByText("2023 to 2025")).toBeVisible();
   expect(current()).toEqual([lastMark]);

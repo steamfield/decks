@@ -60,9 +60,9 @@ it("highlight on a row tied for the lead accents only that row", async () => {
   await emphasize([west, north, south], "North");
   expect(current()).toEqual(["North"]);
   expect(board()).toEqual([
-    [["West", "42"], 0.45, 0.72, 0.72],
+    [["West", "42"], 0.4, 0.6, 0.6],
     [["North", "42"], 1, 1, 1],
-    [["South", "17"], 0.45, 0.72, 0.72],
+    [["South", "17"], 0.4, 0.6, 0.6],
   ]);
 });
 
@@ -70,8 +70,8 @@ it("highlight on the last row keeps the order, the values and the axis from zero
   await emphasize([north, east, south], "South");
   expect(current()).toEqual(["South"]);
   expect(board()).toEqual([
-    [["North", "42"], 0.45, 0.72, 0.72],
-    [["East", "30"], 0.45, 0.72, 0.72],
+    [["North", "42"], 0.4, 0.6, 0.6],
+    [["East", "30"], 0.4, 0.6, 0.6],
     [["South", "17"], 1, 1, 1],
   ]);
   expect(ticks()).toEqual(["0", "10", "20", "30", "40", "50"]);

@@ -115,7 +115,7 @@ it("names the one labelled point and dims the other two on the second beat, then
   expect(screen.queryByTitle("Chart lines")).not.toBeInTheDocument();
   await view.next();
   await settled();
-  expect(opacities()).toEqual([1, 0.45, 0.45]);
+  expect(opacities()).toEqual([1, 0.4, 0.4]);
   expect(screen.getAllByRole("img", { current: true })).toEqual([dot]);
   expect(dot).toHaveStyle({ backgroundColor: ink(theme().data.accent, 3) });
   expect(name).toBeVisible();
@@ -150,7 +150,7 @@ it.each([
   expect(wipe()).toBe(1);
   expect(screen.getByRole("img", { name })).toBeVisible();
   expect(svg?.querySelector("line")).toHaveStyle({ stroke: ink(theme().data.accent, 3) });
-  expect(opacities()).toEqual([0.45, 0.45, 0.45]);
+  expect(opacities()).toEqual([0.4, 0.4, 0.4]);
   await view.previous();
   await settled();
   expect(wipe()).toBe(0);

@@ -125,8 +125,8 @@ it("accents only the focus cell, shows its share and reverses the step-back", as
   await tick(1.5);
   expect(screen.getByRole("img", { current: true })).toBe(focusColumn);
   expect(focusCell).toHaveStyle({ backgroundColor: ink(theme().data.accent, 3), opacity: 1 });
-  expect(others.map(opacity)).toEqual([0.135, 0.315, 0.135]);
-  expect([day, night].map(opacity)).toEqual([1, 0.72]);
+  expect(others.map(opacity)).toEqual([0.12, 0.28, 0.12]);
+  expect([day, night].map(opacity)).toEqual([1, 0.6]);
   expect(share).toBeVisible();
 
   await view.previous();
@@ -173,7 +173,7 @@ it("prints the completed focus, with localized affixed totals and one accessible
   const other = screen.getByRole("img", { name: "River: €1.234,5k; Day 97%, Night 3%" });
   expect(marks).toEqual([current, other]);
   expect(cells(current)[0]).toHaveStyle({ backgroundColor: ink(theme().data.accent, 3) });
-  expect(cells(other).map(opacity)).toEqual([0.315, 0.135]);
+  expect(cells(other).map(opacity)).toEqual([0.28, 0.12]);
   expect(screen.getByText("€1.234,5k")).toBeVisible();
   expect(screen.getByText("34%")).toBeVisible();
 });

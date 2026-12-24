@@ -33,7 +33,7 @@ const templates: {
       ],
       source: "Harbour log",
     },
-    parts: ["panel", "source"],
+    parts: ["panel", "rule", "source"],
   },
   "command-line": {
     props: { template: "command-line", command: "bun add @steamfield/decks" },
@@ -75,7 +75,7 @@ const templates: {
   },
   "logo-reveal": {
     props: { template: "logo-reveal", src: "/inlet.svg", alt: "Inlet Press wordmark" },
-    parts: [],
+    parts: ["rule"],
   },
   "lower-third": {
     props: { template: "lower-third", name: "Mira Chen", role: "Harbour pilot" },
@@ -97,7 +97,7 @@ const templates: {
   },
   "photo-reveal": {
     props: { template: "photo-reveal", src: "/inlet.svg", alt: "Pines", caption: "Fog rolls in." },
-    parts: ["media", "caption", "title"],
+    parts: ["media", "rule", "caption", "title"],
   },
   "process-flow": {
     props: { template: "process-flow", steps: ["Scan the pass.", "Assign a berth."] },
@@ -224,10 +224,10 @@ it.each<[MotionTemplateProps, string[]]>([
   [{ ...templates["title-reveal"].props, subtitle: "A field study" }, ["title", "rule", "support"]],
   [{ ...templates["end-card"].props, link: "inlet.example" }, ["title", "rule", "support"]],
   [{ ...templates["device-mockup"].props, caption: "Both crews." }, ["media", "support"]],
-  [{ ...templates["logo-reveal"].props, tagline: "Field guides." }, ["support"]],
+  [{ ...templates["logo-reveal"].props, tagline: "Field guides." }, ["rule", "support"]],
   [
     { ...templates["photo-reveal"].props, credit: "M. Chen" },
-    ["media", "caption", "title", "support"],
+    ["media", "rule", "caption", "title", "support"],
   ],
   [{ ...templates["scramble-text"].props, label: "Status" }, ["title", "support"]],
 ])("names the part an optional prop adds: %o", async (props, expected) => {

@@ -115,8 +115,8 @@ it("click 2 keeps the leader forward and current, and dims the other rows", asyn
   await tick(1.2);
   expect(board()).toEqual([
     [1, 1, 1],
-    [0.45, 0.72, 0.72],
-    [0.45, 0.72, 0.72],
+    [0.4, 0.6, 0.6],
+    [0.4, 0.6, 0.6],
   ]);
   expect(leaders()).toEqual(["North"]);
   await view.previous();
@@ -138,7 +138,7 @@ it("click 2 keeps every row tied for the lead forward and current", async () => 
   expect(tied.map(rowOpacity)).toEqual([
     [1, 1, 1],
     [1, 1, 1],
-    [0.45, 0.72, 0.72],
+    [0.4, 0.6, 0.6],
   ]);
   expect(leaders()).toEqual(["West", "North"]);
 });

@@ -122,7 +122,7 @@ it("lands the accent and current state with the last market and restores earlier
   const view = await show({ accent: "violet" }, { click: 2 });
   const first = screen.getByRole("img", { name: "All travel: 800" });
   const earlierText = screen.getByText("All travel");
-  expect(first).toHaveStyle({ backgroundColor: theme().data.mark, opacity: 0.45 });
+  expect(first).toHaveStyle({ backgroundColor: theme().data.mark, opacity: 0.4 });
   expect(earlierText).toBeVisible();
   expect(opacity(earlierText)).toBe(1);
   expect(current()).toEqual([]);
@@ -133,7 +133,7 @@ it("lands the accent and current state with the last market and restores earlier
   const focus = screen.getByRole("img", { name: "Ferries: 20", current: true });
   expect(focus).toHaveStyle({ backgroundColor: ink("violet", 3), opacity: 1 });
   expect(earlierText).toBeVisible();
-  expect(opacity(earlierText)).toBe(0.72);
+  expect(opacity(earlierText)).toBe(0.6);
   await view.previous();
   await tick(1.2);
   expect(current()).toEqual([]);
