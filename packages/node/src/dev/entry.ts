@@ -5,6 +5,10 @@ import { mathStylesheet } from "../mdx/math";
 import type { ResolvedDeck } from "./config";
 import { PUBLIC_SPECIFIERS } from "./specifiers";
 
+/** Browser code that puts a startup `error` on the page, where the slides would have been. */
+export const SHOW_START_FAILURE =
+  'document.getElementById("deck-root").textContent = "The deck failed to start: " + error.message;';
+
 /** `remote` is set by `decks dev --remote`; the window then reports to the remote relay. */
 export function entryModule(deck: ResolvedDeck, remote = false): string {
   const options = remote
@@ -32,7 +36,7 @@ mountDeck({ manifest, slides, frontmatter, layers,${deck.theme ? " theme," : ""}
 }${options});
 }).catch(error => {
   reportError(error);
-  document.getElementById("deck-root").textContent = "The deck failed to start: " + error.message;
+  ${SHOW_START_FAILURE}
 });`;
 }
 
