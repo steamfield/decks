@@ -1,7 +1,7 @@
 import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { test as base, type Page } from "@playwright/test";
-import type { ResolvedDeck } from "@steamfield/decks/node";
+import { loadDeck, type ResolvedDeck } from "@steamfield/decks/node";
 import { deckDriver } from "./deck-driver";
 import { deckServer } from "./deck-server";
 import { motionClock } from "./motion-clock";
@@ -46,6 +46,17 @@ export async function throttleCPU(page: Page) {
   await session.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
+/**
+ * Gives an example deck a dependency cache of the worker's own. Several workers serve the same
+ * example, and Vite servers that fill one empty cache together can leave a page waiting for good.
+ */
+async function ownCache(dir: string | ResolvedDeck, worker: number): Promise<ResolvedDeck> {
+  const deck = typeof dir === "string" ? await loadDeck(dir) : dir;
+  if (!deck.dir.startsWith(resolve("examples") + sep)) return deck;
+  const vite = { cacheDir: `node_modules/.vite/worker-${worker}`, ...deck.config.vite };
+  return { ...deck, config: { ...deck.config, vite } };
+}
+
 export const test = base.extend<
   {
     editableDeck: { dir: string; url: string };
@@ -70,11 +81,11 @@ export const test = base.extend<
     { auto: true },
   ],
   deckServer: [
-    async ({ browser }, use) => {
+    async ({ browser }, use, { parallelIndex }) => {
       const servers: Awaited<ReturnType<typeof deckServer>>[] = [];
       try {
         await use(async (dir) => {
-          const server = await deckServer(browser, dir);
+          const server = await deckServer(browser, await ownCache(dir, parallelIndex));
           servers.push(server);
           return server;
         });
