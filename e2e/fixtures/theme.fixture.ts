@@ -20,6 +20,11 @@ export const slides = {
   oldClaim: 9,
   newClaim: 10,
   steps: 11,
+  agenda: 12,
+  processFlow: 13,
+  lineTrend: 14,
+  columnGrowth: 15,
+  wrapped: 16,
 };
 
 /** Where the shape stands on each slide, in canvas pixels. On a rail it follows the current stop. */
@@ -28,6 +33,8 @@ export const places = {
   stop: (index: number) => ({ x: 130 + 500 * index, y: 400, width: 80, height: 80 }),
   aside: { x: 1200, y: 700, width: 200, height: 200 },
 };
+
+const kitImport = 'import { DataTemplate, MotionTemplate } from "@steamfield/decks/kit";';
 
 const files = {
   "package.json": '{"private":true,"type":"module"}',
@@ -92,6 +99,23 @@ export function Growing() {
 <Steps from={0}><ul data-deck-part="items"><li>Gamma</li><li>Delta</li></ul></Steps>
 
 <Stagger at={0} as="ul" data-deck-part="items"><span>North</span><span>South</span></Stagger>`,
+  "slides/12-agenda.mdx": `${kitImport}
+
+<MotionTemplate template="agenda" items={["Read", "Tag", "Reply"]} current={2} />`,
+  "slides/13-process-flow.mdx": `${kitImport}
+
+<MotionTemplate template="process-flow" steps={["Read", "Tag", "Reply"]} />`,
+  "slides/14-line-trend.mdx": `${kitImport}
+
+<DataTemplate template="line-trend" source="Test" x={["Jan", "Feb", "Mar"]} series={[{ label: "Chat", values: [12, 20, 52] }, { label: "Email", values: [58, 40, 33] }]} />`,
+  "slides/15-column-growth.mdx": `${kitImport}
+
+<DataTemplate template="column-growth" source="Test" columns={[{ label: "2023", value: 40 }, { label: "2024", value: 55 }, { label: "2025", value: 90 }]} />`,
+  // What decks new writes.
+  "slides/16-wrapped.mdx": `<div className="od-slide">
+  <h1 className="od-h2">One claim</h1>
+  <ul className="od-body"><li>One point</li></ul>
+</div>`,
   // The wrappers stop short of the frame, so only their parts make a transition open them.
   "slides/09-old-claim.mdx": `<div aria-label="Old wrapper" style={{ position: "absolute", inset: 40 }}><h1 data-deck-part="title" style={{ position: "absolute", left: 100, top: 100, margin: 0, "--od-text": "rgb(255, 0, 0)", fontSize: 160, lineHeight: 1 }}>Old claim</h1></div>`,
   "slides/10-new-claim.mdx": `<div aria-label="New wrapper" style={{ position: "absolute", inset: 40 }}><h1 data-deck-part="title" style={{ position: "absolute", left: 100, top: 100, margin: 0, "--od-text": "rgb(0, 255, 0)", fontSize: 160, lineHeight: 1 }}>New claim</h1><div data-deck-part="panel" aria-label="Panel" style={{ position: "absolute", left: 100, top: 500 }}><div data-deck-part="label">Inside the panel</div></div></div>`,

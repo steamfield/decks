@@ -263,3 +263,17 @@ it("timeline-sweep marks the newest event as the current step", async () => {
   await view.next();
   expect(current()).toBe("JuneService opens.");
 });
+
+it("comparison-split marks the side being talked about, whichever click it starts on", async () => {
+  const { wrapper, next } = await show(
+    { ...templates["comparison-split"].props, at: 1 },
+    { click: 0 },
+  );
+  const current = () =>
+    parts(wrapper, "side").map((side) => side.hasAttribute("data-deck-current"));
+  expect(current()).toEqual([false, false]);
+  await next();
+  expect(current()).toEqual([true, false]);
+  await next();
+  expect(current()).toEqual([false, true]);
+});

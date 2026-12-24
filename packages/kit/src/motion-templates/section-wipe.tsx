@@ -1,6 +1,6 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { riseWords } from "./rise-words";
@@ -12,7 +12,7 @@ export function SectionWipe({
   number,
   title,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"section-wipe">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`section-wipe: invalid at ${at}`);
   if (!number.trim()) throw new Error(`section-wipe: invalid number ${JSON.stringify(number)}`);

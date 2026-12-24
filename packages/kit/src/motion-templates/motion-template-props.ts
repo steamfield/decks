@@ -5,7 +5,7 @@ import type { Hue } from "../theme/theme-resolve";
 export interface TemplateBase {
   /** The click the entrance plays on; 0 (the default) plays it on arrival. */
   readonly at?: number;
-  /** A theme ramp to accent with; the deck theme's colours, never a raw colour. Default `data.accent`. */
+  /** A theme ramp to accent with; the deck theme's colours, never a raw colour. Default: the named theme's `data.accent`, else cyan. */
   readonly accent?: Hue;
 }
 

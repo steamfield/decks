@@ -55,6 +55,16 @@
   /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
   padding: var(--theme-frame, 100px 120px) !important;
 }
+/* The kit's own slide wrapper is the frame instead, and lets the theme's shapes show through. */
+[data-deck-themed]:has(> .od-slide) {
+  /* biome-ignore lint/complexity/noImportantStyles: answers base.css's !important */
+  padding: 0 !important;
+}
+[data-deck-themed] > .od-slide:not(.is-story) {
+  position: static;
+  padding: var(--theme-frame, 100px 120px);
+  background: none;
+}
 
 /* ── Lists ── */
 [data-deck-composition] [data-deck-part="items"] {

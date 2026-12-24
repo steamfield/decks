@@ -1,7 +1,7 @@
 import { duration, ease } from "@react-decks/motion";
 import { registerSettleProbe } from "@react-decks/runtime";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./spotlight.module.css";
 import { useTemplateMotion } from "./use-template-motion";
@@ -13,7 +13,7 @@ export function Spotlight({
   y,
   label,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"spotlight">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`spotlight: at must be a non-negative whole number, got ${at}`);

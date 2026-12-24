@@ -1,6 +1,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import styles from "./icon-array.module.css";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
@@ -13,7 +13,7 @@ export function IconArray({
   total,
   label,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"icon-array">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`icon-array: invalid at ${at}`);
   if (!Number.isInteger(total) || total < 1 || total > 100)

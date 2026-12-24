@@ -1,7 +1,7 @@
 import { duration, ease, type gsap, useTween } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useMemo, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink, theme } from "../theme/theme";
 import styles from "./donut-build.module.css";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
@@ -20,7 +20,7 @@ export function DonutBuild({
   prefix = "",
   suffix = "",
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"donut-build">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`donut-build at must be a nonnegative integer, got ${at}`);

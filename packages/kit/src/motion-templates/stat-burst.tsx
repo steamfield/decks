@@ -1,6 +1,6 @@
 import { duration, ease, stagger, useTween } from "@react-decks/motion";
 import { useMemo, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import { numberFormat, useNumberLocale } from "./format-number";
 import type { TemplateProps } from "./motion-template-props";
@@ -15,7 +15,7 @@ export function StatBurst({
   prefix = "",
   suffix = "",
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"stat-burst">) {
   if (!Number.isInteger(at) || at < 0)
     throw new Error(`stat-burst at must be a nonnegative integer, got ${at}`);

@@ -1,6 +1,6 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./quote-card.module.css";
@@ -11,7 +11,7 @@ export function QuoteCard({
   quote,
   source,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"quote-card">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`quote-card: invalid at ${at}`);
   if (!quote.trim()) throw new Error(`quote-card: invalid quote ${JSON.stringify(quote)}`);

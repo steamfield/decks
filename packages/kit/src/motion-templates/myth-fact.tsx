@@ -1,6 +1,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import styles from "./myth-fact.module.css";
@@ -11,7 +11,7 @@ export function MythFact({
   myth,
   fact,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"myth-fact">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`myth-fact: at must be a non-negative whole number, got ${at}`);

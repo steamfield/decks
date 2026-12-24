@@ -268,6 +268,7 @@ export function LineTrend(props: DataProps<"line-trend">): ReactNode {
               <div
                 key={index}
                 data-deck-part={index === focus ? "finding" : undefined}
+                data-deck-current={index === focus && emphasized ? "" : undefined}
                 className={styles.endLabel}
                 ref={end}
                 style={{ top: `${top}%` }}

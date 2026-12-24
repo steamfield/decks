@@ -374,5 +374,10 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
   arrives. The ten sample slides match the approved stills.
 - Pixel comparison with `b938a42`, final click of 206 slides in twelve decks: one differs, a label in
   `data-templates` that moved one pixel. For phase 3: step numbers flash white as the disc leaves them.
+- Phase 1 review: four blockers and one follow-up, all fixed. The kit's `.od-slide` wrapper (what
+  `decks new` writes) hid the shapes; Spot counted clicks from 0, so templates now mark the current side
+  and finding with `data-deck-current`; the current row of `agenda` rested on a transform; the accent
+  default recoloured decks with no theme, so it is `defaultAccent()`; named parts are observed for size,
+  because a template's wrapper has no box. `e2e/theme-rest.spec.ts` covers the resting places.
 
 ## Follow-ups

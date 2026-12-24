@@ -1,7 +1,7 @@
 import { duration, ease, type gsap } from "@react-decks/motion";
 import { useSlide } from "@react-decks/runtime";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
 import { slidePlane } from "./slide-plane";
@@ -11,7 +11,7 @@ import { useTemplateMotion } from "./use-template-motion";
 export function TimelineSweep({
   events,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"timeline-sweep">) {
   if (!Number.isSafeInteger(at) || at < 0)
     throw new Error(`timeline-sweep: at must be a non-negative whole number, got ${at}`);

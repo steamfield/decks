@@ -1,6 +1,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import type { TemplateProps } from "./motion-template-props";
 import { useTemplateMotion } from "./use-template-motion";
 import styles from "./venn-overlap.module.css";
@@ -9,7 +9,7 @@ export function VennOverlap({
   sets,
   overlap,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"venn-overlap">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`venn-overlap: invalid at ${at}`);
   if (sets.length !== 2 && sets.length !== 3)

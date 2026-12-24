@@ -1,6 +1,6 @@
 import { duration, ease } from "@react-decks/motion";
 import { useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import styles from "./agenda.module.css";
 import { arrive } from "./arrive";
 import type { TemplateProps } from "./motion-template-props";
@@ -11,7 +11,7 @@ export function Agenda({
   items,
   current,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"agenda">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`agenda: invalid at ${at}`);
   if (!items.length || items.length > 7)
@@ -76,7 +76,7 @@ export function Agenda({
           { x: 0, duration: duration.slow, ease: ease.land },
           index ? spread : 0,
         );
-        tl.fromTo(row, { x: 0 }, { x: "0.75em", duration: duration.slow, ease: ease.land }, start);
+        tl.fromTo(row, { x: "-0.75em" }, { x: 0, duration: duration.slow, ease: ease.land }, start);
       } else {
         tl.fromTo(
           row.firstElementChild,

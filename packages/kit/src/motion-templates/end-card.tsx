@@ -1,6 +1,6 @@
 import { duration, ease, SplitText, stagger } from "@react-decks/motion";
 import { useLayoutEffect, useRef } from "react";
-import { ink, theme } from "../theme/theme";
+import { defaultAccent, ink } from "../theme/theme";
 import { arrive } from "./arrive";
 import styles from "./end-card.module.css";
 import type { TemplateProps } from "./motion-template-props";
@@ -12,7 +12,7 @@ export function EndCard({
   title,
   link,
   at = 0,
-  accent = theme().data.accent,
+  accent = defaultAccent(),
 }: TemplateProps<"end-card">) {
   if (!Number.isSafeInteger(at) || at < 0) throw new Error(`end-card: invalid at ${at}`);
   if (!title.trim()) throw new Error(`end-card: invalid title ${JSON.stringify(title)}`);
