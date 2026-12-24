@@ -9,26 +9,26 @@ const cover = `<Cover>
 </Cover>`;
 
 for (const theme of THEME_NAMES)
-  base(
-    `a cover's two small lines stand clear of each other in ${theme}`,
-    async ({ page, deckServer }) => {
-      const server = await kitFixture(deckServer, {
-        "theme.json": JSON.stringify({ extends: theme }),
-        "slides/01-cover.mdx": cover,
-      });
-      try {
-        await page.goto(server.url);
-        const who = await page.getByText("Priya Natarajan").boundingBox();
-        const where = await page.getByText("Transit review, October").boundingBox();
-        if (!who || !where) throw new Error("A line of the cover is missing");
-        const apart =
-          who.y + who.height <= where.y ||
-          where.y + where.height <= who.y ||
-          who.x + who.width <= where.x ||
-          where.x + where.width <= who.x;
-        expect(apart, JSON.stringify({ who, where })).toBe(true);
-      } finally {
-        await server.close();
-      }
-    },
-  );
+  test(`a cover's two small lines stand clear of each other in ${theme}`, async ({
+    page,
+    deckServer,
+  }) => {
+    const server = await kitFixture(deckServer, {
+      "theme.json": JSON.stringify({ extends: theme }),
+      "slides/01-cover.mdx": cover,
+    });
+    try {
+      await page.goto(server.url);
+      const who = await page.getByText("Priya Natarajan").boundingBox();
+      const where = await page.getByText("Transit review, October").boundingBox();
+      if (!who || !where) throw new Error("A line of the cover is missing");
+      const apart =
+        who.y + who.height <= where.y ||
+        where.y + where.height <= who.y ||
+        who.x + who.width <= where.x ||
+        where.x + where.width <= who.x;
+      expect(apart, JSON.stringify({ who, where })).toBe(true);
+    } finally {
+      await server.close();
+    }
+  });
