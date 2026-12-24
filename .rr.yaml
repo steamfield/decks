@@ -18,6 +18,11 @@ lock:
   wait_timeout: 15m
 
 defaults:
+  # Rolldown starts a thread per core and each keeps its own heap, so on prod's 18 cores a deck
+  # build held 1.5 GB; with two threads it holds 1.1 GB and takes about as long. Without this, a
+  # browser shard on prod runs out of memory. Tasks get it, `rr run` does not.
+  env:
+    ROLLDOWN_WORKER_THREADS: "2"
   setup:
     - bun install --frozen-lockfile
 
