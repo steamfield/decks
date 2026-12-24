@@ -394,6 +394,10 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
   `data-deck-composition`). The scaffold's accent has no test of its own.
 - Planes against 1.6: what moved is in the changelog's 1.7.0 section. The ten decks with a design of
   their own are pixel-identical to 1.6.
+- Fix review: two regressions and one gap, all fixed. A kit quote was invisible on Planes' paper, a wide
+  logo or two lines in one step ran into each other on a Spot cover, and Planes drew no paper for a
+  quote inside a layout. The switch's posters now load with its script, which keeps the landing page
+  inside its weight budget.
 
 ## Follow-ups
 
