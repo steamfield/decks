@@ -368,7 +368,7 @@ runs, a theme editor, and per-theme React components. The page switches theme by
 | The contract will need new kinds or parts | It is internal until four themes have used it. After that, adding one is a minor release, because `contract.css` gives it a default in every theme. |
 | Themes converge because they style the same thirteen kinds | The greyscale thumbnail check in the spec, in phase 2, before anything is built |
 | Long titles and missing parts break an absolute layout | Themes lay out in flow where a part is optional; `decks inspect` runs in every theme |
-| Classification guesses wrong | The kind is in `decks inspect` output, and frontmatter overrides it |
+| Classification guesses wrong | Frontmatter overrides the kind, which is on the slide root as `data-deck-composition` |
 
 Known design work left in the spike: the heat grid's last row touches its source line in both themes,
 Spot's struck-out myth slide keeps its pink, and a list with no title leaves an empty corner.

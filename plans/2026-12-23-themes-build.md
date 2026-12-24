@@ -267,8 +267,8 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/themes/planes/theme.css, packages/kit/src/themes/planes/story.css, packages/kit/src/motion-templates/, packages/kit/src/styles/ | contracts, packages/kit/src/styles/planes.css | e2e/theme-planes.spec.ts | opus | pending | | no motion template or global stylesheet names a look |
-| b | M | packages/kit/src/data-templates/, packages/kit/src/themes/planes/data.css | contracts, packages/kit/src/data-templates/chart-frame.tsx | packages/kit/src/data-templates/data-tokens.test.tsx, e2e/theme-planes-data.spec.ts | opus | pending | | bar width, corner and line weight are `data` tokens, and no data template names a look |
+| a | M | packages/kit/src/themes/planes/theme.css, packages/kit/src/themes/planes/story.css, packages/kit/src/motion-templates/, packages/kit/src/styles/ | contracts, packages/kit/src/styles/planes.css | e2e/theme-planes.spec.ts | opus | merged | | no motion template or global stylesheet names a look |
+| b | M | packages/kit/src/data-templates/, packages/kit/src/themes/planes/data.css | contracts, packages/kit/src/data-templates/chart-frame.tsx | packages/kit/src/data-templates/data-tokens.test.tsx, e2e/theme-planes-data.spec.ts | opus | merged | | bar width, corner and line weight are `data` tokens, and no data template names a look |
 
 #### Lane 2a brief
 
@@ -323,8 +323,8 @@ Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/kit/src/themes/spot/ | contracts, packages/kit/src/themes/planes/theme.css | | opus | pending | | Spot passes the spec's quality bar on layouts, story cards and templates |
-| b | M | tests/theme-rules.test.ts, e2e/theme-inspect.spec.ts, scripts/theme-shots.mjs | contracts, tests/kit-guard-design-literals.test.ts | | sonnet | pending | | the theme CSS rules are tested and `decks inspect` runs in both themes in the gate |
+| a | M | packages/kit/src/themes/spot/ | contracts, packages/kit/src/themes/planes/theme.css | | opus | merged | | Spot passes the spec's quality bar on layouts, story cards and templates |
+| b | M | tests/theme-rules.test.ts, e2e/theme-inspect.spec.ts, scripts/theme-shots.mjs | contracts, tests/kit-guard-design-literals.test.ts | | sonnet | merged | | the theme CSS rules are tested and `decks inspect` runs in both themes in the gate |
 
 Inline: pixel comparison of the custom example decks against `b938a42`.
 
@@ -336,8 +336,8 @@ Depends on: phase 3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | site/ | site/AGENTS.md, site/src/pages/index.astro | | opus | pending | | the section works live, without JavaScript and on a phone, and the site's own checks pass |
-| b | S | packages/node/src/cli/commands/new.ts, packages/node/src/cli/commands/new.test.ts, packages/node/templates/ | contracts | | opus | pending | | `decks new talk --theme spot` starts a Spot deck |
+| a | M | site/ | site/AGENTS.md, site/src/pages/index.astro | | opus | merged | | the section works live, without JavaScript and on a phone, and the site's own checks pass |
+| b | S | packages/node/src/cli/commands/new.ts, packages/node/src/cli/commands/new.test.ts, packages/node/templates/ | contracts | | opus | merged | | `decks new talk --theme spot` starts a Spot deck |
 
 Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `cli.md`, the
 `deck-design` skill, the changelog, and the RFC marked with what landed.
@@ -380,5 +380,22 @@ Inline: `docs/guide/themes.md`, links from `kit.md`, `getting-started.md` and `c
   and finding with `data-deck-current`; the current row of `agenda` rested on a transform; the accent
   default recoloured decks with no theme, so it is `defaultAccent()`; named parts are observed for size,
   because a template's wrapper has no box. `e2e/theme-rest.spec.ts` covers the resting places.
+- Phases 2 to 4 were done inline on one branch, `deliver/themes-2`, because Planes, Spot and the shared
+  stylesheet kept changing together. They share one gate and one final review in place of a review per
+  phase.
+- A heading over a template has a kind only when the template is a chart. Giving the other templates one
+  broke `agenda` in both themes.
+- `tests/theme-inspect.test.ts` inspects `theme-sample`, `recipes`, `data-templates` and `guide-demos` in
+  every theme.
+- Exercising `decks new --theme spot` found two lines of a cover printed over each other, and a chart
+  accent the theme does not use. Both fixed, the first with `e2e/theme-cover.spec.ts`.
+- Final review, two reviewers: nine blockers and six follow-ups, all fixed except two. The kind of each
+  slide is not printed by `decks inspect` (the RFC says it would be; it is on the slide root as
+  `data-deck-composition`). The scaffold's accent has no test of its own.
+- Planes against 1.6: what moved is in the changelog's 1.7.0 section. The ten decks with a design of
+  their own are pixel-identical to 1.6.
 
 ## Follow-ups
+
+- Print each slide's kind in `decks inspect` for a themed deck.
+- The other eight themes, and the `/themes/` page once there are four.
