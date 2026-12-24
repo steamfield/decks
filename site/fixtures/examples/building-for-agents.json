@@ -192,8 +192,8 @@
       "slide": 8,
       "beat": 4,
       "beats": 5,
-      "lead": "Each error has one row in a table.",
-      "body": "The row sets its exit code and whether a retry can work. A missing row fails the build."
+      "lead": "Each error class carries its exit code.",
+      "body": "It also says whether a retry can work. The exit table is derived from the classes, so nothing is written twice."
     },
     {
       "slide": 8,

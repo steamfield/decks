@@ -1,6 +1,6 @@
 {
   "title": "Data templates",
-  "slides": 14,
+  "slides": 16,
   "slideTitles": [
     "Harbour ferry ridership fell after its spring peak.",
     "Ferry trips more than doubled from 2021 to 2025.",
@@ -15,7 +15,9 @@
     "Riverside draws the most riders on Saturdays.",
     "Ferry trips reached 84% of the monthly goal.",
     "Harbor commutes are 10% of ferry trips.",
-    "Commuters take 67% of Harbor trips."
+    "Commuters take 67% of Harbor trips.",
+    "Harbour peaked in spring as River kept growing.",
+    "The night ferry grew from nothing in four years."
   ],
   "startSlide": 1,
   "startBeat": 0,
@@ -239,6 +241,34 @@
     },
     {
       "slide": 14,
+      "beat": 1,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 15,
+      "beat": 0,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 15,
+      "beat": 1,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 16,
+      "beat": 0,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 16,
       "beat": 1,
       "beats": 1,
       "lead": "",

@@ -184,16 +184,6 @@ async function record(page, port, name) {
     );
   };
   let state = await settled(0);
-  if (entryOf(name)?.featured && !state.lead) {
-    await page.waitForFunction(
-      () => window.messages.some((m) => m.type === "decks:state" && m.settled && m.lead),
-      null,
-      { timeout: 30_000, polling: 100 },
-    );
-    state = await page.evaluate(() =>
-      window.messages.filter((m) => m.type === "decks:state" && m.settled && m.lead).at(-1),
-    );
-  }
   const meta = await page.evaluate(() => window.messages.find((m) => m.type === "decks:meta"));
   if (!meta) throw new Error(`${name}: no decks:meta before the first state`);
   let requestId = 0;
