@@ -2,7 +2,8 @@
 // `demo="<deck>/<slide>"` (or `<deck>/<first>..<last>` for a slide transition or a morph)
 // plays that slide range of an example deck beside its code on the site; in plain Markdown it
 // stays an ordinary code block. A slide is named by its file's stem without the number prefix
-// (`slides/42-stagger.mdx` is `stagger`). scripts/demo.mjs builds and records the deck and
+// (`slides/42-stagger.mdx` is `stagger`). Adjacent fences that also carry
+// `option="<legend>: <label>"` share one player on the site. scripts/demo.mjs builds and records the deck and
 // shoots each demo's poster at its last step into public/posters/demos/<deck>/.
 //
 // No relative imports: scripts/demo.mjs loads this file under plain Node.
@@ -43,8 +44,38 @@ export type DemoOption = { legend: string; label: string };
  *
  * @throws {Error} When the colon, the legend or the label is missing; the message quotes the attribute.
  */
-export function parseOption(_meta: string | undefined): DemoOption | null {
-  throw new Error("not implemented");
+export function parseOption(meta: string | undefined): DemoOption | null {
+  const value = meta?.match(/(?:^|\s)option="([^"]*)"/)?.[1];
+  if (value === undefined) return null;
+  const [legend = "", ...rest] = value.split(":");
+  const option = { legend: legend.trim(), label: rest.join(":").trim() };
+  if (!option.legend || !option.label)
+    throw new Error(`option="${value}": expected option="<legend>: <label>"`);
+  return option;
+}
+
+/** The option as its fence spells it, for error messages. */
+export const optionAttribute = ({ legend, label }: DemoOption) => `option="${legend}: ${label}"`;
+
+/** What a demo fence's info string asks for; only a slide range can be one value of an option. */
+export type DemoRequest = { ref: RangeRef; option: DemoOption } | { ref: DemoRef; option: null };
+
+/**
+ * The demo and option of a fence info string, or null when it asks for no demo.
+ *
+ * @throws {Error} When either attribute is malformed, or `option` has no slide range to belong to.
+ */
+export function parseDemoRequest(meta: string | undefined): DemoRequest | null {
+  const ref = parseDemo(meta);
+  const option = parseOption(meta);
+  if (!option) return ref && { ref, option: null };
+  if (!ref)
+    throw new Error(`${optionAttribute(option)}: the fence needs a demo="<deck>/<slide>" to play`);
+  if (ref.kind === "reel")
+    throw new Error(
+      `${optionAttribute(option)}: demo="${ref.deck}" plays a whole deck; an option needs demo="<deck>/<slide>"`,
+    );
+  return { ref, option };
 }
 
 /** The demo's file-safe name, for its poster. */
@@ -93,6 +124,15 @@ export function resolveDemo(ref: RangeRef) {
   };
 }
 
+/** Reads one guide fence's demo, adding the page to the message of a malformed one. */
+function pageDemo(meta: string | undefined, page: string): DemoRef | null {
+  try {
+    return parseDemoRequest(meta)?.ref ?? null;
+  } catch (error) {
+    throw new Error(`docs/guide/${page}: ${(error as Error).message}`, { cause: error });
+  }
+}
+
 /** Every demo fence in the package guide, reels included, in page and source order. */
 function guideFences(): DemoFence[] {
   const dir = join(repo(), "docs/guide");
@@ -104,7 +144,7 @@ function guideFences(): DemoFence[] {
         // A fence closes on a line of the same backticks, so ````mdx can hold ``` blocks.
         readFileSync(join(dir, page), "utf8").matchAll(/^(`{3,})(\S*)([^\n]*)\n([\s\S]*?)^\1$/gm),
         (match) => {
-          const ref = parseDemo(match[3]);
+          const ref = pageDemo(match[3], page);
           return ref ? [{ ...ref, page, code: (match[4] ?? "").replace(/\n$/, "") }] : [];
         },
       ).flat(),
