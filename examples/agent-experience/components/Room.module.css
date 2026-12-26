@@ -22,7 +22,7 @@
 }
 
 /* The room is usually open before anyone could see this. */
-.room[data-state="opening"] .plate {
+.room[data-state="opening"] :is(.plate, .say) {
   animation: appear var(--ax-fade) 1.2s both;
 }
 
@@ -109,8 +109,7 @@
 }
 
 /* The live room draws the words, so the page's own are only there to select and to read out. */
-.room[data-state="live"] .say,
-.room[data-state="opening"] .say {
+.room[data-state="live"] .say {
   -webkit-text-fill-color: transparent;
 }
 

@@ -6,6 +6,7 @@ import { type Line, type Opening, PAGE, REGION, type Rgb } from "./scene";
 const BELOW = PAGE.height;
 const RECESS = "rgb(4 5 7 / 72%)";
 
+/** Draws what light passes through: black is wall, and a colour is an opening with that tint. */
 export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
   context.fillStyle = "black";
   context.fillRect(REGION.x, REGION.y, REGION.width, REGION.height);
@@ -13,6 +14,7 @@ export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
   for (const letters of pose.letters) drawLetters(context, letters);
 }
 
+/** Draws what is on the wall's face: painted words, and a dark recess for each shut opening. */
 export function drawSurface(context: CanvasRenderingContext2D, { lines, shut }: Surface) {
   context.fillStyle = RECESS;
   for (const opening of shut) {

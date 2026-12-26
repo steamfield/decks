@@ -23,6 +23,8 @@ export const ADDED_UP = ROWS.reduce((sum, { deaths }) => sum + deaths, 0);
 export const IN_2024 = ROWS[11].deaths;
 /** What the product's own agent answered on a local test copy, December 23, 2026. */
 export const ANSWERED = "About 24,700";
+/** What another agent said of the same total about ten minutes earlier, before it reread the rows. */
+export const DOUBTED = { quote: "looks about 12 times too high", minutesApart: "ten" } as const;
 
 export const DESCRIPTION = {
   before: "Provisional count of drug overdose deaths",

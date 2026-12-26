@@ -30,6 +30,10 @@ export function sceneOf(slide: Element): Scene {
   return measure();
 }
 
+/**
+ * One slide's wall. Its parts are ordinary page content, so they can be read, searched and
+ * printed; the page's live room draws them when it is open, and a still stands in when it is not.
+ */
 export function Room({
   wall = 0,
   sunrise = false,
@@ -37,6 +41,7 @@ export function Room({
 }: {
   /** Which stretch of wall this slide is on. The camera walks between neighbours. */
   wall?: number;
+  /** Starts the room in the dark and brings the light up once: the cover. */
   sunrise?: boolean;
   children: ReactNode;
 }) {

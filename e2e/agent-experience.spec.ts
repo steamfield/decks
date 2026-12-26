@@ -13,13 +13,19 @@ test.afterAll(() => server.close());
 
 const active = (page: Page) => page.locator("[data-deck-active]");
 const headline = (page: Page) => active(page).getByRole("heading", { level: 1 });
+/** A live room opens once its fonts have loaded, so its absence is only checked after that. */
+async function showsStills(page: Page) {
+  await expect(page.locator("img").first()).toHaveJSProperty("naturalWidth", 1920);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("canvas")).toHaveCount(0);
+}
 
 test("a deck shown without motion has each state's words and no live room", async ({ page }) => {
   await page.goto(`${server.url}?motion=instant#/2`);
   await expect(headline(page)).toHaveText("I built rr to run my tests on other machines.");
   await page.keyboard.press("ArrowRight");
   await expect(headline(page)).toHaveText("It had a spinner, colors and a progress bar.");
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await showsStills(page);
 });
 
 test("keys pressed faster than the room moves still end on the right state", async ({ page }) => {
@@ -46,17 +52,42 @@ test("a browser without WebGL shows the still under the slide's own words", asyn
   });
   await page.goto(`${server.url}#/18`);
   await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
-  await expect(active(page).locator("img")).toHaveJSProperty("naturalWidth", 1920);
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await showsStills(page);
+});
+
+test("losing the graphics context mid-talk puts the still in its place", async ({ page }) => {
+  await page.goto(`${server.url}#/2`);
+  await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+    canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+  });
+  await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
+  await showsStills(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(headline(page)).toHaveText("It had a spinner, colors and a progress bar.");
+  await showsStills(page);
+});
+
+test("a slide whose room is slow to open shows its still and its words", async ({ page }) => {
+  const fonts: (() => void)[] = [];
+  await page.route(/\.woff2/, async (route) => {
+    await new Promise<void>((release) => fonts.push(release));
+    await route.continue();
+  });
+  await page.goto(`${server.url}#/2`);
+  await expect(active(page).locator("img")).toHaveCSS("opacity", "1");
+  await expect(headline(page)).toHaveCSS("opacity", "1");
+  await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
+  for (const release of fonts) release();
+  await expect(page.locator("canvas")).toBeVisible();
 });
 
 test("the overview and the presenter's window show stills", async ({ page }) => {
   await page.goto(`${server.url}#/overview`);
   await expect(page.getByText("Seven had folded into narrow columns.")).toBeVisible();
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await showsStills(page);
   await page.goto(`${server.url}#/presenter/10`);
   await expect(page.getByText("At first, agents read the whole test log.").first()).toBeVisible();
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await showsStills(page);
 });
 
 test("each still was rendered from the slide as it is now", async ({ page }) => {

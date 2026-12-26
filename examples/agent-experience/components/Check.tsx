@@ -8,7 +8,12 @@ const PANEL = { x: 56, y: 48, w: 1808, h: 820 };
 /** Between the panel's top edge and the line that says how. */
 const LETTERS = { top: 104, bottom: 744, leading: 0.86, lines: 2 };
 
-/** @param opening - The id of the earlier slide's opening that grows into this one. */
+/**
+ * One check's own slide: its name cut through the wall, over a panel that says how.
+ *
+ * @param opening - The id of the earlier slide's opening that grows into this one.
+ * @throws {Error} when no check has this number.
+ */
 export function Check({
   number,
   wall,

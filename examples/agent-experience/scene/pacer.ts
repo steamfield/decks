@@ -12,65 +12,66 @@ const SAMPLE_FRAMES = 40;
 const SAMPLE_MS = 1500;
 
 export interface Pacer {
-  /** Counts one frame. Returns true when the width has changed. */
-  frame(elapsed: number): boolean;
-  /** @param native - The device pixels available. */
+  /** Counts one frame. Slow ones lower the width. */
+  frame(elapsed: number): void;
+  /** How wide to draw where `native` device pixels are available. */
   width(native: number): number;
 }
 
 /** @param onHopeless - Called once when even the smallest picture is too slow to watch. */
 export function createPacer(onHopeless: (cause: Error) => void): Pacer {
   let limit = WIDEST;
+  let drawn = WIDEST;
   let frames: number[] = [];
   let slowBefore = false;
   let trial: { from: number; pace: number } | undefined;
   let settled = false;
 
-  function judge(pace: number): boolean {
+  function judge(pace: number) {
     if (trial) {
       const { from, pace: before } = trial;
       trial = undefined;
       if (pace > before * 0.85) {
         // The screen, not the picture, sets this pace.
         limit = from;
-        settled = true;
-        return true;
+        settle(pace);
+        return;
       }
     }
     // One slow sample is a slide loading. Two in a row is the picture.
     const slow = pace > SLOW;
     const again = slow && slowBefore;
     slowBefore = slow && !again;
-    if (!again) return false;
-    if (limit <= NARROWEST) {
-      if (pace > HOPELESS) {
-        settled = true;
-        onHopeless(
-          new Error(`The room draws only ${Math.round(1000 / pace)} frames a second here.`),
-        );
-      }
-      return false;
+    if (!again) return;
+    if (drawn <= NARROWEST) {
+      if (pace > HOPELESS) settle(pace);
+      return;
     }
     trial = { from: limit, pace };
-    limit = Math.max(NARROWEST, Math.round(limit * STEP));
+    limit = Math.max(NARROWEST, Math.round(drawn * STEP));
     console.info(`Room: ${Math.round(pace)} ms a frame, trying ${limit} px wide.`);
-    return true;
+  }
+
+  function settle(pace: number) {
+    settled = true;
+    if (pace > HOPELESS)
+      onHopeless(new Error(`The room draws only ${Math.round(1000 / pace)} frames a second here.`));
   }
 
   return {
     frame(elapsed) {
       // A long gap is a hidden window or a busy page, not a slow picture.
-      if (settled || elapsed > SAMPLE_MS) return false;
+      if (settled || elapsed > SAMPLE_MS) return;
       frames.push(elapsed);
       const total = frames.reduce((sum, ms) => sum + ms, 0);
-      if (frames.length < SAMPLE_FRAMES && total < SAMPLE_MS) return false;
+      if (frames.length < SAMPLE_FRAMES && total < SAMPLE_MS) return;
       const pace = frames.sort((a, b) => a - b)[frames.length >> 1] ?? 0;
       frames = [];
-      return judge(pace);
+      judge(pace);
     },
     width(native) {
-      limit = Math.min(limit, Math.max(NARROWEST, native));
-      return Math.min(limit, native);
+      drawn = Math.round(Math.min(limit, native));
+      return drawn;
     },
   };
 }

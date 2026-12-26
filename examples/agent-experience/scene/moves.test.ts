@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { gsap } from "@steamfield/decks/motion";
+import { beforeEach, describe, expect, it } from "vitest";
+import { LIGHTS } from "./light";
+import { createMoves, type Moves } from "./moves";
+import type { Scene } from "./scene";
+
+// Only step() moves gsap's clock, so a state mid-move doesn't depend on the machine.
+gsap.ticker.remove(gsap.updateRoot);
+let clock = gsap.globalTimeline.time();
+function step(seconds: number) {
+  for (let left = seconds; left > 1e-9; left -= 0.05) {
+    clock += Math.min(left, 0.05);
+    gsap.updateRoot(clock);
+  }
+}
+
+/** A state whose words name it. All of them are on one wall, so every move takes 1.5 s. */
+const scene = (name: string, x = 0): Scene => ({
+  wall: 0,
+  sunrise: false,
+  light: LIGHTS.noon,
+  openings: [],
+  cut: [],
+  solid: [],
+  painted: [{ text: name, x, y: 0, font: "", spacing: 0, color: "" }],
+});
+const nameOf = (one: Scene | undefined) => one?.painted[0]?.text ?? "nothing";
+
+let moves: Moves;
+/** Every state that came to rest, and every move that began, in order. */
+let seen: string[];
+const show = (name: string) => moves.show(name, scene(name));
+
+beforeEach(() => {
+  seen = [];
+  moves = createMoves({
+    holes: () => {},
+    surface: (from, to, kind) =>
+      seen.push(
+        from ? `${nameOf(from)} to ${nameOf(to)}` : kind === "rise" ? nameOf(to) : "unknown",
+      ),
+  });
+  show("one");
+  step(2);
+  seen = [];
+});
+
+describe("a key pressed during a move", () => {
+  it("that goes back turns the move round", () => {
+    show("two");
+    step(0.5);
+    show("one");
+    step(0.6);
+    expect(seen).toEqual(["one to two", "one"]);
+  });
+
+  it("that goes back at once still comes to rest", () => {
+    show("two");
+    show("one");
+    step(0.1);
+    show("three");
+    step(2);
+    expect(seen).toEqual(["one to two", "one", "one to three", "three"]);
+  });
+
+  it("that goes somewhere else finishes the move quickly and then goes there", () => {
+    show("two");
+    step(0.2);
+    show("three");
+    step(0.2);
+    expect(seen).toEqual(["one to two", "two", "two to three"]);
+    step(1.5);
+    expect(seen.at(-1)).toBe("three");
+  });
+
+  it("after a turn finishes the way the move is now going", () => {
+    show("two");
+    step(0.7);
+    show("one");
+    step(0.1);
+    show("zero");
+    step(0.2);
+    expect(seen).toEqual(["one to two", "one", "one to zero"]);
+  });
+
+  it("replaces a state still waiting its turn", () => {
+    show("two");
+    step(0.2);
+    show("three");
+    show("four");
+    step(2);
+    expect(seen).toEqual(["one to two", "two", "two to four", "four"]);
+  });
+});
+
+describe("a state measured again", () => {
+  it("is shown at once, in place of the move to it", () => {
+    show("two");
+    step(0.5);
+    moves.restate("two", scene("two, wider"));
+    expect(seen).toEqual(["one to two", "two, wider"]);
+    step(2);
+    expect(seen).toHaveLength(2);
+  });
+
+  it("is what its own turn shows when it is still waiting", () => {
+    show("two");
+    step(0.2);
+    show("three");
+    moves.restate("three", scene("three, wider"));
+    step(2);
+    expect(seen).toEqual(["one to two", "two", "two to three, wider", "three, wider"]);
+  });
+});

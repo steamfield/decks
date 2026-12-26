@@ -17,6 +17,8 @@ Module: `data/rr.ts`
 | January: a flag for agents, and "This shouldn't affect the main human flows." | Confirmed | Riley's instruction to a coding agent on January 13, shipped the same day in rr `5a32fa2`. As typed: "to be clear, this shouldnt affect the main human flows" |
 | May: agents became the default, and "The human-readable outputs should be opt in via flag, not the other way around." | Confirmed | Riley's instruction on May 10, shipped in rr `5d39f67` (0.21.0). As typed: "the human-readable outputs should be opt in via flag (not the other way around)" |
 | `{"type":"result","status":"success","exit_code":0}` | Confirmed | rr's docs, shortened to three fields. The slide says so |
+| `--machine` was the flag for agents, and `--pretty` is now the one for people | Confirmed | rr `5a32fa2` and `5d39f67` |
+| `--pretty` brings back the spinner and colors | Confirmed | rr `README.md` and `docs/ARCHITECTURE.md` |
 | Agents use rr far more than Riley does (notes) | Author's account | No usage counts exist |
 
 ## Slides 5, 8, 15, 23, 28 and 30: the five checks
@@ -34,6 +36,7 @@ Module: `data/cities.ts`
 | Claim | Status | Source |
 |---|---|---|
 | The library rejected `"sort": "-y"`, and now accepts it | Confirmed | OpenChart `plans/completed/spec-vl-alignment.md` (July 3, 2026), commit `38b401b7` (July 11) and `spec-sugar.test.ts` |
+| About ten things an agent would write that the library got wrong (notes) | Confirmed | The same audit: "roughly ten idioms that OC rejects or silently ignores" |
 | Agents would write it | Inferred by the audit | The audit asked which values an agent would guess. It didn't count failures |
 | Houston 879.0, San Antonio 435.8, Dallas 432.5, Austin 354.0, Fort Worth 250.1, Round Rock 203.9, in millions of dollars | Confirmed | Texas Comptroller, [sales tax allocation by city](https://tryopendata.ai/datasets/tx-comptroller/sales-tax-by-city), `payment_to_date` for November 2026. These are the six largest of the year so far |
 
@@ -48,6 +51,7 @@ Module: `data/rr.ts`
 | Where the two failures sit in the grid | Schematic | The grid has exactly 5,043 holes |
 | `"failed":2`, and agents ran everything again | Confirmed | rr `CHANGELOG.md`, 0.22.2 (June 24, 2026). The line there is `{"failed":2,"passed":1,"total":3}`. The slide shows only the first count, so nobody takes it for the run on slide 10 |
 | `test_login`, `tests/test_auth.py:42`, `AssertionError: ...` | Confirmed | The example in rr's docs |
+| The full log stays on disk, and the result gives its path | Confirmed | rr `docs/troubleshooting.md`: `details.log_file` |
 
 ## Slides 13 and 14: diagrams
 
@@ -56,8 +60,10 @@ Module: `data/counts.ts`
 | Claim | Status | Source |
 |---|---|---|
 | Fifteen diagrams compiled on the first try, seven folded into columns, and the tool had measured them | Confirmed | The diagram tool's design notes, December 22, 2026 (not public) |
+| The agent wrote four throwaway scripts to find out (notes) | Confirmed | The same notes |
 | Which seven are upright | Schematic | |
 | 1022 px needed, 1020 px available | Confirmed | The check's own message, in the same notes |
+| The gap at 40 times its size | Schematic | Drawn from the same two widths, times `WIDTHS.drawnAt` |
 
 ## Slide 17: 72 calls to 8
 
@@ -77,6 +83,7 @@ Module: `data/overdose.ts`. These are counts of people who died. The slides stat
 | 1,829 is the total for 2024 | Confirmed, provisional | The row for December 2024 covers January to December |
 | "About 24,700" was the product's own answer | Confirmed | A test on a local copy, December 23, 2026. No user saw it |
 | Another agent got 24,659, noted that it "looks about 12 times too high" and reread the rows | Confirmed | A second test about ten minutes earlier, with a different model |
+| One of OpenData's own saved views added the rows up the same way (notes) | Confirmed | The `by-state` view in OpenData `afe083df8`, the same file |
 | The old and new column descriptions | Confirmed | OpenData `afe083df8` (before) and `8775beb65` (after), `datasets/cdc/vsrr-overdose-deaths-county/dataset.yaml` |
 | The new description fixed the answer | Not claimed | It hasn't been tested enough to say |
 

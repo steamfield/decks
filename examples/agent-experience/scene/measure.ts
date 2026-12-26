@@ -14,7 +14,11 @@ const STRETCH: Readonly<Record<string, string>> = { "75%": "condensed", "100%": 
 
 let ruler: CanvasRenderingContext2D | undefined;
 
-/** The lines of text inside `element`, wherever CSS has put and broken them. */
+/**
+ * The lines of text inside `element`, wherever CSS has put and broken them.
+ *
+ * @throws {Error} when the text is set at a width the canvas has no keyword for.
+ */
 export function measureLines(element: Element, page: PageBox): Line[] {
   const lines: Line[] = [];
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);

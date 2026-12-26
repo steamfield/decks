@@ -55,6 +55,7 @@ const settle = (t: number) => 1 - (1 - t) ** 4;
 const inTurn = (t: number, k: number, n: number, overlap = HOLES_OVERLAP) =>
   smooth(clamp(t * (1 + overlap) - overlap * (n > 1 ? k / (n - 1) : 0)));
 
+/** How the room gets to `to`: the camera only walks to a neighbouring stretch of wall. */
 export function moveBetween(from: Scene | undefined, to: Scene): MoveKind {
   if (!from) return "rise";
   return Math.abs(to.wall - from.wall) === 1 ? "walk" : "reshape";

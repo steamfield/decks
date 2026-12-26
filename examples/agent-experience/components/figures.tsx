@@ -72,6 +72,7 @@ export function TestRun({ failuresOnly = false }: { failuresOnly?: boolean }) {
 /** The ones drawn upright: schematic, seven of fifteen. */
 const FOLDED: ReadonlySet<number> = new Set([1, 4, 6, 7, 10, 12, 13]);
 
+/** A wide opening for each diagram; folded, seven of them turn tall and narrow. */
 export function Diagrams({ folded = false }: { folded?: boolean }) {
   return Array.from({ length: DIAGRAMS.drawn }, (_, k) => {
     const x = 960 + (k % 5) * 196;

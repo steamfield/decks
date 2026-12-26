@@ -35,10 +35,12 @@ export function openLiveRoom(): void {
     .catch(fail);
 }
 
+/** The room as it is now, for `useSyncExternalStore`. */
 export function liveRoom(): LiveRoom {
   return live;
 }
 
+/** Calls `listener` whenever the room opens or fails, until the returned function is called. */
 export function subscribeLiveRoom(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

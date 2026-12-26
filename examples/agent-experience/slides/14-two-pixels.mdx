@@ -9,12 +9,12 @@ import { WIDTHS } from '../data/counts'
   <Light from="noon" floor={960} eye={[1100, 420]} sun={[-0.16, 0.62]} haze={0.16} glow={0.28} thick={120} near={2.4} />
   <Say x={110} y={46} size={36} face="text">What the tool says about one diagram</Say>
   <Opening id="needs" x={-480} y={120} w={2020} h={220} />
-  <Opening id="has" x={-480} y={400} w={1940} h={220} />
+  <Opening id="has" x={-480} y={400} w={2020 - (WIDTHS.needs - WIDTHS.has) * WIDTHS.drawnAt} h={220} />
   <Say x={104} y={168} size={92} face="mono" tone="ink">It needs {WIDTHS.needs} px</Say>
   <Say x={104} y={448} size={92} face="mono" tone="ink">its column has {WIDTHS.has}</Say>
-  <Say x={1496} y={478} size={54}>2 px too wide</Say>
+  <Say x={1496} y={478} size={54}>{WIDTHS.needs - WIDTHS.has} px too wide</Say>
   <Say as="h1" x={102} y={700} size={112}>The tool now prints both widths.</Say>
-  <Say x={110} y={842} size={34} face="text" >The gap is drawn at 40 times its actual size.</Say>
+  <Say x={110} y={842} size={34} face="text">The gap is drawn at {WIDTHS.drawnAt} times its actual size.</Say>
 </Room>
 
 <Notes>

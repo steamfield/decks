@@ -551,6 +551,10 @@
   }
 }
 @container deck-player (max-width: 379px) {
+  .player-toolbar .example-selector,
+  .more-examples > summary {
+    padding-inline: 6px;
+  }
   .more-examples {
     position: static;
   }

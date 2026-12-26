@@ -3,8 +3,8 @@ import { expect, type Page } from "@playwright/test";
 import { trackRequests } from "./fixtures/request-idle";
 import { test } from "./fixtures/test";
 
-// 350 KB plus 5 KB for the GitHub star button: its stylesheet and refresh script, and its two marks in the HTML (about 3.5 KB gzipped).
-const SHELL_BUDGET = 355_000;
+// 350 KB plus 5 KB for the GitHub star button: its stylesheet and refresh script, and its two marks in the HTML (about 3.5 KB gzipped). Plus 12 KB for the sixth gallery card: the agent-experience poster and the deck's entry in the HTML.
+const SHELL_BUDGET = 367_000;
 
 /**
  * Records every request through the DevTools protocol, so range requests, which have no body
@@ -72,7 +72,7 @@ async function recordNetwork(page: Page) {
 }
 
 for (const width of [390, 1440])
-  test(`at ${width}px shell stays within 355 KB and the gallery player's live assets are measured separately`, async ({
+  test(`at ${width}px shell stays within 367 KB and the gallery player's live assets are measured separately`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -97,7 +97,7 @@ for (const width of [390, 1440])
     expect(shellBytes, report).toBeLessThanOrEqual(SHELL_BUDGET);
   });
 
-test("at 1440px the shell with the agent session hydrated stays within 355 KB", async ({
+test("at 1440px the shell with the agent session hydrated stays within 367 KB", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

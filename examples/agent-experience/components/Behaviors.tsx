@@ -8,7 +8,12 @@ import { Room } from "./Room";
 const TOP = 116;
 const PITCH = 216;
 
-/** @param lit - The sentences that are lit at each click, by index. */
+/**
+ * One slide of the three sentences.
+ *
+ * @param lit - The sentences that are lit at each click, by index.
+ * @throws {Error} at a click `lit` has no entry for.
+ */
 export function Behaviors({
   wall,
   hour,
