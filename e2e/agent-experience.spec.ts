@@ -7,7 +7,8 @@ import { deckServer } from "./fixtures/deck-server";
 let server: Awaited<ReturnType<typeof deckServer>>;
 
 test.beforeAll(async ({ browser }) => {
-  server = await deckServer(browser, "examples/agent-experience");
+  // Without a GPU the room takes seconds to draw each frame, and warming up needs none of them.
+  server = await deckServer(browser, "examples/agent-experience", "?motion=instant");
 });
 test.afterAll(() => server.close());
 

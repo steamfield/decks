@@ -54,16 +54,28 @@ describe("how wide the room is drawn", () => {
 describe("giving up", () => {
   it("happens once, when the smallest picture is too slow to watch", () => {
     draw(2560, (width) => width ** 2 / 10_000);
-    expect(gaveUp).toEqual(["The room draws only 6 frames a second here."]);
+    expect(gaveUp).toEqual(["The room takes 164 ms to draw a frame here."]);
   });
 
   it("happens when a smaller picture is not enough faster and the larger one is too slow", () => {
     draw(1440, (width) => (width > 1280 ? 140 : 120));
-    expect(gaveUp).toEqual(["The room draws only 7 frames a second here."]);
+    expect(gaveUp).toEqual(["The room takes 140 ms to draw a frame here."]);
+  });
+
+  it("happens after two frames in a row of over a second and a half", () => {
+    draw(1920, () => 4000, 2);
+    expect(gaveUp).toEqual(["The room takes 4000 ms to draw a frame here."]);
+  });
+
+  it("does not happen after one long gap, as when a hidden window comes back", () => {
+    pacer.frame(60_000);
+    expect(draw(1920, () => 16)).toBe(1920);
+    pacer.frame(60_000);
+    expect(gaveUp).toEqual([]);
   });
 
   it("happens when frames are too slow at any size", () => {
     draw(2560, () => 250);
-    expect(gaveUp).toEqual(["The room draws only 4 frames a second here."]);
+    expect(gaveUp).toEqual(["The room takes 250 ms to draw a frame here."]);
   });
 });

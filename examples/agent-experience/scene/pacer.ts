@@ -25,6 +25,7 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
   let widest = 0;
   let frames: number[] = [];
   let slowBefore = false;
+  let gapBefore = false;
   let trial: { from: number; pace: number } | undefined;
   let settled = false;
 
@@ -57,7 +58,7 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
     settled = true;
     if (pace <= HOPELESS) return;
     widest = Number.POSITIVE_INFINITY;
-    onHopeless(new Error(`The room draws only ${Math.round(1000 / pace)} frames a second here.`));
+    onHopeless(new Error(`The room takes ${Math.round(pace)} ms to draw a frame here.`));
   }
 
   /** What a smaller window showed about this machine may not hold in a larger one. */
@@ -66,13 +67,18 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
     trial = undefined;
     frames = [];
     slowBefore = false;
+    gapBefore = false;
     settled = false;
   }
 
   return {
     frame(elapsed) {
-      // A long gap is a hidden window or a busy page, not a slow picture.
-      if (settled || elapsed > SAMPLE_MS) return;
+      if (settled) return;
+      // One long gap is a hidden window or a busy page. Two in a row is a machine without a GPU.
+      const gap = elapsed > SAMPLE_MS;
+      if (gap && gapBefore) settle(elapsed);
+      gapBefore = gap;
+      if (gap) return;
       frames.push(elapsed);
       const total = frames.reduce((sum, ms) => sum + ms, 0);
       if (frames.length < SAMPLE_FRAMES && total < SAMPLE_MS) return;
