@@ -151,6 +151,30 @@ function movedOn(example: Example, range: Range | undefined, from: Position, mes
   return within(range, to.slide) ? to : from;
 }
 
+/** What the player plays: an example, and the slides of it a guide demo covers. */
+type Selection = { example: Example; range: Range | undefined };
+
+/** Whether both are guide demos of one deck, so the frame already open can show either. */
+const sharesFrame = (a: Selection, b: Selection) =>
+  Boolean(a.range && b.range) &&
+  a.example.name === b.example.name &&
+  a.example.href === b.example.href;
+
+const sameSelection = (a: Selection, b: Selection) =>
+  a.example === b.example && a.range?.first === b.range?.first && a.range?.last === b.range?.last;
+
+function inViewport(element: Element) {
+  const { top, bottom } = element.getBoundingClientRect();
+  return top < window.innerHeight && bottom >= 0;
+}
+
+/** A deck on its overview ignores every command. A frame still loading may have no location. */
+const onOverview = (frame: HTMLIFrameElement | null) =>
+  Boolean(frame?.contentWindow?.location?.hash?.startsWith("#/overview"));
+
+const hasStoryCard = (example: Example) =>
+  example.states.some((state) => state.lead.trim() || state.body.trim());
+
 const noSubscription = () => () => {};
 
 export function DeckPlayer({
@@ -172,7 +196,8 @@ export function DeckPlayer({
   gallery?: boolean;
   /**
    * Stay inside these slides (a guide demo): steps, Play and the counter cover them only, there
-   * is no rail, and an autoplaying player replays the range once from its first step.
+   * is no rail, and an autoplaying player replays the range once from its first step. It may change
+   * together with `examples` to other slides of the same deck, which plays them in the open frame.
    */
   range?: Range;
   onSlide?: (slide: number) => void;
@@ -203,6 +228,10 @@ export function DeckPlayer({
   const frame = useRef<HTMLIFrameElement>(null);
   const target = useRef<Position>(example ? startOf(example) : { slide: 1, beat: 0 });
   const desired = useRef<Position>(target.current);
+  // The frame's URL keeps the step it opened on: changing it would navigate the live deck.
+  const opened = useRef<Position>(target.current);
+  const selection = useRef<Selection | null>(null);
+  const seen = useRef(false);
   const actual = useRef<DeckState | null>(null);
   const positioned = useRef(false);
   const flight = useRef<number | null>(null);
@@ -237,6 +266,7 @@ export function DeckPlayer({
     clearTimeout(navigationTimer.current);
     target.current = at;
     desired.current = at;
+    opened.current = at;
     positioned.current = false;
     actual.current = null;
     flight.current = null;
@@ -274,29 +304,59 @@ export function DeckPlayer({
   const wantsAutoplay = useEffectEvent(
     () => autoplay && Boolean(window.matchMedia?.(MOTION).matches) && !document.hidden,
   );
+  /** Plays another guide demo of the deck, or rests on its last step where it may not play. */
+  const playSelection = useEffectEvent((next: Selection) => {
+    const plays = seen.current && wantsAutoplay();
+    const at = plays && next.range ? { slide: next.range.first, beat: 0 } : startOf(next.example);
+    openingHold.current = false;
+    setPlaying(plays);
+    if (phaseRef.current === "failed" || onOverview(frame.current)) {
+      completed.current = serial.current;
+      boot(at);
+      return;
+    }
+    target.current = at;
+    desired.current = at;
+    setDeck(null);
+    refreshDesired((value) => value + 1);
+    // A deck that has not reported yet cannot take a command; its first report is steered here.
+    if (actual.current) send(command.show(at.slide, at.beat));
+  });
   useEffect(() => {
     const first = examples[initial] ?? examples[0];
     const element = wrapper.current;
     if (!first || !element) return;
-    const bounds = element.getBoundingClientRect();
-    let seen = bounds.top < window.innerHeight && bounds.bottom >= 0;
-    openingHold.current = wantsAutoplay();
-    setPlaying(openingHold.current && seen);
-    boot(startOf(first));
+    const previous = selection.current;
+    const next = { example: first, range };
+    selection.current = next;
+    if (!previous || !sharesFrame(previous, next)) {
+      seen.current = inViewport(element);
+      openingHold.current = wantsAutoplay();
+      setPlaying(openingHold.current && seen.current);
+      boot(startOf(first));
+    } else if (!sameSelection(previous, next)) {
+      seen.current = inViewport(element);
+      playSelection(next);
+    }
     // The source can hydrate a narrow player from below before the player itself is visible.
     const observer =
       typeof IntersectionObserver === "undefined"
         ? null
         : new IntersectionObserver(([entry]) => {
             if (entry?.isIntersecting) {
-              if (!seen && openingHold.current && wantsAutoplay() && phaseRef.current !== "failed")
+              if (
+                !seen.current &&
+                openingHold.current &&
+                wantsAutoplay() &&
+                phaseRef.current !== "failed"
+              )
                 setPlaying(true);
-              seen = true;
-            } else if (seen) pause();
+              seen.current = true;
+            } else if (seen.current) pause();
           });
     observer?.observe(element);
     return () => observer?.disconnect();
-  }, [examples, initial, boot, pause]);
+  }, [examples, initial, range, boot, pause]);
 
   useEffect(() => {
     if (!autoplay) pause();
@@ -443,6 +503,8 @@ export function DeckPlayer({
     () => () => {
       clearTimeout(bootTimer.current);
       clearTimeout(navigationTimer.current);
+      // Effects that run again (React's strict mode) must boot again to restart the timers.
+      selection.current = null;
     },
     [],
   );
@@ -514,6 +576,7 @@ export function DeckPlayer({
   const shown = deck ?? recordedState(example, target.current);
   const titles = meta?.slideTitles.length ? meta.slideTitles : example.slideTitles;
   const caption = mirrorCopy(shown, titles);
+  const showCaption = captions && (!range || hasStoryCard(example));
   const steps = stepsOf(shown);
   const inputPosition = desired.current;
   const running = playing;
@@ -572,7 +635,7 @@ export function DeckPlayer({
       setFullscreenError("Full screen is unavailable. Open the deck in a new tab."),
     );
   };
-  const at = target.current;
+  const at = opened.current;
   const frameSrc = `${example.href}index.html?decks-bridge=1#/${at.slide}${at.beat ? `?clicks=${at.beat}` : ""}`;
   const deckLink = `${example.href}#/${shown.slide}${shown.beat ? `?clicks=${shown.beat}` : ""}`;
   const featured = examples.filter((item) => item.featured).slice(0, 2);
@@ -771,8 +834,8 @@ export function DeckPlayer({
             ))}
           </nav>
         )}
-        <div className="player-caption" data-captions={captions ? undefined : "off"}>
-          {captions && (
+        <div className="player-caption" data-captions={showCaption ? undefined : "off"}>
+          {showCaption && (
             <>
               <div className="caption-copy-stack">
                 <div className="caption-current">
