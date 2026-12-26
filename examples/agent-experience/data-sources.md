@@ -25,6 +25,8 @@ Module: `data/rr.ts`
 
 Module: `data/checks.ts`. These are Riley's advice, drawn from the stories around them. Checks 2, 3 and 4 have not been run as written on any tool yet.
 
+The QR code on slide 30 opens https://steamfield.io, whose blog has the article this talk goes with.
+
 ## Slides 6, 9 and 16: three behaviors
 
 Module: `data/behaviors.ts`. Riley's own framing. The term "agent experience" is from Mathias Biilmann, Netlify, January 2025.
