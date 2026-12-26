@@ -161,6 +161,11 @@
   background-image: none;
 }
 
+/* The first column names the thing a row describes. A name stays whole and the table scrolls. */
+.prose :where(td:first-child) :where(code):not(:where(pre code)) {
+  overflow-wrap: normal;
+}
+
 /* A heading's code is a signature, not a pill: no box, sized to sit with the heading. */
 .prose :where(h1, h2, h3, h4) :where(code) {
   padding: 0;

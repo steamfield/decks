@@ -472,76 +472,82 @@ A slide's `transition` applies to the boundary between it and the next slide, in
 | `cut` | No transition. |
 | `story` | Provided by the kit's stylesheet. See [kit.md](kit.md). |
 
-Each one below plays across a pair of slides on the docs site; the first slide of the pair
+On the docs site, pick a name to play it across a pair of slides. The first slide of the pair
 carries the `transition`.
 
-```mdx demo="guide-demos/fade-from..fade"
+```mdx demo="guide-demos/carry-from..carry" option="transition: carry"
+---
+transition: carry
+---
+```
+
+```mdx demo="guide-demos/fade-from..fade" option="transition: fade"
 ---
 transition: fade
 ---
 ```
 
-```mdx demo="guide-demos/push-from..push"
+```mdx demo="guide-demos/push-from..push" option="transition: push"
 ---
 transition: push
 ---
 ```
 
-```mdx demo="guide-demos/zoom-from..zoom"
+```mdx demo="guide-demos/zoom-from..zoom" option="transition: zoom"
 ---
 transition: zoom
 ---
 ```
 
-```mdx demo="guide-demos/rise-from..rise"
+```mdx demo="guide-demos/rise-from..rise" option="transition: rise"
 ---
 transition: rise
 ---
 ```
 
-```mdx demo="guide-demos/cover-from..cover"
+```mdx demo="guide-demos/cover-from..cover" option="transition: cover"
 ---
 transition: cover
 ---
 ```
 
-```mdx demo="guide-demos/reveal-from..reveal"
+```mdx demo="guide-demos/reveal-from..reveal" option="transition: reveal"
 ---
 transition: reveal
 ---
 ```
 
-```mdx demo="guide-demos/wipe-from..wipe"
+```mdx demo="guide-demos/wipe-from..wipe" option="transition: wipe"
 ---
 transition: wipe
 ---
 ```
 
-```mdx demo="guide-demos/iris-from..iris"
+```mdx demo="guide-demos/iris-from..iris" option="transition: iris"
 ---
 transition: iris
 ---
 ```
 
-```mdx demo="guide-demos/blur-from..blur"
+```mdx demo="guide-demos/blur-from..blur" option="transition: blur"
 ---
 transition: blur
 ---
 ```
 
-```mdx demo="guide-demos/flip-from..flip"
+```mdx demo="guide-demos/flip-from..flip" option="transition: flip"
 ---
 transition: flip
 ---
 ```
 
-```mdx demo="guide-demos/cube-from..cube"
+```mdx demo="guide-demos/cube-from..cube" option="transition: cube"
 ---
 transition: cube
 ---
 ```
 
-```mdx demo="guide-demos/cut-from..cut"
+```mdx demo="guide-demos/cut-from..cut" option="transition: cut"
 ---
 transition: cut
 ---

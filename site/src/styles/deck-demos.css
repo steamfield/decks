@@ -31,9 +31,81 @@
 .deck-demo [data-code-block] {
   margin-block: 0;
 }
+/* The figure is not-prose, so its code takes the typography plugin's code sizes here. */
 .deck-demo [data-code-block] pre {
+  padding: 12px 16px;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+/* A choice of demos: its radios sit on the stage as the bar that decides what it plays. */
+.demo-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--color-panel);
+}
+.demo-options > legend {
+  float: left;
+  margin-right: 8px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.demo-options > label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.demo-options > label:hover {
+  color: var(--color-ink);
+}
+.demo-options > label:has(:checked) {
+  border-color: var(--color-line-strong);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.demo-options > label:has(:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.demo-options input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.js .deck-demo[data-deck-demo="choice"] > .deck-demo-stage {
+  border-radius: 0;
+}
+.js [data-demo-option]:not([data-selected]) {
+  display: none;
+}
+.demo-option-name {
+  margin: 1rem 0 0.25rem;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+@media (pointer: coarse) {
+  .demo-options > label {
+    min-height: 44px;
+  }
 }
 .deck-demo > figcaption {
   margin-top: 0.5rem;
