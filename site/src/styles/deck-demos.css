@@ -47,8 +47,12 @@
   margin-inline: -16px;
   padding-inline: 16px;
 }
-.deck-demo [data-running] {
-  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+/* Specific enough to win over Shiki's background, which every token also paints. */
+.deck-demo .astro-code .line[data-running] {
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+.deck-demo .astro-code .line[data-running] span {
+  background: none;
 }
 /* A choice of demos: its radios sit on the stage as the bar that decides what it plays. */
 .demo-options {

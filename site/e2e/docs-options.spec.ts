@@ -72,6 +72,25 @@ test("stepping a demo marks the lines each step runs", async ({ page }) => {
   await expect(live.getByRole("status")).toContainText("Live deck", { timeout: 20_000 });
   const running = figure.locator("[data-running]");
   await expect(running).toContainText([/<Step at=\{2\}/, /review cleared/, /<\/Step>/]);
+  // Shiki paints a background on every token, which would cover the line's tint.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.reload();
+    await expect(running).toHaveCount(3, { timeout: 20_000 });
+    const painted = await running.first().evaluate((line) => ({
+      line: getComputedStyle(line).backgroundColor,
+      block: getComputedStyle(line.closest("pre") as Element).backgroundColor,
+      tokens: [...new Set([...line.children].map((t) => getComputedStyle(t).backgroundColor))],
+    }));
+    expect(painted.line).not.toBe(painted.block);
+    expect(painted.line).not.toBe("rgba(0, 0, 0, 0)");
+    expect(painted.tokens).toEqual(["rgba(0, 0, 0, 0)"]);
+    const contrast = await new AxeBuilder({ page })
+      .include(".deck-demo pre:has([data-running])")
+      .withRules("color-contrast")
+      .analyze();
+    expect(contrast.violations).toEqual([]);
+  }
   const height = await pageHeight(page);
   await live.getByRole("button", { name: "Step back" }).click();
   await expect(running).toContainText([/<Step at=\{1\}/, /privacy review/, /<\/Step>/]);
