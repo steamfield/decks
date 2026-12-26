@@ -52,11 +52,11 @@ export function guideLink(href: string): string {
 export const demoMarker = (html: string) =>
   /^<!--\s*demo:\s*(.*?)\s*-->$/.exec(html.trim())?.[1] ?? null;
 
-/** The names of the markers a page's Markdown holds, in page order. */
+/** The names of the markers a page's Markdown holds, wherever they stand, in page order. */
 export const markerNames = (markdown: string): string[] =>
-  Array.from(markdown.matchAll(/^[ \t]*(<!--.*?-->)[ \t]*$/gm), (match) =>
-    demoMarker(match[1] ?? ""),
-  ).filter((name) => name !== null);
+  Array.from(markdown.matchAll(/<!--[\s\S]*?-->/g), ([comment]) => demoMarker(comment)).filter(
+    (name) => name !== null,
+  );
 
 /** Rewrite parsed guide links in exports, and drop demo markers, while leaving code examples intact. */
 export function guideMarkdown(source: string): string {

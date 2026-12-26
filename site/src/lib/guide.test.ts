@@ -107,8 +107,8 @@ describe("demo markers in the Markdown export", () => {
   });
 });
 
-it("finds a page's markers however they are spaced, and no other comment", () => {
+it("finds a page's markers however they are spaced and placed, and no other comment", () => {
   const page =
-    "<!--demo: canvas-fit-->\n\ntext <!-- demo: inline -->\n\n  <!-- demo: motion-curve -->\n<!-- note -->";
-  expect(markerNames(page)).toEqual(["canvas-fit", "motion-curve"]);
+    "<!--demo: canvas-fit-->\n\nSee <!-- demo: theme-switch --> here.\n\n- <!--\n  demo: motion-curve\n  -->\n\n<!-- note -->";
+  expect(markerNames(page)).toEqual(["canvas-fit", "theme-switch", "motion-curve"]);
 });
