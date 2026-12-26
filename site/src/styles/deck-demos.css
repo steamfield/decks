@@ -39,12 +39,23 @@
   font-size: 0.875rem;
   line-height: 1.5rem;
 }
+/* The lines the live deck's current step runs. The box is there before the tint, so a step moves nothing. */
+.deck-demo [data-steps] {
+  display: inline-block;
+  box-sizing: border-box;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  padding-inline: 16px;
+}
+.deck-demo [data-running] {
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+}
 /* A choice of demos: its radios sit on the stage as the bar that decides what it plays. */
 .demo-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 4px 2px;
   margin: 0;
   padding: 8px 12px;
   border: 1px solid var(--color-line);
@@ -54,16 +65,17 @@
 }
 .demo-options > legend {
   float: left;
-  margin-right: 8px;
+  margin-right: 6px;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 32px;
 }
 .demo-options > label {
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--color-ink-2);
@@ -111,6 +123,14 @@
   margin-top: 0.5rem;
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+/* "Slide 1 of 2 · Step 1 of 1" shares its row with the three transport buttons on a phone. */
+@container deck-player (max-width: 399px) {
+  .deck-demo-stage .player-position {
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
 }
 /* One toolbar row at the docs column's width, as the landing's motion showcase does. */
 @container deck-player (min-width: 480px) and (max-width: 899px) {

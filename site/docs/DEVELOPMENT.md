@@ -27,6 +27,14 @@ The docs collection loads `../docs/guide/*.md`, the same Markdown shipped with `
 
 The public Astro glob loader handles file discovery, rendering and watching. A small loader wrapper supplies the derived metadata to schema validation. The guide-only Markdown plugin omits the source H1 because DocsLayout supplies it, and rewrites relative guide links to site routes. Source guide files stay unchanged.
 
+A demo fence in the guide takes three attributes, and each fence stays a plain code block on GitHub:
+
+- `demo="guide-demos/step"` plays that slide above the code (`demo="guide-demos/push-from..push"` a range).
+- `option="enter: fade"` on two or more adjacent demos of one deck makes them one player with a picker. The slides that vary one prop are in `examples/guide-options`.
+- `lines="|1-3|4-6"` marks the lines each step runs: one entry per step of the demo, the first for the slide before any click. Leave it off when one component holds every click.
+
+`<!-- demo: template-gallery -->`, `theme-switch`, `canvas-fit` and `motion-curve` draw a block where the comment stands. A tool's still and its live version must be the same height (`e2e/docs-tools.spec.ts`). After changing a demo's slides run `node scripts/demo.mjs --only guide-demos,guide-options --posters`; it re-encodes every poster, so keep only the ones whose slide changed.
+
 Markdown conventions, all plain Markdown so pages read the same on GitHub and to agents:
 
 - Callouts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`.

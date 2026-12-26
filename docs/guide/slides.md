@@ -2,7 +2,7 @@
 
 A slide is one MDX file under `slides/`: optional YAML frontmatter, then markdown and JSX. The filename sets its order and its id.
 
-```mdx demo="guide-demos/three-steps"
+```mdx demo="guide-demos/three-steps" lines="|13|15|17"
 ---
 title: Three steps
 clicks: 3
@@ -27,7 +27,7 @@ That is `examples/basic/slides/02-steps.mdx`. `StepList` comes from `examples/ba
 
 Markdown and JSX mix freely. Markdown inside a JSX element needs blank lines around it, which is MDX's rule:
 
-```mdx demo="guide-demos/markdown-in-jsx"
+```mdx demo="guide-demos/markdown-in-jsx" lines="|3|4"
 <Steps from={1} enter="rise">
 
 1. Frame the question.
@@ -192,10 +192,10 @@ Layouts arrange their children and nothing else. They set no fonts, colors or si
 | `TwoCol` | Two columns. Requires exactly two element children. | `ratio`: `"1:1"` (default), `"2:1"`, `"1:2"`, `"3:2"`, `"2:3"`. `align`: `"start"` (default), `"center"`, `"end"`. |
 | `ImageSide` | An image filling one side edge to edge, children on the other. | `src` and `alt` (required; an empty `alt` marks the image decorative). `side`: `"left"` (default), `"right"`. `ratio`: `"1:1"` (default), `"2:1"`, `"1:2"`. |
 
-On the docs site each layout below plays live above its code; the slides are in
+On the docs site, pick a layout to see it live above its code. The slides are in
 `examples/guide-demos/slides/`, and each adds one click so the second element can enter.
 
-```mdx demo="guide-demos/layout-center"
+```mdx demo="guide-demos/layout-center" option="layout: Center" lines="|3-5"
 <Center>
   <p className="od-title">Every outage gets a written review.</p>
   <Step at={1} as="p" enter="rise" className="od-lede">
@@ -204,7 +204,7 @@ On the docs site each layout below plays live above its code; the slides are in
 </Center>
 ```
 
-```mdx demo="guide-demos/layout-cover"
+```mdx demo="guide-demos/layout-cover" option="layout: Cover" lines="|3-5"
 <Cover>
   <p className="od-title">What a quarter of on-call<br />taught us about alerts.</p>
   <Step at={1} as="p" enter="rise" className="od-lede">
@@ -213,7 +213,7 @@ On the docs site each layout below plays live above its code; the slides are in
 </Cover>
 ```
 
-```mdx demo="guide-demos/layout-section"
+```mdx demo="guide-demos/layout-section" option="layout: Section" lines="|3-5"
 <Section>
   <p className="od-title">Automate the fix<br />before you page a person.</p>
   <Step at={1} as="p" enter="rise" className="od-lede">
@@ -222,7 +222,7 @@ On the docs site each layout below plays live above its code; the slides are in
 </Section>
 ```
 
-```mdx demo="guide-demos/layout-two-col"
+```mdx demo="guide-demos/layout-two-col" option="layout: TwoCol" lines="|3-5"
 <TwoCol ratio="2:1" align="center">
   <p className="od-title">Write the runbook<br />before the alert.</p>
   <Step at={1} as="p" enter="rise" className="od-lede">
@@ -231,7 +231,7 @@ On the docs site each layout below plays live above its code; the slides are in
 </TwoCol>
 ```
 
-```mdx demo="guide-demos/layout-image-side"
+```mdx demo="guide-demos/layout-image-side" option="layout: ImageSide" lines="|3-5"
 <ImageSide src="field.svg" alt="Mint paths converge around an amber circle on a dark field" side="right">
   <p className="od-title">Every alert routes<br />to one owner.</p>
   <Step at={1} as="p" enter="rise" className="od-lede">

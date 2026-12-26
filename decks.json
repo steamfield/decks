@@ -40,6 +40,9 @@
   "guide-demos": {
     "dir": "examples/guide-demos"
   },
+  "guide-options": {
+    "dir": "examples/guide-options"
+  },
   "data-templates": {
     "dir": "examples/data-templates"
   },

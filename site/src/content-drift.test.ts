@@ -131,7 +131,10 @@ describe("live demos in the package guide", () => {
   });
 
   it("shows a single-slide demo for every data template in the data templates guide", () => {
-    const demos = guideDemos().filter((demo) => demo.page === "data-templates.md");
+    // Demos with an option show one template's settings, from another deck.
+    const demos = guideDemos().filter(
+      (demo) => demo.page === "data-templates.md" && demo.option === null,
+    );
     expect(demos.map((demo) => demo.deck)).toEqual(demos.map(() => site.dataShowcase.example));
     expect(demos.map(demoName).sort()).toEqual(dataTemplateNames().sort());
   });

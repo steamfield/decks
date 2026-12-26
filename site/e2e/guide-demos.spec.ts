@@ -6,7 +6,12 @@ import { test } from "./fixtures/test";
 
 // motion-templates.md has the most demos: one per template, each a single slide.
 const PAGE = `/docs/${guideId("motion-templates.md")}/`;
-const demos = guideDemos().filter((demo) => demo.page === "motion-templates.md");
+// The values of an option share the figure of the first, so only it counts here.
+const demos = guideDemos().filter(
+  (demo, index, all) =>
+    demo.page === "motion-templates.md" &&
+    (demo.option === null || all[index - 1]?.option?.legend !== demo.option.legend),
+);
 const figure = (page: Page, index: number) =>
   page
     .getByRole("figure")
@@ -153,7 +158,9 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("[data-deck-demo-player]")).toHaveCount(demos.length);
     for (const [index, demo] of demos.entries()) {
       await expect(figure(page, index).getByRole("img")).toBeVisible();
-      await expect(figure(page, index).locator("pre")).toContainText(`template="${demo.first}"`);
+      await expect(figure(page, index).locator("pre").first()).toContainText(
+        `template="${demo.first}"`,
+      );
     }
   });
 });

@@ -94,6 +94,14 @@
         "react-dom": "19.3.1",
       },
     },
+    "examples/guide-options": {
+      "name": "@steamfield/example-guide-options",
+      "dependencies": {
+        "@steamfield/decks": "workspace:*",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+    },
     "examples/motion": {
       "name": "@steamfield/example-motion",
       "dependencies": {
@@ -707,6 +715,8 @@
     "@steamfield/example-data-templates": ["@steamfield/example-data-templates@workspace:examples/data-templates"],
 
     "@steamfield/example-guide-demos": ["@steamfield/example-guide-demos@workspace:examples/guide-demos"],
+
+    "@steamfield/example-guide-options": ["@steamfield/example-guide-options@workspace:examples/guide-options"],
 
     "@steamfield/example-motion": ["@steamfield/example-motion@workspace:examples/motion"],
 

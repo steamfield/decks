@@ -136,6 +136,10 @@ export function CurveTool() {
           <div className="curve-tool-track" aria-hidden="true">
             <div className="curve-tool-plate" ref={plate} />
           </div>
+          <button type="button" onClick={() => run(curve)}>
+            Play
+          </button>
+          <p>Shape your own with spring()</p>
           {(["bounce", "duration"] as const).map((key) => (
             <label key={key} className="docs-tool-slider">
               <span>
@@ -149,9 +153,6 @@ export function CurveTool() {
               />
             </label>
           ))}
-          <button type="button" onClick={() => run(curve)}>
-            Play
-          </button>
         </div>
       </div>
       <div className="curve-tool-code">

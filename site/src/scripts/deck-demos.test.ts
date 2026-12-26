@@ -249,3 +249,57 @@ describe("a choice of guide demos", () => {
     expect(screen.getByRole("group", { name: /^Deck player: cube demo/ })).toBeInTheDocument();
   });
 });
+
+describe("step-linked code", () => {
+  /** A demo whose first line runs on its first click, as src/lib/demo-figure.ts writes it. */
+  function linkedFigure() {
+    const [stage] = figures(["Step"]);
+    stage?.insertAdjacentHTML(
+      "afterend",
+      `<pre><code><span class="line" data-steps="1">first</span><span class="line">second</span></code></pre>`,
+    );
+    return stage as HTMLElement;
+  }
+  const running = () =>
+    Array.from(document.querySelectorAll("[data-running]"), (line) => line.textContent);
+
+  /** Reports a step as the deck in the mounted frame. */
+  function report(beat: number, settled = true) {
+    const frame = document.querySelector("iframe") as HTMLIFrameElement;
+    const source = { postMessage() {} } as unknown as Window;
+    Object.defineProperty(frame, "contentWindow", { value: source, configurable: true });
+    const position = { slide: 2, slides: 5, beat, beats: 1, lead: "", body: "", direction: null };
+    const data = { type: "decks:state", ...position, settled };
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", { data, origin: window.location.origin, source }),
+      );
+    });
+  }
+
+  it("marks the lines of the step the live deck is on, as soon as the step starts", () => {
+    installMotionPreference(true);
+    const intersect = viewer();
+    const stage = linkedFigure();
+    stop = mountDeckDemos();
+    act(() => intersect(stage));
+    expect(running()).toEqual([]);
+    report(1);
+    expect(running()).toEqual(["first"]);
+    report(0);
+    expect(running()).toEqual([]);
+    report(1, false);
+    expect(running()).toEqual(["first"]);
+  });
+
+  it("marks nothing once the demo is back on its poster", () => {
+    installMotionPreference(true);
+    const intersect = viewer();
+    const stage = linkedFigure();
+    stop = mountDeckDemos();
+    act(() => intersect(stage));
+    report(1);
+    act(() => stop());
+    expect(running()).toEqual([]);
+  });
+});

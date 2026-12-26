@@ -377,7 +377,7 @@ const chartSpec = useMemo<ComponentProps<typeof OpenChart>["spec"]>(() => {
 
 A whole slide that defines its chart inline, playing live on the docs site:
 
-```mdx demo="guide-demos/open-chart"
+```mdx demo="guide-demos/open-chart" lines="|37-39"
 import { useMemo } from "react";
 import { ink, OpenChart, scaleChartTheme, slideChartAnimation, slideChartTheme, theme, useFrameScale } from "@steamfield/decks/kit";
 import { HOURLY_PAGES } from "../data/demo-hourly-pages";

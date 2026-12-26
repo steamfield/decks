@@ -20,7 +20,7 @@ const repo = () => join(process.cwd(), "..");
 export type RangeRef = { kind: "range"; deck: string; first: string; last: string };
 export type ReelRef = { kind: "reel"; deck: string };
 export type DemoRef = RangeRef | ReelRef;
-export type DemoFence = DemoRef & { page: string; code: string };
+export type DemoFence = DemoRef & { page: string; code: string; option: DemoOption | null };
 export type DeckSlide = { slide: number; stem: string; file: string; source: string };
 
 /** The `demo="…"` attribute of a fence info string, or null when there is none. */
@@ -125,9 +125,9 @@ export function resolveDemo(ref: RangeRef) {
 }
 
 /** Reads one guide fence's demo, adding the page to the message of a malformed one. */
-function pageDemo(meta: string | undefined, page: string): DemoRef | null {
+function pageDemo(meta: string | undefined, page: string): DemoRequest | null {
   try {
-    return parseDemoRequest(meta)?.ref ?? null;
+    return parseDemoRequest(meta);
   } catch (error) {
     throw new Error(`docs/guide/${page}: ${(error as Error).message}`, { cause: error });
   }
@@ -147,8 +147,9 @@ function guideFences(): DemoFence[] {
         // A fence closes on a line of the same backticks, so ````mdx can hold ``` blocks.
         guideSource(page).matchAll(/^(`{3,})(\S*)([^\n]*)\n([\s\S]*?)^\1$/gm),
         (match) => {
-          const ref = pageDemo(match[3], page);
-          return ref ? [{ ...ref, page, code: (match[4] ?? "").replace(/\n$/, "") }] : [];
+          const demo = pageDemo(match[3], page);
+          const code = (match[4] ?? "").replace(/\n$/, "");
+          return demo ? [{ ...demo.ref, option: demo.option, page, code }] : [];
         },
       ).flat(),
     );

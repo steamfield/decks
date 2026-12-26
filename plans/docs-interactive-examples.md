@@ -92,7 +92,7 @@ Authoring, in `docs/guide/*.md`:
 - `lines`: one entry per recorded step of the demo's range, in order, separated by `|`. An entry is
   empty or comma-separated lines and ranges, the notation the framework's code blocks use.
 - Markers: one per name per page. The `.md` export and llms files drop them. The page is plain
-  Markdown, so a marker cannot name an Astro component. A Sätteri `comment` visitor replaces it with
+  Markdown, so a marker cannot name an Astro component. A Sätteri `raw` visitor replaces it with
   hast: `template-gallery` is complete static HTML; `theme-switch`, `canvas-fit` and `motion-curve`
   are `div[data-docs-tool="<name>"][data-props]` holding a poster and a sentence of text.
   `scripts/docs-tools.ts` maps each name to a lazy import and mounts it with `createRoot` in view, as
@@ -177,7 +177,7 @@ several.
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | site/src/data/guide-demos.ts, site/src/data/demo-examples.ts, site/src/lib/markdown.ts, site/src/lib/demo-figure.ts, site/src/lib/demo-figure-regressions.test.ts | contracts, site/node_modules/@steamfield/ui/dist/markdown/code-blocks.js | site/src/lib/demo-figure.test.ts, site/src/lib/markdown.test.ts | opus | merged | deliver/docs-examples-1a | figure and markdown tests pass |
-| b | M | site/src/components/landing/DeckPlayer.tsx, site/src/scripts/deck-demos.ts, site/src/scripts/demo-options.ts, site/src/scripts/demo-options-regressions.test.ts | contracts, site/src/lib/player/protocol.ts | site/src/scripts/demo-options.test.ts, site/src/scripts/deck-demos.test.ts, site/src/components/landing/DeckPlayer.test.tsx | opus | running | deliver/docs-examples-1b | option and player tests pass |
+| b | M | site/src/components/landing/DeckPlayer.tsx, site/src/scripts/deck-demos.ts, site/src/scripts/demo-options.ts, site/src/scripts/demo-options-regressions.test.ts | contracts, site/src/lib/player/protocol.ts | site/src/scripts/demo-options.test.ts, site/src/scripts/deck-demos.test.ts, site/src/components/landing/DeckPlayer.test.tsx | opus | merged | deliver/docs-examples-1b | option and player tests pass |
 
 #### Lane a brief
 
@@ -216,8 +216,8 @@ are inline or scaffold work.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | site/src/lib/demo-markers.ts, site/src/styles/template-gallery.css | contracts, site/src/data/guide-demos.ts | site/src/lib/demo-markers.test.ts | sonnet | pending | | marker and gallery tests pass |
-| b | M | site/src/scripts/docs-tools.ts, site/src/components/docs/ThemeTool.tsx, site/src/styles/theme-switch.css | site/src/components/landing/ThemeSwitch.tsx, site/src/scripts/deck-demos.ts | site/src/scripts/docs-tools.test.ts | opus | pending | | theme switch mounts in a docs page and its tests pass |
+| a | M | site/src/lib/demo-markers.ts, site/src/styles/template-gallery.css | contracts, site/src/data/guide-demos.ts | site/src/lib/demo-markers.test.ts | sonnet | merged | inline | marker and gallery tests pass |
+| b | M | site/src/scripts/docs-tools.ts, site/src/components/docs/ThemeTool.tsx, site/src/styles/theme-switch.css | site/src/components/landing/ThemeSwitch.tsx, site/src/scripts/deck-demos.ts | site/src/scripts/docs-tools.test.ts | opus | merged | inline | theme switch mounts in a docs page and its tests pass |
 
 ### Phase 3: Pick options across the guide, and see which line a click runs
 
@@ -225,7 +225,8 @@ Demo: `/docs/slides/#built-in-layouts`: five layouts in one player. `/docs/motio
 Depends on: phase 1
 
 Option groups for layouts (5 players become 1), `Mark` kinds, `enter` presets, `device` on
-`device-mockup`, and `build` on `line-trend`. The variants are new slides in `examples/guide-demos`.
+`device-mockup`, and `build` on `line-trend`. The variants are new slides in a new unlisted deck,
+`examples/guide-options`: slide names take two digits and `guide-demos` had four numbers left.
 The `build` group sits under the `build` heading and leaves the `line-trend` demo alone; its slides
 use `at={1}`, so `together` still has two steps. They stay out of `examples/data-templates` because
 the landing lists every slide of that deck. The scaffold changes `site/src/content-drift.test.ts:133`
@@ -233,16 +234,15 @@ to check the demos without an `option`.
 
 `lines` goes only on demos where different lines run on different clicks: `Step`, `Steps`, `Draw`,
 `Highlight`, counted clicks, the layouts and the story examples. A template is one component that
-holds all its clicks, so it gets none. Unmarked lines step back to 0.6 opacity or above; on a step
-with an empty entry all lines stay at full strength.
+holds all its clicks, so it gets none. The running lines get a tint and the others stay as they are.
 
 Inline: the `option` and `lines` attributes in `docs/guide/`, and
 `node scripts/demo.mjs --only guide-demos` after lane b lands.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | site/src/lib/demo-lines.ts, site/src/lib/demo-figure.ts, site/src/scripts/deck-demos.ts, site/src/components/landing/DeckPlayer.tsx | contracts | site/src/lib/demo-lines.test.ts, site/src/scripts/deck-demos.test.ts | opus | pending | | step-linked code tests pass |
-| b | M | examples/guide-demos/slides/, examples/guide-demos/data-sources.md | examples/guide-demos/slides/47-mark.mdx | site/src/content-drift.test.ts | sonnet | pending | | `decks check` and `decks lint` pass on the deck |
+| a | M | site/src/lib/demo-lines.ts, site/src/lib/demo-figure.ts, site/src/scripts/deck-demos.ts, site/src/components/landing/DeckPlayer.tsx | contracts | site/src/lib/demo-lines.test.ts, site/src/scripts/deck-demos.test.ts | opus | merged | inline | step-linked code tests pass |
+| b | M | examples/guide-demos/slides/, examples/guide-demos/data-sources.md | examples/guide-demos/slides/47-mark.mdx | site/src/content-drift.test.ts | sonnet | merged | inline | `decks check` and `decks lint` pass on the deck |
 
 ### Phase 4: Try the canvas and the curves
 
@@ -258,8 +258,8 @@ Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | site/src/components/docs/CanvasFit.tsx, site/src/styles/canvas-fit.css | contracts, site/src/components/landing/DeckStage.tsx | site/src/components/docs/CanvasFit.test.tsx | sonnet | pending | | canvas tests pass |
-| b | M | site/src/components/docs/CurveTool.tsx, site/src/styles/curve-tool.css | packages/motion/src/spring.ts, packages/motion/src/tokens.ts | site/src/components/docs/CurveTool.test.tsx | opus | pending | | curve tests pass |
+| a | M | site/src/components/docs/CanvasFit.tsx, site/src/styles/canvas-fit.css | contracts, site/src/components/landing/DeckStage.tsx | site/src/components/docs/CanvasFit.test.tsx | sonnet | merged | inline | canvas tests pass |
+| b | M | site/src/components/docs/CurveTool.tsx, site/src/styles/curve-tool.css | packages/motion/src/spring.ts, packages/motion/src/tokens.ts | site/src/components/docs/CurveTool.test.tsx | opus | merged | inline | curve tests pass |
 
 ## Log
 
@@ -267,6 +267,9 @@ Depends on: phase 2
   marker mounting, the keyboard tool (cut), the build and no-JS tests, tool failure states, the
   overview case, lane bounds, galleries before step-linked code. One applied in part: the `build`
   picker does break the drift test, but it does not span two decks, so it stays with the test changed.
+
+- Phases 2 to 4 were done inline by the orchestrator, not in lanes: the files overlapped too much.
+- `option` and `lines` landed together in phase 3; layouts use both.
 
 ## Follow-ups
 

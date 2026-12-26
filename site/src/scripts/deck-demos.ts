@@ -5,10 +5,12 @@
 // than a few live decks; a stage actually in the viewport may also take the place of one that is
 // only inside the lead. The player itself keeps reduced motion to the poster and Play. A choice
 // figure has one player for all its options, and its poster follows the option the reader picked.
+// The lines a step runs (the fence's `lines`) are marked while the live deck is on that step.
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { DeckPlayer } from "../components/landing/DeckPlayer";
 import type { DemoPlayer, RangePlayer, ReelPlayer } from "../data/demo-examples";
+import { STEPS_ATTRIBUTE } from "../lib/demo-lines";
 import { type Example, posterSrcset } from "../lib/player/example";
 import { wireDemoOptions } from "./demo-options";
 
@@ -55,13 +57,28 @@ function posterFor(markup: string, { poster, title }: Example): string {
   return template.innerHTML;
 }
 
-function renderPlayer(root: Root, player: ReelPlayer | RangePlayer) {
+/** Marks the code lines that the player's step runs, and unmarks the figure's others. */
+function markLines({ element, player }: Stage, at: { slide: number; beat: number } | null) {
+  const figure = element.closest("[data-deck-demo]");
+  const step = String(
+    player.example.states.findIndex((state) => state.slide === at?.slide && state.beat === at.beat),
+  );
+  for (const line of figure?.querySelectorAll(`[${STEPS_ATTRIBUTE}]`) ?? [])
+    line.toggleAttribute(
+      "data-running",
+      line.getAttribute(STEPS_ATTRIBUTE)?.split(" ").includes(step) ?? false,
+    );
+}
+
+function renderPlayer(root: Root, stage: Stage) {
+  const { player } = stage;
   // A reel waits for Play; a framed demo replays its slides once it is on screen.
   root.render(
     createElement(DeckPlayer, {
       examples: [player.example],
       range: player.kind === "range" ? player.range : undefined,
       autoplay: player.kind === "range",
+      onStep: (at) => markLines(stage, at),
     }),
   );
 }
@@ -70,7 +87,7 @@ function renderPlayer(root: Root, player: ReelPlayer | RangePlayer) {
 function pickOption(stage: Stage, index: number) {
   stage.player = optionPlayer(stage.demo, index);
   stage.poster = posterFor(stage.poster, stage.player.example);
-  if (stage.root) renderPlayer(stage.root, stage.player);
+  if (stage.root) renderPlayer(stage.root, stage);
   else stage.element.innerHTML = stage.poster;
 }
 
@@ -97,6 +114,7 @@ export function mountDeckDemos(doc: Document = document, live = LIVE) {
     stage.root?.unmount();
     stage.root = null;
     stage.element.innerHTML = stage.poster;
+    markLines(stage, null);
     mounted.splice(mounted.indexOf(stage), 1);
   };
   const mount = (stage: Stage) => {
@@ -114,7 +132,7 @@ export function mountDeckDemos(doc: Document = document, live = LIVE) {
     }
     stage.element.replaceChildren();
     stage.root = createRoot(stage.element);
-    renderPlayer(stage.root, stage.player);
+    renderPlayer(stage.root, stage);
     mounted.push(stage);
   };
   const view = doc.defaultView ?? window;

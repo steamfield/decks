@@ -185,6 +185,7 @@ export function DeckPlayer({
   gallery = false,
   range,
   onSlide,
+  onStep,
   captions = true,
   posterSizes = "100vw",
   deferPoster = false,
@@ -201,6 +202,8 @@ export function DeckPlayer({
    */
   range?: Range;
   onSlide?: (slide: number) => void;
+  /** The step the live deck is on, from the moment it starts playing; null while none is live. */
+  onStep?: (at: { slide: number; beat: number } | null) => void;
   /** Show the slide's copy under the rail. Off where the page already shows it (the motion showcase). */
   captions?: boolean;
   /** The poster's `sizes`, for a player narrower than the viewport, so it loads no larger a poster than it shows. */
@@ -520,6 +523,15 @@ export function DeckPlayer({
   useLayoutEffect(() => {
     if (visibleSlide !== undefined) onSlide?.(visibleSlide);
   }, [onSlide, visibleSlide]);
+  const liveSlide = phase === "ready" ? deck?.slide : undefined;
+  const liveBeat = phase === "ready" ? deck?.beat : undefined;
+  useLayoutEffect(() => {
+    onStep?.(
+      liveSlide === undefined || liveBeat === undefined
+        ? null
+        : { slide: liveSlide, beat: liveBeat },
+    );
+  }, [onStep, liveSlide, liveBeat]);
   useEffect(() => {
     const list = rail.current;
     const current = list?.children[railSlide - 1] as HTMLElement | undefined;

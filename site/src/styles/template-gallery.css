@@ -25,3 +25,10 @@
 .template-gallery a:hover img {
   border-color: var(--color-line-strong);
 }
+/* A caption, not a code pill: twenty-six pills under the pictures would outweigh them. */
+.prose .template-gallery code {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}

@@ -1,0 +1,14 @@
+/* Terminal, code, step and transition demos share a type scale and margins. */
+[data-deck-slide]:not(:has(.od-slide.is-story, .od-motion-template, .od-data-template)) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  overflow: clip;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the kit's !important frame */
+  padding: 88px 112px !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the kit's !important frame */
+  font-size: calc(48px * var(--deck-text-scale, 1)) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the kit's !important frame */
+  line-height: 1.2 !important;
+}

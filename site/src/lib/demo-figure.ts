@@ -13,12 +13,13 @@ import {
 } from "../data/demo-examples";
 import {
   type DemoOption,
-  type DemoRef,
   type DemoRequest,
+  demoName,
   optionAttribute,
   parseDemoRequest,
   type RangeRef,
 } from "../data/guide-demos";
+import { checkSteps, linkLines, parseLines } from "./demo-lines";
 import { posterPicture } from "./demo-poster";
 import { el, type HastElement, type HastNode, isElement, text } from "./hast";
 import type { Example } from "./player/example";
@@ -29,21 +30,26 @@ const isBlank = (node: unknown) => {
 };
 
 /** A framed demo fence: what its info string asks for, and its code frame without the marker. */
-type FramedDemo = DemoRequest & { code: HastElement };
+type FramedDemo = DemoRequest & { code: HastElement; lines: number[][] | null };
 /** A framed demo that is one value of an option. */
-type OptionDemo = { ref: RangeRef; option: DemoOption; code: HastElement };
+type OptionDemo = FramedDemo & { ref: RangeRef; option: DemoOption };
 
 /**
- * Marks a fence whose info string carries `demo="deck/slide"` for the figure plugin.
+ * Marks a fence whose info string carries `demo="deck/slide"` for the figure plugin, and puts the
+ * steps of its `lines` on the code.
  *
- * @throws {Error} When `demo` or `option` is malformed, or `option` has no slide range beside it.
+ * @throws {Error} When `demo` or `option` is malformed, `option` has no slide range beside it, or `lines`
+ * is malformed or names a line the block does not have.
  */
 export const demoMeta: ShikiTransformer = {
   name: "deck-demo-meta",
   pre(node) {
     const raw = this.options.meta?.__raw;
     // Validates the attributes while the page renders; the figure plugin parses them again.
-    if (parseDemoRequest(raw)) node.properties["data-demo"] = raw;
+    if (!parseDemoRequest(raw)) return;
+    node.properties["data-demo"] = raw;
+    const steps = parseLines(raw);
+    if (steps) linkLines(this.lines as HastElement[], steps);
   },
 };
 
@@ -60,7 +66,7 @@ function framedDemo(node: unknown): FramedDemo | null {
   // Sätteri's nodes are read-only: frame a copy of the code without the marker.
   const { "data-demo": _marker, dataDemo: _camel, ...properties } = pre.properties;
   const children = node.children.map((child) => (child === pre ? { ...pre, properties } : child));
-  return { ...request, code: { ...node, children } };
+  return { ...request, code: { ...node, children }, lines: parseLines(marked) };
 }
 
 /** The demo beside a node when it has this legend and only blank text lies between them. */
@@ -122,9 +128,18 @@ const slideCaption = (player: RangePlayer) =>
 const demoFigure = (kind: DemoPlayer["kind"], children: HastNode[]) =>
   el("figure", { className: ["deck-demo", "not-prose"], dataDeckDemo: kind }, children);
 
+/** The player of a slide range, once its `lines` match the steps it was recorded at. */
+function rangePlayer({ ref, lines }: { ref: RangeRef; lines: number[][] | null }, page: string) {
+  const player = demoPlayer(ref);
+  if (lines)
+    checkSteps(lines, player.example.states.length, `${page}demo="${ref.deck}/${demoName(ref)}"`);
+  return player;
+}
+
 /** The figure of a demo that stands alone; a reel shows no code. */
-function singleFigure(ref: DemoRef, code: HastElement): HastElement {
-  const player: ReelPlayer | RangePlayer = demoPlayer(ref);
+function singleFigure({ ref, code, lines }: FramedDemo, page: string): HastElement {
+  const player: ReelPlayer | RangePlayer =
+    ref.kind === "range" ? rangePlayer({ ref, lines }, page) : demoPlayer(ref);
   const stage = demoStage(player, player.example);
   if (player.kind === "reel")
     return demoFigure("reel", [
@@ -159,11 +174,16 @@ const optionCode = (label: string, player: RangePlayer, code: HastElement, selec
   );
 
 /** One figure for a run of options: the picker, the first option's poster and every option's code. */
-function choiceFigure(first: OptionDemo, run: OptionDemo[], radioName: string): HastElement {
-  const options = run.map(({ ref, option, code }) => ({
-    label: option.label,
-    player: demoPlayer(ref),
-    code,
+function choiceFigure(
+  first: OptionDemo,
+  run: OptionDemo[],
+  radioName: string,
+  page: string,
+): HastElement {
+  const options = run.map((demo) => ({
+    label: demo.option.label,
+    player: rangePlayer(demo, page),
+    code: demo.code,
   }));
   const player: ChoicePlayer = {
     kind: "choice",
@@ -184,7 +204,8 @@ function choiceFigure(first: OptionDemo, run: OptionDemo[], radioName: string): 
 /**
  * Turns each framed demo fence into its figure, and a run of adjacent options into one.
  *
- * @throws {Error} When a run has one option, a repeated label or two decks, or a demo cannot be found.
+ * @throws {Error} When a run has one option, a repeated label or two decks, a demo cannot be found,
+ *   or its `lines` do not match its recorded steps.
  */
 export const deckDemos: HastPluginEntry = ({ fileURL }) => {
   const page = fileURL ? `${fileURL.pathname.split("/").at(-1)}: ` : "";
@@ -198,7 +219,7 @@ export const deckDemos: HastPluginEntry = ({ fileURL }) => {
         const demo = framedDemo(node);
         if (!demo) return;
         if (!demo.option) {
-          context.replaceNode(node, singleFigure(demo.ref, demo.code) as never);
+          context.replaceNode(node, singleFigure(demo, page) as never);
           return;
         }
         const index = context.indexOf(node);
@@ -212,7 +233,7 @@ export const deckDemos: HastPluginEntry = ({ fileURL }) => {
         const run = optionRun(siblings, index, demo);
         checkRun(run, page);
         groups += 1;
-        context.replaceNode(node, choiceFigure(demo, run, `demo-option-${groups}`) as never);
+        context.replaceNode(node, choiceFigure(demo, run, `demo-option-${groups}`, page) as never);
       },
     },
   });

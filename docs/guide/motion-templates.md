@@ -309,11 +309,33 @@ The light comes up on a whole image, then closes in on one point; a ring and a l
 
 A laptop, phone or browser frame tips upright and its screen wakes on a screenshot.
 
-```mdx demo="guide-demos/device-mockup"
+```mdx demo="guide-demos/device-mockup" option="device: browser"
 <MotionTemplate
   template="device-mockup"
   at={1}
   device="browser"
+  src="./trail-desk.svg"
+  alt="Trail Desk showing the lake and ridge patrols at North Inlet station"
+  caption="Both patrol crews read the handoff before they leave the station."
+/>
+```
+
+```mdx demo="guide-demos/device-laptop" option="device: laptop"
+<MotionTemplate
+  template="device-mockup"
+  at={1}
+  device="laptop"
+  src="./trail-desk.svg"
+  alt="Trail Desk showing the lake and ridge patrols at North Inlet station"
+  caption="Both patrol crews read the handoff before they leave the station."
+/>
+```
+
+```mdx demo="guide-demos/device-phone" option="device: phone"
+<MotionTemplate
+  template="device-mockup"
+  at={1}
+  device="phone"
   src="./trail-desk.svg"
   alt="Trail Desk showing the lake and ridge patrols at North Inlet station"
   caption="Both patrol crews read the handoff before they leave the station."

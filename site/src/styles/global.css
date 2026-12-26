@@ -568,7 +568,7 @@ html:not([data-page="landing"]) {
 
 /* Docs article measure: running text stays at 48rem; code blocks, tables and deck demos may use the
    whole column. */
-.docs-article .prose > :where(h1, h2, h3, h4, p, ul, ol, dl, blockquote) {
+.docs-article .prose > :where(h1, h2, h3, h4, p, ul:not(.not-prose), ol, dl, blockquote) {
   max-width: 48rem;
 }
 

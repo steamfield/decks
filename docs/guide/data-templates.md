@@ -135,6 +135,59 @@ With the default `at={0}`, `"together"` takes no key press and `"focus"` takes o
 `column-growth`, `"focus"` is the same as the default. A `"focus"` or `"together"` build is
 counted even when the data is imported, so the slide needs no `clicks:`.
 
+The same chart in each build, from an empty slide (`at={1}`):
+
+```mdx demo="guide-options/build-steps" option="build: steps"
+<DataTemplate
+  template="line-trend"
+  at={1}
+  build="steps"
+  title="Harbour ferry ridership fell after its spring peak."
+  x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+  series={[
+    { label: "Harbour", values: [10, 18, 50, 50, 46, 42] },
+    { label: "River", values: [0, 14, 21, 27, 31, 35] },
+  ]}
+  suffix="k"
+  note={{ x: 2, text: "Spring timetable" }}
+  source="Monthly ferry boardings (000s). Illustrative figures"
+/>
+```
+
+```mdx demo="guide-options/build-focus" option="build: focus"
+<DataTemplate
+  template="line-trend"
+  at={1}
+  build="focus"
+  title="Harbour ferry ridership fell after its spring peak."
+  x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+  series={[
+    { label: "Harbour", values: [10, 18, 50, 50, 46, 42] },
+    { label: "River", values: [0, 14, 21, 27, 31, 35] },
+  ]}
+  suffix="k"
+  note={{ x: 2, text: "Spring timetable" }}
+  source="Monthly ferry boardings (000s). Illustrative figures"
+/>
+```
+
+```mdx demo="guide-options/build-together" option="build: together"
+<DataTemplate
+  template="line-trend"
+  at={1}
+  build="together"
+  title="Harbour ferry ridership fell after its spring peak."
+  x={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]}
+  series={[
+    { label: "Harbour", values: [10, 18, 50, 50, 46, 42] },
+    { label: "River", values: [0, 14, 21, 27, 31, 35] },
+  ]}
+  suffix="k"
+  note={{ x: 2, text: "Spring timetable" }}
+  source="Monthly ferry boardings (000s). Illustrative figures"
+/>
+```
+
 ### `compare` on `line-trend`
 
 `compare` takes two points, each a series label and an x label, by name:

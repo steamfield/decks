@@ -53,6 +53,15 @@
       "listed": false
     },
     {
+      "name": "guide-options",
+      "startSlide": 1,
+      "provenance": "agent",
+      "attribution": {
+        "label": "Claude Code agents wrote these demo slides for the package guide."
+      },
+      "listed": false
+    },
+    {
       "name": "agent-hero",
       "startSlide": 1,
       "provenance": "agent",

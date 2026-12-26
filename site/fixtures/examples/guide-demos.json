@@ -1,6 +1,6 @@
 {
   "title": "Guide demos",
-  "slides": 87,
+  "slides": 89,
   "slideTitles": [
     "Guide demos",
     "Title reveal",
@@ -88,7 +88,9 @@
     "By October, most alerts had one.",
     "Tides run on the Moon's clock.",
     "Transition carry from",
-    "Transition carry"
+    "Transition carry",
+    "Device mockup laptop",
+    "Device mockup phone"
   ],
   "startSlide": 1,
   "startBeat": 0,
@@ -1406,6 +1408,34 @@
       "slide": 87,
       "beat": 0,
       "beats": 0,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 88,
+      "beat": 0,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 88,
+      "beat": 1,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 89,
+      "beat": 0,
+      "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 89,
+      "beat": 1,
+      "beats": 1,
       "lead": "",
       "body": ""
     }

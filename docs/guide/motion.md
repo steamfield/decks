@@ -25,7 +25,7 @@ When a slide's frontmatter has no `clicks`, the total is read from the MDX sourc
 
 So this slide has two clicks with no `clicks:` line:
 
-```mdx demo="guide-demos/counted-clicks"
+```mdx demo="guide-demos/counted-clicks" lines="|1|2"
 <Step at={1}>First</Step>
 <Step at={2}>Second</Step>
 ```
@@ -74,6 +74,50 @@ Presets, used by `enter` and `exit`. Both default to `fade`; for a line of type 
 | `wipe` | Clipped from the right. |
 | `mask` | Below its own line, behind an edge that stays still. It rises into view with no fade; as `exit` it leaves through the top. |
 
+On the docs site, pick a preset to see one line arrive with it:
+
+```mdx demo="guide-options/enter-fade" option="enter: fade"
+<Step at={1} enter="fade">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-rise" option="enter: rise"
+<Step at={1} enter="rise">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-drop" option="enter: drop"
+<Step at={1} enter="drop">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-scale" option="enter: scale"
+<Step at={1} enter="scale">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-blur" option="enter: blur"
+<Step at={1} enter="blur">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-wipe" option="enter: wipe"
+<Step at={1} enter="wipe">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
+```mdx demo="guide-options/enter-mask" option="enter: mask"
+<Step at={1} enter="mask">
+  <p className="od-title">Open on Sundays.</p>
+</Step>
+```
+
 Two lines with `mask` in one grid cell swap like a departure board: `until` on the first, the same click as `at` on the second. `examples/motion/slides/92-masked-type.mdx` does it.
 
 `enter` and `exit` also take any name of your own. The name lands on the element as `data-step-enter` or `data-step-exit`, and your CSS gives it a hidden pose. The step already transitions `opacity`, `transform`, `filter` and `clip-path` on the deck's curves, so one rule is a working preset:
@@ -99,7 +143,7 @@ On the docs site each example below plays live above its code; the slides are in
 
 Shows its children from click `at`, and hides them again from `until` if given.
 
-```mdx demo="guide-demos/step"
+```mdx demo="guide-demos/step" lines="|1-3|4-6"
 <Step at={1} until={2} enter="rise" exit="rise">
   <p className="od-lede">Waiting on the district's privacy review.</p>
 </Step>
@@ -114,7 +158,7 @@ Props: `at`, `until`, `enter`, `exit`, `as` (`"div"` by default; also `"span"`, 
 
 One click per child, starting at `from`. A markdown list as its only child reveals one item per click.
 
-```mdx demo="guide-demos/steps"
+```mdx demo="guide-demos/steps" lines="|3|4|5|6"
 <Steps from={1} enter="rise" className="od-bullets">
 
 1. Interview the teachers who plan lessons.
@@ -157,7 +201,7 @@ Props: `at`, `by` (`"word"` by default, or `"char"`), `enter`.
 
 Sweeps a marker stroke behind inline text from click `at`. The text itself is always visible.
 
-```mdx demo="guide-demos/highlight"
+```mdx demo="guide-demos/highlight" lines="|1|2"
 Reading scores rose in <Highlight at={1} until={2}>every grade</Highlight>, and fastest
 in <Highlight at={2}>third grade</Highlight>.
 ```
@@ -178,7 +222,7 @@ Props: `at`, `from` (default 0), `to`, `format` (a function from the number to a
 
 Draws the strokes of its SVG shape children on click `at`. It renders a `<g>`, so it goes inside an `<svg>`. Direct children that are `path`, `line`, `polyline`, `polygon`, `circle`, `ellipse` or `rect` are drawn; give them a stroke (an attribute, as here, or CSS).
 
-```mdx demo="guide-demos/draw"
+```mdx demo="guide-demos/draw" lines="|3-5|6-8"
 <svg viewBox="0 0 1400 500" width="1400" height="500" role="img" aria-label="The planned route over the ridge, then the valley road the crew took">
   <g fill="none" strokeWidth="10" strokeLinecap="round">
     <Draw at={1} until={2}>
@@ -211,6 +255,32 @@ Props: `at`, `until`, `kind` and `color`.
 | `strike` | A line through its middle. |
 | `cross` | Two diagonals across it. |
 | `bracket` | A bracket either side. |
+
+On the docs site, pick a kind to see it drawn:
+
+```mdx demo="guide-options/mark-underline" option="kind: underline"
+The fix was <Mark kind="underline" at={1}>one line</Mark>, and nobody had read it.
+```
+
+```mdx demo="guide-options/mark-circle" option="kind: circle"
+The fix was <Mark kind="circle" at={1}>one line</Mark>, and nobody had read it.
+```
+
+```mdx demo="guide-options/mark-box" option="kind: box"
+The fix was <Mark kind="box" at={1}>one line</Mark>, and nobody had read it.
+```
+
+```mdx demo="guide-options/mark-strike" option="kind: strike"
+The fix was <Mark kind="strike" at={1}>one line</Mark>, and nobody had read it.
+```
+
+```mdx demo="guide-options/mark-cross" option="kind: cross"
+The fix was <Mark kind="cross" at={1}>one line</Mark>, and nobody had read it.
+```
+
+```mdx demo="guide-options/mark-bracket" option="kind: bracket"
+The fix was <Mark kind="bracket" at={1}>one line</Mark>, and nobody had read it.
+```
 
 `color` takes any CSS colour, including a theme token (`color="var(--accent)"`); the default is the text colour. Set the stroke width with the `--deck-mark-width` CSS variable (default `3px`). The strokes come from [Rough.js](https://roughjs.com) with a fixed seed, so the same mark looks the same on every load and in every view. A mark over text that wraps onto two lines surrounds the whole box, and an `underline` sits under the last line only, so keep marked phrases short.
 
