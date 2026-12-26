@@ -3,21 +3,92 @@
 // reaches it. At most LIVE players run at once: mounting another sends the
 // earliest one that has scrolled away back to its poster, so a long page never holds more
 // than a few live decks; a stage actually in the viewport may also take the place of one that is
-// only inside the lead. The player itself keeps reduced motion to the poster and Play.
+// only inside the lead. The player itself keeps reduced motion to the poster and Play. A choice
+// figure has one player for all its options, and its poster follows the option the reader picked.
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { DeckPlayer } from "../components/landing/DeckPlayer";
-import type { DemoPlayer } from "../data/demo-examples";
+import type { DemoPlayer, RangePlayer, ReelPlayer } from "../data/demo-examples";
+import { type Example, posterSrcset } from "../lib/player/example";
+import { wireDemoOptions } from "./demo-options";
 
 const LIVE = 3;
 const LEAD = 600;
 
-type Stage = { element: HTMLElement; poster: string; root: Root | null; visible: boolean };
+type Stage = {
+  element: HTMLElement;
+  demo: DemoPlayer;
+  /** What the stage plays: the demo itself, or the picked option of a choice. */
+  player: ReelPlayer | RangePlayer;
+  poster: string;
+  root: Root | null;
+  visible: boolean;
+};
+
+/** The player of one option of a choice, by its position in the figure. */
+function optionPlayer(demo: DemoPlayer, index: number): RangePlayer {
+  const option = demo.kind === "choice" ? demo.options[index] : undefined;
+  if (!option) throw new Error(`The ${demo.kind} demo has no option ${index}`);
+  return option.player;
+}
+
+function stageOf(element: HTMLElement): Stage {
+  const demo = JSON.parse(element.dataset.deckDemoPlayer ?? "") as DemoPlayer;
+  const player = demo.kind === "choice" ? optionPlayer(demo, 0) : demo;
+  return { element, demo, player, poster: element.innerHTML, root: null, visible: false };
+}
+
+/** The server-rendered poster markup, showing another example's poster. */
+function posterFor(markup: string, { poster, title }: Example): string {
+  if (!poster) return markup;
+  // A template's content is inert, so the images it holds do not load while they are rewritten.
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  for (const source of template.content.querySelectorAll("source"))
+    source.setAttribute(
+      "srcset",
+      posterSrcset(poster, source.getAttribute("type") === "image/avif" ? "avif" : "webp"),
+    );
+  const image = template.content.querySelector("img");
+  image?.setAttribute("src", `${poster.base}-1280.webp`);
+  image?.setAttribute("alt", title);
+  return template.innerHTML;
+}
+
+function renderPlayer(root: Root, player: ReelPlayer | RangePlayer) {
+  // A reel waits for Play; a framed demo replays its slides once it is on screen.
+  root.render(
+    createElement(DeckPlayer, {
+      examples: [player.example],
+      range: player.kind === "range" ? player.range : undefined,
+      autoplay: player.kind === "range",
+    }),
+  );
+}
+
+/** Plays the picked option in the live player, or shows its poster where none is mounted. */
+function pickOption(stage: Stage, index: number) {
+  stage.player = optionPlayer(stage.demo, index);
+  stage.poster = posterFor(stage.poster, stage.player.example);
+  if (stage.root) renderPlayer(stage.root, stage.player);
+  else stage.element.innerHTML = stage.poster;
+}
+
+/** Wires the radios of every choice figure to its stage; the returned function releases them. */
+function followOptions(stages: Stage[]) {
+  const releases = stages.flatMap((stage) => {
+    const figure = stage.element.closest<HTMLElement>('[data-deck-demo="choice"]');
+    return figure ? [wireDemoOptions(figure, (index) => pickOption(stage, index))] : [];
+  });
+  return () => {
+    for (const release of releases) release();
+  };
+}
 
 export function mountDeckDemos(doc: Document = document, live = LIVE) {
   const stages: Stage[] = Array.from(
     doc.querySelectorAll<HTMLElement>("[data-deck-demo-player]"),
-    (element) => ({ element, poster: element.innerHTML, root: null, visible: false }),
+    stageOf,
   );
   const mounted: Stage[] = [];
   const unmount = (stage: Stage) => {
@@ -41,18 +112,9 @@ export function mountDeckDemos(doc: Document = document, live = LIVE) {
       if (!away) return;
       unmount(away);
     }
-    const props = JSON.parse(stage.element.dataset.deckDemoPlayer ?? "") as DemoPlayer;
-    if (props.kind === "choice") throw new Error("not implemented");
     stage.element.replaceChildren();
     stage.root = createRoot(stage.element);
-    // A reel waits for Play; a framed demo replays its slides once it is on screen.
-    stage.root.render(
-      createElement(DeckPlayer, {
-        examples: [props.example],
-        range: props.kind === "range" ? props.range : undefined,
-        autoplay: props.kind === "range",
-      }),
-    );
+    renderPlayer(stage.root, stage.player);
     mounted.push(stage);
   };
   const view = doc.defaultView ?? window;
@@ -76,8 +138,10 @@ export function mountDeckDemos(doc: Document = document, live = LIVE) {
     },
     { rootMargin: `${LEAD}px 0px` },
   );
+  const releaseOptions = followOptions(stages);
   for (const stage of stages) observer.observe(stage.element);
   return () => {
+    releaseOptions();
     observer.disconnect();
     for (const stage of [...mounted]) unmount(stage);
   };
