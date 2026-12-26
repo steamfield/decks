@@ -6,6 +6,7 @@
 import { codeMeta, createHastPlugins } from "@steamfield/ui/markdown";
 import { defineHastPlugin, type HastPluginEntry } from "satteri";
 import { deckDemos, demoMeta } from "./demo-figure";
+import { demoMarkers } from "./demo-markers";
 import { guideLink } from "./guide";
 import { transcriptFences, transcriptMeta } from "./transcript-fence";
 
@@ -31,6 +32,7 @@ export const docsHastPlugins = [
     headingAnchors: { label: () => "Link to this section" },
   }),
   deckDemos,
+  demoMarkers,
   transcriptFences,
 ];
 

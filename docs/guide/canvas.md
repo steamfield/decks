@@ -21,6 +21,8 @@ height = windowHeight / scale
 
 One dimension always equals its design value and the other is equal or larger. A slide therefore gets at least 1920x1080, and on a 4:3 projector it gets 360 extra pixels of height to use or leave empty.
 
+<!-- demo: canvas-fit -->
+
 The same rule applies to every frame a slide is drawn in: the play view, the presenter's two boxes and each overview tile. The presenter's boxes take the audience window's aspect ratio, so the speaker sees the framing the room sees.
 
 To design for a different size, set `canvas` in `deck.config.ts` (see [config.md](config.md)).

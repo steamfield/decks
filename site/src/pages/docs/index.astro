@@ -1,10 +1,15 @@
 ---
 import { docsGroups } from "../../config";
+import { pagePosters } from "../../data/page-posters";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { getDocs } from "../../lib/collection";
 import { docHref, docsNav } from "../../lib/docs";
+import { posterSrcset } from "../../lib/player/example";
 
 const nav = docsNav(await getDocs(), docsGroups);
+const posters = pagePosters();
+/** A thumbnail is one fixed width, so the smallest poster covers it at double density. */
+const THUMB_SIZES = "128px";
 ---
 
 <DocsLayout
@@ -20,14 +25,36 @@ const nav = docsNav(await getDocs(), docsGroups);
     <section aria-labelledby={`group-${group.id}`} class="docs-section">
       <h2 id={`group-${group.id}`}>{group.label}</h2>
       <ul class="not-prose grid gap-4 sm:grid-cols-2">
-        {group.items.map((item) => (
-          <li class="docs-card brand-top brand-top-grow">
-            <a href={docHref(item.id)} class="font-semibold no-underline">
-              {item.title}
-            </a>
-            <p class="text-muted mt-1 text-sm">{item.description}</p>
-          </li>
-        ))}
+        {group.items.map((item) => {
+          const poster = posters.get(item.id);
+          return (
+            <li class="docs-card brand-top brand-top-grow">
+              <div class="min-w-0 flex-1">
+                <a href={docHref(item.id)} class="font-semibold no-underline">
+                  {item.title}
+                </a>
+                <p class="text-muted mt-1 text-sm">{item.description}</p>
+              </div>
+              {poster && (
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcset={posterSrcset(poster, "avif")}
+                    sizes={THUMB_SIZES}
+                  />
+                  <img
+                    src={`${poster.base}-640.webp`}
+                    width={poster.width}
+                    height={poster.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   ))}

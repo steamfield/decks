@@ -28,6 +28,8 @@ for the click. Its text stays real text, so it is read once, as a sentence, by a
 
 ## The templates
 
+<!-- demo: template-gallery -->
+
 | Template | What the audience sees | Props |
 | --- | --- | --- |
 | `title-reveal` | The headline's words rise through their masks one after another, leaning and settling upright; with a subtitle, an accent rule draws under them and the subtitle rises | `title`, `subtitle?` |

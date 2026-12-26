@@ -10,22 +10,7 @@ import {
   parseTranscriptBody,
   type TranscriptLine,
 } from "../data/guide-transcripts";
-
-type HastElement = {
-  type: "element";
-  tagName: string;
-  properties: Record<string, unknown>;
-  children: HastNode[];
-};
-type HastNode = HastElement | { type: "text"; value: string };
-const el = (
-  tagName: string,
-  properties: Record<string, unknown>,
-  children: HastNode[] = [],
-): HastElement => ({ type: "element", tagName, properties, children });
-const text = (value: string): HastNode => ({ type: "text", value });
-const isElement = (node: unknown): node is HastElement =>
-  typeof node === "object" && node !== null && (node as HastElement).type === "element";
+import { el, type HastElement, type HastNode, isElement, text } from "./hast";
 
 const textOf = (node: HastNode): string =>
   node.type === "text" ? node.value : node.children.map(textOf).join("");

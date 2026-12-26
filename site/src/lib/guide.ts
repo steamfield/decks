@@ -45,7 +45,14 @@ export function guideLink(href: string): string {
   return match ? `/docs/${guideId(match[1] ?? "")}/${match[2] ?? ""}` : href;
 }
 
-/** Rewrite parsed guide links in exports while leaving code examples intact. */
+/**
+ * The name in a guide comment that stands for something the site draws, `<!-- demo: canvas-fit -->`,
+ * or null for any other HTML. src/lib/demo-markers.ts draws it; plain Markdown shows nothing.
+ */
+export const demoMarker = (html: string) =>
+  /^<!--\s*demo:\s*(.*?)\s*-->$/.exec(html.trim())?.[1] ?? null;
+
+/** Rewrite parsed guide links in exports, and drop demo markers, while leaving code examples intact. */
 export function guideMarkdown(source: string): string {
   const edits: { start: number; end: number; text: string }[] = [];
   const visit = (node: MdastNode) => {
@@ -63,6 +70,15 @@ export function guideMarkdown(source: string): string {
           throw new Error(`Cannot locate guide link ${node.url}.`);
         edits.push({ start: offset, end: offset + node.url.length, text: href });
       }
+    }
+    if (node.type === "html" && demoMarker(node.value) !== null) {
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      if (start === undefined || end === undefined)
+        throw new Error(`Cannot locate ${node.value} in its page.`);
+      // With the blank line after it, so the paragraphs around it stay one blank line apart.
+      const gap = /^(?:[ \t]*\r?\n){0,2}/.exec(source.slice(end))?.[0].length ?? 0;
+      edits.push({ start, end: end + gap, text: "" });
     }
     if ("children" in node) for (const child of node.children) visit(child);
   };

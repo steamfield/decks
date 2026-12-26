@@ -141,6 +141,7 @@ Layout:
 
 ### Phase 1: Pick a transition in one player (MVP)
 
+Scaffold: 8c4d9e361dbb33ad1dbd47e3ea52ae5120397c6b
 Demo: `cd site && make dev`, open `/docs/motion/#slide-transitions`, pick `push`, `cube`, `iris`.
 Test cases:
 
@@ -175,8 +176,8 @@ several.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | site/src/data/guide-demos.ts, site/src/data/demo-examples.ts, site/src/lib/markdown.ts, site/src/lib/demo-figure.ts, site/src/lib/demo-figure-regressions.test.ts | contracts, site/node_modules/@steamfield/ui/dist/markdown/code-blocks.js | site/src/lib/demo-figure.test.ts, site/src/lib/markdown.test.ts | opus | pending | | figure and markdown tests pass |
-| b | M | site/src/components/landing/DeckPlayer.tsx, site/src/scripts/deck-demos.ts, site/src/scripts/demo-options.ts, site/src/scripts/demo-options-regressions.test.ts | contracts, site/src/lib/player/protocol.ts | site/src/scripts/demo-options.test.ts, site/src/scripts/deck-demos.test.ts, site/src/components/landing/DeckPlayer.test.tsx | opus | pending | | option and player tests pass |
+| a | M | site/src/data/guide-demos.ts, site/src/data/demo-examples.ts, site/src/lib/markdown.ts, site/src/lib/demo-figure.ts, site/src/lib/demo-figure-regressions.test.ts | contracts, site/node_modules/@steamfield/ui/dist/markdown/code-blocks.js | site/src/lib/demo-figure.test.ts, site/src/lib/markdown.test.ts | opus | merged | deliver/docs-examples-1a | figure and markdown tests pass |
+| b | M | site/src/components/landing/DeckPlayer.tsx, site/src/scripts/deck-demos.ts, site/src/scripts/demo-options.ts, site/src/scripts/demo-options-regressions.test.ts | contracts, site/src/lib/player/protocol.ts | site/src/scripts/demo-options.test.ts, site/src/scripts/deck-demos.test.ts, site/src/components/landing/DeckPlayer.test.tsx | opus | running | deliver/docs-examples-1b | option and player tests pass |
 
 #### Lane a brief
 

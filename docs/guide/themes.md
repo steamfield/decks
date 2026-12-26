@@ -10,6 +10,8 @@ Change the name, and every slide is redrawn in the other theme. Slides name what
 
 ## The themes
 
+<!-- demo: theme-switch -->
+
 | Theme | What you get | Font |
 | --- | --- | --- |
 | `planes` | Solid planes that overlap and run off the slide's edges, with one large claim per slide, on near-black violet. | Mona Sans |

@@ -133,6 +133,9 @@ function pageDemo(meta: string | undefined, page: string): DemoRef | null {
   }
 }
 
+/** A guide page's Markdown, by its file name. */
+export const guideSource = (page: string) => readFileSync(join(repo(), "docs/guide", page), "utf8");
+
 /** Every demo fence in the package guide, reels included, in page and source order. */
 function guideFences(): DemoFence[] {
   const dir = join(repo(), "docs/guide");
@@ -142,7 +145,7 @@ function guideFences(): DemoFence[] {
     .flatMap((page) =>
       Array.from(
         // A fence closes on a line of the same backticks, so ````mdx can hold ``` blocks.
-        readFileSync(join(dir, page), "utf8").matchAll(/^(`{3,})(\S*)([^\n]*)\n([\s\S]*?)^\1$/gm),
+        guideSource(page).matchAll(/^(`{3,})(\S*)([^\n]*)\n([\s\S]*?)^\1$/gm),
         (match) => {
           const ref = pageDemo(match[3], page);
           return ref ? [{ ...ref, page, code: (match[4] ?? "").replace(/\n$/, "") }] : [];

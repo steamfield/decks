@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { createSatteriMarkdownProcessor } from "@astrojs/markdown-satteri";
 import { describe, expect, it } from "vitest";
 import { toMarkdownExport } from "./docs";
-import { guideData, guideId, guideLink } from "./guide";
+import { guideData, guideId, guideLink, guideMarkdown } from "./guide";
 import { docsHastPlugins } from "./markdown";
 
 describe("the package guide on the site", () => {
@@ -92,5 +92,17 @@ describe("the package guide on the site", () => {
     const text = toMarkdownExport({ id: "guide", data: guideData("guide", body), body });
     expect(text).toContain('[CLI](/docs/cli/ "Read cli.md")');
     expect(text).toContain('[ref]: /docs/cli/ "Read cli.md"');
+  });
+});
+
+describe("demo markers in the Markdown export", () => {
+  it("are dropped with their blank line, and one shown as code stays", () => {
+    expect(
+      guideMarkdown(
+        "Before.\n\n<!-- demo: theme-switch -->\n\n| a |\n| - |\n\n```md\n<!-- demo: theme-switch -->\n```\n\n<!-- a note -->\n",
+      ),
+    ).toBe(
+      "Before.\n\n| a |\n| - |\n\n```md\n<!-- demo: theme-switch -->\n```\n\n<!-- a note -->\n",
+    );
   });
 });

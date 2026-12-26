@@ -349,6 +349,8 @@ Start with the first three. They gather speed from rest the way an object does, 
 
 `spring({ bounce, duration })` makes a curve of your own that works in gsap, CSS and Web Animations alike. `bounce` runs from 0 (stops on its mark) up to but not including 1.
 
+<!-- demo: motion-curve -->
+
 ```tsx
 import { gsap, spring } from "@steamfield/decks/motion";
 

@@ -19,23 +19,10 @@ import {
   parseDemoRequest,
   type RangeRef,
 } from "../data/guide-demos";
-import { DEMO_SIZES, type Example, posterSrcset } from "./player/example";
+import { posterPicture } from "./demo-poster";
+import { el, type HastElement, type HastNode, isElement, text } from "./hast";
+import type { Example } from "./player/example";
 
-type HastElement = {
-  type: "element";
-  tagName: string;
-  properties: Record<string, unknown>;
-  children: HastNode[];
-};
-type HastNode = HastElement | { type: "text"; value: string };
-const el = (
-  tagName: string,
-  properties: Record<string, unknown>,
-  children: HastNode[] = [],
-): HastElement => ({ type: "element", tagName, properties, children });
-const text = (value: string): HastNode => ({ type: "text", value });
-const isElement = (node: unknown): node is HastElement =>
-  typeof node === "object" && node !== null && (node as HastElement).type === "element";
 const isBlank = (node: unknown) => {
   const { type, value } = node as { type: string; value?: string };
   return type === "text" && value?.trim() === "";
@@ -115,33 +102,10 @@ function checkRun(run: OptionDemo[], page: string) {
   }
 }
 
-/** The poster at its published sizes, or the command that shoots a missing one. */
-function posterPicture({ poster, title }: Example): HastElement {
-  if (!poster) return el("p", {}, [text("Run make demo to shoot this demo's poster.")]);
-  const source = (format: "avif" | "webp") =>
-    el("source", {
-      type: `image/${format}`,
-      srcSet: posterSrcset(poster, format),
-      sizes: DEMO_SIZES,
-    });
-  return el("picture", {}, [
-    source("avif"),
-    source("webp"),
-    el("img", {
-      src: `${poster.base}-1280.webp`,
-      width: poster.width,
-      height: poster.height,
-      alt: title,
-      loading: "lazy",
-      decoding: "async",
-    }),
-  ]);
-}
-
 /** The poster the live player mounts over, with that player's data. */
 const demoStage = (player: DemoPlayer, shown: Example) =>
   el("div", { className: ["deck-demo-stage"], dataDeckDemoPlayer: JSON.stringify(player) }, [
-    posterPicture(shown),
+    posterPicture(shown.poster, shown.title),
   ]);
 
 const slideHref = ({ example, range }: RangePlayer) => `${example.href}#/${range.first}`;

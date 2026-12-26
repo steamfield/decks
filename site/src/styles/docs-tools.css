@@ -1,0 +1,262 @@
+/* The docs' interactive tools (src/lib/demo-markers.ts): a deck on the page's own surface, with
+   its controls in one bar under it. The still picture and the live tool share one shape, so
+   nothing below moves when the script takes over. */
+.docs-tool {
+  --color-raised: var(--color-panel);
+  --color-frame: #09090b;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --tool-bar: 64px;
+  margin-block: 1.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-panel);
+}
+.docs-tool > picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.docs-tool > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35em;
+  min-height: var(--tool-bar);
+  padding: 12px 16px;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+.docs-tool .deck-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-frame);
+}
+.docs-tool .deck-stage :is(img, iframe) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.docs-tool button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+
+/* The theme switch, stacked on the landing, is one bar here: moves, then the theme. */
+.docs-tool .theme-live {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0;
+}
+.docs-tool .theme-live-stages {
+  display: contents;
+}
+.docs-tool .theme-live-stage {
+  grid-area: 1 / 1 / auto / -1;
+}
+.docs-tool .theme-live-moves {
+  grid-area: 2 / 1;
+  min-height: var(--tool-bar);
+  padding: 0 16px;
+}
+.docs-tool .theme-live [role="alert"] {
+  grid-area: 3 / 1 / auto / -1;
+  padding: 0 16px 12px;
+}
+.docs-tool .theme-live-source {
+  grid-area: 2 / 2;
+  padding-right: 16px;
+}
+.docs-tool .theme-live-file {
+  display: flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.875rem;
+}
+.docs-tool .theme-live-file legend,
+.docs-tool .theme-live-file > span {
+  display: none;
+}
+.docs-tool .theme-live-line {
+  align-items: center;
+  padding: 0;
+}
+.docs-tool .theme-live-names {
+  flex-direction: row;
+}
+.docs-tool .theme-live-names label {
+  min-height: 40px;
+  padding: 0 12px;
+}
+.docs-tool .theme-live-names label:has(:checked) {
+  border-color: var(--color-line-strong);
+  background: var(--color-canvas);
+}
+@media (max-width: 639px) {
+  .docs-tool {
+    --tool-bar: 112px;
+  }
+  .docs-tool .theme-live-moves,
+  .docs-tool .theme-live-source {
+    min-height: 56px;
+    padding: 0 16px;
+  }
+  .docs-tool .theme-live-source {
+    grid-area: 3 / 1 / auto / -1;
+  }
+  .docs-tool .theme-live [role="alert"] {
+    grid-row: 4;
+  }
+}
+
+/* Shared parts of the canvas and curve tools. */
+.docs-tool .demo-options {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.docs-tool-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+.docs-tool-slider input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--color-ink);
+}
+.docs-tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  border-top: 1px solid var(--color-line);
+}
+.docs-tool-bar .docs-tool-slider {
+  flex: 1 1 240px;
+  padding: 8px 16px;
+}
+.docs-tool-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  min-height: 44px;
+  padding: 0 16px 12px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.docs-tool-readout div {
+  display: flex;
+  gap: 8px;
+}
+.docs-tool-readout dt {
+  color: var(--color-muted);
+}
+
+/* The window is laid out at its real size and drawn to fit, centred in a 16:9 room. */
+.canvas-fit-room {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.canvas-fit-window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.canvas-fit-window .deck-stage {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.canvas-fit-window .deck-stage img {
+  object-fit: contain;
+}
+.docs-tool[data-docs-tool="canvas-fit"] {
+  --tool-bar: 101px;
+}
+
+.js .docs-tool[data-docs-tool="motion-curve"] {
+  min-height: 352px;
+}
+.curve-tool-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px;
+  border-block: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+.curve-tool svg {
+  width: 100%;
+  height: auto;
+}
+.curve-tool line {
+  stroke: var(--color-line);
+}
+.curve-tool path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+.curve-tool-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.curve-tool-side button {
+  align-self: flex-start;
+}
+.curve-tool-side output {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* A spring passes the end of the track by up to half its length. */
+.curve-tool-track {
+  position: relative;
+  height: 48px;
+  margin-right: 40%;
+  padding-right: 32px;
+  border-bottom: 1px solid var(--color-line-strong);
+}
+.curve-tool-plate {
+  position: absolute;
+  bottom: 0;
+  left: 100%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+}
+.curve-tool-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  font-size: 0.8125rem;
+}
+.curve-tool-code code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .curve-tool-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,27 @@
+/* `<!-- demo: template-gallery -->`: the page's templates by picture, each a link to its section. */
+.template-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px 12px;
+  margin-block: 1.75rem;
+}
+.template-gallery a {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+.template-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+.template-gallery a:hover {
+  color: var(--color-ink);
+}
+.template-gallery a:hover img {
+  border-color: var(--color-line-strong);
+}

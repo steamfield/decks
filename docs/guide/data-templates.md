@@ -50,6 +50,8 @@ mark is announced as current.
 
 ## The templates
 
+<!-- demo: template-gallery -->
+
 | Template | Use it for | What the audience sees | Props |
 | --- | --- | --- | --- |
 | `line-trend` | Change over time, one to four series | An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it, or draws the comparison `compare` names. | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |

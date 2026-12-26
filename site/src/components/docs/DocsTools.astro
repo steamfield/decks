@@ -1,0 +1,13 @@
+---
+// Rendered on a docs page with a tool marker (src/lib/demo-markers.ts): the tools' styles, which a
+// client script cannot link before it runs, and the script that mounts them.
+import "../../styles/theme-switch.css";
+import "../../styles/docs-tools.css";
+---
+
+<script>
+  // As in DeckDemos.astro: no React island on the page, so the dev server needs the preamble.
+  import "@vitejs/plugin-react/preamble";
+  import { mountDocsTools } from "../../scripts/docs-tools";
+  mountDocsTools();
+</script>
