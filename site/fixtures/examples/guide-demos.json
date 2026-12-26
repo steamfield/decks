@@ -1,6 +1,6 @@
 {
   "title": "Guide demos",
-  "slides": 85,
+  "slides": 87,
   "slideTitles": [
     "Guide demos",
     "Title reveal",
@@ -86,7 +86,9 @@
     "Checkout is the service that wakes people up.",
     "In July, most alerts had no runbook.",
     "By October, most alerts had one.",
-    "Tides run on the Moon's clock."
+    "Tides run on the Moon's clock.",
+    "Transition carry from",
+    "Transition carry"
   ],
   "startSlide": 1,
   "startBeat": 0,
@@ -1390,6 +1392,20 @@
       "slide": 85,
       "beat": 1,
       "beats": 1,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 86,
+      "beat": 0,
+      "beats": 0,
+      "lead": "",
+      "body": ""
+    },
+    {
+      "slide": 87,
+      "beat": 0,
+      "beats": 0,
       "lead": "",
       "body": ""
     }
