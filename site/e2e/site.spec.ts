@@ -22,15 +22,12 @@ const lightTheme = readFileSync("demo/light-theme.json", "utf8");
 
 test("the docs index and retired docs URLs lead to the current guide pages", async ({ page }) => {
   await page.goto("/docs/");
-  await page
-    .getByRole("article")
-    .getByRole("link", { name: "The decks command", exact: true })
-    .click();
+  await page.getByRole("article").getByRole("link", { name: "CLI reference", exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/cli\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The decks command");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CLI reference");
   await page.goto("/docs/reference/cli/");
   await expect(page).toHaveURL(/\/docs\/cli\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The decks command");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CLI reference");
   await page.goto("/docs/migrating-from-slidev/");
   await expect(page).toHaveURL(/\/docs\/overview\/$/);
 });

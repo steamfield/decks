@@ -31,7 +31,7 @@ package at `docs/data-templates/<name>.tsx`.
 | The talk turns on one number. | `stat-burst` (motion template) |
 | The same chart changes between two snapshots. | `ChartSteps` |
 
-For "show before and after", match the input: one measure at two dates is `stat-compare` (confirm the same unit and denominator), several groups at two dates is `slope` (same groups, shared scale), two alternative workflows is `comparison-split` (matched points), two snapshots of one chart is `ChartSteps` (stable identities), and two points inside a longer trend is `line-trend` or `column-growth` with `compare`. The installed guide's "Find a template by intent" section in `docs/guide/data-templates.md` lists data, edits, limits and what each press shows for every template.
+For "show before and after", match the input: one measure at two dates is `stat-compare` (confirm the same unit and denominator), several groups at two dates is `slope` (same groups, shared scale), two alternative workflows is `comparison-split` (matched points), two snapshots of one chart is `ChartSteps` (stable identities), and two points inside a longer trend is `line-trend` or `column-growth` with `compare`. The installed guide's "Choose a template" section in `docs/guide/data-templates.md` lists data, edits, limits and what each press shows for every template.
 
 The examples use illustrative figures. On a deck, take the figures from `data/*.ts` and
 record the query in `data-sources.md`. Use a theme hue for `accent` (`cyan`, `amber`, `rose`,

@@ -1,13 +1,14 @@
 # Data templates
 
-A data template is one of fourteen finished presentation charts you fill in: pick one, give it
-the figures and the finding, and it builds the chart on clicks and finishes on the one mark the
-slide is about. It takes its colours, type and timing from the deck's theme and motion tokens.
-It needs no chart spec, no CSS, no scales and no timeline code. Put the tag on a slide by
-itself, as in the examples below: the kit stylesheet frames a slide around it. Inside a runtime
-layout (`Center`, `TwoCol` and the rest) it keeps the layout's padding and flow and still gets
-display type; inside an `od-slide` wrapper the story frame applies and it renders at that
-frame's size.
+Data templates are fourteen ready-made charts for slides. You pass one your figures and a title, and it builds the chart on clicks.
+
+Colours, type and timing come from the deck's theme and motion tokens, so there is no chart spec,
+CSS, scale or timeline code to write.
+
+Put the tag on a slide by itself, as in the examples below, and the kit stylesheet sets the
+slide's padding and text size. In a runtime layout (`Center`, `TwoCol` and the rest) the template
+keeps the layout's padding and flow and still gets display-size type. Inside an `od-slide` wrapper
+it uses that wrapper's frame and text size.
 
 ```mdx
 import { DataTemplate } from "@steamfield/decks/kit";
@@ -26,60 +27,60 @@ import { DataTemplate } from "@steamfield/decks/kit";
 
 Every template takes the same four props besides its data:
 
-- `title`: the finding the chart supports, as a sentence of up to 70 characters, shown as the
+- `title`: the main point of the chart, as a sentence of up to 70 characters, shown as the
   panel's heading. Leave it out only when the slide's own headline already says it.
 - `source`: the credit line under the chart, up to 60 characters. It is required.
-- `at`: the click its first beat plays on. `0`, the default, plays it when the slide arrives,
+- `at`: the click the chart starts on. `0`, the default, starts it when the slide arrives,
   after the slide transition.
-- `accent`: a theme hue (`cyan`, `amber`, `rose`, `emerald`, `violet`, `slate`) for the focus.
-  Never a raw colour. The default is the theme's `data.accent`.
+- `accent`: the highlight colour, as a theme hue (`cyan`, `amber`, `rose`, `emerald`, `violet`,
+  `slate`), never a raw colour. The default is the theme's `data.accent`.
 
 Templates that print values also take `prefix` and `suffix`, up to 8 characters each (`"$"`,
 `"k"`, `"%"`).
 
-Every template has the same shape in time. Build beats add the marks. The last beat is the
-focus: one mark holds the accent, the others step back, and the label or note that says why
-lands. Colour is kept for the focus and for what a sign means (a rise, a fall), and there are no legends, gridlines or drop
-shadows: every label sits beside the thing it names. A value's mark (a bar, a fill, a counter)
-never overshoots, so the picture never shows a number the data does not have.
+A template adds its marks first. It finishes by turning one mark to the highlight colour, dimming
+the others and showing the label or note that explains it. Colour is used only for that highlight
+and for what a sign means (a rise, a fall). There are no legends, gridlines or drop shadows, and
+every label sits beside the thing it names. Bars, fills and counters never overshoot, so a chart
+never shows a number the data does not have.
 
 Like every motion component, a template steps with clicks and reverses when you go back. The
-presenter window, the overview, print, PDF export and instant motion all show its finished pose
-for the click. Each mark is named for a screen reader with its label and value, and the focus
-mark is announced as current.
+presenter window, the overview, print, PDF export and instant motion all show the finished state
+for the click. A screen reader gets each mark's label and value, and the highlighted mark is
+announced as current.
 
-## The templates
+## Template reference
 
 <!-- demo: template-gallery -->
 
 | Template | Use it for | What the audience sees | Props |
 | --- | --- | --- | --- |
-| `line-trend` | Change over time, one to four series | An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it, or draws the comparison `compare` names. | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
-| `column-growth` | Growth across a few periods | Columns grow from the baseline in time order with their values counting above them. The next click turns the last column to the accent and prints the change from the first to the last, or between the two columns `compare` names. | `columns` (`{ label, value }[]`, 2 to 8, in time order), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
-| `waterfall` | How a start becomes an end | The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the accent and falls in the theme's fall colour. The last click lands the closing total and steps every change but the largest back. | `start` (`{ label, value }`), `changes` (`{ label, value }[]`, 1 to 6, signed), `end` (the closing label), `prefix?`, `suffix?` |
-| `stacked-bars` | A total and its mix across groups | One segment per click stacks onto every column from the bottom, named once at the right. The last click turns one segment to the accent and prints its value in each column. | `groups` (2 to 6 labels), `segments` (`{ label, values }[]`, 2 to 5), `normalize?`, `focus?`, `prefix?`, `suffix?` |
-| `data-table` | Exact values with one that matters | A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back. | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`; `column` from 1, since column 0 is the row label; leave it out to highlight the row) |
-| `slope` | Before and after across categories | Two columns of values joined by lines that draw from left to right. The next click turns one row to the accent and prints its change beside its right-hand value. | `from`, `to` (the two headings), `rows` (`{ label, from, to }[]`, 2 to 7), `focus?`, `prefix?`, `suffix?` |
-| `funnel` | Drop-off through stages | Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that kept the smallest share to the accent. | `stages` (`{ label, value }[]`, 2 to 6, never increasing), `prefix?`, `suffix?` |
-| `quadrant` | Position on two dimensions | Two midlines cross, then every item but one flies out from the crossing to its place, where its name comes in. The next click sends out the last item in the accent and steps the others back. | `x`, `y` (`{ low, high }`), `items` (`{ label, x, y }[]`, 2 to 8, `x` and `y` from 0 to 1), `focus?`, `quadrants?` (four names) |
-| `scatter` | Relationship between two measures | Two axes with their round ends printed, then the points drop onto their values from left to right. The next click draws the trend line and names up to five points in the accent while the rest step back. | `x`, `y` (the measures' names), `points` (`{ x, y, label? }[]`, 3 to 40, at most 5 labelled), `trend?` |
-| `gantt` | Tasks over time | A row per task, its bar growing along a shared time axis in order. The next click drops a line at today and turns one task to the accent. | `ticks` (2 to 12 column labels), `tasks` (`{ label, start, end }[]`, 2 to 7, in tick units), `today?`, `focus?` |
-| `heat-grid` | A pattern across a grid | A table of cells, each tinted by its value from the lowest to the highest in the data. They warm up outward from the hottest one. The next click rings one cell and lifts its row and column headings. | `columns` (2 to 8 headings), `rows` (`{ label, values }[]`, 2 to 7), `focus` (`{ row, column }`), `prefix?`, `suffix?` |
-| `progress-goal` | Actual against a target | A bar fills toward the goal marker while the value and the share of the goal count up with it. The marker stretches when the goal is met and draws in when it is not. | `label`, `value`, `goal`, `prefix?`, `suffix?` |
-| `market-size` | Orders of magnitude, nested | One circle per click, each growing out of the middle of the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent. | `markets` (`{ label, value }[]`, 2 or 3, largest first), `prefix?`, `suffix?` |
-| `mekko` | Size and mix together | Columns as wide as their share of the whole, each split into cells by its own mix. The next click turns one cell to the accent and prints its share of its column. | `segments` (2 to 4 names), `columns` (`{ label, values }[]`, 2 to 5), `focus` (`{ column, segment }`), `prefix?`, `suffix?` |
+| `line-trend` | Change over time, one to four series | Labelled lines on one axis, ending with one series highlighted or two points compared | `x` (2 to 24 labels), `series` (`{ label, values }[]`, 1 to 4), `focus?`, `note?` (`{ x, text }`), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
+| `column-growth` | Growth across a few periods | Columns over time, ending with the change between two of them | `columns` (`{ label, value }[]`, 2 to 8, in time order), `compare?`, `build?`, `takeaway?`, `prefix?`, `suffix?` |
+| `waterfall` | How a start becomes an end | An opening total, the changes to it and the closing total | `start` (`{ label, value }`), `changes` (`{ label, value }[]`, 1 to 6, signed), `end` (the closing label), `prefix?`, `suffix?` |
+| `stacked-bars` | A total and its mix across groups | Stacked columns, ending with one segment's values highlighted | `groups` (2 to 6 labels), `segments` (`{ label, values }[]`, 2 to 5), `normalize?`, `focus?`, `prefix?`, `suffix?` |
+| `data-table` | Exact values with one that matters | A full-width table with one cell or row highlighted | `columns` (2 to 6 headings), `rows` (2 to 7 rows of text cells), `highlight` (`{ row, column? }`; `column` from 1, since column 0 is the row label; leave it out to highlight the row) |
+| `slope` | Before and after across categories | Two columns of values joined by lines, with one row highlighted | `from`, `to` (the two headings), `rows` (`{ label, from, to }[]`, 2 to 7), `focus?`, `prefix?`, `suffix?` |
+| `funnel` | Drop-off through stages | A centred bar per stage, with the share kept at each step | `stages` (`{ label, value }[]`, 2 to 6, never increasing), `prefix?`, `suffix?` |
+| `quadrant` | Position on two dimensions | Named points on a two-by-two grid, with one highlighted | `x`, `y` (`{ low, high }`), `items` (`{ label, x, y }[]`, 2 to 8, `x` and `y` from 0 to 1), `focus?`, `quadrants?` (four names) |
+| `scatter` | Relationship between two measures | Points on two axes, ending with a trend line and up to five named points | `x`, `y` (the measures' names), `points` (`{ x, y, label? }[]`, 3 to 40, at most 5 labelled), `trend?` |
+| `gantt` | Tasks over time | A bar per task on a shared time axis, with today marked and one task highlighted | `ticks` (2 to 12 column labels), `tasks` (`{ label, start, end }[]`, 2 to 7, in tick units), `today?`, `focus?` |
+| `heat-grid` | A pattern across a grid | A grid of cells tinted by value, with one cell ringed | `columns` (2 to 8 headings), `rows` (`{ label, values }[]`, 2 to 7), `focus` (`{ row, column }`), `prefix?`, `suffix?` |
+| `progress-goal` | Actual against a target | A bar filling toward a goal marker, with the value and its share of the goal | `label`, `value`, `goal`, `prefix?`, `suffix?` |
+| `market-size` | Orders of magnitude, nested | Nested circles sized by area, one per click | `markets` (`{ label, value }[]`, 2 or 3, largest first), `prefix?`, `suffix?` |
+| `mekko` | Size and mix together | Columns as wide as their share of the whole, split by mix, with one cell highlighted | `segments` (2 to 4 names), `columns` (`{ label, values }[]`, 2 to 5), `focus` (`{ column, segment }`), `prefix?`, `suffix?` |
 
-The figures come from the deck's `data/*.ts`, with their query in `data-sources.md`, the same
-as every other figure on a slide.
+Keep the figures in the deck's `data/*.ts` and their query in `data-sources.md`, as for every
+other figure on a slide.
 
 ### Clicks
 
 | Template | Clicks, from `at` |
 | --- | --- |
-| `line-trend` | one per series, then the focus; `build="focus"` 2, `build="together"` 1 |
+| `line-trend` | one per series, then the highlight; `build="focus"` 2, `build="together"` 1 |
 | `column-growth` | 2; `build="together"` 1 |
 | `waterfall` | 3 |
-| `stacked-bars` | one per segment, then the focus |
+| `stacked-bars` | one per segment, then the highlight |
 | `data-table` | 2 |
 | `slope` | 2 |
 | `funnel` | 2 |
@@ -91,49 +92,55 @@ as every other figure on a slide.
 | `market-size` | one per market |
 | `mekko` | 2 |
 
-With a literal `template` and literal lists in the MDX the deck counts these clicks itself,
-whether the slide imports `DataTemplate` or a file in `components/` re-exports it from
-`@steamfield/decks/kit`. A `build` of `"focus"` or `"together"` has a fixed count, so the deck
-counts it even when `series` or `columns` comes from a data module. Otherwise, when the data
-comes from a data module or the template sits inside a deck component, set `clicks:` in the
-slide's frontmatter. `decks check` fails that count when it stops before a beat check can
-count; when the list is imported on the default `steps` build it prints a note instead, which
-means unverified (see [cli.md](cli.md#decks-check)).
+When `template` and its lists are written as literals in the MDX, the deck counts these clicks
+itself. This works whether the slide imports `DataTemplate` directly or from a file in
+`components/` that re-exports it from `@steamfield/decks/kit`. A `build` of `"focus"` or
+`"together"` has a fixed count, so the deck counts it even when `series` or `columns` comes from
+a data module.
+
+In other cases, when the data comes from a data module or the template sits inside a deck
+component, set `clicks:` in the slide's frontmatter. `decks check` fails if that number is lower
+than the template needs. It can't count an imported list on the default `steps` build, so there it
+prints a note, which means the number is unverified (see [cli.md](cli.md#decks-check)).
 
 ### Limits
 
-A slide has room for only so much, so each template refuses data it cannot draw well and says
-which value was wrong: too many rows, a label past its limit, a negative where the chart starts
-at zero, a focus that points at nothing. The limits are in the table above and, exactly, in the
-types (`DataTemplateProps`). Three are worth knowing before you pick:
+Each template refuses data it cannot draw well and says which value was wrong: too many rows, a
+label past its limit, a negative where the chart starts at zero, or a `focus` that points at
+nothing. The main limits are in the table above, and the exact ones are in the types
+(`DataTemplateProps`). Three can affect which template you pick:
 
-- Labels on a shared axis get shorter as the columns multiply: 12 characters at two or three
-  columns, 5 or 6 at eight.
-- `quadrant` and `scatter` place a name beside its point and do not move names apart. Two named
-  points that sit close together need shorter names or one name fewer.
-- The frame is fixed. A viewer's text-size setting above the default and values that format very
-  wide (`"$1,250,000.00"`) can crowd a chart; round the figures and put the unit in the suffix.
+- Labels on a shared axis have to be shorter when there are more columns: 12 characters at two or
+  three columns, 5 or 6 at eight.
+- `quadrant` and `scatter` place a name beside its point and do not move names apart. If two named
+  points sit close together, shorten the names or remove one.
+- The frame is a fixed size. A viewer's text-size setting above the default, or values that format
+  very wide (`"$1,250,000.00"`), can crowd a chart. Round the figures and put the unit in the
+  suffix.
 
-## Change what a chart compares
+## Change the comparison
 
 `line-trend` and `column-growth` take three props that change what the audience sees and when,
-without touching the data: `build` sets the pace, `compare` names the two observations the last
-beat compares, and `takeaway` is the heading that beat swaps in. `bar-board` takes `build` and
-`highlight` ([motion-templates.md](motion-templates.md#bar-board)). When a speaker asks for a
-different comparison ("finish on the June gap", "compare against 2021"), change `compare` and
-`takeaway` and keep the template, the data and the source.
+without touching the data:
+
+- `build` sets how many clicks the chart takes.
+- `compare` names the two values the last click compares.
+- `takeaway` is the heading that replaces `title` on that click.
+
+To show a different comparison ("finish on the June gap", "compare against 2021"), change
+`compare` and `takeaway` and keep the template, the data and the source. `bar-board` takes `build`
+and `highlight` ([motion-templates.md](motion-templates.md#bar-board)).
 
 ### `build`
 
 | `build` | What the audience sees | Clicks, from `at` |
 | --- | --- | --- |
-| `"steps"` (the default) | The template's own build: one line per click on `line-trend`, the columns then the emphasis on `column-growth` | `line-trend`: one per series, then 1; `column-growth`: 2 |
-| `"focus"` | All the evidence on the first beat (every line wipes in together, each name at its final place), the emphasis on the next click | 2 |
-| `"together"` | The evidence and the emphasis on the first beat | 1 |
+| `"steps"` (the default) | The template's own build: one line per click on `line-trend`, or the columns then the highlight on `column-growth` | `line-trend`: one per series, then 1; `column-growth`: 2 |
+| `"focus"` | All the data on the first click (every line draws at once, each name at its final place), then the highlight on the next | 2 |
+| `"together"` | The data and the highlight on the same click | 1 |
 
 With the default `at={0}`, `"together"` takes no key press and `"focus"` takes one. On
-`column-growth`, `"focus"` is the same as the default. A `"focus"` or `"together"` build is
-counted even when the data is imported, so the slide needs no `clicks:`.
+`column-growth`, `"focus"` is the same as the default.
 
 The same chart in each build, from an empty slide (`at={1}`):
 
@@ -193,21 +200,23 @@ The same chart in each build, from an empty slide (`at={1}`):
 `compare` takes two points, each a series label and an x label, by name:
 
 - One series at two x labels draws the change between them: a dot and a label at each point
-  (`Apr 50k`, `Jun 42k`), only the segment between them in the accent, and the signed change
-  beside it (`−8k`). The other series step back.
+  (`Apr 50k`, `Jun 42k`), only the segment between them in the highlight colour, and the signed
+  change beside it (`−8k`). The other series dim.
 - Two series at one x label draws the gap: a dot and a value label on each, a short bracket
-  joining them and the unsigned gap beside it (`7k gap`). Both compared series stay forward.
+  joining them and the unsigned gap beside it (`7k gap`). Neither of the two series dims.
 
 The difference is `to` minus `from`. Equal values print `No change` on one series and `Tied`
-across two, with both dots still shown. A gap too small for its bracket loses the bracket and
-gets a callout with a leader to the middle of the gap; the scale never stretches to make room.
-A difference that rounds to zero at the values' precision takes up to two more decimal places,
-then prints as `<` the smallest step (`<0.01k`), so a real difference never reads as zero.
-Point labels that would overlap stack apart with leaders to their dots. When the axis skips the
-x label a point sits on (a twelve-month axis prints only some months), the point label names it.
+across two, with both dots still shown. A difference that rounds to zero at the values' precision
+takes up to two more decimal places, then prints as `<` the smallest step (`<0.01k`), so a real
+difference never reads as zero.
 
-`compare` replaces `focus`: setting both is an error, even `focus={0}`. A `note` stays, on the
-`compare.from` series, and lands with the comparison.
+If the gap is too small for its bracket, the chart drops the bracket and uses a callout with a
+leader line to the middle of the gap. The scale never stretches to make room. Point labels that
+would overlap are stacked, with leader lines to their dots. When the axis skips the x label a point
+sits on (a twelve-month axis prints only some months), the point label names it.
+
+`compare` replaces `focus`, and setting both is an error, even `focus={0}`. You can still set a
+`note`. It goes on the `compare.from` series and appears with the comparison.
 
 The ferry deck's figures live in `data/ferry.ts`, with their source recorded in
 `data-sources.md`:
@@ -263,9 +272,9 @@ To show how far Harbour fell after April instead, change the two props and the c
 ### `compare` on `column-growth`
 
 `compare` takes the labels of two columns, `from` before `to`, and a `change`. Without it the
-chart compares the first and last columns as a relative change. On the emphasis beat the `to`
-column takes the accent, the `from` column stays forward, every other column steps back, and the
-callout reads `<change> <from> to <to>`, so every period stays in view.
+chart compares the first and last columns as a relative change. The last click turns the `to`
+column to the highlight colour, leaves the `from` column at full strength and dims the rest, so
+every period stays in view. The callout reads `<change> <from> to <to>`.
 
 | `change` | Prints | Rule |
 | --- | --- | --- |
@@ -275,8 +284,10 @@ callout reads `<change> <from> to <to>`, so every period stays in view.
 
 Equal values print `No change`, with or without `compare`. A change that rounds to zero gets up
 to two more decimal places (`1000` to `1001` prints `+0.1%`), then `<` the smallest step
-(`+<0.01%`). A first column of 0 is allowed when the change is absolute or points, or when
-`from` names a later column; every column at 0 is an error. A decline keeps the fall colour.
+(`+<0.01%`). A decline keeps the fall colour.
+
+A first column of 0 is allowed when the change is absolute or points, or when `from` names a later
+column. It is an error if every column is 0.
 
 A service that started from nothing needs an absolute change:
 
@@ -307,8 +318,8 @@ Four years on it carries 18,000 trips a year.
 </Notes>
 ```
 
-A share measured in percent changes by points, and `build="together"` lands the finding on
-arrival:
+For values that are already percentages, compare in points. `build="together"` shows the change
+on arrival:
 
 ```mdx
 import { DataTemplate } from "@steamfield/decks/kit";
@@ -327,18 +338,19 @@ import { ON_TIME, ON_TIME_SOURCE } from "../data/on-time";
 
 ### `takeaway`
 
-`takeaway` is the heading once the comparison is on screen, up to 70 characters. It rises
-and pushes `title` out on the emphasis beat, in the same reserved space, so the plot does not move;
-Back restores the title. Without a `title` it rises into the empty heading space. With
-`build="together"` it is the heading from the first beat and `title` never shows. The presenter
-window, print and PDF show whichever heading the click has. Keep `title` as the claim the
-evidence sets up and `takeaway` as the finding the speaker lands, and match the slide's
-frontmatter `title` and its `[click]` note cue to them.
+`takeaway` is the heading shown with the comparison, up to 70 characters. On the last click it
+rises and pushes `title` out of the same reserved space, so the plot does not move. Going back
+restores the title. Without a `title` it rises into the empty heading space. With
+`build="together"` it is the heading from the start and `title` never shows. The presenter window,
+print and PDF show the heading for the click they are on.
 
-### When a name is wrong
+Use `title` for what the chart shows before the comparison and `takeaway` for the conclusion. Make
+the slide's frontmatter `title` and its `[click]` note cue match them.
 
-Every name resolves by exact label. A name that matches nothing lists the valid labels, and a
-label that two entries share asks you to rename one:
+### Errors
+
+Names must match a label exactly. If a name matches nothing, the error lists the valid labels. If
+two entries share the label, it asks you to rename one:
 
 ```text
 line-trend compare.to.series must be one of "Harbour", "River", got "Ferry"
@@ -360,19 +372,20 @@ The other errors name the rule they break:
 | A build that does not exist | `line-trend build must be one of steps, focus, together, got "fast"` |
 | `build` or `takeaway` on another template | `slope takeaway must be left out: only line-trend and column-growth take it, got ...` |
 
-These show in the slide's error state. On a slide without `clicks:` in its frontmatter, a
-`build` that is not a literal string, not one of the three, or on a template without builds
-also fails `decks build`, `decks check` and the dev overlay with the slide's file and line. A
-slide that sets `clicks:` is not counted, so there only the slide's error state reports it.
+These show in the slide's error state. Some `build` mistakes also fail `decks build`,
+`decks check` and the dev overlay with the slide's file and line: a value that is not a literal
+string or not one of the three, or a `build` on a template without builds. That happens only on a
+slide without `clicks:` in its frontmatter. The deck does not count a slide that sets `clicks:`, so
+there only the error state reports it.
 
-## Template by template
+## Examples
 
 On the docs site each example below plays live above its code; the slides are in
 `examples/data-templates/slides/`.
 
 ### `line-trend`
 
-An axis and one line per click, each wiping in from the left with its name at its end. The last click turns one series to the accent, steps the others back and lands a note at a point on it.
+The axis and the first line appear, then one more line per click. Each line draws from left to right with its name at its end. The last click highlights one series, dims the others and adds the `note` at a point on it. With `compare` set, it draws that comparison instead of highlighting a series.
 
 ```mdx demo="data-templates/line-trend"
 <DataTemplate
@@ -392,7 +405,7 @@ An axis and one line per click, each wiping in from the left with its name at it
 
 ### `column-growth`
 
-Columns grow from the baseline in time order with their values counting above them. The next click turns the last column to the accent and prints the change from the first to the last.
+The columns grow from the baseline in time order with their values counting above them. The next click highlights the last column and prints the change from the first. With `compare` set, it prints the change between the two columns you name.
 
 ```mdx demo="data-templates/column-growth"
 <DataTemplate
@@ -414,7 +427,7 @@ Columns grow from the baseline in time order with their values counting above th
 
 ### `waterfall`
 
-The opening total stands. The next click adds each change as a floating step joined to the one before, rises in the accent and falls in the theme's fall colour. The last click lands the closing total and steps every change but the largest back.
+The opening total appears first. The next click adds each change as a floating step joined to the one before, with rises in the highlight colour and falls in the theme's fall colour. The last click adds the closing total and dims every change but the largest.
 
 ```mdx demo="data-templates/waterfall"
 <DataTemplate
@@ -435,7 +448,7 @@ The opening total stands. The next click adds each change as a floating step joi
 
 ### `stacked-bars`
 
-One segment per click stacks onto every column from the bottom, named once at the right. The last click turns one segment to the accent and prints its value in each column.
+Each click stacks one segment onto every column, from the bottom up, and names it once at the right. The last click highlights one segment and prints its value in each column.
 
 ```mdx demo="data-templates/stacked-bars"
 <DataTemplate
@@ -455,7 +468,7 @@ One segment per click stacks onto every column from the bottom, named once at th
 
 ### `data-table`
 
-A full-width table whose rows arrive in a cascade. The next click turns one cell, or one row, to the accent and steps the other rows back.
+The rows appear one after another. The next click highlights one cell, or one row, and dims the other rows.
 
 ```mdx demo="data-templates/data-table"
 <DataTemplate
@@ -476,7 +489,7 @@ A full-width table whose rows arrive in a cascade. The next click turns one cell
 
 ### `slope`
 
-Two columns of values joined by lines that draw from left to right. The next click turns one row to the accent and prints its change beside its right-hand value.
+The two columns appear and the lines between them draw from left to right. The next click highlights one row and prints its change beside its right-hand value.
 
 ```mdx demo="data-templates/slope"
 <DataTemplate
@@ -497,7 +510,7 @@ Two columns of values joined by lines that draw from left to right. The next cli
 
 ### `funnel`
 
-Bars for each stage arrive in order, each centred under the last, with the share that carried through printed in the gap between them. The next click turns the step that kept the smallest share to the accent.
+The bars appear in order, each centred under the last, with the share kept from the stage before printed in the gap between them. The next click highlights the step that kept the smallest share.
 
 ```mdx demo="data-templates/funnel"
 <DataTemplate
@@ -516,7 +529,7 @@ Bars for each stage arrive in order, each centred under the last, with the share
 
 ### `quadrant`
 
-Two midlines cross, then every item but one flies out from the crossing to its place, where its name comes in. The next click sends out the last item in the accent and steps the others back.
+Two midlines cross, then every item but the `focus` one moves out from the crossing to its place, where its name appears. The next click sends out the `focus` item in the highlight colour and dims the others.
 
 ```mdx demo="data-templates/quadrant"
 <DataTemplate
@@ -540,7 +553,7 @@ Two midlines cross, then every item but one flies out from the crossing to its p
 
 ### `scatter`
 
-Two axes with their round ends printed, then the points drop onto their values from left to right. The next click draws the trend line and names up to five points in the accent while the rest step back.
+Two axes appear with a round number printed at each end, then the points drop onto their values from left to right. The next click draws the trend line if `trend` is set, turns the labelled points to the highlight colour, shows their names and dims the rest.
 
 ```mdx demo="data-templates/scatter"
 <DataTemplate
@@ -573,7 +586,7 @@ Two axes with their round ends printed, then the points drop onto their values f
 
 ### `gantt`
 
-A row per task, its bar growing along a shared time axis in order. The next click drops a line at today and turns one task to the accent.
+Each task has a row, and the bars grow along the time axis in order. The next click draws a line at `today`, if you set it, and highlights one task.
 
 ```mdx demo="data-templates/gantt"
 <DataTemplate
@@ -596,7 +609,7 @@ A row per task, its bar growing along a shared time axis in order. The next clic
 
 ### `heat-grid`
 
-A table of cells, each tinted by its value from the lowest to the highest in the data. They warm up outward from the hottest one. The next click rings one cell and lifts its row and column headings.
+Each cell is tinted by where its value falls between the lowest and the highest in the data. The tints appear from the highest cell outward. The next click rings one cell and dims everything else except its row and column headings.
 
 ```mdx demo="data-templates/heat-grid"
 <DataTemplate
@@ -618,7 +631,7 @@ A table of cells, each tinted by its value from the lowest to the highest in the
 
 ### `progress-goal`
 
-A bar fills toward the goal marker while the value and the share of the goal count up with it. The marker stretches when the goal is met and draws in when it is not.
+The bar fills toward the goal marker while the value and the share of the goal count up with it. The marker briefly lengthens when the goal is met and shortens when it is not.
 
 ```mdx demo="data-templates/progress-goal"
 <DataTemplate
@@ -634,7 +647,7 @@ A bar fills toward the goal marker while the value and the share of the goal cou
 
 ### `market-size`
 
-One circle per click, each growing out of the middle of the one before and sized by area, with its name and value on a leader beside it. The last and smallest takes the accent.
+Each click grows a circle out of the middle of the one before, with its name and value beside it on a leader line. The last and smallest is in the highlight colour.
 
 ```mdx demo="data-templates/market-size"
 <DataTemplate
@@ -653,7 +666,7 @@ One circle per click, each growing out of the middle of the one before and sized
 
 ### `mekko`
 
-Columns as wide as their share of the whole, each split into cells by its own mix. The next click turns one cell to the accent and prints its share of its column.
+The columns appear, each as wide as its share of the whole and split into cells by its own mix. The next click highlights one cell and prints its share of its column.
 
 ```mdx demo="data-templates/mekko"
 <DataTemplate
@@ -672,69 +685,69 @@ Columns as wide as their share of the whole, each split into cells by its own mi
 />
 ```
 
-## Find a template by intent
+## Choose a template
 
-A presentation chart makes one point. Pick the template by the sentence the slide's headline
-makes, not by the shape of the data. This lookup covers the data templates here and the
-[motion templates](motion-templates.md) that carry a figure, so a search for "ranking" finds
-`bar-board` even though it is a motion template.
+Choose by the sentence in the slide's headline rather than by the shape of the data, because a
+presentation chart makes one point. This table covers the data templates here and the
+[motion templates](motion-templates.md) that show a figure, so `bar-board` is listed under
+rankings even though it is a motion template.
 
-Placement: a data template and most motion templates take a slide on their own, and the kit
-frames that slide ([placement](motion-templates.md#placement)). `lower-third` sits over its
-slide and `photo-reveal` fills it. Arrival and each press assume `at={0}`; a higher `at` moves
-every beat later by that many clicks.
+A data template and most motion templates take a slide on their own, and the kit frames that slide
+([placement](motion-templates.md#placement)). `lower-third` sits over its slide and `photo-reveal`
+fills it. The last column assumes `at={0}`; a higher `at` moves every step later by that many
+clicks.
 
 | The headline says | Use | Data it needs | What you can change | Limits | On arrival, then each press |
 | --- | --- | --- | --- | --- | --- |
-| It went up, down or flat over time; compare two months, or two series in one month | `line-trend` | `x` labels, `series` | `compare`, `build`, `takeaway`, `focus`, `note` | 1 to 4 series, 2 to 24 x labels, 8 printed | The axis and first line, then one line per press, then the emphasis. `build="focus"`: every line, then the emphasis |
+| It went up, down or flat over time; compare two months, or two series in one month | `line-trend` | `x` labels, `series` | `compare`, `build`, `takeaway`, `focus`, `note` | 1 to 4 series, 2 to 24 x labels, 8 printed | The axis and first line, then one line per press, then the highlight. `build="focus"`: every line, then the highlight |
 | It grew this much across a few periods; what changed after 2023 | `column-growth` | `columns` in time order | `compare` (any two columns, relative, absolute or points), `build`, `takeaway` | 2 to 8 columns; a relative change needs a `from` above 0 | The columns grow, then the change prints |
-| This one leads the ranking; a runner-up, a leaderboard, a scoreboard of rows | `bar-board` | `rows` largest first, `source` | `highlight` (any row by name), `build` | 2 to 6 rows, values at least 0 | The bars grow, then the leader or the `highlight` row takes the accent. `build="together"`: both on arrival |
+| This one leads the ranking; a runner-up, a leaderboard, a scoreboard of rows | `bar-board` | `rows` largest first, `source` | `highlight` (any row by name), `build` | 2 to 6 rows, values at least 0 | The bars grow, then the leader, or the row `highlight` names, is highlighted. `build="together"`: both on arrival |
 | One number changed from before to after | `stat-compare` | `from`, `to`, `label` | `suffix` | One pair, same unit | The before value, an arrow, the after value counting up with the signed change |
-| These groups changed between two moments | `slope` | `from`, `to` headings, `rows` | `focus` | 2 to 7 rows | Both columns and their lines, then the focus row and its change |
+| These groups changed between two moments | `slope` | `from`, `to` headings, `rows` | `focus` | 2 to 7 rows | Both columns and their lines, then the `focus` row and its change |
 | Two ways of working, side by side | `comparison-split` | `left`, `right` | the points | Up to 4 points a side | The left side, then the divider and the right side |
 | The same chart, before and after the data changed | `ChartSteps` ([kit.md](kit.md)) | an OpenChart spec per step | anything the spec encodes | Stable identities, compatible encodings | The first spec, then the next data per press |
-| This is how last year's number became this year's | `waterfall` | `start`, `changes`, `end` | the changes | 1 to 6 changes, totals at least 0 | The opening total, then the changes, then the closing total and largest driver |
-| The total moved, and this part of it is why | `stacked-bars` | `groups`, `segments` | `focus`, `normalize` | 2 to 6 groups, 2 to 5 segments | The first segment, then one per press, then the focus |
-| This segment of this group is where the size is | `mekko` | `segments`, `columns` | `focus` | 2 to 5 columns, 2 to 4 segments | The columns and their mix, then the focus cell |
+| This is how last year's number became this year's | `waterfall` | `start`, `changes`, `end` | the changes | 1 to 6 changes, totals at least 0 | The opening total, then the changes, then the closing total and the largest change highlighted |
+| The total moved, and this part of it is why | `stacked-bars` | `groups`, `segments` | `focus`, `normalize` | 2 to 6 groups, 2 to 5 segments | The first segment, then one per press, then the `focus` segment |
+| This segment of this group is the biggest part | `mekko` | `segments`, `columns` | `focus` | 2 to 5 columns, 2 to 4 segments | The columns and their mix, then the `focus` cell |
 | These parts make one whole | `donut-build` | `segments` | `prefix`, `suffix` | 2 to 5 segments | The first arc, then one arc per press, each named on the ring |
-| The talk turns on this one number | `stat-burst` | `value`, `label` | `prefix`, `suffix` | One number | The number counts up inside a ring, which stops at the value for a percentage |
+| This one number is the main point | `stat-burst` | `value`, `label` | `prefix`, `suffix` | One number | The number counts up inside a ring, which stops at the value for a percentage |
 | A short scoreboard of results | `metric-grid` | `metrics` | each metric's `suffix` | 2 to 4 tiles | Every tile counts up |
-| One in four people | `icon-array` | `filled`, `total`, `label` | | Up to 100 icons | The icons, with the first `filled` in the accent |
+| One in four people | `icon-array` | `filled`, `total`, `label` | | Up to 100 icons | The icons, with the first `filled` in the highlight colour |
 | We are this far toward the target | `progress-goal` | `label`, `value`, `goal` | | One measure | The goal marker, then the bar fills |
-| This is where people drop out | `funnel` | `stages` | | 2 to 6 stages, never increasing | The stages, then the smallest share kept |
+| This is where people drop out | `funnel` | `stages` | | 2 to 6 stages, never increasing | The stages, then the step that kept the smallest share |
 | These are the exact figures, and this one matters | `data-table` | `columns`, `rows`, `highlight` | `highlight` | 2 to 7 rows, 14 characters a cell | The rows, then the highlighted cell or row |
 | The pattern peaks here | `heat-grid` | `columns`, `rows`, `focus` | `focus` | 2 to 8 columns, 2 to 7 rows | The grid fills, then one cell is ringed |
 | These two measures move together, except here | `scatter` | `x`, `y`, `points` | `trend`, point labels | 3 to 40 points, 5 labelled | The points, then the trend line and named points |
-| Only this option sits in the good corner | `quadrant` | `x`, `y`, `items` | `focus`, `quadrants` | 2 to 8 items | Every item but the focus, then the focus |
-| This task is next, or late | `gantt` | `ticks`, `tasks` | `today`, `focus` | 2 to 7 tasks | The tasks, then today and the focus task |
-| The slice we can reach is this big | `market-size` | `markets` | | 2 or 3 markets | One circle per press, the smallest in the accent |
-| A process or a history the speaker walks through | `process-flow`, `timeline-sweep` | `steps` or `events` | | Up to 5 steps, 6 events | One step or event per press; `process-flow` keeps the newest step in focus |
-| A map, a flow between stages, small multiples, a dense cloud | `OpenChart` ([kit.md](kit.md)) | an OpenChart spec | anything the spec encodes | | The chart, settled |
+| Only this option is in the best corner | `quadrant` | `x`, `y`, `items` | `focus`, `quadrants` | 2 to 8 items | Every item but the `focus` one, then that item |
+| This task is next, or late | `gantt` | `ticks`, `tasks` | `today`, `focus` | 2 to 7 tasks | The tasks, then today and the `focus` task |
+| The part of the market we can reach is this big | `market-size` | `markets` | | 2 or 3 markets | One circle per press, the smallest in the highlight colour |
+| A process or a history the speaker walks through | `process-flow`, `timeline-sweep` | `steps` or `events` | | Up to 5 steps, 6 events | One step or event per press; `process-flow` highlights the newest step |
+| A map, a flow between stages, small multiples, a dense cloud | `OpenChart` ([kit.md](kit.md)) | an OpenChart spec | anything the spec encodes | | The finished chart |
 
 "Show before and after" depends on what changed:
 
 | What you have | First suggestion | What to confirm |
 | --- | --- | --- |
 | A single measure at two dates | `stat-compare` | The same unit and denominator; the signed difference |
-| Several groups at two dates | `slope` | The same groups, a shared scale, the group to emphasise |
+| Several groups at two dates | `slope` | The same groups, a shared scale, the group to highlight |
 | Two alternative workflows | `comparison-split` | Matched points; the left first and the right on the next press |
 | Two snapshots of the same chart | `ChartSteps` | Stable identities and compatible encodings |
-| One series at two dates inside a longer trend | `line-trend` with `compare` | Both dates are in `x`; the other months stay as context |
+| One series at two dates inside a longer trend | `line-trend` with `compare` | Both dates are in `x`; the other months stay visible |
 | Two periods out of several | `column-growth` with `compare` | Absolute, relative or points; a relative change from 0 is undefined |
 
-A data template carries one finding with a build. `OpenChart` and `ChartSteps` carry a chart you
-show whole or step through by filter: anything with a legend, more series than four, a map, a
-sankey or data too dense to label directly. Reach for a custom stage only for a bespoke scene.
+Use a data template to make one point in a few clicks. Use `OpenChart` or `ChartSteps` for a chart
+you show whole or step through by filter: anything with a legend, more than four series, a map, a
+sankey or data too dense to label directly. Build a custom stage only for a one-off scene.
 
-Give a chart its own slide, state the finding in `title` or in the slide's headline (not both),
-and let the last click be the one the speaker lands their sentence on. Two data templates in a
-row is a section of evidence; five is a report.
+Give a chart its own slide. State its main point in `title` or in the slide's headline, not both,
+and time the last click to the sentence where the speaker says it. Two data templates in a row are
+fine, but five in a row are too many for a talk.
 
-## Theming data templates
+## Theme tokens
 
-Every colour, weight and step-back level a template uses is a token in the theme's `data`
-group, so a deck restyles all fourteen at once from its `theme.json`, with no CSS and no change
-to any slide:
+Every colour, weight and dimming level a template uses is a token in the theme's `data` group. Set
+them in the deck's `theme.json` to restyle all fourteen templates at once, with no CSS and no
+change to any slide:
 
 ```json
 {
@@ -753,49 +766,53 @@ they differ.
 
 | Token | What it styles | Default |
 | --- | --- | --- |
-| `accent` | The hue the focus takes when a template has no `accent` prop | `cyan` |
-| `neutral` | The hue of tinted fills that are not the focus (stack segments, mekko cells) | `slate` |
+| `accent` | The highlight hue when a template has no `accent` prop | `cyan` |
+| `neutral` | The hue of tinted fills that are not highlighted (stack segments, mekko cells) | `slate` |
 | `panel` | The panel's background | the canvas, so no panel shows (the theme's surface) |
 | `radius` | The panel's corner | `0` |
-| `title`, `title-weight` | The finding's colour and weight | the chart title colour, `780` (`800`) |
+| `title`, `title-weight` | The title's colour and weight | the chart title colour, `780` (`800`) |
 | `value`, `value-weight` | Printed values | the primary text colour, `720` (`700`) |
 | `label`, `label-weight` | Category names, axis ticks and row labels | the chart text colour, `560` (`500`) |
 | `source` | The credit line | the muted text colour |
-| `mark` | Bars, lines and dots before the focus | a grey violet (the muted text colour) |
+| `mark` | Bars, lines and dots before the highlight | a grey violet (the muted text colour) |
 | `fall` | A falling step in `waterfall` | the rose ramp |
 | `rule`, `baseline` | Hairlines and the axis line | the theme's rule and chart axis |
 | `mark-width`, `mark-cap` | How much of its slot a column fills, and the widest it gets, in `em` | `72%`, `7em` (`44%`, `5.5em`) |
 | `mark-radius` | The corners of a column's free end | `0.3em` (`0`) |
-| `line-weight` | How much heavier than the classic line a focused line is drawn, as a number | `1.5` (`1`) |
-| `step-back` | The opacity quiet marks sit at: the other marks on the focus beat, and `market-size`'s outer circles throughout | `0.45` (the theme's `dim`) |
-| `text-step-back` | The opacity quiet text sits at: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.72` (`0.6`) |
+| `line-weight` | How much heavier than the classic line the highlighted line is drawn, as a number | `1.5` (`1`) |
+| `step-back` | The opacity of dimmed marks: the other marks once one is highlighted, and `market-size`'s outer circles throughout | `0.45` (the theme's `dim`) |
+| `text-step-back` | The opacity of dimmed text: their values and labels, and `quadrant`'s axis ends and corner names throughout | `0.72` (`0.6`) |
 
 A value may point at another token (`"{text.primary}"`, `"{ramps.rose.3}"`), and the two hues
-take a hue name. Each token is also a CSS variable, `--od-data-<token>`, for a deck component
-that should match. The rest of the theme carries through as well: the fonts, the six ramps and
-a light or dark surface set once in `theme.json` restyle the charts with everything else.
-[kit.md](kit.md) covers the theme file, and [themes.md](themes.md) the built-in themes.
+take a hue name. Each token is also a CSS variable, `--od-data-<token>`, which a deck component
+can use to match the charts.
 
-## Check it
+The charts also follow the rest of `theme.json`: the fonts, the six ramps and a light or dark
+surface. [kit.md](kit.md) covers the theme file, and [themes.md](themes.md) the built-in themes.
 
-`decks shot <deck> <slide> <click>` writes a still of one click and `decks film <deck> <slide>
-[click]` a contact sheet of a beat (see [cli.md](cli.md)). `decks inspect <deck> --every-click`
-reports text that overflows at arrival and at every click, not only the last. Look at every
-click from across the room: on arrival the evidence and its names should read on their own, and
-on the last click the finding, the accent mark and its value should be readable with nothing
-else competing with them.
+## Check the slide
 
-## Writing your own
+- `decks shot <deck> <slide> <click>` writes a still of one click.
+- `decks film <deck> <slide> [click]` writes a contact sheet of the motion on one click.
+- `decks inspect <deck> --every-click` reports text that overflows at arrival and at every click,
+  not only the last.
 
-Each template is a few readable files. The package ships their sources in
-`docs/data-templates/`, next to this page. When no template fits, copy the closest one into the
-deck's `components/data-templates/`, with its CSS and the shared files it imports with `./`
-(`chart-frame`, `validate`, `value-plot` and the rest). Copy what it imports from
-`../motion-templates/` into `components/motion-templates/`. Every other import is already a
-public one, so the copy runs as it is, and you change it from there.
-`useTemplateMotion(at, entrance, steps)` is the rule every template uses: the first beat on
-click `at` or on arrival, each step on the next click,
-every tween a `fromTo`. Read colours from `theme().data` in a timeline and from the
-`--od-data-*` variables in CSS, so the copy stays themeable. [motion.md](motion.md) covers the
-pieces.
+[cli.md](cli.md) covers all three. Look at every click from across the room. On arrival you should
+be able to read the data and its names without explanation. On the last click you should be able to
+read the main point, the highlighted mark and its value, with nothing else competing with them.
+
+## Write a custom template
+
+Each template is a few readable files, and the package ships their sources in
+`docs/data-templates/`, next to this page. When no template fits:
+
+1. Copy the closest one into the deck's `components/data-templates/`, with its CSS and the shared
+   files it imports with `./` (`chart-frame`, `validate`, `value-plot` and the rest).
+2. Copy what it imports from `../motion-templates/` into `components/motion-templates/`.
+3. Change the copy. It runs as it is, because every other import is already a public one.
+
+Every template times its motion with `useTemplateMotion(at, entrance, steps)`. The entrance plays
+on click `at` or on arrival, and each step plays on the next click. Write every tween as a
+`fromTo`. Read colours from `theme().data` in a timeline and from the `--od-data-*` variables in
+CSS, so the copy still follows the theme. [motion.md](motion.md) covers the pieces.
 

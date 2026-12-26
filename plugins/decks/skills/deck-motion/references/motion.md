@@ -6,7 +6,7 @@ below refer to that file unless another guide is named.
 ## MDX counts
 
 Count the stops where the speaker can pause. Arrival is 0, so three poses
-need two clicks. Check “How the total is counted” before setting `clicks:`.
+need two clicks. Check “How clicks are counted” before setting `clicks:`.
 Literal MDX and named re-exports let the compiler count. A wrapper that
 renders a step inside React hides it from the compiler. For that, imported
 stop arrays or a custom timeline, set the last click in frontmatter.

@@ -85,7 +85,7 @@ centre without teleporting there.
 
 ## Adapt a template
 
-Read “Writing your own” in the installed `docs/motion-templates.md`.
+Read “Write a custom template” in the installed `docs/motion-templates.md`.
 Copy the closest source from `docs/motion-templates/` into a subdirectory
 of the deck's `components/`. Follow relative imports recursively, including
 CSS modules and types. Preserve the directory structure. Keep public package
@@ -111,5 +111,5 @@ For a canvas, keep the last painted coordinates and retarget from there.
 Register a busy predicate with `registerSettleProbe` from `@steamfield/decks`
 for the lifetime of the component. Mark it busy before requesting a frame
 and clear it after painting the exact destination. On cleanup cancel the frame
-and unregister the probe. See “Your own motion” and “window.__deck.settled()”
+and unregister the probe. See “Custom motion” and “window.__deck.settled()”
 in `docs/motion.md`. Film the pixels even with a clean report.

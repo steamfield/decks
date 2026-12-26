@@ -25,7 +25,7 @@ Start here.
 
 That is `examples/basic/slides/02-steps.mdx`. `StepList` comes from `examples/basic/components/StepList.tsx` and is used without an import.
 
-Markdown and JSX mix freely. Markdown inside a JSX element needs blank lines around it, which is MDX's rule:
+You can mix Markdown and JSX. MDX needs blank lines around Markdown inside a JSX element:
 
 ```mdx demo="guide-demos/markdown-in-jsx" lines="|3|4"
 <Steps from={1} enter="rise">
@@ -53,12 +53,12 @@ export const month = new Date(`${BYLINE.month}-01`).toLocaleDateString('en-US', 
 | Key | Accepted values | Default | Meaning |
 | --- | --- | --- | --- |
 | `title` | string | the slide's id | Shown in the overview and used as the tile's accessible name. |
-| `clicks` | whole number, 0 or greater | counted from the slide | Number of clicks after the initial state. Set it when a component paces itself from the click, or when the count cannot be read from the MDX. See [motion.md](motion.md). |
-| `hide` | `true`, `false` | `false` | A hidden slide is dropped before numbering and never compiled. |
+| `clicks` | whole number, 0 or greater | counted from the slide | Number of clicks after the initial state. Set it when a component reads the current click itself, or when the count cannot be read from the MDX. See [motion.md](motion.md). |
+| `hide` | `true`, `false` | `false` | A hidden slide gets no slide number and is never compiled. |
 | `transition` | non-empty string | the deck's `transition`, else `carry` | Transition between this slide and the next one, in both directions. Built in: `carry`, `cut`, `fade`, `push`, `zoom`, `rise`, `cover`, `reveal`, `wipe`, `iris`, `blur`, `flip`, `cube` (see [motion.md](motion.md#slide-transitions)). |
 | `morphSteps` | `true`, `false` | `false` | Clicks on this slide run through a view transition, so a `Morph` can move between clicks. |
-| `time` | positive number of minutes | an even share of the talk length | The slide's share of the deck's `duration`, for the presenter's pace. See [presenting.md](presenting.md#presenter-window). |
-| `layers` | `false`, `"above"`, `"below"` | both layers | Which of the deck's layers this slide shows. `false` shows neither. It does not affect the credit. |
+| `time` | positive number of minutes | an even share of the talk length | How much of the deck's `duration` this slide gets. The presenter window uses it to work out your pace. See [presenting.md](presenting.md#presenter-window). |
+| `layers` | `false`, `"above"`, `"below"` | both layers | Which of the deck's [layers](config.md#layers) this slide shows. `false` shows neither. It does not affect the credit. |
 
 Any other key is kept and reaches components through `useSlide().frontmatter`. A value of the wrong type is an error naming the file and the key. A deck where every slide is hidden is an error.
 
@@ -66,7 +66,7 @@ Any other key is kept and reaches components through `useSlide().frontmatter`. A
 
 Put notes in one `<Notes>` block. It is removed from the slide at compile time and shown in the presenter window. Its content is markdown.
 
-A line that starts with `[click]` begins the notes for the next click. `[click:3]` skips ahead three clicks. Text before the first marker belongs to click 0. The presenter marks the segment for the current click.
+A line that starts with `[click]` begins the notes for the next click. `[click:3]` skips ahead three clicks. Text before the first marker belongs to click 0. The presenter window marks the notes for the current click.
 
 ```mdx
 <Notes>
@@ -86,7 +86,7 @@ Rules:
 - Notes do not add clicks. Markers describe clicks the slide already has.
 - Steps and code blocks inside `<Notes>` are neither counted nor rendered.
 
-## Components without imports
+## Available components
 
 Every slide can use these names with no import.
 
@@ -136,9 +136,11 @@ $$
 $$
 ```
 
-`$$...$$` inside a line is inline math. On its own lines, or alone in a paragraph on one line, it is display math, centred. A single `$` is never math, so "$4.2M to $6M" stays text. Math takes the surrounding text colour and grows with the presenter's text size keys. KaTeX draws it; its stylesheet and fonts come with the deck, including the single-file `decks export --html`.
+`$$...$$` inside a line is inline math. On its own lines, or alone in a paragraph on one line, it is display math, centred. A single `$` is never math, so "$4.2M to $6M" stays text.
 
-An expression KaTeX cannot parse shows KaTeX's error in red where the math would be, and `decks check` lists it with the slide file and line. In speaker notes math shows as its TeX source.
+Math is rendered with KaTeX. It takes the surrounding text colour and grows with the [text size keys](presenting.md#text-sizing). KaTeX's stylesheet and fonts are included in the deck, and in the single file that `decks export --html` writes.
+
+An expression KaTeX cannot parse shows KaTeX's error in red where the math would be, and `decks check` lists it with the slide file and line. In speaker notes, math shows as its TeX source.
 
 ## Video
 
@@ -154,21 +156,29 @@ Put the file in the deck's `public/` folder and place it with `<Video>`:
 | `label` | required | The accessible name, read by screen readers. |
 | `poster` | none | An image shown until the first frame loads. |
 | `start`, `end` | the whole file | The part to play, in seconds (`12`) or `m:ss` (`"0:12"`). |
-| `at` | plays when the slide opens | The click on which it starts. Going back before that click stops it and rewinds. With `at`, the video counts toward the slide's clicks. |
+| `at` | plays when the slide opens | The click on which it starts. Going back before that click stops and rewinds it. With `at`, the video counts toward the slide's clicks. |
 | `loop` | `false` | Go back to `start` at `end` and keep playing. |
 | `muted` | `false` | Play without sound. |
 
-The video plays only on the current slide of the audience window. The presenter window, the overview, print and PDF export show the frame at `start`. Leaving the slide and coming back starts it over. A viewer whose system asks for reduced motion gets a "Play video" button instead of autoplay, and `?motion=instant` never starts it. `k` plays and pauses it, and the presenter window can control it (see [presenting.md](presenting.md#video-in-the-presenter-window)).
+The video plays only on the current slide of the audience window. The presenter window, the overview, print and PDF export show the frame at `start`. If you leave the slide and come back, the video starts over.
 
-A literal `src` with no file under `public/` fails `decks dev`, `decks build` and `decks check` with the slide's file and line. An invalid prop (an empty `label`, `start` after `end`, a `start` past the file's length) shows an error on the slide. `decks export --html` inlines the video into the single file, and warns when the videos it inlines add up to more than 50 MB.
+Press `k` to play or pause it. You can also control it from the presenter window (see [presenting.md](presenting.md#video-in-the-presenter-window)).
+
+A viewer whose system asks for reduced motion gets a "Play video" button instead of autoplay. With `?motion=instant` in the URL, the video never starts.
+
+A literal `src` with no file under `public/` fails `decks dev`, `decks build` and `decks check` with the slide's file and line. An invalid prop (an empty `label`, `start` after `end`, a `start` past the file's length) shows an error on the slide.
+
+`decks export --html` inlines the video into the single file, and warns when the videos it inlines add up to more than 50 MB.
 
 ## Links between slides
 
-`<Link to={5}>the results</Link>` is a link to slide 5 at click 0. In the play view and the presenter window a click goes there, and in a synced talk the other windows follow. A `Cmd`- or `Ctrl`-click opens the slide in a new tab, which joins the talk's sync and then follows the talk's position. A `to` that is not a slide number in the deck is an error naming it.
+`<Link to={5}>the results</Link>` links to slide 5 at click 0. It works in the play view and the presenter window, and any other windows [synced](presenting.md#window-sync) with the talk follow. A `to` that is not a slide number in the deck is an error naming it.
+
+A `Cmd`- or `Ctrl`-click opens the slide in a new tab. The tab joins the synced windows and follows the talk's position from then on.
 
 `<Toc />` is an agenda: a numbered list of every slide's title as a `Link`, with the current slide marked (`aria-current="page"`). Slides without a `title` in their frontmatter are listed by number, and hidden slides are left out.
 
-In the overview, a preview, and print, both render as plain text, so a thumbnail never navigates.
+In the overview, a preview and print, both render as plain text, so clicking a thumbnail never follows a link inside it.
 
 ```mdx
 ---
@@ -182,7 +192,9 @@ title: What this talk covers.
 
 ## Built-in layouts
 
-Layouts arrange their children and nothing else. They set no fonts, colors or sizes. Each fills the slide and pads its content with `--deck-pad-x` (120px) and `--deck-pad-y` (96px); the gap between children is `--deck-gap` (80px). Override the variables in your CSS. The kit's stylesheet sizes a slide's `h1`, so a deck's own heading class needs the slide in its selector to win: `[data-deck-slide] h1.cover`.
+Layouts only position their children. They set no fonts, colors or sizes. Each fills the slide and pads its content with `--deck-pad-x` (120px) and `--deck-pad-y` (96px); the gap between children is `--deck-gap` (80px). Override the variables in your CSS.
+
+The kit's stylesheet sets the size of a slide's `h1`. To override it with your own heading class, include the slide in the selector: `[data-deck-slide] h1.cover`.
 
 | Layout | Arrangement | Props |
 | --- | --- | --- |
@@ -193,7 +205,7 @@ Layouts arrange their children and nothing else. They set no fonts, colors or si
 | `ImageSide` | An image filling one side edge to edge, children on the other. | `src` and `alt` (required; an empty `alt` marks the image decorative). `side`: `"left"` (default), `"right"`. `ratio`: `"1:1"` (default), `"2:1"`, `"1:2"`. |
 
 On the docs site, pick a layout to see it live above its code. The slides are in
-`examples/guide-demos/slides/`, and each adds one click so the second element can enter.
+`examples/guide-demos/slides/`, and each has one click, which shows the second element.
 
 ```mdx demo="guide-demos/layout-center" option="layout: Center" lines="|3-5"
 <Center>
@@ -240,7 +252,7 @@ On the docs site, pick a layout to see it live above its code. The slides are in
 </ImageSide>
 ```
 
-`field.svg` is `examples/guide-demos/public/field.svg`. In a window that is not 16:9 the layouts use the extra canvas: columns widen and centered content stays centered.
+`field.svg` is `examples/guide-demos/public/field.svg`. In a window that is not 16:9 the layouts use the extra canvas, so columns widen and centered content stays centered.
 
 ## `useDeck()` and `useSlide()`
 
@@ -281,14 +293,14 @@ export function SlideStatus() {
 | Field | Meaning |
 | --- | --- |
 | `no`, `id` | This slide's number and id. |
-| `clicks` | The click this instance renders at. Not always the deck's click: see below. |
+| `clicks` | The click this instance renders at. It can differ from the deck's click; see [Render contexts](#render-contexts). |
 | `clicksTotal` | This slide's click total. |
 | `isActive` | True for the current slide in the play view, and for the one being left until the slide change is over. |
-| `isLeaving` | True only for the slide being left while the change to the next one plays. Use it for what one slide at a time may have, such as sound. |
+| `isLeaving` | True only for the slide being left while the change to the next one plays. Use it for anything only one slide should do at a time, such as playing sound. |
 | `renderContext` | Which of the five contexts this instance is in. |
 | `frontmatter` | The slide's frontmatter as written, custom keys included. |
 
-Pace a component from `useSlide().clicks`, not from `useDeck().clicks`. `examples/basic/components/StepList.tsx`:
+To change a component on each click, read `useSlide().clicks`, not `useDeck().clicks`. This is `examples/basic/components/StepList.tsx`:
 
 ```tsx
 export function StepList() {
@@ -303,15 +315,15 @@ export function StepList() {
 }
 ```
 
-A component like this adds no counted clicks, so its slide sets `clicks: 3`.
+Clicks used this way are not counted automatically, so the slide sets `clicks: 3`.
 
-## The five render contexts
+## Render contexts
 
 The same slide is rendered in several places, sometimes at once.
 
 | `renderContext` | Where | `clicks` | `isActive` |
 | --- | --- | --- | --- |
-| `slide` | The play view. The current slide and the slides before and after it are mounted; the neighbours are hidden. | The deck's click on the current slide; the full total on the one before; 0 on the one after. | True on the current slide only. |
+| `slide` | The play view. The current slide and the slides before and after it are mounted; the neighbours are hidden. | The deck's click on the current slide; the full total on the one before; 0 on the one after. | True on the current slide, and on the one being left until the slide change is over. |
 | `presenter` | The presenter window's current slide. | The deck's click. | False |
 | `preview` | The presenter window's "Next" box. | The click the next key press leads to. | False |
 | `overview` | An overview tile. | The slide's last click. | False |
@@ -319,12 +331,12 @@ The same slide is rendered in several places, sometimes at once.
 
 What a component must do:
 
-- Render the finished state for its `clicks` whenever `renderContext` is not `"slide"`, or `isActive` is false, or motion is `instant`. No animation, no timers, no WebGL. The framework's motion components and hooks already do this.
+- Render the finished state for its `clicks` whenever `renderContext` is not `"slide"`, or `isActive` is false, or motion is `instant`. Don't run animations, timers or WebGL there. The framework's motion components and hooks already do this.
 - Never assume it is the only instance. Use `useId()` for ids (SVG filters, gradients, `aria-labelledby`), not fixed strings.
-- Never read or write `window.location`. Position comes from the hooks.
-- Start work that should happen once per visit (an entrance animation, a scripted demo) from `isActive`, not from mount. A neighbouring slide is mounted before it is shown.
+- Never read or write `window.location`. Get the position from the hooks.
+- Start work that should happen once per visit (an entrance animation, a scripted demo) when `isActive` becomes true, not on mount, because a neighbouring slide is mounted before it is shown.
 
-`examples/building-for-agents/layers/above.tsx` shows the pattern for an expensive effect:
+`examples/building-for-agents/layers/above.tsx` uses this check to run an expensive effect only on the slide being shown:
 
 ```tsx
 const { view, embedded } = useDeck();

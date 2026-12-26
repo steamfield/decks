@@ -7,7 +7,7 @@ test("only the current page lists its sections in the sidebar, and a sub-link la
   test.skip(testInfo.project.name === "mobile", "the sidebar is the desktop layout");
   await page.goto("/docs/cli/");
   const nav = page.getByRole("navigation", { name: "Docs", exact: true });
-  await expect(nav.getByRole("link", { name: "The decks command" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "CLI reference" })).toHaveAttribute(
     "aria-current",
     "page",
   );

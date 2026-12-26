@@ -1,10 +1,12 @@
-# The canvas
+# Canvas
 
-Design every slide for a 1920x1080 canvas and write sizes in pixels of that canvas. The framework scales the canvas to the window, so `font-size: 40px` means 40 of 1080 vertical units on any screen.
+Design every slide for a 1920x1080 canvas and write sizes in pixels of that canvas. The framework scales the canvas to fit the window.
 
-## How the canvas fits the window
+For example, `font-size: 40px` is 40 of the design's 1080 vertical pixels on any screen.
 
-The canvas never letterboxes. It is scaled so the 1920x1080 design area fits, and the side with room to spare grows to fill the window.
+## Scaling
+
+The canvas is scaled so the 1920x1080 design area fits the window. If the window has a different shape, the canvas gets wider or taller to fill it, so there are never black bars.
 
 ```
 scale  = min(windowWidth / 1920, windowHeight / 1080)
@@ -19,17 +21,17 @@ height = windowHeight / scale
 | 1600 x 1200 (4:3) | 0.833 | 1920 x 1440 |
 | 2560 x 1080 (21:9) | 1 | 2560 x 1080 |
 
-One dimension always equals its design value and the other is equal or larger. A slide therefore gets at least 1920x1080, and on a 4:3 projector it gets 360 extra pixels of height to use or leave empty.
+A slide always gets at least 1920x1080, and only one dimension can be larger than that. On a 4:3 projector, it gets 360 extra pixels of height to use or leave empty.
 
 <!-- demo: canvas-fit -->
 
-The same rule applies to every frame a slide is drawn in: the play view, the presenter's two boxes and each overview tile. The presenter's boxes take the audience window's aspect ratio, so the speaker sees the framing the room sees.
+Slides scale the same way in the play view, the presenter's two boxes and each overview tile. The presenter's boxes use the audience window's aspect ratio, so the speaker sees each slide in the same shape as the audience does.
 
 To design for a different size, set `canvas` in `deck.config.ts` (see [config.md](config.md)).
 
-## CSS variables on the frame
+## CSS variables
 
-The scaled element (the frame) sets four unitless numbers that slide CSS can read.
+The scaled element, called the frame, sets four variables that slide CSS can read.
 
 | Variable | Value |
 | --- | --- |
@@ -38,7 +40,7 @@ The scaled element (the frame) sets four unitless numbers that slide CSS can rea
 | `--deck-scale` | The scale factor applied to the canvas. |
 | `--deck-text-scale` | The viewer's text size multiplier, 1 by default. |
 
-They are numbers, so add a unit with `calc`:
+The values have no unit, so add one with `calc`:
 
 ```css
 .full-bleed {
@@ -56,7 +58,7 @@ The frame is also a CSS size container, so `cqw` and `cqh` are 1% of the canvas 
 
 The main frame of a view has the id `deck-frame`.
 
-Each slide also carries `--deck-credit-space`: the height of the band along the bottom edge that the "Created with Decks" credit sits in, or `0px` when the credit is off. The built-in layouts keep their content above it. A slide that positions things against the bottom edge can read it:
+Each slide also has `--deck-credit-space`, the height of the strip along the bottom edge that holds the "Created with Decks" credit. It is `0px` when the credit is off. The built-in layouts keep their content above the strip. If you position something against the bottom edge, add the variable to its offset:
 
 ```css
 .footer-note {
@@ -69,7 +71,7 @@ Each slide also carries `--deck-credit-space`: the height of the band along the 
 
 `useSlideScale()` from `@steamfield/decks` returns the same scale factor in JavaScript. It returns 1 outside a frame.
 
-You need it only when code measures or draws in screen pixels: `getBoundingClientRect()` returns screen pixels, and a canvas or chart library that sizes itself from its container sees the scaled size. Divide a measurement by the scale to get design pixels.
+You need it only when code measures or draws in screen pixels. `getBoundingClientRect()` returns screen pixels, and a canvas or chart library that sizes itself from its container sees the scaled size. Divide a measurement by the scale to get design pixels.
 
 ```tsx
 import { useSlideScale } from "@steamfield/decks";
@@ -80,19 +82,19 @@ export function Measured() {
 }
 ```
 
-Ordinary CSS inside a slide needs no scale: it is written in design pixels and scaled with everything else. `examples/building-for-agents/layers/above.tsx` and the kit's `OpenChart` are the two places in the examples that use it.
+Ordinary CSS inside a slide doesn't need the hook, because it is written in design pixels and scaled with everything else. For working uses, see `examples/building-for-agents/layers/above.tsx` and the kit's `OpenChart`.
 
-## Laying out for screens that are not 16:9
+## Other aspect ratios
 
-A slide fills its frame: the framework positions each slide root with `inset: 0`. What the slide does with a canvas larger than 1920x1080 is up to its layout.
+The framework positions each slide root with `inset: 0`, so a slide always fills its frame. Your layout decides how to use a canvas larger than 1920x1080:
 
-- Lay out with flex or grid and let the layout take the extra space. A centered block stays centered at 4:3 and 21:9; a two-column grid gets wider columns.
+- Use flex or grid so the layout takes up the extra space. A centered block stays centered at 4:3 and 21:9, and a two-column grid gets wider columns on a wider canvas.
 - Size full-slide elements with `width: 100%; height: 100%` or `inset: 0`, not `1920px` by `1080px`. A fixed-size background leaves a strip uncovered on a taller or wider canvas.
-- Anchor to edges with `position: absolute` plus `left`, `right`, `top` or `bottom`. An element at `left: 1700px` is not near the right edge on a 21:9 screen; `right: 120px` is.
+- To place something near an edge, use `position: absolute` and measure from that edge with `left`, `right`, `top` or `bottom`. On a 21:9 screen, `right: 120px` is near the right edge and `left: 1700px` is not.
 - The built-in layouts (`Center`, `Cover`, `Section`, `TwoCol`, `ImageSide`) already behave this way.
 - A scene that only makes sense at 16:9 (an SVG drawn in fixed coordinates) should sit in a centered 16:9 box inside the slide. The kit's `StoryStage` does that; see [kit.md](kit.md).
 
-The two fixed-layout examples set their slide padding on the slide root, from `examples/basic/styles/index.css`:
+Set slide padding on the slide root, as `examples/basic` and `examples/motion` do. This is from `examples/basic/styles/index.css`:
 
 ```css
 [data-deck-slide] {
@@ -106,7 +108,7 @@ The two fixed-layout examples set their slide padding on the slide root, from `e
 
 To check a layout, resize the browser window to a 4:3 and a 21:9 shape and look at each slide.
 
-## Font sizes and text scaling
+## Text size
 
 Write every `font-size` in slide CSS like this:
 
@@ -116,9 +118,11 @@ h1 {
 }
 ```
 
-The canvas is scaled to fit, so the browser's own zoom would not make slide text larger. The framework binds Cmd/Ctrl with `+`, `-` and `0` instead: each press multiplies or divides `--deck-text-scale` by 1.1, between 0.5 and 2.5, and `0` restores 1. The value reaches a slide only through CSS that multiplies by it. A `font-size` written as a bare `40px` ignores the keys.
+This lets a viewer change the text size with Cmd/Ctrl and `+`, `-` or `0`. A `font-size` written as a bare `40px` ignores those keys.
 
-The rule covers every unit, not just `px`:
+Each press of `+` or `-` multiplies or divides `--deck-text-scale` by 1.1, between 0.5 and 2.5, and `0` restores 1. The framework handles these keys itself because the canvas is scaled to fit, so the browser's own zoom would not make slide text larger.
+
+Do the same with every other unit:
 
 ```css
 .caption {
@@ -128,9 +132,9 @@ The rule covers every unit, not just `px`:
 
 For an inline style or an SVG attribute, put the size in a class so it can use `calc`, or use an inline `style={{ fontSize: "calc(24px * var(--deck-text-scale, 1))" }}`.
 
-Things to know:
+Some details:
 
-- Only text grows. Boxes, padding and images keep their size, so a tightly composed slide overflows after a step or two. Flex and grid layouts absorb more than fixed heights do.
+- Only text grows. Boxes, padding and images keep their size, so a tightly packed slide overflows after a step or two. Flex and grid layouts have more room for larger text than fixed heights do.
 - The fallback `, 1` keeps the rule valid where the variable is not set.
-- The kit's stylesheet follows the rule throughout. So do the framework's fenced code blocks.
+- The kit's stylesheet and the framework's fenced code blocks already scale this way.
 - The chosen size is stored per deck in the browser and applies to every window of that deck. See [presenting.md](presenting.md).

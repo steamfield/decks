@@ -1,6 +1,8 @@
 # Motion
 
-Motion in a deck is driven by clicks. A slide has a click total; each key press moves one click forward or back; components decide what to show from the current click. Everything on this page is exported by `@steamfield/decks/motion`, and the components are available in slides without an import.
+Animate a slide click by click, set the transition between slides, or write your own motion.
+
+Each slide has a number of clicks, and each key press moves one click forward or back. Components decide what to show from the current click. Unless a section says otherwise, everything on this page is exported by `@steamfield/decks/motion`, and the components are available in slides without an import.
 
 ## Click steps
 
@@ -8,7 +10,7 @@ A slide with a click total of 3 has four states: click 0 (as it first appears), 
 
 The click is in the URL (`#/5?clicks=2`), so a reload or a shared link lands on the same state.
 
-### How the total is counted
+### How clicks are counted
 
 When a slide's frontmatter has no `clicks`, the total is read from the MDX source at build time. It is the largest of these contributions, or 0:
 
@@ -30,18 +32,18 @@ So this slide has two clicks with no `clicks:` line:
 <Step at={2}>Second</Step>
 ```
 
-The count is static. It reads the source and never runs it, which sets these rules:
+The count comes from reading the source, without running it, so these rules apply:
 
 - `at`, `until` and `from` must be literal whole numbers: `at={2}`. An expression, a string or a negative number is an error.
 - `until` must be greater than `at`.
-- On `Camera`, `ShapeMorph` and `RouteMarker`, `at` is at least 1, because arrival shows their first stop.
+- On `Camera`, `ShapeMorph` and `RouteMarker`, `at` is at least 1, because their first stop shows when the slide opens.
 - No spread attributes on a counted element (`<Step {...props}>`).
 - No counted element inside a JavaScript expression (`{show && <Step at={1} />}`, a `.map()`).
 - Children of `Steps` must be JSX elements or a single markdown list.
-- A motion component counts under another name when a file in `components/` re-exports it from `@steamfield/decks/motion` (`export { Step as Reveal } from "@steamfield/decks/motion"`), or when the slide imports it from there. The kit's `ChartSteps` and `MotionTemplate` count the same way when a `components/` file re-exports them from `@steamfield/decks/kit` (`export { ChartSteps } from "@steamfield/decks/kit"`), or when the slide imports them from there.
+- A renamed motion component is still counted if a file in `components/` re-exports it from `@steamfield/decks/motion` (`export { Step as Reveal } from "@steamfield/decks/motion"`) or the slide imports it from there. The same goes for the kit's `ChartSteps` and `MotionTemplate`, re-exported or imported from `@steamfield/decks/kit` (`export { ChartSteps } from "@steamfield/decks/kit"`).
 - A deck component that only shares a name with a motion component (`components/Step.tsx`) is not counted.
 
-Steps inside a deck component are not seen, and neither is a component that paces itself from `useSlide().clicks` or `useTimeline`. Such a slide sets the total itself:
+Steps inside a component you wrote are not counted, and neither is a component that follows the click with `useSlide().clicks` or `useTimeline`. Set `clicks:` on a slide that uses one:
 
 ```mdx
 ---
@@ -52,17 +54,17 @@ clicks: 3
 <TimelineScene />
 ```
 
-When `clicks:` is present it wins, and none of the rules above raise an error.
+When `clicks:` is set, it is used instead of the count, and none of the rules above raise an error.
 
 ## Step components
 
-Every step component takes `at`, the click at which it appears, except `Steps`, which takes `from`, the click of its first child. The ones that can leave take `until`, the click at which they go.
+Every step component takes `at`, the click at which it appears, except `Steps`, which takes `from`, the click of its first child. The ones that can disappear again also take `until`, the click at which they do.
 
-A step is always rendered, so it keeps its place in the layout while hidden. A hidden step is `aria-hidden` and `inert`. Going back a click plays the same transition in reverse.
+A step is always rendered, so it keeps its place in the layout while hidden. A hidden step is `aria-hidden` and `inert`.
 
-Going back is quicker than going forward: a step that took 0.6 s to arrive is gone in 0.3 s or less. Pressing again mid-move continues from the visible position.
+Going back a click plays the same transition in reverse, but faster: a step that took 0.6 s to appear is gone in 0.3 s or less. If you press again partway through, the motion continues from the visible position.
 
-Presets, used by `enter` and `exit`. Both default to `fade`; for a line of type the audience should watch arrive, `enter="mask"` keeps it at full colour:
+`enter` and `exit` take one of these presets, and both default to `fade`. To draw attention to a line of text as it appears, use `enter="mask"`, which keeps the text at full colour throughout.
 
 | Preset | Start pose |
 | --- | --- |
@@ -72,9 +74,9 @@ Presets, used by `enter` and `exit`. Both default to `fade`; for a line of type 
 | `scale` | Transparent, scaled to 0.92. |
 | `blur` | Transparent, blurred 12px. |
 | `wipe` | Clipped from the right. |
-| `mask` | Below its own line, behind an edge that stays still. It rises into view with no fade; as `exit` it leaves through the top. |
+| `mask` | Hidden below its own line. It rises into view from behind a fixed edge, with no fade. As `exit`, it leaves through the top. |
 
-On the docs site, pick a preset to see one line arrive with it:
+On the docs site, pick a preset to see one line appear with it:
 
 ```mdx demo="guide-options/enter-fade" option="enter: fade"
 <Step at={1} enter="fade">
@@ -118,9 +120,9 @@ On the docs site, pick a preset to see one line arrive with it:
 </Step>
 ```
 
-Two lines with `mask` in one grid cell swap like a departure board: `until` on the first, the same click as `at` on the second. `examples/motion/slides/92-masked-type.mdx` does it.
+To swap one line for another, like a departure board, put two `mask` steps in the same grid cell and set `until` on the first to the same click as `at` on the second. `examples/motion/slides/92-masked-type.mdx` is an example.
 
-`enter` and `exit` also take any name of your own. The name lands on the element as `data-step-enter` or `data-step-exit`, and your CSS gives it a hidden pose. The step already transitions `opacity`, `transform`, `filter` and `clip-path` on the deck's curves, so one rule is a working preset:
+To write your own preset, pass any other name to `enter` or `exit`. The name is set on the element as `data-step-enter` or `data-step-exit`, and your CSS defines how the element looks while hidden. The step already transitions `opacity`, `transform`, `filter` and `clip-path` with the deck's easing curves, so one rule is enough:
 
 ```mdx
 <Step at={1} enter="swing"><Card /></Step>
@@ -134,9 +136,9 @@ Two lines with `mask` in one grid cell swap like a departure board: `until` on t
 }
 ```
 
-For motion the wrapper cannot do, keep the wrapper visible and still, and move its children yourself. The `bloom` flowers in `examples/motion` unfold petal by petal this way (`slides/76-bloom.mdx`, with its rules in `styles/index.css`).
+If the motion needs more than one moving element, keep the step's wrapper visible and still, and animate its children yourself. The `bloom` flowers in `examples/motion` open petal by petal this way (`slides/76-bloom.mdx`, with its rules in `styles/index.css`).
 
-On the docs site each example below plays live above its code; the slides are in
+On the docs site, each example below plays live above its code. The slides are in
 `examples/guide-demos/slides/`.
 
 ### `Step`
@@ -156,7 +158,7 @@ Props: `at`, `until`, `enter`, `exit`, `as` (`"div"` by default; also `"span"`, 
 
 ### `Steps`
 
-One click per child, starting at `from`. A markdown list as its only child reveals one item per click.
+Shows one child per click, starting at `from`. A markdown list as its only child reveals one item per click.
 
 ```mdx demo="guide-demos/steps" lines="|3|4|5|6"
 <Steps from={1} enter="rise" className="od-bullets">
@@ -173,7 +175,7 @@ Props: `from`, `enter`, `as` (`"div"` by default; `"ul"` or `"ol"` wraps each ch
 
 ### `Stagger`
 
-One click for the whole group. The children enter one after another, 60ms apart, closer together in a long group so the last one starts within 0.9 s.
+Shows a whole group on one click. The children enter one after another, 60ms apart. In a long group the gap is shorter, so that the last one starts within 0.9 s.
 
 ```mdx demo="guide-demos/stagger"
 <Stagger at={1} enter="rise" as="ul" className="od-bullets">
@@ -210,7 +212,7 @@ Props: `at`, `until`. Set the color with the `--deck-highlight` CSS variable; th
 
 ### `CountUp`
 
-Shows `from` before click `at` and counts to `to` on it. Going back counts down again in 0.3 s (with `motion: "classic"`, at once).
+Shows the number `from` until click `at`, then counts to `to`. Going back counts down again in 0.3 s, or at once with `motion: "classic"`.
 
 ```mdx demo="guide-demos/count-up"
 <CountUp at={1} from={0} to={8849} />
@@ -239,7 +241,7 @@ Props: `at`, `until`.
 
 ### `Mark`
 
-Draws a hand-drawn mark around inline text on click `at`, and removes it at `until`. The text is always visible and readable; only the mark comes and goes. Going back un-draws it.
+Draws a hand-drawn mark around inline text on click `at`, and removes it at `until`. The text itself is always visible. Going back plays the drawing in reverse.
 
 ```mdx demo="guide-demos/mark"
 The fix was <Mark kind="circle" at={1}>one line</Mark> and <Mark at={2}>nobody</Mark> had read it.
@@ -282,7 +284,11 @@ The fix was <Mark kind="cross" at={1}>one line</Mark> and nobody had read it.
 The fix was <Mark kind="bracket" at={1}>one line</Mark> and nobody had read it.
 ```
 
-`color` takes any CSS colour, including a theme token (`color="var(--accent)"`); the default is the text colour. Set the stroke width with the `--deck-mark-width` CSS variable (default `3px`). The strokes come from [Rough.js](https://roughjs.com) with a fixed seed, so the same mark looks the same on every load and in every view. A mark over text that wraps onto two lines surrounds the whole box, and an `underline` sits under the last line only, so keep marked phrases short.
+`color` takes any CSS colour, including a theme token (`color="var(--accent)"`); the default is the text colour. Set the stroke width with the `--deck-mark-width` CSS variable (default `3px`).
+
+Keep marked phrases short. If the text wraps onto two lines, the mark surrounds the whole box, and an `underline` goes under the last line only.
+
+The strokes come from [Rough.js](https://roughjs.com) with a fixed seed, so a mark looks the same on every load and in every view.
 
 `Mark` is the counterpart of Slidev's `v-mark`.
 
@@ -305,7 +311,7 @@ A component like this is not counted, so its slide sets `clicks:`.
 
 ### `useTween(initial)`
 
-Returns a stable object of numbers that gsap can tween. The component re-renders as the values change, so you read them in JSX like any other value.
+Returns a stable object of numbers that gsap can tween. The component re-renders as the values change, so you can read them in JSX like any other value.
 
 ```tsx
 const value = useTween({ radius: 48 });
@@ -340,22 +346,28 @@ export function TimelineScene() {
 }
 ```
 
-`beat(n)` marks where click `n` rests. The tweens between `beat(1)` and `beat(2)` play on the second click.
+`beat(n)` adds the label for click `n`: the point where the timeline stops on that click. The tweens between `beat(1)` and `beat(2)` play on the second click.
+
+Rules for the build function:
 
 - Call `beat(0)` first, before adding any tween, then `beat(1)`, `beat(2)` in order. Anything else throws, naming the label.
-- Two beats need time between them. A zero-duration tween alone between `beat(1)` and `beat(2)` puts both at the same moment, so it throws; give the tween a duration.
-- A click past the last beat stays on the last beat.
-- One click forward on the active slide plays to the label. One click back plays the same motion in reverse in at most 0.3 s.
-- A second press mid-tween continues from the visible position at the speed it was moving, forward or back.
-- Back is always the forward motion in reverse. A way back of its own (a weight that falls forward and is lifted going back) needs gsap in your own effect, as in [Your own motion](#your-own-motion).
-- Everything else seeks with no animation: the first positioning, a jump of more than one click, an inactive slide, a context other than `slide`, and instant motion.
-- The timeline is rebuilt when `deps` change. A rebuilt timeline of `.to()` tweens starts from whatever the last one left, so a timeline whose `deps` change uses `fromTo`. The new timeline is placed at the current click with no animation, so a click that also changes a dep cuts to its pose instead of playing.
-- The slide must set `clicks:` to the number of the last beat.
-- It returns a ref to the gsap timeline, for anything the click position does not cover: `timeline.current?.time()`, a callback, a nested timeline. The ref is `null` before the first build and after unmount.
+- Two beats need time between them. A zero-duration tween alone between `beat(1)` and `beat(2)` puts both at the same moment, so it throws. Give the tween a duration.
+- Set the slide's `clicks:` to the number of the last beat. A click past the last beat stays on the last beat.
+
+How it plays:
+
+- One click forward on the active slide plays to the next label. One click back plays the same motion in reverse in at most 0.3 s.
+- A second press during a tween continues from the visible position at its current speed, forward or back.
+- Everything else moves to the label with no animation: the first positioning, a jump of more than one click, an inactive slide, a context other than `slide`, and instant motion.
+- Going back always reverses the forward motion. If you want a different motion on the way back (a weight that falls going forward and is lifted going back), use gsap in your own effect, as in [Custom motion](#custom-motion).
+
+The timeline is rebuilt when `deps` change, and the new one is placed at the current click with no animation. A click that also changes a dep therefore cuts to its end state instead of playing. Use `fromTo` in a timeline whose `deps` change, because `.to()` tweens in a rebuilt timeline start from whatever values the last one left.
+
+`useTimeline` returns a ref to the gsap timeline, for anything the click position does not cover: `timeline.current?.time()`, a callback, a nested timeline. The ref is `null` before the first build and after unmount.
 
 ### `shouldTweenStep(previous, click, active, context)`
 
-True when a change of click should play: one click away from the last one, on the active slide, in the `slide` context, with live motion. Anything else (a jump, a reload, the overview) should show the pose at once. Use it in an effect of your own that starts a tween per click:
+Returns true when a change of click should animate: it is one click from the last one, on the active slide, in the `slide` context, with live motion. In any other case (a jump, a reload, the overview), show the end state at once. Use it in your own effect that starts a tween per click:
 
 ```tsx
 const { clicks, isActive, renderContext } = useSlide();
@@ -382,7 +394,7 @@ Returns `"live"` or `"instant"` and renders the component again when it changes.
 
 ### `afterTransition(run)`
 
-Calls `run` when the slide change in progress lets entrances start, or at once when there is none. Under `carry` that is while the last type is still landing; under the other transitions it is when they finish. It returns a function that cancels the wait. An entrance that would be lost under a moving slide starts here:
+Waits for the slide transition in progress before calling `run`, or calls it at once when there is none. Use it to start an entrance that would be missed while the slide is still moving. With `carry`, `run` is called while the last lines of text are still moving into place; with the other built-in transitions, when they finish. It returns a function that cancels the wait.
 
 ```tsx
 useLayoutEffect(() => {
@@ -392,11 +404,11 @@ useLayoutEffect(() => {
 }, [isActive, renderContext]);
 ```
 
-`arrivedByBack()` is true while `carry` or a transition of your own brings a slide back. Its entrance is over, so show the end state. Read it in a layout effect, as above.
+`arrivedByBack()` is true while `carry` or a transition you wrote in JavaScript is going back to a slide. That slide's entrance is already over, so show its end state. Call it in a layout effect, as above.
 
 ## Motion tokens
 
-Use the tokens instead of raw durations and curves, in JavaScript and in CSS. They are the same values.
+Use these tokens instead of raw durations and curves. JavaScript and CSS have the same values.
 
 | JavaScript | CSS variable | Value |
 | --- | --- | --- |
@@ -405,9 +417,9 @@ Use the tokens instead of raw durations and curves, in JavaScript and in CSS. Th
 | `duration.slow` | `--deck-dur-slow` | 0.6 s / 600ms |
 | `duration.long` | `--deck-dur-long` | 0.9 s / 900ms |
 | `stagger` | `--deck-stagger` | 0.06 s / 60ms |
-| `ease.soft` | `--deck-ease-soft` | a spring that passes its mark by 1.5% and settles |
-| `ease.land` | `--deck-ease-land` | a spring that stops on its mark |
-| `ease.heavy` | `--deck-ease-heavy` | a slower pickup, for something large |
+| `ease.soft` | `--deck-ease-soft` | a spring that passes its target by 1.5%, then returns to it |
+| `ease.land` | `--deck-ease-land` | a spring that stops on its target |
+| `ease.heavy` | `--deck-ease-heavy` | a spring with a slower start, for something large |
 | `ease.enter` | `--deck-ease-enter` | `cubic-bezier(0.16, 1, 0.3, 1)` |
 | `ease.exit` | `--deck-ease-exit` | `cubic-bezier(0.7, 0, 0.84, 0)` |
 | `ease.settle` | `--deck-ease-settle` | `cubic-bezier(0.32, 0.72, 0, 1)` |
@@ -415,9 +427,13 @@ Use the tokens instead of raw durations and curves, in JavaScript and in CSS. Th
 
 The JavaScript `ease` values are gsap ease names, and `ease.settle` is gsap's default ease.
 
-Start with the first three. They gather speed from rest the way an object does, where the bezier curves below them leave at full speed. Use `soft` for things that move, `land` for anything that shows a value (it never passes the number), and `heavy` for a panel or a picture that fills much of the slide, usually with `duration.long`. The step components use all three.
+Start with the first three, which the step components use. They speed up gradually from rest, while `enter` and `settle` start fast.
 
-`spring({ bounce, duration })` makes a curve of your own that works in gsap, CSS and Web Animations alike. `bounce` runs from 0 (stops on its mark) up to but not including 1.
+- Use `soft` for things that move.
+- Use `land` for anything that shows a value, because it never passes the number.
+- Use `heavy` for a panel or a picture that fills much of the slide, usually with `duration.long`.
+
+`spring({ bounce, duration })` makes your own curve for gsap, CSS and Web Animations. `bounce` runs from 0 (stops on its target) up to but not including 1.
 
 <!-- demo: motion-curve -->
 
@@ -429,21 +445,21 @@ gsap.to(ball, { y: 0, ease: drop.ease, duration: drop.duration });
 card.animate({ transform: ["scale(0.8)", "none"] }, { duration: drop.duration * 1000, easing: drop.css });
 ```
 
-A deck that prefers how steps moved in 1.4 sets `motion: "classic"` in `deck.config.ts`. The three spring curves then become the 1.4 ones, and the step components go back to their old timing.
+To get the step motion from version 1.4, set `motion: "classic"` in `deck.config.ts`. It restores the 1.4 versions of the three spring curves and the old timing of the step components.
 
-Four more curves have a harder attack and are named by the role a tween plays. The templates used
-them before 1.5 and now move on `land`, `heavy` and `draw`. They exist only in JavaScript,
-because three of them are multi-segment curves CSS cannot express.
+Four more curves are named for what they are used for. The motion templates used
+them before 1.5 and now use `land`, `heavy` and `draw`. They exist only in JavaScript,
+because `snap` and `punch` have several segments, which a CSS `cubic-bezier()` cannot express.
 
 | JavaScript | Use it for |
 | --- | --- |
-| `ease.snap` | Type arriving: a fast attack, then a long soft settle. Use `land` for a value |
-| `ease.punch` | An accent that encodes nothing (a plate, a marker, a rule, a label's scale): it runs past its mark once, about 13%, then settles back |
-| `ease.leave` | Something leaving: a small gather, then away |
-| `ease.slam` | A plate or band crossing the canvas, at even speed through the middle |
+| `ease.snap` | Text appearing: a fast start, then a long slowdown. Use `land` for a value |
+| `ease.punch` | Decoration that shows no value (a colour block, a marker, a rule, a label's scale): it passes its target once, by about 13%, then returns |
+| `ease.leave` | Something leaving: it pulls back slightly, then goes |
+| `ease.slam` | A block or band crossing the canvas, at even speed through the middle |
 
-The same plate crosses the same track on each curve, one click each, then a word rises through
-its mask on `rise` (`examples/guide-demos/components/RoleCurves.tsx`):
+In this example a block crosses the same track once per curve, one click each. On the last click a word
+rises into view using the `rise` constants described below (`examples/guide-demos/components/RoleCurves.tsx`):
 
 ```mdx demo="guide-demos/role-curves"
 ---
@@ -478,15 +494,14 @@ tl.fromTo(
 );
 ```
 
-Never put `ease.punch`, or `soft`, on a value. An overshooting bar shows a number it does not have while
-the axis is on screen.
+Never use `ease.punch` or `ease.soft` on a value. Both pass their target, so a bar would briefly show
+the wrong number against its axis.
 
-`rise` holds the two constants masked type uses: `rise.clear` (135, how far a word travels to
-clear its mask, as a percentage of its own height) and `rise.lean` (5, the degrees it arrives
-leaning before it settles upright).
+`rise` has the two constants for text that rises from behind a mask. `rise.clear` (135) is how far a word
+travels to clear the mask, as a percentage of its own height. `rise.lean` (5) is how many degrees the word
+is skewed when it starts; it straightens as it rises.
 
-A deck that wants another feel in the templates re-creates their curves in its `setup.ts`; every
-template then moves on them:
+To change how every motion template moves, redefine their curves in the deck's `setup.ts`:
 
 ```ts
 import { CustomEase, ease } from "@steamfield/decks/motion";
@@ -508,7 +523,9 @@ gsap.to(target, { opacity: 1, duration: duration.base, ease: ease.enter });
 }
 ```
 
-Import `gsap` from `@steamfield/decks/motion` (or from the kit, which re-exports it), not from the `gsap` package, so a deck has one instance with the eases registered. When motion is instant the CSS durations and the stagger are `0ms`, so a CSS transition written on the tokens needs no special case.
+Import `gsap` from `@steamfield/decks/motion` (or from the kit, which re-exports it), not from the `gsap` package, so the deck has one instance with the eases registered.
+
+When motion is [instant](#motion-mode), the CSS durations and the stagger are `0ms`, so a CSS transition that uses the tokens needs no special case.
 
 ## Slide transitions
 
@@ -529,7 +546,7 @@ A slide's `transition` applies to the boundary between it and the next slide, in
 
 | Name | What happens |
 | --- | --- |
-| `carry` | The default. The slide's own content moves: headlines leave and arrive word by word, bullets follow in reading order, a chart starts drawing while the last lines land, and an object named with [`Morph`](#morph) travels to its new place. 1.1 s forward, 0.3 s back. |
+| `carry` | The default. The slide's content moves piece by piece: headlines leave and enter word by word, bullets follow in reading order, a chart starts drawing while the last lines are still moving, and an object named with [`Morph`](#morph) moves to its new place. 1.1 s forward, 0.3 s back. |
 | `fade` | Cross-fade over `--deck-dur-base`. |
 | `push` | The old slide slides out and the new one in, horizontally, over `--deck-dur-slow`. The direction follows the navigation. |
 | `zoom` | The old slide scales up and fades while the new one scales in, reversed going back, over `--deck-dur-slow`. |
@@ -544,8 +561,8 @@ A slide's `transition` applies to the boundary between it and the next slide, in
 | `cut` | No transition. |
 | `story` | Provided by the kit's stylesheet. See [kit.md](kit.md). |
 
-On the docs site, pick a name to play it across a pair of slides. The first slide of the pair
-carries the `transition`.
+On the docs site, pick a name to play it across a pair of slides. The `transition` is set on the first
+slide of the pair.
 
 ```mdx demo="guide-demos/carry-from..carry" option="transition: carry"
 ---
@@ -627,13 +644,17 @@ transition: cut
 
 A change is applied with no animation when motion is instant, the window is hidden, or the view is not the play view. When the next slide's code has not loaded yet, the current slide stays up until it has.
 
-`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. Press Back halfway and it goes back the way it came; press Right again and it hurries to the slide you asked for. The other names use the browser's View Transitions API, which animates a picture of each slide; a second press skips to the end, and a browser without it cuts. Going back through any of them takes at most `--deck-dur-base` (0.3 s), and so does a `morphSteps` click. With `motion: "classic"` the default is `fade` and Back takes as long as forward.
+`carry` moves the real elements, so a video keeps playing and a canvas keeps drawing on the slide being left. If you press Back halfway, it reverses. If you press Right again, it speeds up and goes on to the slide you asked for.
 
-Slides built from the [layout components](slides.md), headings, paragraphs and lists give `carry` the most to work with: each is a piece it can move. Anything else at the top level of a slide, such as a chart, a card or a `div` around several things, moves as one piece.
+With `carry`, each heading, paragraph and list item moves separately, including those inside the [layout components](slides.md). Anything else at the top level of a slide, such as a chart, a card or a `div` around several things, moves as one piece.
+
+The other names in the table use the browser's View Transitions API, which animates a picture of each slide. A second press skips to the end. In a browser without the API, the slides cut.
+
+Going back takes at most `--deck-dur-base` (0.3 s) with any of these transitions, and so does going back a [`morphSteps`](#morph) click. With `motion: "classic"`, the default transition is `fade` and going back takes as long as going forward.
 
 ### Write a transition in JavaScript
 
-`defineTransition` registers a slide change under a name, with any animation engine. `carry` is made this way and has no access a deck does not have. Call it in `setup.ts`:
+`defineTransition` registers a transition under a name. You can use any animation library in it, and `carry` is built with the same function. Call it in `setup.ts`:
 
 ```ts
 import { defineTransition, duration, ease, gsap } from "@steamfield/decks/motion";
@@ -653,12 +674,14 @@ defineTransition("harbor", ({ from, to, direction, restore }) => {
 });
 ```
 
-Then use the name in `transition`. In a file of its own, the types are `SlideChange` (what the function receives), `Track` (what it returns), `Scene` and `Piece`. The function runs once per change with both slides in the page, and returns a track:
+Then use the name in `transition`. If you write the function in a separate file, the types to import are `SlideChange` (what the function receives), `Track` (what it returns), `Scene` and `Piece`.
+
+The function runs once per slide change, with both slides in the page, and returns a track:
 
 | Field | Meaning |
 | --- | --- |
 | `durationMs` | How long the change takes. More than 5 s is cut off. |
-| `seek(ms)` | Show the change at this time. The deck calls it every frame. Time counts up from 0 on a Back press too, so a change that should run in reverse reads `direction`; it counts down only when the viewer turns round partway. Build animations paused and set their time here; do not start them. |
+| `seek(ms)` | Show the change at this time. The deck calls it every frame, so build animations paused and set their time here instead of starting them. Time counts up from 0 on a Back press too; read `direction` if the change should run in reverse. It counts down only when the presenter reverses partway through. |
 | `dispose()` | Undo what the change made: revert tweens, remove elements. Use gsap's `revert()`: after `kill()` gsap still remembers the last transform it wrote, and the next change of the same slide starts from it. |
 | `entranceAtMs` | Optional. When the new slide's own entrance and charts may start. Without it they wait for the end. |
 
@@ -672,7 +695,7 @@ It receives:
 | `direction`, `budgetMs` | `"forward"` with 1500 or `"backward"` with 300: the longest the change should take. |
 | `restore(el, properties)` | Call it before writing inline styles. The deck puts those properties back when the change is over. Names may be written as in CSS or as in gsap (`z-index`, `zIndex`). |
 
-An object on both slides is two elements, one per slide. Hide the old one and bring the new one in from the old one's box. In this change the slides themselves stay put, so the boxes are the whole distance, while everything else fades over:
+An object that appears on both slides is two elements, one per slide. To make it look like one, hide the old element and start the new one from the old one's box. In this example the slides themselves do not move, so the difference between the boxes is the whole distance to travel. Everything else fades:
 
 ```ts
 defineTransition("handover", ({ from, to, shared, direction, restore }) => {
@@ -712,13 +735,24 @@ defineTransition("handover", ({ from, to, shared, direction, restore }) => {
 });
 ```
 
-Prefer `el.animate()` over inline styles on an element that its own component also animates: a paused Web Animation, moved by its `currentTime`, leaves the component's styles alone. That includes a slide left in the middle of a beat: its own tweens keep writing until they land. The later slide in the deck is painted over the earlier one, in both directions, so artwork that fills it hides the other; to keep something of the earlier slide in sight, clone it into the later one and remove the clone in `dispose`. If the function or its track throws, the error is reported and the new slide shows at once.
+If the element's own component also animates it, use `el.animate()` instead of inline styles. A paused Web Animation, moved by setting its `currentTime`, leaves the component's styles alone. This also matters when the presenter leaves a slide partway through a click, because the slide's own tweens keep writing styles until they finish.
 
-An object that crosses from one slide to the other while both slides move, such as a line that runs through a pan, is still two elements, each inside a slide that is itself moving. Work out one position on the canvas for each moment, then subtract from each copy the offset of the slide it sits in, so the two copies meet at the seam. Measure everything before returning the track: inside `seek`, the boxes have already moved. At 0 and at `durationMs` each copy has to be where its slide rests it. `examples/how-a-key-press-moves/setup.ts` in the repository carries one light through a whole talk this way.
+The later slide in the deck is painted over the earlier one, in both directions, so artwork that fills the later slide hides the earlier one. To keep part of the earlier slide visible, clone it into the later slide and remove the clone in `dispose`.
+
+If the function or its track throws, the error is reported and the new slide shows at once.
+
+If both slides move while an object crosses between them, such as a line that runs through a pan, the object is still two elements, each inside a moving slide. To make the two copies line up:
+
+1. Measure everything before returning the track. Inside `seek`, the boxes have already moved.
+2. Work out one position on the canvas for each moment.
+3. For each copy, subtract the offset of the slide it is in.
+4. Check that at 0 and at `durationMs` each copy is at its normal position on its slide.
+
+`examples/how-a-key-press-moves/setup.ts` in the repository moves one light through a whole talk this way.
 
 ### Write a transition in CSS
 
-Pick a name, use it in `transition`, and style the root snapshots. While a transition runs, `<html>` has `data-deck-transition="<name>"` and `data-deck-nav="forward"` or `"backward"`.
+Pick a name, use it in `transition`, and style the browser's snapshots of the two slides, `::view-transition-old(root)` and `::view-transition-new(root)`. While a transition runs, `<html>` has `data-deck-transition="<name>"` and `data-deck-nav="forward"` or `"backward"`.
 
 ```css
 html[data-deck-transition="lift"]::view-transition-old(root) {
@@ -731,13 +765,13 @@ html[data-deck-transition="lift"]::view-transition-new(root) {
 
 A name with no CSS gets the browser's default cross-fade.
 
-A deck's `layers/above.tsx` holds still while slides transition under it. See [config.md](config.md).
+A deck's `layers/above.tsx` does not move while slides transition under it. See [config.md](config.md).
 
-Most talks use one transition throughout and save a second for one moment (an `iris` into the reveal, a `cube` between two halves of the talk). `decks film <deck> <slide> 0` shows what a transition looks like as a contact sheet.
+Use one transition for most of the deck, and save a second for one moment, for example an `iris` into the main result or a `cube` between two halves of the talk. `decks film <deck> <slide> 0` shows what a transition looks like as a contact sheet.
 
 ## `Camera`
 
-`Camera` frames one region of a large picture per click, like a camera panning and zooming across a diagram or a map. Give its container a width and a height. Each stop is the centre of the frame in the children's own CSS pixels, from their top-left corner, and a zoom (1 keeps their natural size).
+`Camera` pans and zooms across a large picture, such as a diagram or a map, and shows one region per click. Give its container a width and a height. Each stop has an `x` and `y`, the centre of the frame in the children's own CSS pixels from their top-left corner, and a `zoom` (1 keeps their natural size).
 
 ```mdx demo="guide-demos/camera"
 <div style={{ width: 1200, height: 600 }}>
@@ -747,15 +781,19 @@ Most talks use one transition throughout and save a second for one moment (an `i
 </div>
 ```
 
-A stop can name what to look at instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector, filling 70% of the frame and never past 4 times its size. Add `zoom` to choose the size yourself. It is measured in the picture's own pixels, and again when the frame or the element changes size, an image inside the camera loads, or another element takes its place. If the element goes away, the camera holds its last shot. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
+A stop can point at an element instead: `{ target: ".docklands" }` frames the first element inside the camera that matches the selector. The element fills 70% of the frame, at up to 4 times its size; add `zoom` to choose the size yourself. `examples/motion/slides/94-camera-stops.mdx` tours a rail map this way.
 
-The camera moves the way an operator would: a far stop pulls back, travels and pushes in, a near one glides across. The move takes 0.6 s to 1.2 s, longer for a longer trip.
+The target is measured in the picture's own pixels. It is measured again when the frame or the element changes size, when an image inside the camera loads, and when another element takes its place. If the element is removed, the camera stays where it was.
 
-Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on click `at + i - 1`; the last stop holds. One click forward or back moves the camera from where it is now to the new stop; a jump, instant motion and every other view show the stop for the click directly. A literal `stops` array is counted (`at + stops.length - 2`); for an array from data or a spread, set `clicks` in the frontmatter. Props: `stops`, `at`, `children`.
+Stop 0 shows before click `at`, stop 1 on click `at`, and stop `i` on click `at + i - 1`. After the last stop the camera stays there. A literal `stops` array is counted (`at + stops.length - 2`); for an array from data or a spread, set `clicks` in the frontmatter.
+
+One click forward or back moves the camera from where it is now to the new stop, in 0.6 s to 1.2 s depending on the distance. For a far stop it zooms out, travels and zooms in; for a near one it moves straight across. A jump, instant motion and every other view show the stop for the click with no movement.
+
+Props: `stops`, `at`, `children`.
 
 ## `ShapeMorph`
 
-`ShapeMorph` is one SVG `<path>` that morphs from one outline to the next per click, so the audience follows the same shape as it changes. Put it inside an `<svg>` and set the fill or stroke there.
+`ShapeMorph` is one SVG `<path>` that morphs from one outline to the next on each click. Put it inside an `<svg>` and set the fill or stroke there.
 
 ```mdx demo="guide-demos/shape-morph"
 <svg viewBox="0 0 100 100" width="480" height="480" fill="var(--od-cyan)" role="img" aria-label="The play button becomes a stop button">
@@ -763,11 +801,11 @@ Stop 0 shows before click `at`, stop 1 arrives on click `at`, and stop `i` on cl
 </svg>
 ```
 
-It indexes and counts like `Camera`. An outline that is empty or only moves the pen appears at once instead of morphing. Props: `paths`, `at`.
+Its `paths` map to clicks, and are counted, the same way as the `stops` of `Camera`. An outline that is empty or only moves the pen appears at once instead of morphing. Props: `paths`, `at`.
 
 ## `RouteMarker`
 
-`RouteMarker` draws a line up to a point and carries something at its tip: a ferry on its crossing, a parcel between depots, a value along a curve. It goes inside an `<svg>`; the line takes its stroke from there, and the children are drawn at `0,0`.
+`RouteMarker` draws a line up to a point and moves its children along at the tip, for example a ferry on its crossing or a value along a curve. Put it inside an `<svg>` and set the stroke there. Draw the children around `0,0`, which is placed at the tip.
 
 ```mdx
 <svg viewBox="0 0 500 300" stroke="var(--od-cyan)" strokeWidth="6" role="img" aria-label="The ferry crosses in two legs">
@@ -777,23 +815,35 @@ It indexes and counts like `Camera`. An outline that is empty or only moves the 
 </svg>
 ```
 
-`stops` are fractions of the line's length, from 0 to 1. They index and count like `Camera`: the first shows before click `at`, the next arrives on click `at`. Props: `d`, `at`, `stops`, `children`. For more than one marker on a line, or something that turns with it, `examples/motion/components/PathFollow.tsx` does the same with gsap's `DrawSVGPlugin` and `MotionPathPlugin`.
+`stops` are fractions of the line's length, from 0 to 1. They map to clicks, and are counted, the same way as in `Camera`: the first shows before click `at`, the next on click `at`. Props: `d`, `at`, `stops`, `children`.
 
-## Your own motion
+For more than one marker on a line, or a marker that turns with it, see `examples/motion/components/PathFollow.tsx`, which uses gsap's `DrawSVGPlugin` and `MotionPathPlugin`.
 
-The components on this page are a library, and a deck can go around any of them. The deck needs to know three things about custom motion: which click it belongs to (`useSlide().clicks`), whether it should play at all (`isActive`, `renderContext` and the motion mode), and when it has stopped. gsap tweens, CSS animations and transitions, and Web Animations report the last one by themselves, so `decks film`, `shot` and `export` wait for them. Anything else, such as a canvas loop, reports with [`registerSettleProbe`](#window__decksettled).
+## Custom motion
 
-`examples/motion/components/Flight.tsx` is a complete case with no gsap in it: a flock flown by `element.animate()`, with its own Back and its own answer to a second press mid-flight.
+You don't have to use the components on this page. If you write your own motion, handle three things:
 
-## Motion graphics with gsap
+- Which click it belongs to: read `useSlide().clicks`.
+- Whether it should play at all: check `isActive`, `renderContext` and the [motion mode](#motion-mode).
+- When it has stopped, so that `decks film`, `shot` and `export` can wait for it. This is automatic for gsap tweens, CSS animations and transitions, and Web Animations. For anything else, such as a canvas loop, use [`registerSettleProbe`](#window__decksettled).
 
-For motion beyond the primitives, write a deck component on `useTimeline` (above) and use gsap's plugins, which `@steamfield/decks/motion` registers and exports: `SplitText`, `MorphSVGPlugin`, `MotionPathPlugin`, `DrawSVGPlugin`, `ScrambleTextPlugin` and `CustomEase`. A build can return a cleanup function, which runs when the timeline is rebuilt or the slide unmounts; return `() => split.revert()` after splitting text so the original text comes back. Because `useTimeline` seeks every beat, the motion steps with clicks, reverses, and shows its finished state in the presenter, overview and print without extra code. For 3D, `Scene3D` in the kit (see [kit.md](kit.md)) puts a three.js scene on the same timeline. Ready-made motion graphics are in [motion-templates.md](motion-templates.md).
+`examples/motion/components/Flight.tsx` is a complete example without gsap: a flock of birds animated with `element.animate()`, including going back and a second press partway through.
+
+## gsap plugins
+
+For motion the components don't cover, write your own component with [`useTimeline`](#usetimelinebuild-deps) and gsap's plugins. `@steamfield/decks/motion` registers and exports `SplitText`, `MorphSVGPlugin`, `MotionPathPlugin`, `DrawSVGPlugin`, `ScrambleTextPlugin` and `CustomEase`.
+
+A component built on `useTimeline` follows the clicks, reverses, and shows its finished state in the presenter, overview and print without extra code.
+
+The build function can return a cleanup function, which runs when the timeline is rebuilt or the slide unmounts. After splitting text, return `() => split.revert()` to restore the original text.
+
+For 3D, `Scene3D` in the kit (see [kit.md](kit.md)) puts a three.js scene on the same timeline. For ready-made motion graphics, see [motion-templates.md](motion-templates.md).
 
 ## `Morph`
 
-`Morph` gives an element an identity that survives a slide change. Put a `Morph` with the same `name` on two neighbouring slides and the element moves and resizes from its old place to its new one while the rest of the slide transitions.
+`Morph` makes an element move and resize from its place on one slide to its place on the next, while the rest of the slide transitions. Put a `Morph` with the same `name` on two neighbouring slides.
 
-Two neighbouring slides, the first with a small card and the second with a large one:
+Here the first slide has a small card and the second has a large one:
 
 ```mdx demo="guide-demos/morph-from..morph"
 <Morph name="release-card">
@@ -817,9 +867,10 @@ Props: `name`, `as` (`"div"` by default; also `"span"`, `"h1"`, `"h2"`, `"h3"`, 
 
 - `name` must be a CSS identifier starting with a letter or underscore. CSS keywords (`none`, `auto`, `root`, `inherit` and the like) and `deck-layer-above` are reserved. A bad name throws.
 - Use each name once per slide.
-- The morph works under any transition except `cut`. Under `carry` it travels on a slight curve above both slides. Give the `Morph` nothing but the object: under `carry` a `Morph` inside a card, or in a line with other text, moves with that card or line.
+- The morph works under any transition except `cut`. With `carry`, it moves on a slight curve above both slides.
+- With `carry`, a `Morph` inside a card, or in a line with other text, moves with that card or line. Keep the object separate from them if it should move on its own.
 
-To morph between clicks of one slide, set `morphSteps: true` in its frontmatter. Each click then runs through a view transition in which only named elements move. The slide, and its component in outline:
+To morph between clicks of one slide, set `morphSteps: true` in its frontmatter. Each click then runs through a view transition in which only named elements move. Here is a slide that does this, and an outline of its component:
 
 ```mdx demo="guide-demos/morph-steps"
 ---
@@ -849,7 +900,7 @@ Motion is either `live` or `instant`. The mode is the `data-deck-motion` attribu
 - the system asks for reduced motion (`prefers-reduced-motion: reduce`);
 - the URL's search string has `motion=instant`, as in `http://localhost:3030/?motion=instant#/4`.
 
-In instant mode every state is shown at its end pose: steps do not transition, slide changes cut, `useTimeline` seeks, `CountUp` shows the number for its click.
+In instant mode every click shows its end state with no animation: steps do not transition, slide changes cut, `useTimeline` goes straight to the click's label, and `CountUp` shows the number for its click.
 
 In your own components, read the mode with `motionMode()`. It reads the DOM, so call it in an effect or a handler, never during render:
 
@@ -870,13 +921,20 @@ useLayoutEffect(() => {
 }, [isActive, renderContext]);
 ```
 
-In CSS, select on `html[data-deck-motion="instant"]`, or just use the duration tokens.
+In CSS, select on `html[data-deck-motion="instant"]`, or use the duration tokens, which are `0ms` in this mode.
 
 Use `?motion=instant` for screenshots and for checking the end state of each click.
 
 ## `window.__deck.settled()`
 
-`window.__deck.settled()` returns a promise that resolves when the deck has stopped moving: no slide transition in flight, no gsap tween or `useTween` update pending, no finite CSS animation or transition running, and every image on the slide loaded or failed, for two animation frames in a row. Animations that loop forever are ignored, so a spinning logo does not block it. It never rejects.
+`window.__deck.settled()` returns a promise that resolves when the deck has stopped moving. All of these must be true for two animation frames in a row:
+
+- no slide transition is in progress;
+- no gsap tween or `useTween` update is pending;
+- no finite CSS animation or transition is running;
+- every image on the slide has loaded or failed.
+
+Animations that loop forever are ignored, so a spinning logo does not block it. The promise never rejects.
 
 Use it in browser automation instead of sleeping:
 
@@ -886,7 +944,7 @@ await page.evaluate(() => window.__deck?.settled());
 await page.screenshot({ path: "slide.png" });
 ```
 
-After a change made in another window, wait for the URL to change first; the sync message may not have arrived yet.
+If the change was made in another window, wait for the URL to change before calling `settled()`, because the sync message may not have arrived yet.
 
 A component that animates outside gsap and CSS (a canvas loop, a chart library) can report itself busy with `registerSettleProbe` from `@steamfield/decks`:
 
@@ -896,4 +954,10 @@ import { registerSettleProbe } from "@steamfield/decks";
 useEffect(() => registerSettleProbe(() => busy.current, "route animation"), []);
 ```
 
-The second argument is an optional label. `window.__deck.busy()` returns the fonts and probes holding `settled()` back right now, as a list of strings: `"loading fonts"` while fonts load, and each busy probe's label (or its function's name). `window.__deck.loadingImages()` returns the URL of each image it is waiting for. A capture that gives up waiting can print both to say why. `window.__deck.preload(slide)` loads the code for a slide (1-based) and the slides either side of it, and resolves when they have loaded, so a capture can arrive at a slide without waiting on its module.
+The second argument is an optional label.
+
+Three more functions help a capture script:
+
+- `window.__deck.busy()` returns the fonts and probes `settled()` is waiting for right now, as a list of strings: `"loading fonts"` while fonts load, and each busy probe's label (or its function's name).
+- `window.__deck.loadingImages()` returns the URL of each image it is waiting for. If a capture times out, print this and `busy()` to see why.
+- `window.__deck.preload(slide)` loads the code for a slide (1-based) and the slides either side of it, and resolves when they have loaded. Call it first so that a capture does not wait for the slide's code when it gets there.

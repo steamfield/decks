@@ -1,10 +1,12 @@
 # Getting started
 
-A deck is a directory with a `deck.config.ts` and a `slides/` folder. Run it with `decks dev <deck>` and build it with `decks build <deck>`.
+Install Decks, create a deck, then run it with `decks dev <deck>` and build it with `decks build <deck>`.
 
-`decks` is not on PATH after a local install; [Commands](#commands) shows how to run it. To have a coding agent write the deck, start with [Working with an agent](agents.md).
+A local install does not put `decks` on PATH; [Commands](#commands) shows how to run it. To have a coding agent write the deck, start with [Working with an agent](agents.md).
 
-## What a deck directory contains
+## Deck files
+
+A deck is a directory with a `deck.config.ts` and a `slides/` folder:
 
 ```
 my-deck/
@@ -22,7 +24,7 @@ my-deck/
   public/               optional: static files served at the site root
 ```
 
-There is no `index.html` and no slide list to maintain. The framework generates both.
+The framework generates `index.html` and the slide list, so you don't write either.
 
 | Path | Rules |
 | --- | --- |
@@ -33,9 +35,9 @@ There is no `index.html` and no slide list to maintain. The framework generates 
 | `theme.json` | `"extends"` names a built-in theme, and any other key changes one of its tokens. See [themes.md](themes.md). |
 | `setup.ts` | Imported for its side effects before any component module. A deck that uses the kit without a built-in theme installs its tokens here. |
 | `styles/index.css` | The one stylesheet the framework loads for you. Import others from it. |
-| `public/` | Vite's public directory. `public/field.svg` is served as `field.svg`. `public/favicon.svg`, `.png` or `.ico` is used as the page icon (the Decks mark otherwise), and `public/og.png` or `og.jpg` as the link preview image when `url` is set. |
+| `public/` | Vite's public directory. `public/field.svg` is served as `field.svg`. `public/favicon.svg`, `.png` or `.ico` becomes the page icon; without one, the page uses the Decks mark. `public/og.png` or `og.jpg` becomes the link preview image when `url` is set. |
 
-Other files and folders (`data/`, `scene/`) are yours. Import them from components or slides.
+You can add any other files and folders, such as `data/` or `scene/`, and import them from components or slides.
 
 Use Node 22.12 or later. In your project directory, install the package and its React peers:
 
@@ -43,24 +45,24 @@ Use Node 22.12 or later. In your project directory, install the package and its 
 bun add @steamfield/decks react react-dom
 ```
 
-With npm, use `npm install @steamfield/decks react react-dom`. The runtime, motion, kit and Node APIs ship in this one package; `/motion`, `/kit` and `/node` are import paths, not separate dependencies.
+With npm, use `npm install @steamfield/decks react react-dom`. This one package contains the runtime, motion, kit and Node APIs. You import the last three from `@steamfield/decks/motion`, `/kit` and `/node`.
 
-## How slide order works
+## Slide order
 
-Slides are sorted by filename, compared as plain strings, so number them with a fixed width: `01-cover.mdx`, `02-steps.mdx`, `10-end.mdx`. To reorder, rename.
+Slides are sorted by filename, compared as plain strings, so number them with a fixed width: `01-cover.mdx`, `02-steps.mdx`, `10-end.mdx`. To reorder slides, rename the files.
 
 A slide's id is its filename without `.mdx` (`02-steps`). Its number is its 1-based position among visible slides. A slide with `hide: true` in its frontmatter is dropped before numbering, so the slides after it move up by one.
 
 ## Commands
 
-`@steamfield/decks` installs the `decks` command. Run it from the project directory that holds `decks.json`, through the package so the runner never fetches the unrelated package named `decks` on npm:
+`@steamfield/decks` installs the `decks` command. Run it from the project directory that holds `decks.json`. Keep the `-p @steamfield/decks` part, because npm has an unrelated package named `decks` that the runner could fetch instead:
 
 ```bash
 bunx -p @steamfield/decks decks dev hello
 npx -p @steamfield/decks decks build hello
 ```
 
-Or add scripts to `package.json` (`"dev": "decks dev hello"`, `"build": "decks build hello"`), which run the installed bin, and use `bun run dev` or `npm run dev`. The rest of the guide writes the command as `decks` for short.
+You can also add scripts to `package.json` (`"dev": "decks dev hello"`, `"build": "decks build hello"`), which use the installed command, and run `bun run dev` or `npm run dev`. The rest of the guide writes the command as `decks` for short.
 
 ### `decks dev <deck> [--port <n>] [--open] [--live-term]`
 
@@ -68,7 +70,7 @@ Serves the deck with live updates and prints its URL.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--port <n>` | first free port from 3030 up | A whole number from 0 to 65535. An explicit port is strict: if it is taken the command fails instead of moving to another. `0` lets the OS pick. |
+| `--port <n>` | first free port from 3030 up | A whole number from 0 to 65535. If the port you give is taken, the command fails instead of trying another. `0` lets the OS pick. |
 | `--open` | off | Open the deck in a browser. |
 | `--live-term` | off | Run real shells in the deck's `LiveTerm` panes, on macOS and Linux. See [terminal.md](terminal.md). `decks build` and the other commands reject it. |
 
@@ -77,12 +79,12 @@ What an edit does while `dev` runs:
 | Change | Result |
 | --- | --- |
 | A slide's body | That slide hot-updates. If the edit changes the slide's counted click total, the page reloads. |
-| A slide's frontmatter; a slide added, removed or renamed | The page reloads. Slide and click are in the URL, so the position survives. |
+| A slide's frontmatter; a slide added, removed or renamed | The page reloads at the same slide and click, which are stored in the URL. |
 | A component file edited | Hot update. If the edit changes which names the file exports, the page reloads. |
 | A file added to or removed from `components/` or `layers/` | The page reloads. |
 | `setup.ts`, or a token in `theme.json` | The page reloads. |
 | `extends` in `theme.json` | The server restarts with the other theme. |
-| `deck.config.ts` | The server restarts. An invalid config keeps serving the last valid one and shows the error. |
+| `deck.config.ts` | The server restarts. If the config is invalid, the server keeps using the last valid one and shows the error. |
 
 ### `decks build <deck> [--out <dir>] [--base <path>]`
 
@@ -99,11 +101,11 @@ Writes a static site. Navigation uses the URL hash, so the output needs no serve
 - exists, is not empty, and was not written by `decks build`;
 - is a file, a dangling symlink, or not writable.
 
-For a build, set the base with `--base` or `_config.base`. A `base` inside the deck's `vite` option is overridden by them.
+Set the base with `--base` or `_config.base`. They override a `base` inside the deck's `vite` option.
 
 `decks`, `decks dev --help` and `decks build --help` print usage. An unknown command or option is an error.
 
-## How decks are registered
+## Register a deck
 
 `<deck>` is either an alias from `decks.json` in the working directory, or a path to a deck directory.
 
@@ -122,9 +124,9 @@ For a build, set the base with `--base` or `_config.base`. A `base` inside the d
 - `_config.outDir` and `_config.base` are the defaults for `decks build`. Both are optional.
 - With no `decks.json`, or for a deck that is not in it, pass the directory: `decks dev ./my-deck`.
 
-The deck's name is the alias, or the directory's basename when you pass a path. The name fills `{name}` in the output path and is part of the channel that syncs a deck's windows, so two decks served from one origin do not drive each other.
+The deck's name is the alias, or the directory's basename when you pass a path. It replaces `{name}` in the output path. It is also part of the name of the channel that keeps a deck's windows in sync, so two decks served from one origin do not control each other.
 
-## A minimal working deck
+## Minimal example
 
 Create these five files under `decks/hello/`, then register the directory in the project's `decks.json`:
 
@@ -197,6 +199,8 @@ export function Story() {
 <Story />
 ```
 
-`<Step>` needs no import in MDX. The custom `ImportedStep` component imports the same motion API and becomes available in MDX by its named export. Set `clicks: 2` because the compiler cannot count the step inside that component's body. Press ArrowRight twice to reveal both steps, then once more to reach slide 2.
+Press ArrowRight twice to reveal both steps, then once more to reach slide 2.
 
-Working decks to copy from: `examples/basic` (the smallest), `examples/motion` (one slide per motion component, transition and layout), `examples/tides-slide` and `examples/building-for-agents` (story decks on the kit).
+`<Step>` needs no import in MDX. A component of your own, such as `ImportedStep`, imports it from `@steamfield/decks/motion` and is available in MDX under its export name. The first slide sets `clicks: 2` because the compiler cannot count the step inside that component's body.
+
+To copy from a working deck, start with `examples/basic` (the smallest) or `examples/motion` (one slide per motion component, transition and layout). `examples/tides-slide` and `examples/building-for-agents` are story decks that use the kit.

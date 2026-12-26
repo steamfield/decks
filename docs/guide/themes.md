@@ -1,32 +1,32 @@
 # Themes
 
-A theme decides how a whole deck looks: type, colour, where things sit on each kind of slide, and how they move. You name one in the deck's `theme.json`, and no slide has to change:
+A theme sets a deck's fonts, colours, slide layouts and motion. Name one in the deck's `theme.json`:
 
 ```json
 { "extends": "spot" }
 ```
 
-Change the name, and every slide is redrawn in the other theme. Slides name what they contain (a cover, a list, a chart), and the theme designs each kind.
+To switch themes, change the name. The slides stay as they are, because a slide only says what it contains (a cover, a list, a chart) and the theme has a design for each.
 
-## The themes
+## Built-in themes
 
 <!-- demo: theme-switch -->
 
-| Theme | What you get | Font |
+| Theme | Look | Font |
 | --- | --- | --- |
-| `planes` | Solid planes that overlap and run off the slide's edges, with one large claim per slide, on near-black violet. | Mona Sans |
-| `spot` | One yellow disc on deep green. It grows, shrinks and travels to whatever the slide is about. | Hanken Grotesk |
-| `classic` | The look the kit had before themes: hairlines and panels on near-black. The deck installs it itself, see [Decks without a theme](#decks-without-a-theme). | Inter |
+| `planes` | Large overlapping blocks of colour that run off the slide's edges, on near-black violet. | Mona Sans |
+| `spot` | A yellow disc on deep green. The disc changes size and position from slide to slide. | Hanken Grotesk |
+| `classic` | The kit's look before themes existed: thin lines and panels on near-black. A deck installs it in `setup.ts`; see [Decks without a theme](#decks-without-a-theme). | Inter |
 
 `decks new` writes `"extends": "planes"`, and `decks new <alias> --theme spot` starts a deck in Spot. A `theme.json` with no `extends`, or a deck with no `theme.json`, has no theme and looks as it did before 1.6.
 
-A built deck contains the styles and fonts of its own theme only. The theme loads the kit's styles too, so a deck that names one needs no `setup.ts` and no `@import` of the kit's stylesheet.
+A theme also loads the kit's styles, so a deck that names one needs no `setup.ts` and no `@import` of the kit's stylesheet. A built deck contains only its own theme's styles and fonts.
 
-`examples/theme-sample` has one slide of each common kind. Run it, change `extends` in its `theme.json`, and the page reloads in the other theme.
+To compare themes on real slides, run `examples/theme-sample`, which has one slide of each common kind, and change `extends` in its `theme.json`.
 
-## What you write, and what the theme draws
+## Slide types
 
-Write the content with plain Markdown, a layout or a template. No class names are needed.
+The theme works out what kind of slide it has from the Markdown, layout or template you write. You don't need class names.
 
 | You write | Kind of slide |
 | --- | --- |
@@ -40,9 +40,9 @@ Write the content with plain Markdown, a layout or a template. No class names ar
 | A motion template, such as `stat-burst`, `process-flow` or `team-grid` | The template's own: `number`, `steps`, `grid` |
 | A data template | `chart` |
 
-There are two more kinds, `change` (one figure before and after, from `stat-compare`) and `close` (the last slide, from `end-card`).
+Two more kinds come from motion templates: `change` from `stat-compare` (one figure before and after), and `close` from `end-card` (the last slide).
 
-Here is a cover. Planes puts the first `<small>` line under the title and the second on the plane behind. Spot sets the title on its disc and both lines in the corner.
+In this cover, `planes` puts the first `<small>` line under the title and the second on the block behind it. `spot` puts the title on the disc and both lines in the corner.
 
 ```mdx
 <Cover>
@@ -52,9 +52,11 @@ Here is a cover. Planes puts the first `<small>` line under the title and the se
 </Cover>
 ```
 
-A `Cover`, `Section` or `Center` has its own composition when it holds text, with or without a picture or a link. With a list in it, the slide is drawn as a `list`. With a chart, code, a `div` or a component of your own in it, the slide gets the theme's type and colours and no composition, and so does a slide built from your own components. For a chart or a diagram of your own, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
+The theme lays out a `Cover`, `Section` or `Center` that holds text, with or without a picture or a link. If it holds a list, the slide is drawn as a `list`.
 
-When a slide is read as the wrong kind, name the right one in its frontmatter. The value is one of the kinds above, and any other value fails the build with the list.
+A slide with a chart, code, a `div` or your own component in it gets the theme's fonts and colours but no layout. For your own chart or diagram, use `<div className="od-slide">` with an `<h1 className="od-h2">` above it.
+
+If the theme picks the wrong kind, set `composition` in the slide's frontmatter to one of the kinds above. Any other value fails the build and prints the valid ones.
 
 ```mdx
 ---
@@ -62,9 +64,9 @@ composition: statement
 ---
 ```
 
-## Change a theme's colours and type
+## Customize a theme
 
-Tokens written beside `extends` go on top of the theme. This one turns Spot's disc and its charts orange:
+Add tokens beside `extends` to override the theme's. This turns the disc and charts in `spot` orange:
 
 ```json
 {
@@ -73,26 +75,26 @@ Tokens written beside `extends` go on top of the theme. This one turns Spot's di
 }
 ```
 
-[kit.md](kit.md#a-decks-themejson) lists every token and the rules for each. While `decks dev` runs, a change to a token reloads the page and a change to `extends` restarts the server.
+[kit.md](kit.md#themejson) lists every token and the rules for each. While `decks dev` runs, a change to a token reloads the page and a change to `extends` restarts the server.
 
-For anything a token does not cover, write CSS in `styles/index.css`. It loads after the theme, so your rule wins over a theme rule of the same specificity.
+For anything the tokens don't cover, write CSS in `styles/index.css`. It loads after the theme, so your rule wins over a theme rule of the same specificity.
 
-In a component, read the theme with `ink()` and `theme()` and in CSS with the `--od-*` variables, and the component follows whichever theme the deck names.
+To make your own components follow the theme, read colours with `ink()` and `theme()` in JavaScript and the `--od-*` variables in CSS.
 
-A deck's `setup.ts` runs after its theme is installed, so it can read the theme. Most themed decks do not have one.
+If the deck has a `setup.ts`, it runs after the theme is installed and can read it.
 
 ## Decks without a theme
 
-A deck with a design of its own names no theme. It installs the kit's classic tokens in `setup.ts`, with its own on top, and imports the kit's stylesheet itself. [kit.md](kit.md#setting-up-a-deck) shows both files. Upgrading the package does not restyle these decks.
+A deck with its own design leaves out `extends`. It installs the kit's classic tokens in `setup.ts`, overrides the ones it wants to change, and imports the kit's stylesheet; [kit.md](kit.md#setup) shows both files. Upgrading the package does not restyle these decks.
 
 To move one to a theme:
 
 1. Add `"extends": "planes"` or `"extends": "spot"` to `theme.json`.
 2. Delete `@import "@steamfield/decks/kit/styles.css"` from `styles/index.css`. The build stops and names the line if it is still there.
 3. Delete `setup.ts` if all it did was install the theme.
-4. Look at every slide. Tokens left in `theme.json` from the old design still apply, and CSS written for the old layout may now fight the theme.
+4. Look at every slide. Tokens left in `theme.json` from the old design still apply, and CSS written for the old layout may conflict with the theme's.
 
-## When something is wrong
+## Errors
 
 | Message | Cause |
 | --- | --- |

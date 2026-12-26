@@ -1,16 +1,30 @@
-# The decks command
+# CLI reference
 
-The `decks` command ships in `@steamfield/decks`. Run it from the directory that holds `decks.json` as `npx -p @steamfield/decks decks <command>`, or `bunx -p` with Bun. `npx decks` without the `-p` part fetches an unrelated package. `decks --help` lists the commands and `decks <command> --help` the flags of one. A coding agent should start with [Working with an agent](agents.md#how-the-agent-runs-decks), which says which command answers which question.
+This page covers every `decks` command except `dev` and `build`: its flags, what it writes and when it fails.
 
-`decks dev` and `decks build` are in [getting-started.md](getting-started.md); `decks dev --live-term` is in [terminal.md](terminal.md) and `decks dev --remote` in [presenting.md](presenting.md#remote-presenter). This page covers the rest. Every command that takes a deck accepts an alias from `decks.json` or a directory, and a bare name that is neither resolves under `_config.decksDir` (default `decks/`).
+The `decks` command ships in `@steamfield/decks`. Run it from the directory that holds `decks.json` as `npx -p @steamfield/decks decks <command>`, or `bunx -p` with Bun. Keep the `-p` part, because `npx decks` alone fetches an unrelated package. `decks --help` lists the commands and `decks <command> --help` lists the flags of one.
+
+`decks dev` and `decks build` are in [getting-started.md](getting-started.md), `decks dev --live-term` is in [terminal.md](terminal.md) and `decks dev --remote` is in [presenting.md](presenting.md#remote-presenter). If you are a coding agent, start with [Working with an agent](agents.md#commands), which says which command answers which question.
+
+Every command that takes a deck accepts an alias from `decks.json` or a directory. A bare name that is neither is looked up under `_config.decksDir` (default `decks/`).
 
 ## `decks new <alias> [dir] [--story] [--theme spot] [--author "Name"] [--url example.com]`
 
-Scaffolds a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file. `dir` defaults to the alias. Without `--story` you get a conventional deck: a cover and one three-point slide. With `--story` you get a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Both come with a `theme.json` that names a theme: `planes`, or the one given with `--theme` ([themes.md](themes.md) lists them). `--url` adds the brand URL to it. The command refuses an alias that is already registered, an alias starting with `_`, a `dir` with a slash, a directory that exists, or a theme that does not, and writes nothing in those cases.
+Creates a deck under `decksDir` and registers it in `decks.json`, keeping every other key in the file.
+
+| Argument | Meaning |
+| --- | --- |
+| `dir` | The deck's directory name. Defaults to the alias. |
+| `--story` | Create a story deck: a cover, a first stage built on `StoryStage`, `StoryCard` and `useStage`, a data module with a provenance comment, and a `data-sources.md` skeleton. Without it you get a conventional deck, with a cover and one three-point slide. |
+| `--theme` | The theme to name in the deck's `theme.json`. Default `planes`; [themes.md](themes.md) lists the others. |
+| `--author` | The author's name, for the deck's config and cover. |
+| `--url` | The brand URL to add to `theme.json`. |
+
+The command writes nothing and fails if the alias is already registered or starts with `_`, if `dir` contains a slash or already exists, or if there is no theme with that name.
 
 ## `decks check`
 
-Checks the whole project and exits 1 if anything is wrong, one problem per line:
+Checks the whole project and exits 1 if anything is wrong. It prints one problem per line:
 
 | Problem | Meaning |
 | --- | --- |
@@ -20,70 +34,118 @@ Checks the whole project and exits 1 if anything is wrong, one problem per line:
 | `<alias>: <message>` | The deck's config failed to load. |
 | `no slides: <alias>` | The deck has no visible slides (`dev` and `build` would refuse it). |
 | `<alias>: slide name: <file> (<reason>)` | A slide file is not `NN-slug.mdx`, or two share a number; the reason says which. |
-| `<alias>: notes: <file> has [click] cues for N click(s), but the slide has M` | A visible slide's notes use `[click]` markers, and they cover a different number of clicks than the slide has, so cues would highlight on the wrong step. Notes with no markers are not checked. |
-| `<alias>: clicks: <file>:<line> declares clicks: N, but its <template> shows its last beat on click M. ...` | A slide sets `clicks:` in its frontmatter below the click its template's last beat plays on, so the presenter runs out of clicks before the last reveal. The line names the element that reaches furthest and ends with the fix: raise `clicks` to M (and, when the notes use `[click]` cues, give them M cues), or, on `line-trend`, `column-growth` and `bar-board`, set `build="together"` to show it on arrival. A count above the last beat passes, since the author may hold clicks for steps of their own. |
+| `<alias>: notes: <file> has [click] cues for N click(s), but the slide has M` | A visible slide's notes use `[click]` markers, and they cover a different number of clicks than the slide has, so the wrong cue would be highlighted. Notes with no markers are not checked. |
+| `<alias>: clicks: <file>:<line> declares clicks: N, but its <template> shows its last beat on click M. ...` | The slide's `clicks:` is too low for its template, so the slide ends before the template's last reveal (its "last beat"). See below for the fix. |
 | `<alias>: math: <file>:<line> <message>` | The deck sets `math: true` and KaTeX cannot parse an expression on a visible slide. |
 | `<alias>: media: <file>:<line>:<col>: <Video src="...">: no file at public/<path>` | A `<Video>` on a visible slide names a local file that is not in the deck's `public/` folder. |
 | `N error-level prose hit(s)` | `decks lint` finds error-level patterns. |
 
-For example, a slide that keeps `clicks: 1` after its line chart gained a June comparison on the default build:
+The `clicks:` message names the element that needs the most clicks, and ends with the fix. Raise `clicks` to M and, when the notes use `[click]` cues, give them M cues. On `line-trend`, `column-growth` and `bar-board` you can set `build="together"` instead, which shows the last beat on arrival. A `clicks:` higher than the template needs passes, since you may want the extra clicks for steps of your own.
+
+For example, this slide still had `clicks: 1` after its line chart gained a June comparison on the default build:
 
 ```text
 ferry: clicks: decks/ferry/slides/04-ferry.mdx:9 declares clicks: 1, but its line-trend shows its last beat on click 2. Raise clicks to 2, or set build="together" to show it on arrival.
 ```
 
-`decks check` reads slides without running them, so it cannot count a template whose list (`series`, `rows`, `segments` and the like) is imported from a data module. On a slide that sets `clicks:` it prints a note on standard output for each such template instead. A note never fails the check, and it is not a pass either. `decks inspect --every-click` cannot settle it, because it visits only the declared clicks; take `decks shot` at the declared last click and raise `clicks:` until that shot shows the last beat:
+`decks check` reads slides without running them, so it cannot count the clicks of a template whose list (`series`, `rows`, `segments` and the like) is imported from a data module. If the slide sets `clicks:`, it prints a note on standard output for each such template. A note never fails the check, but it does mean the count is unverified:
 
 ```text
 ferry: note: decks/ferry/slides/05-routes.mdx:9 declares clicks: 2, but its line-trend series is not an array literal, so check cannot count its beats. Set build="focus" or "together" for a fixed count, or check with decks shot at click 2 that its last beat shows.
 ```
 
-A slide whose steps check cannot read at all (a computed `at`, a step inside an expression) gets neither line.
+To verify it, run `decks shot` at the last declared click, and raise `clicks:` until that shot shows the last reveal. `decks inspect --every-click` cannot tell you, because it visits only the declared clicks.
+
+A slide whose steps `decks check` cannot read at all (a computed `at`, a step inside an expression) gets neither the problem nor the note.
 
 ## `decks lint [alias...] [--stdin]`
 
-Scans deck prose for AI-rhetoric patterns: MDX prose, JSX text and literal props in `slides/`, `components/` and `layers/`, and story-card `COPY` arrays. Code blocks are not scanned. Each hit prints as `file:line:col severity pattern-id text`; any error-level hit exits 1. With no aliases it lints every registered deck. `--stdin` lints MDX read from standard input. To keep a line a pattern flags on purpose, put `lint-allow: <pattern-id>` in a comment on that line (`{/* lint-allow: not-just-reveal */}` in JSX).
+Scans deck prose for AI-rhetoric patterns. It reads MDX prose, JSX text and literal props in `slides/`, `components/` and `layers/`, and story-card `COPY` arrays. Code blocks are not scanned. With no aliases it lints every registered deck, and with `--stdin` it lints MDX read from standard input.
+
+Each hit prints as `file:line:col severity pattern-id text`, and any error-level hit exits 1. To keep a line that a pattern flags, put `lint-allow: <pattern-id>` in a comment on that line (`{/* lint-allow: not-just-reveal */}` in JSX).
 
 ## `decks hook lint|prompt`
 
-The agent hooks. `hook lint` reads a Claude Code PreToolUse payload or a Codex `apply_patch` payload on standard input and denies a write that adds an error-level pattern to deck prose. `hook prompt` adds the deck-writing reminder when a prompt asks to write or revise a deck. `decks init` and the Decks Claude Code plugin wire them up; you rarely run them by hand.
+Runs one of the hooks for coding agents. `decks init` and the Decks Claude Code plugin set these up, so you rarely run them by hand.
+
+- `hook lint` reads a Claude Code PreToolUse payload or a Codex `apply_patch` payload on standard input, and denies a write that adds an error-level pattern to deck prose.
+- `hook prompt` adds the deck-writing reminder when a prompt asks to write or revise a deck.
 
 ## `decks export <deck> [--out file.pdf] [--final] [--html]`
 
-Builds the deck, opens its print view (`#/print`) in Chromium and writes a PDF with one page per click step of every visible slide, each settled. `--final` prints one page per slide at its last click. The default path is `<name>.pdf` beside the build directory (`dist/<name>.pdf` with the default `outDir`), so `decks build` never deletes it. It needs a Chromium for `playwright-core`; without one it exits 1 and prints `npx playwright install chromium`.
+Builds the deck and exports it as a PDF, or as a single HTML file with `--html`.
 
-`--html` writes the deck as one self-contained HTML file instead (default `<name>.html` in the same place; `--out` names another). Scripts, styles and fonts are inlined, and so are the files in the deck's `public/` that it references as `"/<path>"` in quotes or in `url()`, so the file plays offline when opened from disk and can be sent on its own. A `public/` file still referenced after inlining is named in a warning. `--html` needs no browser and refuses `--final`. `--out` pointing at an existing directory is refused for either format.
+| Flag | Meaning |
+| --- | --- |
+| `--out` | The file to write. Defaults to `<name>.pdf` or `<name>.html` beside the build directory (`dist/<name>.pdf` with the default `outDir`), where `decks build` never deletes it. An existing directory is refused. |
+| `--final` | PDF only: print one page per slide, at its last click. |
+| `--html` | Write a self-contained HTML file instead of a PDF. Cannot be combined with `--final`. |
+
+The PDF is printed from the deck's print view (`#/print`) in Chromium. It has one page per click of every visible slide, each showing the slide after its animations have finished. This needs a Chromium for `playwright-core`; without one the command exits 1 and prints `npx playwright install chromium`.
+
+The HTML file plays offline when opened from disk, so you can send it on its own. It needs no browser to export. Scripts, styles and fonts are inlined, and so are the files in the deck's `public/` that the deck references as `"/<path>"` in quotes or in `url()`. If a `public/` file is still referenced after inlining, a warning names it.
 
 ## `decks shot <deck> <slide> [clicks] [--out file.png] [--width 1920] [--height 1080]`
 
-Builds the deck and captures one frame, settled, as a PNG (default `slide-<n>-c<clicks>.png`). Same browser requirement as `export`.
+Builds the deck and saves one frame as a PNG, after its animations have finished. The default file is `slide-<n>-c<clicks>.png`. It needs Chromium, as PDF export does.
 
 ## `decks film <deck> [slide] [click] [--all] [--back] [--frames 6] [--video] [--out film.png] [--width 1280] [--height 720]`
 
-Films one step and writes a contact sheet: the motion of arriving at `slide` and `click` from the position before it (the previous click, or the previous slide's last click when `click` is 0, which films the slide transition). The frames are chosen where the picture changes most, so a short burst gets several of them, and each is labelled with its time in milliseconds; the last frame is the settled state. Time is virtual, so the same step gives the same sheet on any machine. Use it to check that a transition, a chart step or a timeline beat reads well before anyone watches it. Slide 1 click 0 has nothing before it and is refused; `--frames` takes 2 to 24. Decoration that loops forever shows frozen. Same browser requirement as `export`.
+Films a step and writes a contact sheet, a single image of frames from the motion. Use it to check that a transition, a chart step or part of a timeline reads well before anyone watches it.
 
-Leave out `click` to film the whole slide, arrival included, or pass `--all` with no slide to film every step in the deck. `--out` then names a directory, so a `.png` or `.mp4` name is refused. Either one builds the deck once, films four steps at a time and writes a directory (default `film/`) with one sheet per step, named `<slide>-<click>.png` with the slide number in two digits (`02-1.png`), its last frame at full size as `<slide>-<click>-settled.png`, and `index.json`, which lists every step with its span and whether it was `filmed`, `instant` (the picture changed with no motion), `no motion` or `unverified`. A slide with only one step writes a single sheet to `--out` as if you had named the click. A step that fails is recorded there and the rest carry on; the command then exits 1. A step that stops making progress for 60 s is given up. `--back` films the same steps in reverse, as the left arrow plays them.
+A step is the motion of arriving at `slide` and `click` from the position before it. That is the previous click or, when `click` is 0, the previous slide's last click, which films the slide transition. Slide 1 click 0 has nothing before it and is refused.
 
-`--video` writes the same motion as a 60 fps H.264 mp4 (default `film.mp4`) with the last frame held for half a second. It takes no `--frames`, `--out` must end in `.mp4` when it names one step's file, and `ffmpeg` must be on your PATH. Width or height is padded by a pixel when it is odd. The file appears only when the whole capture succeeded.
+| Flag | Meaning |
+| --- | --- |
+| `--all` | Film every step in the deck. Give no slide. |
+| `--back` | Film the same steps in reverse, as the left arrow plays them. |
+| `--frames` | How many frames the sheet has, from 2 to 24. Default 6. Cannot be combined with `--video`. |
+| `--video` | Write an mp4 instead of a sheet. |
+| `--out` | The file to write for one step (default `film.png`, or `film.mp4` with `--video`), or the directory for several (default `film/`). |
+| `--width`, `--height` | The frame size. Default 1280 by 720. |
 
-Film plays the step twice, once to measure it and once to take the frames. When the two passes measure different durations no sheet can be labelled, so film writes two settled stills beside `--out` instead, `<out stem>-before.png` (the position before the step) and `<out stem>-after.png` (the step itself), prints which motion is unverified on standard error and exits 1:
+Frames are taken where the picture changes most, so a short burst of motion gets several of them. Each is labelled with its time in milliseconds, and the last one shows the finished step. Time is virtual, so the same step gives the same sheet on any machine. Decoration that loops forever appears frozen. Filming needs Chromium, as PDF export does.
+
+To film a whole slide, arrival included, leave out `click`. To film the whole deck, pass `--all`. Either way the deck is built once, four steps are filmed at a time, and the output is a directory with these files:
+
+- `<slide>-<click>.png`, one sheet per step, with the slide number in two digits (`02-1.png`). With `--video` it is an `.mp4`.
+- `<slide>-<click>-settled.png`, the step's last frame at full size.
+- `index.json`, which lists every step with its span and its state: `filmed`, `instant` (the picture changed with no motion), `no motion` or `unverified`.
+
+Here `--out` names the directory, so a name ending in `.png` or `.mp4` is refused. A slide with only one step writes a single sheet to `--out`, as if you had named the click.
+
+If a step fails, the failure is recorded in `index.json`, the other steps still run, and the command exits 1. A step that makes no progress for 60 s is abandoned.
+
+With `--video` the same motion is written as a 60 fps H.264 mp4 that stays on the last frame for half a second. `ffmpeg` must be on your PATH. When you film one step, `--out` must end in `.mp4`. An odd width or height is padded by a pixel. The file appears only if the whole capture succeeds.
+
+Film plays each step twice, once to measure it and once to take the frames. If the two passes measure different durations, the frame times would be wrong, so film writes no sheet. It writes two stills beside `--out` instead: `<out stem>-before.png` (the position before the step) and `<out stem>-after.png` (the step itself). It also prints which motion is unverified on standard error, and exits 1:
 
 ```text
 decks film: unverified: slide 2 click 1 motion (passes measured 300 ms and 600 ms); stills written: /work/talk/film-before.png, /work/talk/film-after.png
 slide 2 click 1 measured 300 ms in the first pass and 600 ms in the second pass.
 ```
 
-The stills show the poses; the motion between them is still unchecked, so watch it live in `decks dev`.
+The stills show only the start and end of the step. To check the motion between them, watch it live in `decks dev`.
 
 ## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--width 1920] [--height 1080]`
 
-Builds the deck, opens every visible slide at its last click, or with `--every-click` at arrival and at every click, and prints each element whose box leaves the canvas and each box that clips its own text, one line per finding with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines per slide are printed (per click with `--every-click`); the summary counts all of them. It exits 1 when there are findings. Screen-reader-only text, the inside of an SVG, textless `aria-hidden` decoration and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask) are not findings. Use `overflow: clip` for a deliberate crop; `hidden`, `auto` and `scroll` are reported, so read each line before fixing it. Same browser requirement as `export`.
+Builds the deck and reports text and elements that don't fit: each element whose box leaves the canvas, and each box that clips its own text. By default it opens every visible slide at its last click. It exits 1 when there are findings, and it needs Chromium, as PDF export does.
 
-A problem can show on one click and be gone by the last: a label that crowds the plot until the next beat moves it, or a heading that wraps before the takeaway replaces it. `--every-click` finds those. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem that holds on every click is printed once per click.
+| Flag | Meaning |
+| --- | --- |
+| `--every-click` | Check each slide on arrival and at every click. |
+| `--motion` | Report on movement instead of layout. Cannot be combined with `--every-click`, since it already covers every click. |
+| `--json` | With `--motion`, print the report as JSON. |
+| `--slide N` | Inspect only slide N. Works with every other flag. A number past the last slide fails as it does in `decks shot` (`Unknown slide 9. Use 1 through 8.`). |
+| `--width`, `--height` | The viewport size. Default 1920 by 1080. |
 
-`--slide N` inspects only slide N, with or without `--every-click`, and a number past the last slide fails the way `decks shot` does (`Unknown slide 9. Use 1 through 8.`).
+Each finding is one line with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines are printed per slide (per click with `--every-click`), but the summary counts all of them.
 
-`--motion` reports on movement instead of layout. It plays the arrival at each slide, every click and every click back, on film's virtual clock, and prints how long each took, how many elements moved, and what looks wrong:
+Some things are never reported: screen-reader-only text, the inside of an SVG, `aria-hidden` decoration with no text, and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask). Use `overflow: clip` when you crop something on purpose. Crops from `hidden`, `auto` and `scroll` are reported, so read each line before fixing it.
+
+Use `--every-click` to find a problem that is gone by the last click, such as a label that crowds the plot until the next click moves it, or a heading that wraps before the takeaway replaces it. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem present on every click is printed once per click.
+
+`--motion` plays the arrival at each slide, every click and every click back, on the same virtual clock as `decks film`. It prints how long each step took, how many elements moved, and what looks wrong:
 
 ```text
 slide 4 click 2: 700 ms, 3 moved
@@ -97,18 +159,24 @@ slide 4 click 2: 700 ms, 3 moved
 | `delay` | Nothing visible starts for more than 200 ms. |
 | `long` | The step takes more than 1.5 s. |
 | `slow-back` | Going back takes more than 0.3 s. |
-| `overlap` | Two pieces of text sit on top of each other while both can be read. |
+| `overlap` | Two pieces of text overlap while both can be read. |
 | `together` | Three or more elements start on the same frame. |
 | `jump` | An element covers more than a third of its path in one frame. |
-| `same-time` | The before and after poses share one moment, so the change cannot animate. |
+| `same-time` | The states before and after the click are set at the same moment, so the change cannot animate. |
 
-A finding is something to look at, not always a fault: a long beat can be the point of the slide. Film the step (`decks film <deck> 4 2`) and judge it by eye. A canvas is listed as `drawn surface, motion not measured`, because its pixels say nothing about what moved. A slide that cannot be traced is reported in its place and the rest carry on. It exits 1 when there are findings.
+A finding is not always a fault, since a slide may need a long step. Film the step (`decks film <deck> 4 2`) and judge it by eye. A canvas is listed as `drawn surface, motion not measured`, because inspect cannot tell what moved inside it. If a step cannot be traced, the report says so in its place, the rest still run, and the command exits 1.
 
-`--json` prints one array with an entry per step, holding every moving element's path (time, box, opacity, text, colours) beside the findings, for a script or an agent to read. A slide that could not be traced has an `error` instead. `--slide N` works with `--motion`; `--every-click` does not, since motion already covers every click.
+`--json` prints one array with an entry per step, for a script or an agent to read. Each entry holds the findings and every moving element's path (time, box, opacity, text, colours). A step that could not be traced has an `error` instead.
 
 ## `decks init [--force]`
 
-Sets a project up for coding agents. It enables the Decks Claude Code plugin in `.claude/settings.json`, pinned to the installed version, copies the plugin's skills to `.agents/skills/` for Codex, and adds a Decks section to `AGENTS.md`. It keeps your other settings and never overwrites a skill file or the `AGENTS.md` section you edited since the last run unless `--force` is given. Each collaborator then runs, once:
+Sets a project up for coding agents. It does three things:
+
+- Enables the Decks Claude Code plugin in `.claude/settings.json`, pinned to the installed version.
+- Copies the plugin's skills to `.agents/skills/` for Codex.
+- Adds a Decks section to `AGENTS.md`.
+
+Your other settings are kept. If you have edited a skill file or the `AGENTS.md` section since the last run, it is not overwritten unless you pass `--force`. Each collaborator then runs this once:
 
 ```sh
 claude plugin install decks@steamfield --scope project
@@ -118,8 +186,10 @@ Codex reads the copied skills from `.agents/skills/`. To install them as a Codex
 
 ## `decks mcp [--folder <dir>]`
 
-Serves the Decks tools over MCP on standard input and output, for a client such as Claude Desktop, which starts it through the Decks extension ([Decks in Claude Desktop](claude-desktop.md)). The tools create, edit, check, preview, screenshot and export decks in one folder: `--folder`, else the `DECKS_FOLDER` environment variable, else `Documents/Decks` in your home directory. The folder is a Decks project with each deck at `<folder>/<name>/`; it is set up on the first tool call, and exports go to `<folder>/Exports/`. The first screenshot or PDF installs Playwright's Chromium if it is missing.
+Serves the Decks tools over MCP on standard input and output, for a client such as Claude Desktop. Claude Desktop starts it through the Decks extension ([Decks in Claude Desktop](claude-desktop.md)), so you don't run it yourself there.
 
-## Share image
+The tools create, edit, check, preview, screenshot and export decks in one folder. That is `--folder` if you pass it, then the `DECKS_FOLDER` environment variable, then `Documents/Decks` in your home directory. The folder is a Decks project, set up on the first tool call, with each deck at `<folder>/<name>/` and exports in `<folder>/Exports/`. The first screenshot or PDF installs Playwright's Chromium if it is missing.
 
-`decks build` writes `og.png` (slide 1 at its last click, at 1200x630) into the build when the deck has no `public/og.png`, so link previews show the cover. Without a Chromium the build prints one warning and skips it.
+## Link preview image
+
+`decks build` writes `og.png` into the build when the deck has no `public/og.png`, so link previews show the cover. The image is slide 1 at its last click, at 1200x630. Without a Chromium the build prints one warning and skips it.
