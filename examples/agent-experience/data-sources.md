@@ -85,13 +85,14 @@ Module: `data/overdose.ts`. These are counts of people who died. The slides stat
 | Another agent got 24,659, noted that it "looks about 12 times too high" and reread the rows | Confirmed | A second test about ten minutes earlier, with a different model |
 | One of OpenData's own saved views added the rows up the same way (notes) | Confirmed | The `by-state` view in OpenData `afe083df8`, the same file |
 | The old and new column descriptions | Confirmed | OpenData `afe083df8` (before) and `8775beb65` (after), `datasets/cdc/vsrr-overdose-deaths-county/dataset.yaml` |
-| The new description fixed the answer | Not claimed | It hasn't been tested enough to say |
+| The new description fixed the answer | Not claimed | It hasn't been tested enough to say. The wording on the slide is the one from December 23. It changed again on December 26 with the new default view, OpenData `48d7d9960` |
 
 ## Slide 22: net migration
 
 | Claim | Status | Source |
 |---|---|---|
 | +51,687 from every row, −254,332 from the default view | Confirmed | 2024 American Community Survey state-to-state migration, OpenData `85c149cd6` (December 24, 2026). Both queries were run on the live service on December 26 |
+| The overdose table's default view now has one row per county per year, and gives 1,829 for Los Angeles County in 2024 (notes) | Confirmed | OpenData `48d7d9960` (December 26, 2026), run on the live service the same day |
 
 ## Slide 24: 351 calls
 
