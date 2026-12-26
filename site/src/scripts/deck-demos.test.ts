@@ -1,6 +1,6 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DemoPlayer } from "../data/demo-examples";
+import type { ChoicePlayer, DemoPlayer, RangePlayer } from "../data/demo-examples";
 import { mountDeckDemos } from "./deck-demos";
 import { installIntersectionObserver, installMotionPreference } from "./site.test-support";
 
@@ -141,7 +141,10 @@ describe("guide demo players", () => {
   it("autoplays a framed demo but leaves a reel paused for Play", () => {
     installMotionPreference(false);
     const intersect = viewer();
-    const reel = (name: string): DemoPlayer => ({ kind: "reel", example: player(name).example });
+    const reel = (name: string): DemoPlayer => ({
+      kind: "reel",
+      example: (player(name) as RangePlayer).example,
+    });
     const [framed] = figures(["Framed"]);
     stop = mountDeckDemos();
     act(() => intersect(framed as Element));
@@ -151,5 +154,98 @@ describe("guide demo players", () => {
     stop = mountDeckDemos();
     act(() => intersect(document.querySelector("[data-deck-demo-player]") as Element));
     expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+  });
+});
+
+describe("a choice of guide demos", () => {
+  /** An option of the choice: slides of the shared deck with its own title and poster. */
+  const option = (label: string, slide: number): ChoicePlayer["options"][number] => {
+    const base = player(label) as RangePlayer;
+    return {
+      label,
+      player: {
+        ...base,
+        range: { first: slide, last: slide },
+        example: {
+          ...base.example,
+          startSlide: slide,
+          states: base.example.states.map((state) => ({ ...state, slide })),
+          poster: { base: `/posters/${label}`, width: 1920, height: 1080 },
+        },
+      },
+    };
+  };
+  const choice: ChoicePlayer = {
+    kind: "choice",
+    legend: "transition",
+    options: [option("push", 2), option("cube", 4)],
+  };
+
+  /** A choice figure as src/lib/demo-figure.ts writes it, with plain demos after it. */
+  function choiceFigure(others: string[] = []) {
+    figures(others);
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<figure data-deck-demo="choice"><fieldset><legend>transition</legend>
+        <label><input type="radio" name="o" checked>push</label>
+        <label><input type="radio" name="o">cube</label></fieldset>
+        <div data-deck-demo-player='${JSON.stringify(choice)}'><picture><source type="image/avif" srcset="/posters/push-640.avif 640w"><source type="image/webp" srcset="/posters/push-640.webp 640w"><img src="/posters/push-1280.webp" alt="push demo"></picture></div>
+        <div data-demo-option="push" data-demo-href="/d/guide-demos/#/2" data-selected=""></div>
+        <div data-demo-option="cube" data-demo-href="/d/guide-demos/#/4"></div>
+        <figcaption><a href="/d/guide-demos/#/2">open this slide in a new tab</a></figcaption></figure>`,
+    );
+    return [...document.querySelectorAll<HTMLElement>("[data-deck-demo-player]")];
+  }
+  const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+
+  it("plays the first option, and the same live deck plays the one the reader picks", () => {
+    installMotionPreference(true);
+    const intersect = viewer();
+    const [stage] = choiceFigure();
+    stop = mountDeckDemos();
+    act(() => intersect(stage as Element));
+    expect(screen.getByRole("group", { name: /^Deck player: push demo/ })).toBeInTheDocument();
+    const frame = document.querySelector("iframe");
+    act(() => {
+      pick("cube");
+    });
+    expect(screen.getByRole("group", { name: /^Deck player: cube demo/ })).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBe(frame);
+  });
+
+  it("shows the picked option's poster before the deck has mounted, then plays it", () => {
+    installMotionPreference(true);
+    const intersect = viewer();
+    const [stage] = choiceFigure();
+    stop = mountDeckDemos();
+    act(() => {
+      pick("cube");
+    });
+    const poster = screen.getByRole("img", { name: "cube demo" });
+    expect(poster).toHaveAttribute("src", "/posters/cube-1280.webp");
+    for (const source of document.querySelectorAll("[data-deck-demo-player] source"))
+      expect(source.getAttribute("srcset")).toMatch(/^\/posters\/cube-640\./);
+    act(() => intersect(stage as Element));
+    expect(screen.getByRole("group", { name: /^Deck player: cube demo/ })).toBeInTheDocument();
+  });
+
+  it("comes back on the picked option after other demos sent it back to its poster", () => {
+    installMotionPreference(true);
+    const intersect = viewer();
+    const [stage, ...others] = choiceFigure(["One", "Two", "Three"]);
+    stop = mountDeckDemos();
+    act(() => intersect(stage as Element));
+    act(() => {
+      pick("cube");
+    });
+    act(() => intersect(stage as Element, "away"));
+    for (const other of others) act(() => intersect(other));
+    expect(screen.getByRole("img", { name: "cube demo" })).toHaveAttribute(
+      "src",
+      "/posters/cube-1280.webp",
+    );
+    act(() => intersect(others[0] as Element, "away"));
+    act(() => intersect(stage as Element));
+    expect(screen.getByRole("group", { name: /^Deck player: cube demo/ })).toBeInTheDocument();
   });
 });

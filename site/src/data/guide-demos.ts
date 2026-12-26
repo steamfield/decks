@@ -35,6 +35,18 @@ export function parseDemo(meta: string | undefined): DemoRef | null {
   return { kind: "range", deck: match[1], first: match[2], last: match[3] ?? match[2] };
 }
 
+/** One value of an option that adjacent demos share: `option="transition: push"`. */
+export type DemoOption = { legend: string; label: string };
+
+/**
+ * The `option="<legend>: <label>"` attribute of a fence info string, or null when there is none.
+ *
+ * @throws {Error} When the colon, the legend or the label is missing; the message quotes the attribute.
+ */
+export function parseOption(_meta: string | undefined): DemoOption | null {
+  throw new Error("not implemented");
+}
+
 /** The demo's file-safe name, for its poster. */
 export const demoName = ({ first, last }: RangeRef) =>
   first === last ? first : `${first}--${last}`;

@@ -806,3 +806,156 @@ describe("guide demo players", () => {
     expect(d.sent).toHaveLength(2);
   });
 });
+
+describe("a guide demo whose slides change", () => {
+  // Two options of one deck: "push" is slides 2 to 3, "cube" is slides 4 to 5.
+  const states = [2, 3, 4, 5].map((slide) => ({ slide, beat: 0, beats: 0, lead: "", body: "" }));
+  const option = (title: string, first: number) => ({
+    examples: [
+      example("guide-demos", title, {
+        slides: 6,
+        startSlide: first + 1,
+        states: states.filter(({ slide }) => slide === first || slide === first + 1),
+        poster: { base: `/posters/${title}`, width: 1280, height: 720 },
+      }),
+    ],
+    range: { first, last: first + 1 },
+  });
+  const push = option("push", 2);
+  const cube = option("cube", 4);
+  const iris = option("iris", 2);
+  const at = (slide: number, requestId?: number) => ({
+    slide,
+    slides: 6,
+    beat: 0,
+    beats: 0,
+    lead: "",
+    body: "",
+    requestId,
+  });
+  /** What the page asked for, without the request ids. */
+  const moves = (sent: Command[]) =>
+    sent.map((message) =>
+      message.cmd === "go" || message.cmd === "show"
+        ? [message.cmd, message.slide, message.beat]
+        : [message.cmd],
+    );
+  const lastId = (sent: Command[]) => sent.at(-1)?.requestId;
+
+  it("places the picked option's first step without a transition, then plays to its last", () => {
+    motion(true);
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    const frame = document.querySelector("iframe");
+    d.state(at(3));
+    rerender(<DeckPlayer {...cube} />);
+    expect(moves(d.sent)).toEqual([["show", 4, 0]]);
+    expect(document.querySelector("iframe")).toBe(frame);
+    d.state(at(4, lastId(d.sent)));
+    expect(screen.getByText("Slide 1 of 2 · Step 1 of 1")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(9000));
+    expect(moves(d.sent)).toEqual([
+      ["show", 4, 0],
+      ["go", 5, 0],
+    ]);
+    d.state(at(5, lastId(d.sent)));
+    act(() => vi.advanceTimersByTime(9000));
+    expect(d.sent).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Replay" })).toBeInTheDocument();
+  });
+
+  it("lands on the option picked while the deck was booting", () => {
+    motion(true);
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    rerender(<DeckPlayer {...cube} />);
+    d.state(at(3));
+    expect(d.sent.at(-1)).toMatchObject({ slide: 4, beat: 0 });
+    d.state(at(4, lastId(d.sent)));
+    expect(document.querySelector("[data-player]")).toHaveAttribute("data-phase", "ready");
+    act(() => vi.advanceTimersByTime(9000));
+    expect(moves(d.sent).at(-1)).toEqual(["go", 5, 0]);
+  });
+
+  it("ends on the second of two quick picks, whatever the first one's deck reports", () => {
+    motion(true);
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    d.state(at(3));
+    rerender(<DeckPlayer {...cube} />);
+    const first = lastId(d.sent);
+    rerender(<DeckPlayer {...iris} />);
+    d.state(at(4, first));
+    expect(d.sent.at(-1)).toMatchObject({ slide: 2, beat: 0 });
+    d.state(at(2, lastId(d.sent)));
+    act(() => vi.advanceTimersByTime(9000));
+    d.state(at(3, lastId(d.sent)));
+    act(() => vi.advanceTimersByTime(9000));
+    expect(moves(d.sent).at(-1)).toEqual(["go", 3, 0]);
+    expect(screen.getByText("Slide 2 of 2 · Step 1 of 1")).toBeInTheDocument();
+  });
+
+  it("boots again at the option picked after the deck failed to answer", () => {
+    motion(true);
+    const { rerender } = render(<DeckPlayer {...push} />);
+    act(() => vi.advanceTimersByTime(BOOT_TIMEOUT_MS));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    rerender(<DeckPlayer {...cube} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelector("iframe")?.getAttribute("src")).toMatch(/#\/4$/);
+  });
+
+  it("shows the picked option's last step and stays there under reduced motion", () => {
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    d.state(at(3));
+    rerender(<DeckPlayer {...cube} />);
+    expect(moves(d.sent)).toEqual([["show", 5, 0]]);
+    d.state(at(5, lastId(d.sent)));
+    act(() => vi.advanceTimersByTime(9000));
+    expect(d.sent).toHaveLength(1);
+  });
+
+  it("boots again when the deck is on its overview, where it ignores commands", () => {
+    motion(true);
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    d.state(at(3));
+    const frame = document.querySelector("iframe") as HTMLIFrameElement;
+    Object.assign(frame.contentWindow as object, { location: { hash: "#/overview/3" } });
+    rerender(<DeckPlayer {...cube} />);
+    expect(document.querySelector("iframe")).not.toBe(frame);
+    expect(document.querySelector("iframe")?.getAttribute("src")).toMatch(/#\/4$/);
+    expect(d.sent).toEqual([]);
+  });
+
+  it("keeps Step back and Step forward inside the picked option", () => {
+    const { rerender } = render(<DeckPlayer {...push} />);
+    const d = deck();
+    d.state(at(3));
+    rerender(<DeckPlayer {...cube} />);
+    d.state(at(5, lastId(d.sent)));
+    expect(screen.getByRole("button", { name: "Step forward" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Step back" }));
+    expect(moves(d.sent).at(-1)).toEqual(["go", 4, 0]);
+    d.state(at(4, lastId(d.sent)));
+    expect(screen.getByRole("button", { name: "Step back" })).toBeDisabled();
+  });
+});
+
+it("shows a guide demo's caption only when its slides have story cards", () => {
+  const range = { first: 2, last: 2 };
+  const plain = example("guide-demos", "Draw demo", {
+    slideTitles: ["Cover", "Draw", "Close"],
+    states: [{ slide: 2, beat: 0, beats: 0, lead: "", body: "" }],
+  });
+  const { unmount } = render(<DeckPlayer examples={[plain]} autoplay={false} range={range} />);
+  expect(screen.queryByText("Draw")).toBeNull();
+  const d = deck();
+  d.state({ beats: 0, lead: "", body: "" });
+  // The announcer still says where a step landed.
+  expect(document.querySelector("[aria-live=polite]")).toHaveTextContent(/Draw/);
+  unmount();
+  render(<DeckPlayer examples={[example("d", "Story demo")]} autoplay={false} range={range} />);
+  expect(caption()).toBe("Recorded lead.");
+});

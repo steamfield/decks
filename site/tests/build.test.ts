@@ -19,6 +19,7 @@ import { Window } from "happy-dom";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { site } from "../src/config";
+import type { ChoicePlayer } from "../src/data/demo-examples";
 import { loadExamples } from "../src/data/examples";
 import { demoName, guideDemos, guideReels } from "../src/data/guide-demos";
 import { guideId } from "../src/lib/guide";
@@ -207,18 +208,40 @@ describe("the whole site", () => {
     expect(pages.size).toBeGreaterThan(0);
     for (const [file, demos] of pages) {
       const doc = page("dist", pagePath(guideId(file)));
-      const figures = [...doc.querySelectorAll('figure[data-deck-demo="range"]')];
       expect(doc.querySelectorAll('figure[data-deck-demo="reel"]').length, `${file} reels`).toBe(
         guideReels().filter((reel) => reel.page === file).length,
       );
-      expect(
-        figures.map((figure) => figure.querySelector("img")?.getAttribute("src")),
-        file,
-      ).toEqual(demos.map((demo) => `/posters/demos/${demo.deck}/${demoName(demo)}-1280.webp`));
-      for (const [index, figure] of figures.entries())
-        expect(figure.querySelector("pre")?.textContent, `${file} demo ${index + 1}`).toContain(
-          demos[index]?.code.split("\n")[0]?.trim() ?? "",
+      // One figure per demo, except that adjacent demos of one option share a figure and its poster.
+      const shown = [
+        ...doc.querySelectorAll(
+          'figure[data-deck-demo="range"], figure[data-deck-demo="choice"] [data-demo-option]',
+        ),
+      ];
+      expect(shown, file).toHaveLength(demos.length);
+      for (const [index, demo] of demos.entries()) {
+        const element = shown[index] as (typeof shown)[number];
+        expect(element.querySelector("pre")?.textContent, `${file} demo ${index + 1}`).toContain(
+          demo.code.split("\n")[0]?.trim() ?? "",
         );
+        const poster = `/posters/demos/${demo.deck}/${demoName(demo)}`;
+        if (element.matches("figure"))
+          expect(element.querySelector("img")?.getAttribute("src"), file).toBe(
+            `${poster}-1280.webp`,
+          );
+        else {
+          const player = JSON.parse(
+            element
+              .closest("figure.deck-demo")
+              ?.querySelector("[data-deck-demo-player]")
+              ?.getAttribute("data-deck-demo-player") ?? "",
+          ) as ChoicePlayer;
+          const label = element.getAttribute("data-demo-option");
+          expect(
+            player.options.find((option) => option.label === label)?.player.example.poster?.base,
+            file,
+          ).toBe(poster);
+        }
+      }
     }
   });
 

@@ -12,12 +12,18 @@ export type RangePlayer = {
   example: Example;
   range: { first: number; last: number };
 };
-export type DemoPlayer = ReelPlayer | RangePlayer;
+/** Adjacent range demos of one option, played by one player the reader switches between. */
+export type ChoicePlayer = {
+  kind: "choice";
+  legend: string;
+  options: { label: string; player: RangePlayer }[];
+};
+export type DemoPlayer = ReelPlayer | RangePlayer | ChoicePlayer;
 
 export function demoPlayer(ref: RangeRef): RangePlayer;
 export function demoPlayer(ref: ReelRef): ReelPlayer;
-export function demoPlayer(ref: DemoRef): DemoPlayer;
-export function demoPlayer(ref: DemoRef): DemoPlayer {
+export function demoPlayer(ref: DemoRef): ReelPlayer | RangePlayer;
+export function demoPlayer(ref: DemoRef): ReelPlayer | RangePlayer {
   const entry = entryFor(ref.deck);
   if (!entry)
     throw new Error(`demo="${ref.deck}…": ${ref.deck} is not registered in src/data/examples.json`);

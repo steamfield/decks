@@ -42,6 +42,7 @@ export function mountDeckDemos(doc: Document = document, live = LIVE) {
       unmount(away);
     }
     const props = JSON.parse(stage.element.dataset.deckDemoPlayer ?? "") as DemoPlayer;
+    if (props.kind === "choice") throw new Error("not implemented");
     stage.element.replaceChildren();
     stage.root = createRoot(stage.element);
     // A reel waits for Play; a framed demo replays its slides once it is on screen.
