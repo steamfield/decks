@@ -286,7 +286,8 @@ in two real windows. A branch only jsdom takes (a missing browser API) is not a 
 - Each test builds and tears down its own manifest, store, hub and temp directory. Run a new
   test file three times alone and once in the suite; a new or changed Playwright spec with
   `--repeat-each=5`. Do not edit the checkout while Playwright runs: its dev servers watch
-  the source. A test that fails only in the suite is
+  the source. CI has no GPU and few cores, so also run a spec that opens a WebGL deck on one
+  core before pushing: `rr run --host prod "taskset -c 0 bun run test:e2e <spec>"`. A test that fails only in the suite is
   diagnosed (skill: `references/flaky-tests.md`), never retried or delayed.
 - A test file covers one feature and stays under 300 lines, so an agent working on that
   feature loads only its tests: `plugins.test.ts` is not a place, `slide-hmr.test.ts` and

@@ -20,6 +20,15 @@ async function showsStills(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("canvas")).toHaveCount(0);
 }
+/**
+ * Without a GPU a frame can take seconds, and the room soon gives way to the stills. A test about
+ * the live room skips the shading, so the room stays open on any machine.
+ */
+async function withoutShading(page: Page) {
+  await page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.drawArrays = () => {};
+  });
+}
 
 test("a deck shown without motion has each state's words and no live room", async ({ page }) => {
   await page.goto(`${server.url}?motion=instant#/2`);
@@ -30,6 +39,7 @@ test("a deck shown without motion has each state's words and no live room", asyn
 });
 
 test("keys pressed faster than the room moves still end on the right state", async ({ page }) => {
+  await withoutShading(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${server.url}#/1`);
@@ -44,7 +54,7 @@ test("keys pressed faster than the room moves still end on the right state", asy
 });
 
 test("the room is drawn at the size of a window that has grown", async ({ page }) => {
-  // Up to 1280 pixels the size never depends on how fast the machine draws.
+  await withoutShading(page);
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto(`${server.url}#/2`);
   await expect(page.locator("canvas")).toHaveJSProperty("width", 640);
@@ -66,6 +76,7 @@ test("a browser without WebGL shows the still under the slide's own words", asyn
 });
 
 test("losing the graphics context mid-talk puts the still in its place", async ({ page }) => {
+  await withoutShading(page);
   await page.goto(`${server.url}#/2`);
   await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
     canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -78,6 +89,7 @@ test("losing the graphics context mid-talk puts the still in its place", async (
 });
 
 test("a slide whose room is slow to open shows its still and its words", async ({ page }) => {
+  await withoutShading(page);
   const fonts: (() => void)[] = [];
   await page.route(/\.woff2/, async (route) => {
     await new Promise<void>((release) => fonts.push(release));
