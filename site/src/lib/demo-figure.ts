@@ -39,17 +39,19 @@ type OptionDemo = FramedDemo & { ref: RangeRef; option: DemoOption };
  * steps of its `lines` on the code.
  *
  * @throws {Error} When `demo` or `option` is malformed, `option` has no slide range beside it, or `lines`
- * is malformed or names a line the block does not have.
+ * is malformed, has no slide range, or names a line the block does not have.
  */
 export const demoMeta: ShikiTransformer = {
   name: "deck-demo-meta",
   pre(node) {
     const raw = this.options.meta?.__raw;
     // Validates the attributes while the page renders; the figure plugin parses them again.
-    if (!parseDemoRequest(raw)) return;
-    node.properties["data-demo"] = raw;
+    const request = parseDemoRequest(raw);
     const steps = parseLines(raw);
-    if (steps) linkLines(this.lines as HastElement[], steps);
+    if (steps && request?.ref.kind !== "range")
+      throw new Error(`${raw?.trim()}: lines needs a demo="<deck>/<slide>" whose steps run them`);
+    if (steps) linkLines(this.lines as HastElement[], steps, raw?.trim() ?? "");
+    if (request) node.properties["data-demo"] = raw;
   },
 };
 

@@ -1,15 +1,15 @@
 // Mounts the interactive tool each `[data-docs-tool]` names (src/lib/demo-markers.ts writes them)
 // over its still picture once it is near the viewport. A tool whose code does not load leaves
-// the picture and its sentence, which say the same thing.
+// what the server sent, a picture or a sentence, which says the same thing.
 import { type ComponentType, createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 
 const LEAD = 600;
 
-/** Each tool's component, loaded only on a page that shows it. Its props come from `data-props`. */
 // biome-ignore lint/suspicious/noExplicitAny: the marker plugin writes each tool's props from that tool's own data type.
 type Tool = ComponentType<any>;
+/** Each tool's component, loaded only on a page that shows it. Its props come from `data-props`. */
 export const TOOLS: Record<string, () => Promise<Tool>> = {
   "theme-switch": async () => (await import("../components/landing/ThemeSwitch")).ThemeSwitch,
   "canvas-fit": async () => (await import("../components/docs/CanvasFit")).CanvasFit,

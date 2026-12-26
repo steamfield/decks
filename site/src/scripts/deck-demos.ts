@@ -102,6 +102,12 @@ function followOptions(stages: Stage[]) {
   };
 }
 
+/**
+ * Mounts a live player over each demo's poster as it nears the viewport, and wires option pickers.
+ *
+ * @param live - The most players to run at once.
+ * @returns Puts every poster back and stops watching.
+ */
 export function mountDeckDemos(doc: Document = document, live = LIVE) {
   const stages: Stage[] = Array.from(
     doc.querySelectorAll<HTMLElement>("[data-deck-demo-player]"),

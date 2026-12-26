@@ -271,6 +271,12 @@ Depends on: phase 2
 - Phases 2 to 4 were done inline by the orchestrator, not in lanes: the files overlapped too much.
 - `option` and `lines` landed together in phase 3; layouts use both.
 
+- Final review (opus, 2026-12-26): no user-facing bug, eight findings. Seven fixed: tests for the
+  drawn curve, the step count and the docs home posters; one marker rule for the page and the plugin;
+  `lines` rejected without a slide range; the curve tool's sentence; the canvas tool's failure path.
+
 ## Follow-ups
+
+- Split `scripts/deck-demos.ts`: move the poster rewrite and the line marking into their own files.
 
 - Pagefind search in the header's empty `search` slot, as the three reference sites have.

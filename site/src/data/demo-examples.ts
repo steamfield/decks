@@ -20,6 +20,12 @@ export type ChoicePlayer = {
 };
 export type DemoPlayer = ReelPlayer | RangePlayer | ChoicePlayer;
 
+/**
+ * The player data for a demo.
+ *
+ * @throws {Error} When the deck is not registered, a range demo's deck is listed, the slide does not
+ *   exist, or the recording does not cover it.
+ */
 export function demoPlayer(ref: RangeRef): RangePlayer;
 export function demoPlayer(ref: ReelRef): ReelPlayer;
 export function demoPlayer(ref: DemoRef): ReelPlayer | RangePlayer;

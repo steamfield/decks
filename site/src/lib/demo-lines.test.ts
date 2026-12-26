@@ -45,7 +45,9 @@ describe("a rendered fence", () => {
     ]);
   });
 
-  it("rejects a line past the end of the block", async () => {
-    await expect(render("|4")).rejects.toThrow("line 4 is past the end of a block of 3 lines");
+  it("rejects a line past the end of the block, quoting the fence", async () => {
+    await expect(render("|4")).rejects.toThrow(
+      'demo="guide-demos/step" lines="|4": line 4 is past the end of a block of 3 lines',
+    );
   });
 });

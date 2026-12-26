@@ -176,6 +176,20 @@ describe("docs pages", () => {
       expect(home.querySelector(`main a[href="/docs/${id}/"]`), id).not.toBeNull();
     }
   });
+
+  it("pictures each docs home card with its page's demo, and leaves the others plain", () => {
+    const home = page("dist", "docs/index.html");
+    const picture = (id: string) =>
+      home
+        .querySelector(`.docs-card:has(a[href="/docs/${id}/"])`)
+        ?.querySelector("img")
+        ?.getAttribute("src");
+    // One page of each kind: its first demo, a reel before the demos after it, and no demo.
+    expect(picture("terminal")).toMatch(/^\/posters\/demos\/guide-demos\/live-term-\d+\.webp$/);
+    expect(picture("kit")).toMatch(/^\/posters\/building-for-agents-\d+\.webp$/);
+    expect(home.querySelector('.docs-card a[href="/docs/cli/"]')).not.toBeNull();
+    expect(picture("cli")).toBeUndefined();
+  });
 });
 
 describe("the whole site", () => {

@@ -5,6 +5,7 @@ import DocsTools from "../../components/docs/DocsTools.astro";
 import { docsGroups } from "../../config";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { getDocs, getDocEntries, render } from "../../lib/collection";
+import { markerNames } from "../../lib/guide";
 import { docHref, docsNav, markdownHref, ogImageHref, outline, pageLinks } from "../../lib/docs";
 
 export const getStaticPaths = (async () => {
@@ -16,6 +17,8 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const nav = docsNav(await getDocs(), docsGroups);
 const { prev, next } = pageLinks(nav, entry.id);
+// The gallery is plain HTML; every other marker is a tool that needs its script and styles.
+const hasTools = markerNames(entry.body ?? "").some((name) => name !== "template-gallery");
 ---
 
 <DocsLayout
@@ -32,5 +35,5 @@ const { prev, next } = pageLinks(nav, entry.id);
 >
   <Content />
   {/demo="/.test(entry.body ?? "") && <DeckDemos />}
-  {/^<!-- demo: (?!template-gallery)/m.test(entry.body ?? "") && <DocsTools />}
+  {hasTools && <DocsTools />}
 </DocsLayout>

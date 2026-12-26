@@ -102,7 +102,11 @@ export function deckSlides(deck: string): DeckSlide[] {
     });
 }
 
-/** The 1-based slide numbers a demo covers, and its slides. */
+/**
+ * The 1-based slide numbers a demo covers, and its slides.
+ *
+ * @throws {Error} When a name matches no slide or several, or the range runs backwards.
+ */
 export function resolveDemo(ref: RangeRef) {
   const slides = deckSlides(ref.deck);
   const find = (stem: string) => {

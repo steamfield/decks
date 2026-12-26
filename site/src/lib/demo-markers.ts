@@ -76,10 +76,14 @@ function canvasFit(): HastElement {
   ]);
 }
 
-/** The motion curves, drawn; the token table beside the marker already gives their values. */
+/** The motion curves, drawn; without the tool a sentence sums up the token table above the marker. */
 const motionCurve = () =>
   toolSlot("motion-curve", {}, [
-    el("p", {}, [text("This page draws and plays each curve when JavaScript is on.")]),
+    el("p", {}, [
+      text(
+        "soft passes its mark slightly and settles, land stops on it, and heavy picks up more slowly. The table above lists every curve.",
+      ),
+    ]),
   ]);
 
 const MARKERS: Record<string, (page: string) => HastElement> = {

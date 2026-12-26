@@ -33,12 +33,15 @@ export function parseLines(meta: string | undefined): number[][] | null {
 /**
  * Puts the steps that run each line on its rendered element.
  *
+ * @param fence - The fence's info string, for the error.
  * @throws {Error} When a step names a line past the end of the block.
  */
-export function linkLines(rendered: HastElement[], steps: number[][]) {
+export function linkLines(rendered: HastElement[], steps: number[][], fence: string) {
   const past = steps.flat().find((line) => line > rendered.length);
   if (past !== undefined)
-    throw new Error(`lines: line ${past} is past the end of a block of ${rendered.length} lines`);
+    throw new Error(
+      `${fence}: line ${past} is past the end of a block of ${rendered.length} lines`,
+    );
   for (const [index, line] of rendered.entries()) {
     const runs = steps.flatMap((lines, step) => (lines.includes(index + 1) ? [step] : []));
     if (runs.length > 0) line.properties[STEPS_ATTRIBUTE] = runs.join(" ");

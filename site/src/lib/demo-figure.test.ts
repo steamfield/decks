@@ -189,3 +189,30 @@ describe("an option group the page cannot render", () => {
     );
   });
 });
+
+describe("a fence's lines attribute", () => {
+  const step = (attributes: string) => `\`\`\`mdx ${attributes}\none\ntwo\n\`\`\`\n`;
+
+  it("needs one entry for each step the demo was recorded at", async () => {
+    await expect(render(step('demo="guide-demos/step" lines="|1"'))).rejects.toThrow(
+      'demo="guide-demos/step": lines has 2 entries, and the demo has 3 steps',
+    );
+    const doc = await render(step('demo="guide-demos/step" lines="|1|2"'));
+    expect(text(doc.querySelectorAll("[data-steps]"))).toEqual(["one", "two"]);
+  });
+
+  it("is held to the same count on each option of a choice", async () => {
+    const center = step('demo="guide-demos/layout-center" option="layout: Center" lines="|1"');
+    const cover = step('demo="guide-demos/layout-cover" option="layout: Cover" lines="|1|2"');
+    await expect(render(`${center}\n${cover}`)).rejects.toThrow(
+      'demo="guide-demos/layout-cover": lines has 3 entries, and the demo has 2 steps',
+    );
+  });
+
+  it.each(['lines="|1"', 'demo="building-for-agents" lines="|1"'])(
+    "is rejected without a slide range: %s",
+    async (attributes) => {
+      await expect(render(step(attributes))).rejects.toThrow(`${attributes}: lines needs a demo=`);
+    },
+  );
+});

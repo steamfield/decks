@@ -61,23 +61,23 @@ export function CanvasFit({ src, poster }: { src: string; poster: Poster }) {
 
   const start = (stage: StageController | null) => {
     if (!stage) return;
-    stage.show(1, 0).then(
-      () => {
+    stage
+      .show(1, 0)
+      .then(() => {
         const page = ref.current?.querySelector("iframe")?.contentDocument;
         const frame = page?.getElementById("deck-frame");
-        if (!frame) return;
+        if (!frame) throw new Error("The deck has no #deck-frame to read its scale from.");
         setFit(readFit(page));
         // The deck rewrites these on its frame each time its window changes size.
         watching.current = new MutationObserver(() => setFit(readFit(page)));
         watching.current.observe(frame, { attributes: true, attributeFilter: ["style"] });
-      },
-      (error: unknown) => {
+      })
+      .catch((error: unknown) => {
         // A stage that has gone away rejects what was waiting on it.
         if (!ref.current) return;
-        console.error("The canvas deck did not answer.", error);
+        console.error("The canvas tool cannot read its deck.", error);
         setFailed(true);
-      },
-    );
+      });
   };
 
   const drawn = box ? Math.min(box.width / size.width, box.height / size.height) : 0;

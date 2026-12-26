@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { createSatteriMarkdownProcessor } from "@astrojs/markdown-satteri";
 import { describe, expect, it } from "vitest";
 import { toMarkdownExport } from "./docs";
-import { guideData, guideId, guideLink, guideMarkdown } from "./guide";
+import { guideData, guideId, guideLink, guideMarkdown, markerNames } from "./guide";
 import { docsHastPlugins } from "./markdown";
 
 describe("the package guide on the site", () => {
@@ -105,4 +105,10 @@ describe("demo markers in the Markdown export", () => {
       "Before.\n\n| a |\n| - |\n\n```md\n<!-- demo: theme-switch -->\n```\n\n<!-- a note -->\n",
     );
   });
+});
+
+it("finds a page's markers however they are spaced, and no other comment", () => {
+  const page =
+    "<!--demo: canvas-fit-->\n\ntext <!-- demo: inline -->\n\n  <!-- demo: motion-curve -->\n<!-- note -->";
+  expect(markerNames(page)).toEqual(["canvas-fit", "motion-curve"]);
 });
