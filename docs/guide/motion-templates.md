@@ -307,7 +307,8 @@ The light comes up on a whole image, then closes in on one point; a ring and a l
 
 ### `device-mockup`
 
-A laptop, phone or browser frame tips upright and its screen wakes on a screenshot.
+A laptop, phone or browser frame tips upright and its screen wakes on a screenshot. The
+screenshot fills the screen from its top edge, so give the phone a portrait one.
 
 ```mdx demo="guide-demos/device-mockup" option="device: browser"
 <MotionTemplate
@@ -336,7 +337,7 @@ A laptop, phone or browser frame tips upright and its screen wakes on a screensh
   template="device-mockup"
   at={1}
   device="phone"
-  src="./trail-desk.svg"
+  src="./trail-desk-phone.svg"
   alt="Trail Desk showing the lake and ridge patrols at North Inlet station"
   caption="Both patrol crews read the handoff before they leave the station."
 />

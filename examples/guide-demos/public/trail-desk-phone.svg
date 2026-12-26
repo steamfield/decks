@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 760" width="390" height="760">
+  <title>Trail Desk patrol handoff on a phone</title>
+  <rect width="390" height="760" fill="#f2f0e6"/>
+  <path d="M0 0h390v112H0z" fill="#163e35"/>
+  <g font-family="system-ui, sans-serif">
+    <path d="m24 88 16-29 17 29h-8l-9-15-9 15z" fill="#d9f39a"/>
+    <text x="70" y="87" fill="#f2f0e6" font-size="32" font-weight="600">Trail Desk</text>
+    <text x="24" y="186" fill="#17392e" font-size="46" font-weight="650" letter-spacing="-1.5">Patrol handoff</text>
+    <text x="24" y="226" fill="#506658" font-size="25">North Inlet station</text>
+    <path d="M24 262h342M24 452h342M24 642h342" fill="none" stroke="#a5b2a1" stroke-width="2"/>
+    <g fill="#254b3d" font-size="32" font-weight="600">
+      <text x="24" y="312">Lake patrol</text>
+      <text x="24" y="502">Ridge patrol</text>
+    </g>
+    <g fill="#486354" font-size="23">
+      <text x="24" y="350">West shore to the footbridge</text>
+      <text x="24" y="540">Lookout trail to the upper pass</text>
+    </g>
+    <g fill="#deead4">
+      <rect x="24" y="374" width="170" height="50" rx="25"/>
+      <rect x="24" y="564" width="170" height="50" rx="25"/>
+    </g>
+    <g fill="#2f573c" font-size="23" text-anchor="middle">
+      <text x="109" y="407">Checked in</text>
+      <text x="109" y="597">On the trail</text>
+    </g>
+  </g>
+</svg>

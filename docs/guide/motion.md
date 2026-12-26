@@ -259,27 +259,27 @@ Props: `at`, `until`, `kind` and `color`.
 On the docs site, pick a kind to see it drawn:
 
 ```mdx demo="guide-options/mark-underline" option="kind: underline"
-The fix was <Mark kind="underline" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="underline" at={1}>one line</Mark> and nobody had read it.
 ```
 
 ```mdx demo="guide-options/mark-circle" option="kind: circle"
-The fix was <Mark kind="circle" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="circle" at={1}>one line</Mark> and nobody had read it.
 ```
 
 ```mdx demo="guide-options/mark-box" option="kind: box"
-The fix was <Mark kind="box" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="box" at={1}>one line</Mark> and nobody had read it.
 ```
 
 ```mdx demo="guide-options/mark-strike" option="kind: strike"
-The fix was <Mark kind="strike" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="strike" at={1}>one line</Mark> and nobody had read it.
 ```
 
 ```mdx demo="guide-options/mark-cross" option="kind: cross"
-The fix was <Mark kind="cross" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="cross" at={1}>one line</Mark> and nobody had read it.
 ```
 
 ```mdx demo="guide-options/mark-bracket" option="kind: bracket"
-The fix was <Mark kind="bracket" at={1}>one line</Mark>, and nobody had read it.
+The fix was <Mark kind="bracket" at={1}>one line</Mark> and nobody had read it.
 ```
 
 `color` takes any CSS colour, including a theme token (`color="var(--accent)"`); the default is the text colour. Set the stroke width with the `--deck-mark-width` CSS variable (default `3px`). The strokes come from [Rough.js](https://roughjs.com) with a fixed seed, so the same mark looks the same on every load and in every view. A mark over text that wraps onto two lines surrounds the whole box, and an `underline` sits under the last line only, so keep marked phrases short.

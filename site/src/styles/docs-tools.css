@@ -186,11 +186,12 @@
   object-fit: contain;
 }
 .docs-tool[data-docs-tool="canvas-fit"] {
-  --tool-bar: 101px;
+  --tool-bar: 93px;
 }
 
+/* The tool's own height, held before it mounts; e2e/docs-tools.spec.ts compares the two. */
 .js .docs-tool[data-docs-tool="motion-curve"] {
-  min-height: 352px;
+  min-height: 384px;
 }
 .curve-tool-body {
   display: grid;
@@ -265,8 +266,51 @@
   color: var(--color-ink);
   overflow-wrap: anywhere;
 }
+@media (max-width: 767px) {
+  .js .docs-tool[data-docs-tool="motion-curve"] {
+    min-height: 415px;
+  }
+  .curve-tool-code {
+    min-height: 91px;
+  }
+}
 @media (max-width: 639px) {
+  .docs-tool[data-docs-tool="canvas-fit"] {
+    --tool-bar: 155px;
+  }
+  .docs-tool[data-docs-tool="canvas-fit"] .docs-tool-readout {
+    min-height: 65px;
+  }
+  .js .docs-tool[data-docs-tool="motion-curve"] {
+    min-height: 739px;
+  }
   .curve-tool-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .curve-tool-code {
+    min-height: 136px;
+  }
+}
+/* Touch makes each row of options 12px taller (.demo-options): one row in the canvas tool, and
+   in the curve tool one, or two on a phone. */
+@media (pointer: coarse) {
+  .docs-tool[data-docs-tool="canvas-fit"] {
+    --tool-bar: 105px;
+  }
+  .js .docs-tool[data-docs-tool="motion-curve"] {
+    min-height: 396px;
+  }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .js .docs-tool[data-docs-tool="motion-curve"] {
+    min-height: 427px;
+  }
+}
+@media (pointer: coarse) and (max-width: 639px) {
+  .docs-tool[data-docs-tool="canvas-fit"] {
+    --tool-bar: 167px;
+  }
+  .js .docs-tool[data-docs-tool="motion-curve"] {
+    min-height: 763px;
   }
 }

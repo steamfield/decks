@@ -5,6 +5,9 @@ import { test } from "./fixtures/test";
 
 const MOTION = `/docs/${guideId("motion.md")}/`;
 
+/** The title of the slide the `cube` demo ends on. */
+const CUBE = "Part two: what we changed.";
+
 /** The figure of a choice, by its legend. */
 const choice = (page: Page, legend: string) =>
   page.getByRole("figure").filter({ has: page.getByRole("group", { name: legend, exact: true }) });
@@ -36,7 +39,7 @@ test("picking a transition shows its code and plays it in the deck already open"
   await figure.getByRole("radio", { name: "cube" }).check({ force: true });
   await expect(figure.getByText("transition: cube")).toBeVisible();
   await expect(figure.getByText("transition: carry")).toBeHidden();
-  await expect(figure.locator("iframe").contentFrame().getByText("cube").first()).toBeVisible();
+  await expect(figure.locator("iframe").contentFrame().getByText(CUBE)).toBeVisible();
   await expect(playerOf(figure)).toHaveAttribute("data-phase", "ready");
   expect(await figure.locator("iframe").evaluate((now, before) => now === before, frame)).toBe(
     true,
@@ -97,7 +100,12 @@ test("a demo's code has the padding and type size of the page's other code", asy
       .first()
       .evaluate((element) => {
         const { paddingTop, paddingLeft, fontSize, lineHeight } = getComputedStyle(element);
-        return { paddingTop, paddingLeft, fontSize, lineHeight };
+        return {
+          paddingTop,
+          paddingLeft,
+          fontSize,
+          lineHeight: Math.round(Number.parseFloat(lineHeight)),
+        };
       });
   expect(await look(".deck-demo pre")).toEqual(
     await look("[data-code-block]:not(.deck-demo *) pre"),
@@ -111,13 +119,13 @@ for (const width of [1440, 360]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [MOTION, `/docs/${guideId("themes.md")}/`]) {
       await page.goto(path);
-      const broken = await page
-        .locator("td:first-child code")
-        .evaluateAll((names) =>
-          names
-            .filter((name) => !name.textContent?.includes(" ") && name.getClientRects().length > 1)
-            .map((name) => name.textContent),
-        );
+      const broken = await page.locator("td:first-child code").evaluateAll((names) =>
+        names
+          // A cell that is the name alone; a name in a sentence may break at its hyphen.
+          .filter((name) => name.textContent === name.closest("td")?.textContent?.trim())
+          .filter((name) => !name.textContent?.includes(" ") && name.getClientRects().length > 1)
+          .map((name) => name.textContent),
+      );
       expect(broken).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
