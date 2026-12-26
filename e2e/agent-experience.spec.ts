@@ -42,6 +42,15 @@ test("keys pressed faster than the room moves still end on the right state", asy
   expect(errors).toEqual([]);
 });
 
+test("the room is drawn at the size of a window that has grown", async ({ page }) => {
+  // Up to 1280 pixels the size never depends on how fast the machine draws.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto(`${server.url}#/2`);
+  await expect(page.locator("canvas")).toHaveJSProperty("width", 640);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.locator("canvas")).toHaveJSProperty("width", 1280);
+});
+
 test("a browser without WebGL shows the still under the slide's own words", async ({ page }) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;

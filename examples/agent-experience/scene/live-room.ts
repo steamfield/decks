@@ -1,6 +1,7 @@
 /** The page's one live room, shared by every slide, and whether it is open. */
 import { openRoom, type Room } from "./room";
 
+/** `closed` until a slide first asks for it. A `failed` room leaves the stills showing. */
 export type LiveRoom =
   | { readonly status: "closed" | "opening" | "failed" }
   | { readonly status: "open"; readonly room: Room };

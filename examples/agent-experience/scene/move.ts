@@ -9,6 +9,7 @@ export interface PosedOpening extends Omit<Opening, "recess"> {
   readonly cell?: (index: number) => { open: number; tint: Rgb };
 }
 
+/** Letters cut through the wall, or standing in an opening, mid-move. */
 export interface PosedLetters {
   readonly lines: readonly Line[];
   readonly solid: boolean;
@@ -17,6 +18,7 @@ export interface PosedLetters {
   readonly dx: number;
 }
 
+/** Everything the renderer needs to draw one frame. */
 export interface Pose {
   /** Where the viewer stands, and the way the light falls. */
   readonly light: Light;

@@ -22,6 +22,7 @@ export interface Pacer {
 export function createPacer(onHopeless: (cause: Error) => void): Pacer {
   let limit = WIDEST;
   let drawn = WIDEST;
+  let widest = 0;
   let frames: number[] = [];
   let slowBefore = false;
   let trial: { from: number; pace: number } | undefined;
@@ -34,7 +35,7 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
       if (pace > before * 0.85) {
         // The screen, not the picture, sets this pace.
         limit = from;
-        settle(pace);
+        settle(before);
         return;
       }
     }
@@ -54,8 +55,18 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
 
   function settle(pace: number) {
     settled = true;
-    if (pace > HOPELESS)
-      onHopeless(new Error(`The room draws only ${Math.round(1000 / pace)} frames a second here.`));
+    if (pace <= HOPELESS) return;
+    widest = Number.POSITIVE_INFINITY;
+    onHopeless(new Error(`The room draws only ${Math.round(1000 / pace)} frames a second here.`));
+  }
+
+  /** What a smaller window showed about this machine may not hold in a larger one. */
+  function startOver() {
+    if (trial) limit = trial.from;
+    trial = undefined;
+    frames = [];
+    slowBefore = false;
+    settled = false;
   }
 
   return {
@@ -70,6 +81,10 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
       judge(pace);
     },
     width(native) {
+      if (native > widest) {
+        widest = native;
+        startOver();
+      }
       drawn = Math.round(Math.min(limit, native));
       return drawn;
     },
