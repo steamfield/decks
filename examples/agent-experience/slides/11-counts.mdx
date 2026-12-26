@@ -6,7 +6,7 @@ import { FAILED_COUNT } from '../data/rr'
 {/* SLIDE 11: the room closes to one slot with nothing useful in it */}
 
 <Room wall={2}>
-  <Light from="noon" credit="ink" floor={940} eye={[960, 420]} sun={[-0.14, 0.7]} haze={0.16} glow={0.3} near={1.6} />
+  <Light from="noon" floor={940} eye={[960, 420]} sun={[-0.14, 0.7]} haze={0.16} glow={0.3} near={1.6} />
   <Opening id="failure-0" x={-480} y={150} w={2880} h={280} />
   <Say as="code" x={100} y={166} size={176} face="mono" tone="ink">{FAILED_COUNT}</Say>
   <Say as="h1" x={98} y={510} size={140}>Then rr printed only counts.</Say>

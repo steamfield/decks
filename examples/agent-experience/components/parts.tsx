@@ -50,7 +50,7 @@ function usePart(read: () => Part) {
 /**
  * The hour and weather of a state: a named light, and what this state changes about it.
  *
- * @param credit - `ink` where the floor under the "Created with Decks" credit is brightly lit.
+ * @param credit - `ink` where the floor under the "Created with Decks" credit is lit all the way across.
  */
 export function Light({
   from,
