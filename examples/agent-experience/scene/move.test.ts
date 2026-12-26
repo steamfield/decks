@@ -174,6 +174,21 @@ describe("words on the wall", () => {
     expect(arriving.lines).toEqual([line("One row"), line("24,659", 20)]);
   });
 
+  it("can be read throughout when only the lit sentence changes", () => {
+    const [first, second] = [line("They guess"), line("They trust", 300)];
+    const from = scene({ cut: [first], painted: [second] });
+    const to = scene({ cut: [first, second], painted: [] });
+    const lit = (text: string, t: number) =>
+      between(from, to, t)
+        .letters.filter(({ lines }) => lines.some((one) => one.text === text))
+        .reduce((most, { level }) => Math.max(most, level), 0);
+    for (let t = 0; t <= 1; t += 0.05) {
+      expect(lit("They guess", t), `the lit sentence at ${t}`).toBe(1);
+      const paint = 1 - between(from, to, t).leaving.gone;
+      expect(paint + lit("They trust", t), `the other at ${t}`).toBeGreaterThan(0.8);
+    }
+  });
+
   it("all go with their wall when the camera walks", () => {
     const { staying, leaving, arriving } = sortSurface(from, scene({ ...to, wall: 1 }), "walk");
     expect(staying.lines).toEqual([]);

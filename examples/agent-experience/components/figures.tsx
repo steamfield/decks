@@ -1,8 +1,8 @@
 /** The figures of the talk, each drawn as openings in the wall from its data module. */
-import { CITIES, SORT } from "../data/cities";
-import { DIAGRAMS, SCRIPTS, SILENT, WIDTHS } from "../data/counts";
-import { ANSWERED, count, ROWS } from "../data/overdose";
-import { COUNTS, RESULT, RUN, RUN_GRID } from "../data/rr";
+import { CITIES } from "../data/cities";
+import { DIAGRAMS, SCRIPTS, SILENT } from "../data/counts";
+import { count, ROWS } from "../data/overdose";
+import { RUN, RUN_GRID } from "../data/rr";
 import { Cells, Opening, Say } from "./parts";
 
 const BARS = { left: 700, pitch: 188, width: 142, floor: 880, perMillion: 0.66 };
@@ -115,30 +115,21 @@ export function OverdoseRows({ decemberOnly = false }: { decemberOnly?: boolean 
 const SILENT_BOX = { x: 110, y: 352, w: 1700, h: 400 };
 const SILENT_HOLE = [30, 30] as const;
 
-/** A shut hole for each call that got nothing back; then a row of calls that did. */
+/** A shut hole for each call that got nothing back; then one long opening, filling from the left. */
 export function SilentCalls({ answered = false }: { answered?: boolean }) {
-  const { columns, rows } = SILENT;
+  const { x, w } = SILENT_BOX;
   return (
     <>
       <Cells
         id="silent"
         {...SILENT_BOX}
-        columns={columns}
-        rows={rows}
+        columns={SILENT.columns}
+        rows={SILENT.rows}
         hole={SILENT_HOLE}
         lit={[]}
         recess
       />
-      <Cells
-        id="results"
-        x={SILENT_BOX.x}
-        y={790}
-        w={SILENT_BOX.w}
-        h={80}
-        columns={columns}
-        hole={[30, 80]}
-        lit={answered ? "all" : []}
-      />
+      <Opening id="results" x={x} y={790} w={answered ? w : 0} h={84} shut={!answered} />
     </>
   );
 }
@@ -173,27 +164,4 @@ export function Scripts({ replaced = false }: { replaced?: boolean }) {
       />
     </>
   );
-}
-
-const OUTPUT = [
-  RESULT.replace(',"status":"success"', ""),
-  SORT,
-  COUNTS,
-  `It needs ${WIDTHS.needs} px`,
-  ANSWERED,
-  "351 calls",
-];
-
-/** Lines of output from earlier slides, in order, in a slot each. */
-export function EarlierOutput() {
-  return OUTPUT.map((text, k) => {
-    const y = 92 + k * 128;
-    const x = 1030;
-    return [
-      <Opening key={text} id={`output-${k}`} x={x} y={y} w={text.length * 23.5 + 72} h={88} />,
-      <Say key={`${text}-text`} x={x + 34} y={y + 20} size={36} face="mono" tone="ink">
-        {text}
-      </Say>,
-    ];
-  });
 }

@@ -1,20 +1,18 @@
 ---
 title: Two agents made the same mistake, and one caught it.
 ---
-import { ADDED_UP, ANSWERED, count } from '../data/overdose'
-
-{/* SLIDE 21: the same wrong number twice, at the same size */}
+{/* SLIDE 20: what each agent did with the number. The one that reported it is in the dark */}
 
 <Room wall={3}>
   <Light from="cold" floor={900} eye={[960, 430]} sun={[0.1, 0.66]} haze={0.24} glow={0.2} thick={56} />
   <Say as="h1" x={104} y={72} size={100} leading={1.03}>Two agents made the same mistake,<br /> and one caught it.</Say>
   <Say x={110} y={296} size={32} face="text" tone="dim">Two different models, about ten minutes apart</Say>
-  <Opening id="caught" x={110} y={362} w={590} h={300} />
-  <Opening id="panel" x={750} y={362} w={1060} h={300} />
-  <Say x={148} y={430} size={154} face="poster" cut="standing">{count(ADDED_UP)}</Say>
-  <Say x={800} y={430} size={154} face="poster" cut="standing">{ANSWERED}</Say>
-  <Say x={110} y={700} size={40} face="text">This one noted that it<br /> “looks about 12 times too<br /> high” and reread the rows.</Say>
-  <Say x={750} y={700} size={40} face="text">This one gave the number as its<br /> answer, with a chart.</Say>
+  <Opening id="panel" x={110} y={362} w={920} h={340} />
+  <Opening id="reported" x={1090} y={362} w={720} h={340} shut recess />
+  <Say x={148} y={392} size={164} face="poster" leading={0.86} cut="standing">Reread<br /> the rows</Say>
+  <Say x={1130} y={424} size={118} tone="dim">Reported<br /> the total</Say>
+  <Say x={110} y={730} size={40} face="text">It noted that the total “looks about<br /> 12 times too high.”</Say>
+  <Say x={1090} y={730} size={40} face="text">It gave the total as its answer,<br /> with a chart.</Say>
 </Room>
 
 <Notes>

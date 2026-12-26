@@ -19,15 +19,15 @@ Module: `data/rr.ts`
 | `{"type":"result","status":"success","exit_code":0}` | Confirmed | rr's docs, shortened to three fields. The slide says so |
 | Agents use rr far more than Riley does (notes) | Author's account | No usage counts exist |
 
-## Slides 5, 9, 16, 24, 29 and 31: the five checks
+## Slides 5, 8, 15, 23, 28 and 30: the five checks
 
 Module: `data/checks.ts`. These are Riley's advice, drawn from the stories around them. Checks 2, 3 and 4 have not been run as written on any tool yet.
 
-## Slides 6, 7, 10 and 17: three behaviors
+## Slides 6, 9 and 16: three behaviors
 
 Module: `data/behaviors.ts`. Riley's own framing. The term "agent experience" is from Mathias Biilmann, Netlify, January 2025.
 
-## Slide 8: sorting bars
+## Slide 7: sorting bars
 
 Module: `data/cities.ts`
 
@@ -37,7 +37,7 @@ Module: `data/cities.ts`
 | Agents would write it | Inferred by the audit | The audit asked which values an agent would guess. It didn't count failures |
 | Houston 879.0, San Antonio 435.8, Dallas 432.5, Austin 354.0, Fort Worth 250.1, Round Rock 203.9, in millions of dollars | Confirmed | Texas Comptroller, [sales tax allocation by city](https://tryopendata.ai/datasets/tx-comptroller/sales-tax-by-city), `payment_to_date` for November 2026. These are the six largest of the year so far |
 
-## Slides 11 to 13: test output
+## Slides 10 to 12: test output
 
 Module: `data/rr.ts`
 
@@ -46,10 +46,10 @@ Module: `data/rr.ts`
 | Agents read the whole log at first | Author's account | |
 | 5,041 passed, 2 failed, 4,387 log lines, and the two names | Confirmed | A run of this repository's gate on December 24, 2026 |
 | Where the two failures sit in the grid | Schematic | The grid has exactly 5,043 holes |
-| `{"failed":2,"passed":1,"total":3}`, and agents ran everything again | Confirmed | rr `CHANGELOG.md`, 0.22.2 (June 24, 2026) |
+| `"failed":2`, and agents ran everything again | Confirmed | rr `CHANGELOG.md`, 0.22.2 (June 24, 2026). The line there is `{"failed":2,"passed":1,"total":3}`. The slide shows only the first count, so nobody takes it for the run on slide 10 |
 | `test_login`, `tests/test_auth.py:42`, `AssertionError: ...` | Confirmed | The example in rr's docs |
 
-## Slides 14 and 15: diagrams
+## Slides 13 and 14: diagrams
 
 Module: `data/counts.ts`
 
@@ -59,14 +59,14 @@ Module: `data/counts.ts`
 | Which seven are upright | Schematic | |
 | 1022 px needed, 1020 px available | Confirmed | The check's own message, in the same notes |
 
-## Slide 18: 72 calls to 8
+## Slide 17: 72 calls to 8
 
 | Claim | Status | Source |
 |---|---|---|
 | One research task on healthcare costs took 72 calls, then 8 | Confirmed, one task | "Designing an API for LLMs, Not Humans", OpenData's blog, March 29, 2026 |
 | Nobody checked the numbers against the source (notes) | Author's account | Riley doesn't remember it being done |
 
-## Slides 19 to 22: overdose deaths
+## Slides 18 to 21: overdose deaths
 
 Module: `data/overdose.ts`. These are counts of people who died. The slides state them and don't dramatize them.
 
@@ -80,22 +80,22 @@ Module: `data/overdose.ts`. These are counts of people who died. The slides stat
 | The old and new column descriptions | Confirmed | OpenData `afe083df8` (before) and `8775beb65` (after), `datasets/cdc/vsrr-overdose-deaths-county/dataset.yaml` |
 | The new description fixed the answer | Not claimed | It hasn't been tested enough to say |
 
-## Slide 23: net migration
+## Slide 22: net migration
 
 | Claim | Status | Source |
 |---|---|---|
 | +51,687 from every row, −254,332 from the default view | Confirmed | 2024 American Community Survey state-to-state migration, OpenData `85c149cd6` (December 24, 2026). Both queries were run on the live service on December 26 |
 
-## Slide 25: 351 calls
+## Slide 24: 351 calls
 
 | Claim | Status | Source |
 |---|---|---|
 | One client made 351 calls and never got a result, August 28 to November 14, 2026 | Confirmed | OpenData's query logs, grouped by client (not public) |
 | It worked within a day of the field becoming optional | Confirmed | The same logs |
 | The client is an agent | Not claimed | It looks like a script. The slides say "client" |
-| The lit row | Schematic | It stands for results arriving, not a count |
+| The long opening under the shut ones | Schematic | It stands for results arriving, not a count |
 
-## Slides 27 and 28: scripts and saved questions
+## Slides 26 and 27: scripts and saved questions
 
 | Claim | Status | Source |
 |---|---|---|

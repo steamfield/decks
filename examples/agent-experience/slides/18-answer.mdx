@@ -1,22 +1,23 @@
 ---
-title: How many overdose deaths did Los Angeles County have in 2024?
+title: Our agent got this answer wrong.
 ---
 import { ANSWERED } from '../data/overdose'
 
-{/* SLIDE 19: the light goes cold and low for the overdose slides. The answer looks as sure as a right one would */}
+{/* SLIDE 18: the light goes cold and low for the overdose slides. The headline says it is wrong, since slides get photographed */}
 
 <Room wall={3}>
   <Light from="cold" credit="ink" floor={890} eye={[960, 430]} sun={[0.18, 0.62]} haze={0.22} glow={0.2} thick={60} />
-  <Say as="h1" x={104} y={62} size={82} leading={1.06}>How many overdose deaths did<br /> Los Angeles County have in 2024?</Say>
+  <Say as="h1" x={104} y={62} size={112}>Our agent got this answer wrong.</Say>
+  <Say x={110} y={192} size={44} face="text">How many overdose deaths did Los Angeles County have in 2024?</Say>
   <Opening id="panel" x={110} y={290} w={1700} h={500} />
-  <Say x={150} y={402} size={262} face="poster" cut="standing">{ANSWERED}</Say>
+  <Say x={154} y={410} size={252} face="poster" cut="standing">{ANSWERED}</Say>
   <Say x={110} y={818} size={32} face="text" tone="dim">Answer from OpenData’s agent, December 2026, on a local test copy</Say>
 </Room>
 
 <Notes>
 - In December we asked it a simple question
 - Which county had the most overdose deaths in 2024, and how many did Los Angeles County have?
-- It said about 24,700, with a chart and some caveats
+- It said about 24,700, with a chart and some caveats. That's wrong, and nothing about it looked wrong
 - Play it straight. The subject is people dying
 - A test on a local copy. No user was misled
 </Notes>

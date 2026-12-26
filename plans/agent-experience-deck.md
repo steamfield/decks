@@ -251,5 +251,6 @@ Test cases: scene/plates.test.ts: every slide and click has a plate and no plate
 - A walk gives each wall its own hour, blended at the edge between them, instead of fading one light for both.
 - The browser test for text size was dropped: the deck's own type does follow it, and `scenes.ndjson` already fails when a measurement changes.
 - `decks inspect ax --every-click` is clean at 16:9, 4:3 and 21:9. The room holds 60 fps at 3840x2160 on this Mac.
+- Audience review (Codex Astra): eight findings, all but the last valid as written. The overdose answer's slide now says it is wrong, and the wrong total is not repeated later. The twelve rows are dated. The three sentences light up where they stand, and slide 7, which showed the first one again, is gone, so every later slide moved up by one: the deck is 30 slides and 41 states, and the table above has the old numbers. Slide 11 shows one count instead of a second set of totals. The row of 39 lit openings under the 351 shut ones is one long opening. The close repeats the cover's layout at last light, with one question in place of six scraps of output. Check 2 says to support a repeated guess that makes sense. The eighth finding, about starting to talk before the sunrise ends, is a change to the notes.
 
 ## Follow-ups

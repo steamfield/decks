@@ -1,6 +1,6 @@
 /**
  * Sales tax the Texas Comptroller paid to six cities, January to November 2026, in millions of
- * dollars (data-sources.md, slide 8). In the order an unsorted chart draws them.
+ * dollars (data-sources.md, slide 7). In the order an unsorted chart draws them.
  */
 export const CITIES = [
   { name: "Austin", millions: 354.0 },

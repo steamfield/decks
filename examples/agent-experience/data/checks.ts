@@ -10,10 +10,10 @@ export const CHECKS = [
   },
   {
     name: "Try it without the docs",
-    how: "Give a model a task and your tool’s name, five times. Accept a guess it repeats.",
+    how: "Give a model a task and your tool’s name, five times. Support repeats that make sense.",
     inShort: [
-      "Give a model a task and your tool’s name,",
-      "five times. Accept a guess it repeats.",
+      "Give a model a task and your tool’s name, five",
+      "times. Support repeated guesses that make sense.",
     ],
   },
   {

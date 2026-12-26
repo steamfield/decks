@@ -3,14 +3,14 @@ title: On a census table, we changed the default view.
 ---
 import { MIGRATION } from '../data/counts'
 
-{/* SLIDE 23: the sky clears. The old view's number is in the dark */}
+{/* SLIDE 22: the sky clears. The old view's number is in the dark */}
 
 export const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString('en-US')}`
 
 <Room wall={3}>
   <Light from="afternoon" floor={900} eye={[960, 430]} sun={[-0.26, 0.7]} haze={0.16} glow={0.1} />
   <Say as="h1" x={104} y={72} size={100} leading={1.03}>On a census table, we changed<br /> the default view.</Say>
-  <Say x={110} y={296} size={32} face="text" tone="dim">California’s net migration, from the same query. 2024 American Community Survey</Say>
+  <Say x={110} y={296} size={32} face="text" tone="dim">People California gained or lost to other states, by the same query. 2024 American Community Survey</Say>
   <Opening id="old" x={110} y={362} w={700} h={320} shut recess />
   <Opening id="panel" x={870} y={362} w={940} h={320} />
   <Say x={150} y={446} size={150} tone="dim">{signed(MIGRATION.everyRow)}</Say>

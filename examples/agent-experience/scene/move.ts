@@ -184,7 +184,7 @@ function reshape(from: Scene, to: Scene, t: number): Pose {
       return old ? [{ old, opening }] : [];
     })
     .sort((a, b) => Number(shrinks(b)) - Number(shrinks(a)));
-  const sameLetters = JSON.stringify([from.cut, from.solid]) === JSON.stringify([to.cut, to.solid]);
+  const words = sameWords(from, to) ? inPlace(t) : inOrder(t, to.solid.length > 0);
   return {
     // With every hole shut in between, the hour changes in the dark.
     ...oneHour(
@@ -197,14 +197,44 @@ function reshape(from: Scene, to: Scene, t: number): Pose {
       ...carried.map(({ old, opening }, k) => between(old, opening, t, k, carried.length)),
       ...fresh.map((opening, k) => lowered(opening, inTurn(open, k, fresh.length))),
     ],
-    letters: sameLetters
-      ? lettersOf(to, 1, 0)
-      : [...lettersOf(from, 1 - smooth(shut), 0), ...lettersOf(to, settle(open), 0)],
-    leaving: { gone: clamp(t / 0.4), dx: 0 },
-    // Words wait for letters that rise past them.
-    arriving: { here: clamp(to.solid.length > 0 ? (t - 0.55) / 0.45 : (t - 0.32) / 0.6), dx: 0 },
+    letters: [
+      ...lettersOf(pick(to, from, shared), 1, 0),
+      ...lettersOf(pick(from, to, absent), words.closing, 0),
+      ...lettersOf(pick(to, from, absent), words.opening, 0),
+    ],
+    leaving: { gone: words.gone, dx: 0 },
+    arriving: { here: words.here, dx: 0 },
   };
 }
+
+/** Old words clear the wall, then new ones come. Paint waits for letters that rise past it. */
+const inOrder = (t: number, rising: boolean) => ({
+  closing: 1 - smooth(clamp(t / HANDOVER)),
+  opening: settle(clamp((t - HANDOVER) / (1 - HANDOVER))),
+  gone: clamp(t / 0.4),
+  here: clamp(rising ? (t - 0.55) / 0.45 : (t - 0.32) / 0.6),
+});
+
+/** A sentence turns from paint to light, or back, where it stands. The two overlap, so it can be read throughout. */
+const inPlace = (t: number) => ({
+  closing: 1 - smooth(clamp((t - 0.1) / 0.75)),
+  opening: smooth(clamp(t / 0.8)),
+  gone: smooth(clamp((t - 0.25) / 0.6)),
+  here: smooth(clamp(t / 0.5)),
+});
+
+/** Whether both states say the same things in the same places, whichever of them are lit. */
+function sameWords(a: Scene, b: Scene): boolean {
+  const placed = ({ cut, solid, painted }: Scene) =>
+    JSON.stringify([...cut, ...solid, ...painted].map(({ text, x, y }) => [text, x, y]).sort());
+  return placed(a) === placed(b);
+}
+
+/** One state's letters, sorted against another's. */
+const pick = (one: Scene, other: Scene, by: typeof shared) => ({
+  cut: by(one.cut, other.cut),
+  solid: by(one.solid, other.solid),
+});
 
 const shrinks = ({ old, opening }: { old: Opening; opening: Opening }) =>
   opening.w * opening.h < (old.w * old.h) / 2;
@@ -292,7 +322,7 @@ function turnOf(index: number, { columns, rows }: { columns: number; rows: numbe
   return (((index % columns) / columns) * 0.8 + ragged * 0.2) * (columns * rows - 1);
 }
 
-function lettersOf(scene: Scene, level: number, dx: number): PosedLetters[] {
+function lettersOf(scene: Pick<Scene, "cut" | "solid">, level: number, dx: number): PosedLetters[] {
   return [
     { lines: scene.cut, solid: false, level, dx },
     { lines: scene.solid, solid: true, level, dx },

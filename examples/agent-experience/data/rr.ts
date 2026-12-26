@@ -1,6 +1,6 @@
 /**
  * What rr printed, and what Riley asked for. Quotes have their spelling and punctuation cleaned
- * up; the originals and their commits are in data-sources.md, slides 2 to 4, 11 to 13.
+ * up; the originals and their commits are in data-sources.md, slides 2 to 4, 10 to 12.
  */
 export const PROGRESS = { cells: 30, started: 11, later: 27 } as const;
 
@@ -17,8 +17,8 @@ export const MAY = {
 
 /** The result line in rr's docs, shortened to its first three fields. */
 export const RESULT = '{"type":"result","status":"success","exit_code":0}';
-/** All rr said about a failed parallel run until 0.22.2, June 24, 2026. */
-export const COUNTS = '{"failed":2,"passed":1,"total":3}';
+/** What rr said about a run's failures until 0.22.2, June 24, 2026: the first of its three counts. */
+export const FAILED_COUNT = '"failed":2';
 /** One failure as rr's docs show it today. */
 export const FAILURE = [
   ["name", "test_login"],

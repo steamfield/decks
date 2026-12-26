@@ -1,6 +1,6 @@
 /**
  * Drug overdose deaths in Los Angeles County, CDC provisional counts. Each row is the total for
- * the twelve months that end in its month (data-sources.md, slides 19 to 22).
+ * the twelve months that end in its month (data-sources.md, slides 18 to 21).
  */
 export const ROWS = [
   { month: "January", deaths: 2290 },

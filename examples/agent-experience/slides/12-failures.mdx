@@ -1,0 +1,21 @@
+---
+title: Now the result lists the failures.
+---
+import { FAILURE } from '../data/rr'
+
+{/* SLIDE 12: the slot grows to the three facts an agent needs */}
+
+<Room wall={2}>
+  <Light from="noon" credit="ink" floor={930} eye={[960, 430]} sun={[0.2, 0.66]} haze={0.18} glow={0.3} />
+  <Say as="h1" x={104} y={84} size={112}>Now the result lists the failures.</Say>
+  <Say x={110} y={212} size={34} face="text" tone="dim">An example with one failure, from rr’s docs</Say>
+  <Opening id="failure-0" x={110} y={286} w={1700} h={460} />
+  {FAILURE.map(([key, value], k) => <Say key={key} as="code" x={170} y={332 + k * 126} size={54} face="mono" tone="ink">"{key}": "{value}"</Say>)}
+  <Say x={110} y={782} size={40} face="text">The full log stays on disk, and the result gives its path.</Say>
+</Room>
+
+<Notes>
+- This one's from the docs: each failed test, with the file and the error
+- The full log stays on disk, and the result says where
+- Enough to fix the test, and it can go get the rest
+</Notes>

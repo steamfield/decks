@@ -4,7 +4,7 @@ clicks: 1
 ---
 import { SORT } from '../data/cities'
 
-{/* SLIDE 8: six shut bars in alphabetical order. They slide into order and the light comes in */}
+{/* SLIDE 7: six shut bars in alphabetical order. They slide into order and the light comes in */}
 
 <Room wall={1}>
   <Say as="code" x={110} y={634} size={56} face="mono">{SORT}</Say>
@@ -22,6 +22,9 @@ import { SORT } from '../data/cities'
 </Room>
 
 <Notes>
+- First, guessing. I build a chart library. A chart is a JSON document
+- It's based on Vega-Lite, so a model has probably seen a lot of it
+- Clock: 3:10
 - Last July we audited it with one question: would an agent guess the right value, because it's the conventional one?
 - About ten things an agent would write that my library got wrong
 - The biggest: bars sorted largest to smallest. In Vega-Lite you write sort, minus y. Mine rejected it

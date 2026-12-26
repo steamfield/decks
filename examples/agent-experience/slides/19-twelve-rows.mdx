@@ -4,7 +4,7 @@ clicks: 1
 ---
 import { ADDED_UP, count, IN_2024 } from '../data/overdose'
 
-{/* SLIDE 20: each row starts a month after the one above, so the overlap is what was counted twice. Eleven shut */}
+{/* SLIDE 19: each row starts a month after the one above, so the overlap is what was counted twice. Eleven shut */}
 
 <Room wall={3}>
   <When click={0}>
@@ -12,20 +12,22 @@ import { ADDED_UP, count, IN_2024 } from '../data/overdose'
     <Say as="h1" x={104} y={42} size={76}>The agent added up twelve rows<br /> that each cover a year.</Say>
     <Say x={1810} y={58} size={28} face="text" tone="dim" align="right">Overdose deaths, Los Angeles County<br /> CDC, provisional</Say>
     <OverdoseRows />
+    <Say x={1024} y={231} size={40} face="text">February 2023 to January 2024</Say>
     <Say x={110} y={656} size={32} face="text" tone="dim">All twelve rows, added up</Say>
     <Say x={100} y={690} size={172}>{count(ADDED_UP)}</Say>
   </When>
+  <Say x={1810} y={812} size={40} face="text" align="right">January to December 2024</Say>
   <When click={1}>
     <Light from="cold" credit="ink" floor={880} eye={[1010, 430]} sun={[0.14, 0.62]} haze={0.2} glow={0.35} thick={70} />
     <Say as="h1" x={104} y={72} size={92}>The December row is the total for 2024.</Say>
-    <Say x={110} y={184} size={30} face="text" tone="dim">Overdose deaths, Los Angeles County, January to December 2024. CDC, provisional</Say>
+    <Say x={110} y={184} size={30} face="text" tone="dim">Overdose deaths, Los Angeles County. CDC, provisional</Say>
     <OverdoseRows decemberOnly />
     <Say x={150} y={262} size={520} face="poster" cut="standing">{count(IN_2024)}</Say>
   </When>
 </Room>
 
 <Notes>
-- In that CDC table, every row is already a twelve-month total
+- In that CDC table, every row is already a twelve-month total. The first runs from February 2023 to January 2024, and the last is all of 2024
 - The agent added up twelve of them, so it counted the same deaths over and over
 - Nothing we gave it said not to
 

@@ -44,7 +44,7 @@ test("a browser without WebGL shows the still under the slide's own words", asyn
         args[0] === "webgl2" ? null : Reflect.apply(target, canvas, args),
     });
   });
-  await page.goto(`${server.url}#/19`);
+  await page.goto(`${server.url}#/18`);
   await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
   await expect(active(page).locator("img")).toHaveJSProperty("naturalWidth", 1920);
   await expect(page.locator("canvas")).toHaveCount(0);
@@ -54,7 +54,7 @@ test("the overview and the presenter's window show stills", async ({ page }) => 
   await page.goto(`${server.url}#/overview`);
   await expect(page.getByText("Seven had folded into narrow columns.")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
-  await page.goto(`${server.url}#/presenter/11`);
+  await page.goto(`${server.url}#/presenter/10`);
   await expect(page.getByText("At first, agents read the whole test log.").first()).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
 });
