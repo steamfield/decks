@@ -2,7 +2,7 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: 2026-12-26. Timebox: none. Landing branch: deliver/docs-examples.
+Status: done, 2026-12-26. Started: 2026-12-26. Timebox: none. Landing branch: deliver/docs-examples.
 Gate: `cd site && make lint check test build e2e` (lint to build takes about 20 s; e2e runs 180 tests on one worker, several minutes). Filtered tests: `cd site && bunx vitest run <file>`. Typecheck: `cd site && make check`.
 Runner: plain commands. `.rr.yaml` has no site tasks and `.github/workflows` never builds `site/`, so this gate is the only one that covers it. Phases that touch `examples/` also run `rr rd-check`.
 Worktree setup: `bun install --frozen-lockfile && (cd packages/decks && bun run build) && cd site && CI=1 make install`. Lanes need no deck builds; the landing checkout also runs `make demo-build`.
