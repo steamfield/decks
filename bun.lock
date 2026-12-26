@@ -35,6 +35,16 @@
         "yaml": "^2.9.1",
       },
     },
+    "examples/agent-experience": {
+      "name": "@steamfield/example-agent-experience",
+      "dependencies": {
+        "@fontsource-variable/archivo": "6.0.0",
+        "@fontsource-variable/martian-mono": "6.0.0",
+        "@steamfield/decks": "workspace:*",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+    },
     "examples/agent-hero": {
       "name": "@steamfield/example-agent-hero",
       "dependencies": {
@@ -462,7 +472,11 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@6.0.0", "", {}, "sha512-dWLt400bTsv722kvSHbtY82TljY6zreUEJijKQtJfbrR3hv9jO/xknO0wrYQegcWAe0Ymf3HGjjJ6cuAb01QyA=="],
+
     "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@5.3.0", "", {}, "sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw=="],
+
+    "@fontsource-variable/martian-mono": ["@fontsource-variable/martian-mono@6.0.0", "", {}, "sha512-7ceLF9LUp3h1gBft7Ic2mD59zzB/k6sDSg/5+0yY8Z0oZdAisJeZAqGcdOdfwK3sLw8YAFHgoFyNPROQMR54fA=="],
 
     "@fontsource-variable/orbitron": ["@fontsource-variable/orbitron@5.3.0", "", {}, "sha512-KwW0YX1DJNqF0v86W1hZonuauypCFaltGdpB6qwCeu5bUyHoFpeZ84aAjChZSRF7RWZFithg/il0nMwYxJgqDA=="],
 
@@ -705,6 +719,8 @@
     "@shikijs/vscode-textmate": ["@shikijs/vscode-textmate@10.1.0", "", {}, "sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ=="],
 
     "@steamfield/decks": ["@steamfield/decks@workspace:packages/decks"],
+
+    "@steamfield/example-agent-experience": ["@steamfield/example-agent-experience@workspace:examples/agent-experience"],
 
     "@steamfield/example-agent-hero": ["@steamfield/example-agent-hero@workspace:examples/agent-hero"],
 

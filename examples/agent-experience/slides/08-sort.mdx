@@ -1,0 +1,40 @@
+---
+title: My chart library rejected the usual way to sort bars.
+clicks: 1
+---
+import { SORT } from '../data/cities'
+
+{/* SLIDE 8: six shut bars in alphabetical order. They slide into order and the light comes in */}
+
+<Room wall={1}>
+  <Say as="code" x={110} y={634} size={56} face="mono">{SORT}</Say>
+  <When click={0}>
+    <Light from="morning" floor={880} eye={[960, 430]} sun={[0.42, 0.72]} ambient={0.075} />
+    <Say as="h1" x={104} y={108} size={94}>My chart library<br /> rejected the usual<br /> way to sort bars.</Say>
+    <CityBars />
+  </When>
+  <When click={1}>
+    <Light from="noon" floor={880} eye={[1010, 430]} sun={[0.3, 0.78]} haze={0.6} />
+    <Say as="h1" x={104} y={108} size={94}>The library<br /> now accepts<br /> that sort.</Say>
+    <CityBars sorted />
+    <Say x={112} y={738} size={28} face="text" tone="dim">Sales tax paid to six Texas cities,<br /> January to November 2026.<br /> Texas Comptroller</Say>
+  </When>
+</Room>
+
+<Notes>
+- Last July we audited it with one question: would an agent guess the right value, because it's the conventional one?
+- About ten things an agent would write that my library got wrong
+- The biggest: bars sorted largest to smallest. In Vega-Lite you write sort, minus y. Mine rejected it
+- Worse than the errors: options that did nothing, and one default that drew a different chart
+- I could have written better docs, but the agent has already typed its guess by then
+
+[click]
+- So we made the guesses work
+- Where one still can't, the error says what to write instead
+
+If asked
+- The audit predicted what agents would write. It didn't count failures
+
+If long
+- Cut "worse than the errors"
+</Notes>

@@ -1,0 +1,36 @@
+---
+title: At first, agents read the whole test log.
+clicks: 1
+---
+import { RUN } from '../data/rr'
+
+{/* SLIDE 11: one hole for each of 5,043 tests. The passes shut and the two failures open up */}
+
+<Room wall={2}>
+  <When click={0}>
+    <Light from="noon" credit="ink" floor={920} eye={[960, 540]} sun={[0.2, 0.5]} haze={0.3} glow={0.5} thick={5} />
+    <Say as="h1" x={104} y={72} size={100}>At first, agents read the whole test log.</Say>
+    <Say x={110} y={190} size={34} face="text" tone="dim">One run in December 2026: {RUN.passed.toLocaleString('en-US')} tests passed and {RUN.failed.length} failed. Each opening is one test.</Say>
+    <TestRun />
+    <Alt>The wall is a grid of thousands of small openings, one for each test.</Alt>
+  </When>
+  <When click={1}>
+    <Light from="noon" credit="ink" floor={920} eye={[960, 480]} sun={[0.2, 0.6]} haze={0.28} glow={0.4} />
+    <Say as="h1" x={104} y={72} size={100}>They needed the two that failed.</Say>
+    <Say x={110} y={190} size={34} face="text" tone="dim">The log was {RUN.logLines.toLocaleString('en-US')} lines long.</Say>
+    <TestRun failuresOnly />
+  </When>
+</Room>
+
+<Notes>
+- When I first gave rr to agents, they read the whole log
+- Most test runners print a line for everything that passes
+- One of my runs from December: 5,041 passed, two failed
+
+[click]
+- 4,387 lines. An agent fixing those two doesn't need the other 5,041
+
+If asked
+- That run is from the public Decks repo, the framework these slides are built with
+- Where the two sit in the grid is schematic
+</Notes>

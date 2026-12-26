@@ -1,0 +1,23 @@
+---
+title: We save questions with known answers.
+---
+import { count, IN_2024 } from '../data/overdose'
+import { SAVED_QUESTIONS } from '../data/counts'
+
+{/* SLIDE 28: a question and its answer share one opening */}
+
+<Room wall={4}>
+  <Light from="late" credit="ink" floor={890} eye={[960, 430]} sun={[0.18, 0.66]} haze={0.14} glow={0.14} />
+  <Say as="h1" x={104} y={84} size={94}>We save questions with known answers.</Say>
+  <Opening id="command" x={110} y={270} w={1700} h={430} />
+  <Say x={160} y={330} size={60} tone="ink" leading={1.14}>Overdose deaths,<br /> Los Angeles County,<br /> 2024</Say>
+  <Say x={900} y={326} size={312} face="poster" cut="standing">{count(IN_2024)}</Say>
+  <Say x={110} y={740} size={44} face="text">{SAVED_QUESTIONS} so far. We worked out each answer ourselves.</Say>
+</Room>
+
+<Notes>
+- Test. Save questions with answers you worked out yourself
+- We have twenty, and Los Angeles is one of them
+- Ask again after every change, through the real product, the way an agent would
+- You can do all three without an evaluation platform
+</Notes>

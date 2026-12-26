@@ -1,0 +1,43 @@
+---
+title: In January I added a flag for agents.
+clicks: 1
+---
+import { JANUARY, MAY } from '../data/rr'
+
+{/* SLIDE 3: two openings, one for people and one for agents, trade sizes between January and May */}
+
+<Room>
+  <Light from="morning" credit="ink" floor={880} eye={[940, 400]} sun={[0.24, 0.72]} haze={0.32} glow={0.42} />
+  <When click={0}>
+    <Say as="h1" x={104} y={84} size={100}>In January I added a flag for agents.</Say>
+    <Opening id="people" x={110} y={290} w={1180} h={500} />
+    <Opening id="agents" x={1420} y={680} w={390} h={110} />
+    <Say as="blockquote" x={176} y={336} size={88} tone="ink" width={1080}>“{JANUARY.quote}”</Say>
+    <Say x={178} y={704} size={38} face="text" tone="ink">Default output, for people</Say>
+    <Say x={1420} y={612} size={44}>Agents</Say>
+    <Say as="code" x={1450} y={708} size={36} face="mono" tone="ink">{JANUARY.flag}</Say>
+  </When>
+  <When click={1}>
+    <Say as="h1" x={104} y={84} size={100}>In May I made agents the default.</Say>
+    <Opening id="people" x={110} y={680} w={390} h={110} />
+    <Opening id="agents" x={630} y={290} w={1180} h={500} />
+    <Say as="blockquote" x={686} y={336} size={78} tone="ink" width={1080}>“{MAY.quote}”</Say>
+    <Say x={688} y={704} size={38} face="text" tone="ink">Default output, for agents</Say>
+    <Say x={110} y={612} size={44}>People</Say>
+    <Say as="code" x={160} y={708} size={36} face="mono" tone="ink">{MAY.flag}</Say>
+  </When>
+</Room>
+
+<Notes>
+- Five days in, I wanted my agents to use it too
+- Wrote down what they'd need: no streams, no animations
+- "To be clear, this shouldn't affect the main human flows"
+- So: a flag for agents
+
+[click]
+- May: "opt in via flag, not the other way around"
+- Now I'm the one who needs a flag
+
+If asked
+- Spelling in both quotes is cleaned up
+</Notes>

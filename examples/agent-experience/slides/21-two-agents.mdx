@@ -1,0 +1,28 @@
+---
+title: Two agents made the same mistake, and one caught it.
+---
+import { ADDED_UP, ANSWERED, count } from '../data/overdose'
+
+{/* SLIDE 21: the same wrong number twice, at the same size */}
+
+<Room wall={3}>
+  <Light from="cold" floor={900} eye={[960, 430]} sun={[0.1, 0.66]} haze={0.24} glow={0.2} thick={56} />
+  <Say as="h1" x={104} y={72} size={100} leading={1.03}>Two agents made the same mistake,<br /> and one caught it.</Say>
+  <Say x={110} y={296} size={32} face="text" tone="dim">Two different models, about ten minutes apart</Say>
+  <Opening id="caught" x={110} y={362} w={590} h={300} />
+  <Opening id="panel" x={750} y={362} w={1060} h={300} />
+  <Say x={148} y={430} size={154} face="poster" cut="standing">{count(ADDED_UP)}</Say>
+  <Say x={800} y={430} size={154} face="poster" cut="standing">{ANSWERED}</Say>
+  <Say x={110} y={700} size={40} face="text">This one noted that it<br /> “looks about 12 times too<br /> high” and reread the rows.</Say>
+  <Say x={750} y={700} size={40} face="text">This one gave the number as its<br /> answer, with a chart.</Say>
+</Room>
+
+<Notes>
+- About ten minutes earlier, another agent testing the same tools got the same wrong number
+- But it stopped, because the number looked about twelve times too high, and went back and read the rows
+- It was a different model
+- You don't get to pick which model your users bring
+
+If asked
+- Claude Opus 5.6 doubted it. The product's local default, glm-5.3-flash, answered with it
+</Notes>

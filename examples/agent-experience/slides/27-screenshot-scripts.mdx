@@ -1,0 +1,31 @@
+---
+title: Agents wrote 735 one-off screenshot scripts.
+clicks: 1
+---
+import { SCRIPTS } from '../data/counts'
+
+{/* SLIDE 27: a small screen for each script. All but one shut, and that one becomes the command */}
+
+<Room wall={4}>
+  <When click={0}>
+    <Light from="late" credit="ink" floor={920} eye={[960, 540]} sun={[0.24, 0.52]} haze={0.35} glow={0.5} thick={12} />
+    <Say as="h1" x={104} y={72} size={88}>Agents wrote {SCRIPTS.written} one-off screenshot scripts.</Say>
+    <Say x={110} y={188} size={34} face="text" tone="dim">In {SCRIPTS.sessions} sessions. An agent found them by reading the session logs.</Say>
+    <Scripts />
+    <Alt>The wall is a grid of small openings shaped like screens, one for each script.</Alt>
+  </When>
+  <When click={1}>
+    <Light from="late" floor={920} eye={[960, 430]} sun={[-0.12, 0.62]} haze={0.3} glow={0.35} />
+    <Say as="h1" x={104} y={72} size={88}>Now they have one command for it.</Say>
+    <Say x={110} y={188} size={34} face="text" tone="dim">It photographs a page at two widths, in light and dark.</Say>
+    <Scripts replaced />
+  </When>
+</Room>
+
+<Notes>
+- You can also have an agent read through old sessions and look for the same thing
+- When I did that this December, it found 735 one-off screenshot scripts across 202 sessions
+
+[click]
+- Now they have one command for it
+</Notes>

@@ -1,0 +1,36 @@
+@import "@fontsource-variable/archivo/index.css";
+@import "@fontsource-variable/martian-mono/standard.css";
+
+:root {
+  color-scheme: dark;
+  --ax-concrete: #0c0d10;
+  --ax-paint: #f1ece2;
+  --ax-paint-dim: #cfcbc3;
+  --ax-paint-quiet: #8c8b89;
+  --ax-ink: #0e0d10;
+  --ax-selection: rgb(255 150 70 / 45%);
+  --ax-sans: "Archivo Variable", Arial, sans-serif;
+  --ax-mono: "Martian Mono Variable", Menlo, monospace;
+  --ax-fade: var(--deck-dur-slow, 600ms);
+}
+
+body {
+  margin: 0;
+  background: var(--ax-concrete);
+}
+
+[data-deck-slide] {
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  color: var(--ax-paint-dim);
+  font-family: var(--ax-sans);
+}
+
+[data-deck-slide]:has([data-ax-credit="ink"]) [data-deck-layer="credit"] {
+  color: var(--ax-ink);
+
+  .rd-credit {
+    opacity: 0.85;
+  }
+}

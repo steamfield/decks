@@ -1,0 +1,25 @@
+---
+title: This is what rr prints today.
+---
+import { RESULT } from '../data/rr'
+
+{/* SLIDE 4: both openings become one slot. From here, dark monospace over light is tool output */}
+
+<Room>
+  <Light from="morning" floor={880} eye={[940, 420]} sun={[-0.12, 0.66]} haze={0.2} glow={0.34} />
+  <Say as="h1" x={104} y={120} size={116}>This is what rr prints today.</Say>
+  <Opening id="agents" x={-480} y={400} w={2880} h={170} />
+  <Say as="code" x={110} y={443} size={60} face="mono" tone="ink">{RESULT}</Say>
+  <Say x={110} y={612} size={36} face="text" >Shortened from rr’s docs. Adding --pretty brings back the spinner and colors.</Say>
+</Room>
+
+<Notes>
+- JSON. If I want the colors, I have to ask
+- The flag is called pretty
+- I'm Riley. Today agents run this tool far more than I do
+- Most of what I build now starts with them: a data platform, a chart library, a diagram tool
+- Five checks to run on your own tools. You don't need any of mine
+
+If asked
+- No usage counts for rr: "far more than I do" is what I see day to day
+</Notes>

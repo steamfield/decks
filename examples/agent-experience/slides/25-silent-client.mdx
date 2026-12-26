@@ -1,0 +1,40 @@
+---
+title: One client made 351 calls and never got a result.
+clicks: 1
+---
+import { SILENT } from '../data/counts'
+
+{/* SLIDE 25: a shut opening for each call. Then results start to arrive */}
+
+<Room wall={4}>
+  <When click={0}>
+    <Light from="late" floor={920} eye={[960, 430]} sun={[0.22, 0.62]} ambient={0.085} />
+    <Say as="h1" x={104} y={72} size={92}>One client made {SILENT.calls} calls and never<br /> got a result.</Say>
+    <SilentCalls />
+    <Alt>A grid of shut openings, one for each call. No light comes through.</Alt>
+  </When>
+  <When click={1}>
+    <Light from="late" floor={920} eye={[960, 430]} sun={[0.22, 0.62]} haze={0.6} ambient={0.05} thick={40} />
+    <Say as="h1" x={104} y={72} size={92}>I made one field optional, and it<br /> worked within a day.</Say>
+    <SilentCalls answered />
+    <Alt>Under the shut openings, a new row is open and full of light.</Alt>
+  </When>
+  <Say x={110} y={280} size={32} face="text" tone="dim">OpenData’s query tool, August 28 to November 14, 2026</Say>
+</Room>
+
+<Notes>
+- You can do those four before you ship. The fifth is for afterward, and it's three habits
+- Watch. I had a required field on my query tool, with a really good error message
+- In November I grouped the logs by client. One had never gotten a result. 351 calls
+- It looks like a script, so I can't tell you there was a model behind it
+- But nobody told me, for months
+
+[click]
+- I made the field optional, and it started working within a day
+- Clock: 12:00
+
+If asked
+- The field wanted one sentence describing the query
+- Say "client", never "agent"
+- The lit row stands for results arriving, not a count
+</Notes>

@@ -1,0 +1,20 @@
+---
+title: Then rr printed only counts.
+---
+import { COUNTS } from '../data/rr'
+
+{/* SLIDE 12: the room closes to one slot with nothing useful in it */}
+
+<Room wall={2}>
+  <Light from="noon" credit="ink" floor={940} eye={[960, 420]} sun={[-0.14, 0.7]} haze={0.16} glow={0.3} near={1.6} />
+  <Opening id="failure-0" x={-480} y={150} w={2880} h={280} />
+  <Say as="code" x={104} y={222} size={92} face="mono" tone="ink">{COUNTS}</Say>
+  <Say as="h1" x={98} y={510} size={140}>Then rr printed only counts.</Say>
+  <Say x={110} y={690} size={52} face="text">It didn’t say which two failed, so agents ran everything again.</Say>
+</Room>
+
+<Notes>
+- Then I went too far the other way
+- Failed, two. Passed, one. Total, three. Which two?
+- So agents ran the whole suite again just to see the failure
+</Notes>

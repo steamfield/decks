@@ -1,0 +1,31 @@
+---
+title: On a census table, we changed the default view.
+---
+import { MIGRATION } from '../data/counts'
+
+{/* SLIDE 23: the sky clears. The old view's number is in the dark */}
+
+export const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString('en-US')}`
+
+<Room wall={3}>
+  <Light from="afternoon" floor={900} eye={[960, 430]} sun={[-0.26, 0.7]} haze={0.16} glow={0.1} />
+  <Say as="h1" x={104} y={72} size={100} leading={1.03}>On a census table, we changed<br /> the default view.</Say>
+  <Say x={110} y={296} size={32} face="text" tone="dim">California’s net migration, from the same query. 2024 American Community Survey</Say>
+  <Opening id="old" x={110} y={362} w={700} h={320} shut recess />
+  <Opening id="panel" x={870} y={362} w={940} h={320} />
+  <Say x={150} y={446} size={150} tone="dim">{signed(MIGRATION.everyRow)}</Say>
+  <Say x={908} y={432} size={184} face="poster" cut="standing">{signed(MIGRATION.defaultView)}</Say>
+  <Say x={110} y={712} size={40} face="text">Every row, including<br /> arrivals from abroad</Say>
+  <Say x={870} y={712} size={40} face="text">The new default view, with only<br /> moves between states and DC</Say>
+</Room>
+
+<Notes>
+- A warning still depends on the agent reading it. Where we can, we fix the default instead
+- A census table of moves between states also has a row for people arriving from other countries
+- Add up every row, and California gained about 52,000 people
+- It actually lost about 254,000 to other states
+- Now the default view has only moves between states, and the same query gets the right answer
+
+If long
+- Cut this slide. Saves 25 seconds
+</Notes>

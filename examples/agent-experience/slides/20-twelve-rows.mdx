@@ -1,0 +1,38 @@
+---
+title: The agent added up twelve rows that each cover a year.
+clicks: 1
+---
+import { ADDED_UP, count, IN_2024 } from '../data/overdose'
+
+{/* SLIDE 20: each row starts a month after the one above, so the overlap is what was counted twice. Eleven shut */}
+
+<Room wall={3}>
+  <When click={0}>
+    <Light from="cold" floor={880} eye={[900, 430]} sun={[-0.24, 0.68]} haze={0.35} glow={0.5} thick={44} />
+    <Say as="h1" x={104} y={42} size={76}>The agent added up twelve rows<br /> that each cover a year.</Say>
+    <Say x={1810} y={58} size={28} face="text" tone="dim" align="right">Overdose deaths, Los Angeles County<br /> CDC, provisional</Say>
+    <OverdoseRows />
+    <Say x={110} y={656} size={32} face="text" tone="dim">All twelve rows, added up</Say>
+    <Say x={100} y={690} size={172}>{count(ADDED_UP)}</Say>
+  </When>
+  <When click={1}>
+    <Light from="cold" credit="ink" floor={880} eye={[1010, 430]} sun={[0.14, 0.62]} haze={0.2} glow={0.35} thick={70} />
+    <Say as="h1" x={104} y={72} size={92}>The December row is the total for 2024.</Say>
+    <Say x={110} y={184} size={30} face="text" tone="dim">Overdose deaths, Los Angeles County, January to December 2024. CDC, provisional</Say>
+    <OverdoseRows decemberOnly />
+    <Say x={150} y={262} size={520} face="poster" cut="standing">{count(IN_2024)}</Say>
+  </When>
+</Room>
+
+<Notes>
+- In that CDC table, every row is already a twelve-month total
+- The agent added up twelve of them, so it counted the same deaths over and over
+- Nothing we gave it said not to
+
+[click]
+- The real number is 1,829
+- One of our own saved views added them up the same way
+
+If asked
+- Provisional counts, so the figure can still change
+</Notes>

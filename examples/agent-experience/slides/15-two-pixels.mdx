@@ -1,0 +1,23 @@
+---
+title: The tool now prints both widths.
+---
+import { WIDTHS } from '../data/counts'
+
+{/* SLIDE 15: the camera is close to the wall. The slots' ends differ by two pixels, at 40 times life size */}
+
+<Room wall={2}>
+  <Light from="noon" credit="ink" floor={960} eye={[1100, 420]} sun={[-0.16, 0.62]} haze={0.16} glow={0.28} thick={120} near={2.4} />
+  <Opening id="needs" x={-480} y={120} w={2020} h={220} />
+  <Opening id="has" x={-480} y={400} w={1940} h={220} />
+  <Say x={104} y={168} size={92} face="mono" tone="ink">It needs {WIDTHS.needs} px</Say>
+  <Say x={104} y={448} size={92} face="mono" tone="ink">its column has {WIDTHS.has}</Say>
+  <Say x={1496} y={478} size={54}>2 px too wide</Say>
+  <Say as="h1" x={102} y={700} size={112}>The tool now prints both widths.</Say>
+  <Say x={110} y={842} size={34} face="text" >The gap is drawn at 40 times its actual size.</Say>
+</Room>
+
+<Notes>
+- Now there's a check. It prints the size of every diagram and says which ones turned
+- It tells you that you missed by two pixels, and which name to shorten
+- Then it saves pictures, so the agent can look at its own work
+</Notes>

@@ -1,0 +1,33 @@
+---
+title: I built rr to run my tests on other machines.
+clicks: 1
+---
+import { PROGRESS } from '../data/rr'
+
+{/* SLIDE 2: rr's progress bar as thirty holes in the wall, in rr's own colours */}
+
+export const first = (n) => Array.from({ length: n }, (_, k) => k)
+
+<Room>
+  <When click={0}>
+    <Light from="screen" floor={800} eye={[960, 330]} sun={[0.16, 0.72]} haze={0.9} />
+    <Say as="h1" x={104} y={96} size={116} leading={1}>I built rr to run my tests<br /> on other machines.</Say>
+    <Cells id="bar" x={110} y={430} w={1692} h={250} columns={PROGRESS.cells} hole={[45, 250]} lit={first(PROGRESS.started)} tint="blue" />
+    <Alt>A progress bar cut into the wall, about a third full, with blue light coming through.</Alt>
+  </When>
+  <When click={1}>
+    <Light from="screen" floor={800} eye={[1040, 330]} sun={[-0.1, 0.72]} haze={0.9} />
+    <Say as="h1" x={104} y={96} size={116} leading={1}>It had a spinner, colors<br /> and a progress bar.</Say>
+    <Cells id="bar" x={110} y={430} w={1692} h={250} columns={PROGRESS.cells} hole={[45, 250]} lit={first(PROGRESS.later)} tint="green" />
+    <Alt>The progress bar fills and turns green.</Alt>
+  </When>
+</Room>
+
+<Notes>
+- rr runs my tests on other machines, not my laptop
+- January 2026
+
+[click]
+- Spinner, colors, progress bar
+- I was the one watching it run
+</Notes>

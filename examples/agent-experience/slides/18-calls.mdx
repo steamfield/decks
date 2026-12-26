@@ -1,0 +1,36 @@
+---
+title: One research task took an agent 72 calls.
+clicks: 1
+---
+import { CALLS } from '../data/counts'
+
+{/* SLIDE 18: a slit for each call. Sixty-four of them shut */}
+
+export const every = CALLS.before / CALLS.after
+
+<Room wall={3}>
+  <When click={0}>
+    <Light from="overcast" credit="ink" floor={890} eye={[960, 430]} sun={[0.2, 0.62]} haze={0.7} glow={0.7} thick={46} />
+    <Say as="p" x={92} y={60} size={320} face="poster" cut="through">{CALLS.before} calls</Say>
+    <Say as="h1" x={1810} y={102} size={50} align="right" leading={1.12}>One research task<br /> took an agent<br /> {CALLS.before} calls.</Say>
+    <Say x={1810} y={290} size={30} face="text" tone="dim" align="right">Healthcare costs, March 2026</Say>
+    <Cells id="calls" x={110} y={420} w={1700} h={440} columns={CALLS.before} hole={[11, 440]} />
+  </When>
+  <When click={1}>
+    <Light from="overcast" floor={890} eye={[960, 430]} sun={[-0.1, 0.62]} haze={0.7} glow={0.7} thick={46} />
+    <Say as="p" x={92} y={60} size={320} face="poster" cut="through">{CALLS.after} calls</Say>
+    <Say as="h1" x={1810} y={102} size={50} align="right" leading={1.12}>We fixed what it said<br /> was hard, and the same<br /> task took {CALLS.after}.</Say>
+    <Say x={1810} y={290} size={30} face="text" tone="dim" align="right">Healthcare costs, March 2026</Say>
+    <Cells id="calls" x={110} y={420} w={1700} h={440} columns={CALLS.before} hole={[11, 440]} lit={Array.from({ length: CALLS.after }, (_, k) => k * every + 4)} />
+  </When>
+</Room>
+
+<Notes>
+- Last March: a research task on healthcare costs. 72 calls
+- I asked the agent what hurt, and we fixed those things
+
+[click]
+- Same task, 8 calls. I published that, and I was proud of it
+- But I'd measured calls and tokens
+- I don't remember anyone checking the numbers against the source
+</Notes>

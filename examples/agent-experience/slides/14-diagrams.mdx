@@ -1,0 +1,40 @@
+---
+title: An agent drew fifteen connected diagrams.
+clicks: 1
+---
+
+{/* SLIDE 14: one opening for each diagram. Seven fold into columns */}
+
+<Room wall={2}>
+  <When click={0}>
+    <Light from="noon" floor={900} eye={[1000, 430]} sun={[0.22, 0.7]} haze={0.5} glow={0.7} thick={40} />
+    <Say as="h1" x={104} y={108} size={94}>An agent drew<br /> fifteen connected<br /> diagrams.</Say>
+    <Say x={110} y={650} size={38} face="text" tone="dim">All fifteen compiled<br /> on the first try.</Say>
+    <Diagrams />
+    <Alt>Fifteen wide openings, one for each diagram.</Alt>
+  </When>
+  <When click={1}>
+    <Light from="noon" floor={900} eye={[1000, 430]} sun={[0.3, 0.74]} haze={0.5} glow={0.7} thick={40} />
+    <Say as="h1" x={104} y={108} size={94}>Seven had folded<br /> into narrow<br /> columns.</Say>
+    <Say x={110} y={650} size={38} face="text" tone="dim">The tool had measured all of them<br /> and didn’t report it.</Say>
+    <Diagrams folded />
+    <Alt>Seven of the fifteen openings are now tall and narrow.</Alt>
+  </When>
+</Room>
+
+<Notes>
+- Pictures are harder
+- I also have a diagram tool. An agent drew one system as fifteen connected diagrams
+- All fifteen compiled first try
+
+[click]
+- Seven had collapsed into narrow columns
+- The tool had measured every one and didn't say so
+- So the agent wrote four throwaway scripts to find out
+
+If asked
+- Which seven are upright here is schematic
+
+If long
+- Cut this slide and the next one. Saves a minute
+</Notes>

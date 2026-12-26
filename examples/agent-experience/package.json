@@ -1,0 +1,12 @@
+{
+  "name": "@steamfield/example-agent-experience",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/archivo": "6.0.0",
+    "@fontsource-variable/martian-mono": "6.0.0",
+    "@steamfield/decks": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

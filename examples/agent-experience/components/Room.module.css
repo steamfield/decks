@@ -1,0 +1,129 @@
+.room {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--ax-concrete);
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+/* A plate shows 2560x1440 page pixels around the page's centre. */
+.plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2560px;
+  height: 1440px;
+  max-width: none;
+  translate: -50% -50%;
+}
+
+/* The room is usually open before anyone could see this. */
+.room[data-state="opening"] .plate {
+  animation: appear var(--ax-fade) 1.2s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.page {
+  position: absolute;
+  left: calc((var(--deck-w) - 1920) / 2 * 1px);
+  top: calc((var(--deck-h) - 1080) / 2 * 1px);
+  width: 1920px;
+  height: 1080px;
+}
+
+.say {
+  position: absolute;
+  margin: 0;
+  width: max-content;
+  font-size: calc(var(--size) * var(--deck-text-scale, 1));
+  font-style: normal;
+  font-synthesis: none;
+}
+
+.say[data-face="head"] {
+  font-weight: 620;
+  line-height: 1.02;
+  letter-spacing: -0.032em;
+}
+
+.say[data-face="poster"] {
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.038em;
+}
+
+.say[data-face="text"] {
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+
+.say[data-face="mono"] {
+  font-family: var(--ax-mono);
+  font-stretch: 75%;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+  font-variant-ligatures: none;
+}
+
+.say[data-tone="wall"] {
+  color: var(--ax-paint);
+}
+
+.say[data-tone="dim"] {
+  color: var(--ax-paint-dim);
+}
+
+.say[data-tone="quiet"] {
+  color: var(--ax-paint-quiet);
+}
+
+.say[data-tone="ink"] {
+  color: var(--ax-ink);
+}
+
+.say[data-align="right"] {
+  translate: -100%;
+  text-align: right;
+}
+
+.say[data-align="center"] {
+  translate: -50%;
+  text-align: center;
+}
+
+/* Cut letters are part of the wall: the plate or the live room shows them, at one size. */
+.say[data-cut] {
+  font-size: var(--size);
+  -webkit-text-fill-color: transparent;
+}
+
+/* The live room draws the words, so the page's own are only there to select and to read out. */
+.room[data-state="live"] .say,
+.room[data-state="opening"] .say {
+  -webkit-text-fill-color: transparent;
+}
+
+.say ::selection,
+.say::selection {
+  background: var(--ax-selection);
+}
+
+.alt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: clip;
+  clip-path: inset(50%);
+}

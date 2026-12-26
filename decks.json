@@ -16,6 +16,9 @@
   "agents": {
     "dir": "examples/building-for-agents"
   },
+  "ax": {
+    "dir": "examples/agent-experience"
+  },
   "tides-slide": {
     "dir": "examples/tides-slide"
   },
