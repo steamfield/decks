@@ -9,6 +9,8 @@ import { type Light, PAGE, type Scene } from "./scene";
 /** Seconds each move takes, and the first sunrise of the talk. */
 const SECONDS: Record<MoveKind, number> = { rise: 1.8, reshape: 1.5, walk: 2.2 };
 const SUNRISE = 5.5;
+/** A page that plays the deck in a frame covers it with a picture until the first state settles. */
+const FRAMED = window.parent !== window;
 /** What is left of a move when the speaker has already asked for the next one. */
 const HURRY = 0.16;
 /** How long the view keeps leaning toward a pointer that has stopped moving. */
@@ -104,7 +106,7 @@ export function openRoom(onLost: (cause: Error) => void): Room {
     const progress = { t: 0 };
     const tween = gsap.to(progress, {
       t: 1,
-      duration: kind === "rise" && to.scene.sunrise ? SUNRISE : SECONDS[kind],
+      duration: kind === "rise" && to.scene.sunrise && !FRAMED ? SUNRISE : SECONDS[kind],
       ease: "none",
       onComplete: () => finish(to),
       onReverseComplete: () => finish(move?.from ?? to),

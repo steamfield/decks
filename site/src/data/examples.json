@@ -11,6 +11,18 @@
       "loop": true
     },
     {
+      "name": "agent-experience",
+      "startSlide": 1,
+      "provenance": "talk",
+      "featured": {
+        "label": "The user who never complains",
+        "hint": "Press Play, or step through with the arrow keys. The room is drawn live."
+      },
+      "attribution": {
+        "label": "Riley Hilliard’s talk for the Texas AI Summit, March 2027"
+      }
+    },
+    {
       "name": "motion-reel",
       "startSlide": 1,
       "provenance": "agent",

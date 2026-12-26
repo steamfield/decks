@@ -257,23 +257,25 @@ async function record(page, port, name) {
  * settled, so the entrance has drawn and the picture matches the first frame
  * the player shows after PLAY. Returns a 1920x1080 PNG buffer.
  */
-async function poster(page, port, name, { startSlide, startBeat }) {
+async function poster(page, port, name, { startSlide, startBeat, states }) {
+  // A story slide's card can arrive after the deck settles; a slide without one has none to wait for.
+  const card = states?.some((s) => s.slide === startSlide && s.beat === startBeat && s.lead);
   await page.goto(`http://localhost:${port}/__harness.html`);
   const query = startBeat ? `?clicks=${startBeat}` : "";
   await page.evaluate((src) => {
     document.getElementById("deck").src = src;
   }, `/d/${name}/index.html?decks-bridge#/${startSlide}${query}`);
   await page.waitForFunction(
-    ([slide, beat, featured]) =>
+    ([slide, beat, card]) =>
       window.messages.some(
         (m) =>
           m.type === "decks:state" &&
           m.settled &&
           m.slide === slide &&
           m.beat === beat &&
-          (!featured || m.lead),
+          (!card || m.lead),
       ),
-    [startSlide, startBeat, Boolean(entryOf(name)?.featured)],
+    [startSlide, startBeat, Boolean(card)],
     { timeout: 30_000, polling: 100 },
   );
   return page.locator("#deck").screenshot();
