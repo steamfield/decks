@@ -14,6 +14,7 @@ packages/{core,runtime,motion,node,kit}   the framework, private workspaces (@re
 packages/decks/                           the published package: bundles the five, subpath exports
 examples/                                 decks: building-for-agents, opendata-pitch, aisd-showcase,
                                           texas-2026, how-a-key-press-moves (the motion bar),
+                                          agent-experience (one WebGL room across the whole talk),
                                           theme-sample (one slide of each kind), and
                                           the basic, motion, motion-stress and tides-slide fixtures
 plugins/decks/                            the Claude Code plugin (skills, agent, hooks); marketplace

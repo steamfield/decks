@@ -217,8 +217,11 @@ vec3 ground(vec2 p, out float z) {
 // Walks back along the line of sight and asks, at each step, whether that air can see the sun.
 vec3 shafts(vec2 p, float from, float jitter) {
   vec3 air = vec3(0.0);
-  const int STEPS = 36;
+  const int STEPS = 48;
   const float FAR = 1500.0;
+  // A step can pass a whole slit, so each reads as wide a patch of the wall as it moves across.
+  vec2 stride = ((uEye - p) / VIEWER - uSun) * (FAR - from) / float(STEPS);
+  float wide = log2(max(1.0, 0.5 * length(stride)));
   for (int i = 0; i < STEPS; i++) {
     float z = mix(from, FAR, (float(i) + jitter) / float(STEPS));
     vec2 q = p + (uEye - p) * (z / VIEWER);
@@ -226,7 +229,7 @@ vec3 shafts(vec2 p, float from, float jitter) {
     if (q.y > uFloor || s.y < ABOVE) continue;
     float dense = 0.35 + 1.15 * noise(vec2((q.x + uWalked) * 0.0034 + uTime * 0.05,
                                            q.y * 0.005 - uTime * 0.02 + z * 0.0031));
-    air += hole(s, 2.2 + z * 0.0012) * dense * exp(-z * 0.0011);
+    air += hole(s, max(wide, 2.2 + z * 0.0012)) * dense * exp(-z * 0.0011);
   }
   return air * (FAR - from) / float(STEPS) * 0.00085 * haze;
 }

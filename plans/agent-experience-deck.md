@@ -32,8 +32,10 @@ In scope:
   and dim, as promised to Riley.
 - 16:9, 4:3 and 21:9; keyboard, click, back, jump, reload, reduced motion.
 
-Out of scope: the docs site's example gallery (needs a recording and posters; follow-up), the
-handout page and its link, changes to any `packages/*`, the article.
+Also in scope since Riley's message during the build: the site's example gallery (recording and
+posters), then merge, push and a check of the live page.
+
+Out of scope: the handout and its link, changes to any `packages/*`, the article.
 
 Assumptions Riley can override: the alias `ax`; the handout line is absent from the last slide
 until `HANDOUT_URL` in `data/checks.ts` is set; the "Created with Decks" credit stays.
@@ -219,7 +221,7 @@ Browser (e2e/agent-experience.spec.ts): with `motion=instant` each of the four s
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | L | examples/agent-experience/, e2e/agent-experience.spec.ts, decks.json, vitest.config.ts, bun.lock | contracts, the approved mock | examples/agent-experience/scene/move.test.ts | opus | pending | | tests pass; every frame of the four slides looked at; 60 fps on this Mac |
+| a | L | examples/agent-experience/, e2e/agent-experience.spec.ts, decks.json, vitest.config.ts, bun.lock | contracts, the approved mock | examples/agent-experience/scene/move.test.ts | opus | merged | | tests pass; every frame of the four slides looked at; 60 fps on this Mac |
 
 ### Phase 2: every slide
 
@@ -228,7 +230,7 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | L | examples/agent-experience/slides/, examples/agent-experience/components/, examples/agent-experience/data/, examples/agent-experience/data-sources.md, examples/agent-experience/scene/ | the deck mock's copy, the script | | opus | pending | | every state looked at in a contact sheet and at full size; `decks lint ax` and `decks check` pass |
+| a | L | examples/agent-experience/slides/, examples/agent-experience/components/, examples/agent-experience/data/, examples/agent-experience/data-sources.md, examples/agent-experience/scene/ | the deck mock's copy, the script | | opus | merged | | every state looked at in a contact sheet and at full size; `decks lint ax` and `decks check` pass |
 
 ### Phase 3: stills, other shapes, hand-off
 
@@ -238,10 +240,16 @@ Test cases: scene/plates.test.ts: every slide and click has a plate and no plate
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/agent-experience/, e2e/agent-experience.spec.ts, AGENTS.md, README.md | | examples/agent-experience/scene/plates.test.ts | opus | pending | | `decks inspect ax --every-click` at 16:9, 4:3, 21:9 clean; the live room filmed at 4:3 and 21:9; PDF looked at; gate green |
+| a | M | examples/agent-experience/, e2e/agent-experience.spec.ts, AGENTS.md, README.md | | examples/agent-experience/scene/plates.test.ts | opus | merged | | `decks inspect ax --every-click` at 16:9, 4:3, 21:9 clean; the live room filmed at 4:3 and 21:9; PDF looked at; gate green |
 
 ## Log
 
 - Plan critique (opus): eight findings, all applied. One owner for the live room; no give-up timer; resolution judged by whether a step helps; plates record letters; live captures in phase 2; letters ignore text size; one rule for jumps; the camera walk moves into phase 1 with a 2880 px wall.
+
+- All three phases ran inline in this checkout, one after another, so there are no lane branches or phase tags. Riley named the reviews: an audience review by Codex Astra, then one `ce:code-reviewer` pass over the whole diff.
+- The moves are named `rise`, `reshape` and `walk`. Two scenes on one wall always reshape; what they do not share shuts first and then opens. Resolution is judged in `scene/pacer.ts`. The measured scenes are `plates/scenes.ndjson`, one state a line, so a changed slide is a changed line.
+- A walk gives each wall its own hour, blended at the edge between them, instead of fading one light for both.
+- The browser test for text size was dropped: the deck's own type does follow it, and `scenes.ndjson` already fails when a measurement changes.
+- `decks inspect ax --every-click` is clean at 16:9, 4:3 and 21:9. The room holds 60 fps at 3840x2160 on this Mac.
 
 ## Follow-ups

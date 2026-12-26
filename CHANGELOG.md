@@ -19,6 +19,10 @@
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 
+### Repo
+
+- `examples/agent-experience` is a 15-minute talk set in one WebGL room that stays up from the first slide to the last. Slides are plain MDX: the room measures their laid-out text and lights it, so the words can still be selected, searched and read aloud. Every state has a rendered still for the PDF, the overview, reduced motion and browsers without WebGL2.
+
 ## 1.6.0
 
 ### Package (`@steamfield/decks`)

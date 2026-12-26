@@ -21,8 +21,8 @@ export interface Pacer {
 /** @param onHopeless - Called once when even the smallest picture is too slow to watch. */
 export function createPacer(onHopeless: (cause: Error) => void): Pacer {
   let limit = WIDEST;
-  let frames = 0;
-  let total = 0;
+  let frames: number[] = [];
+  let slowBefore = false;
   let trial: { from: number; pace: number } | undefined;
   let settled = false;
 
@@ -37,7 +37,11 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
         return true;
       }
     }
-    if (pace <= SLOW) return false;
+    // One slow sample is a slide loading. Two in a row is the picture.
+    const slow = pace > SLOW;
+    const again = slow && slowBefore;
+    slowBefore = slow && !again;
+    if (!again) return false;
     if (limit <= NARROWEST) {
       if (pace > HOPELESS) {
         settled = true;
@@ -57,12 +61,11 @@ export function createPacer(onHopeless: (cause: Error) => void): Pacer {
     frame(elapsed) {
       // A long gap is a hidden window or a busy page, not a slow picture.
       if (settled || elapsed > SAMPLE_MS) return false;
-      frames += 1;
-      total += elapsed;
-      if (frames < SAMPLE_FRAMES && total < SAMPLE_MS) return false;
-      const pace = total / frames;
-      frames = 0;
-      total = 0;
+      frames.push(elapsed);
+      const total = frames.reduce((sum, ms) => sum + ms, 0);
+      if (frames.length < SAMPLE_FRAMES && total < SAMPLE_MS) return false;
+      const pace = frames.sort((a, b) => a - b)[frames.length >> 1] ?? 0;
+      frames = [];
       return judge(pace);
     },
     width(native) {
