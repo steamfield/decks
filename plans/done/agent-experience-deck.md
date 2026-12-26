@@ -1,5 +1,7 @@
 # Plan: agent-experience deck
 
+Status: done, December 26, 2026.
+
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.4.0/shared/scripts/plan_graph.py
 Started: 2026-12-26. Timebox: none. Landing branch: deliver/agent-experience-deck.
@@ -253,4 +255,10 @@ Test cases: scene/plates.test.ts: every slide and click has a plate and no plate
 - `decks inspect ax --every-click` is clean at 16:9, 4:3 and 21:9. The room holds 60 fps at 3840x2160 on this Mac.
 - Audience review (Codex Astra): eight findings, all but the last valid as written. The overdose answer's slide now says it is wrong, and the wrong total is not repeated later. The twelve rows are dated. The three sentences light up where they stand, and slide 7, which showed the first one again, is gone, so every later slide moved up by one: the deck is 30 slides and 41 states, and the table above has the old numbers. Slide 11 shows one count instead of a second set of totals. The row of 39 lit openings under the 351 shut ones is one long opening. The close repeats the cover's layout at last light, with one question in place of six scraps of output. Check 2 says to support a repeated guess that makes sense. The eighth finding, about starting to talk before the sunrise ends, is a change to the notes.
 
+- Code review (`ce:code-reviewer`, whole diff): eight findings, all fixed. The largest: a key pressed after a move had been turned back played the wrong slide, the canvas stayed at its old size in full screen, and a machine too slow for the smallest size never fell back to the stills. The move states are now `scene/moves.ts`, and the canvas checks its size on every frame. The one fix review found two gaps in the new pacer (a slow machine that goes full screen, and one that is too slow at a size it returns to), fixed with tests that failed first.
+- In the site gallery the deck is second, not first. The first deck needs captions under its slides and a recorded loop, which the page without JavaScript and several tests rely on, and this deck has neither. Its button says "AX talk", because a longer label pushes "More" under the other controls on a phone. The page budget rose from 355 KB to 367 KB for the sixth gallery card.
+
 ## Follow-ups
+
+- `HANDOUT_URL` in `data/checks.ts` is unset, so the last slide has no link yet.
+- The Los Angeles County counts are provisional. Check them again before the talk.
