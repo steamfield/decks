@@ -3,14 +3,14 @@
  * and whether its stylesheet imports the kit's. A change to any of them restarts the server, and a
  * mistake in one is stored while the server goes on with the last configuration that loaded.
  */
-import { existsSync, watch } from "node:fs";
+import { existsSync, statSync, watch } from "node:fs";
 import { join, relative } from "node:path";
 import { normalizePath, type PluginOption, type ViteDevServer } from "vite";
 import { readSource } from "../mdx/read-source";
 import { loadDeck, type ResolvedDeck } from "./config";
 import type { errorReporting } from "./error-reporting";
 import { DeckError, displayPath } from "./errors";
-import { readThemeSetup, THEME_FILE, type ThemeSetup } from "./theme";
+import { readThemeSetup, STYLES_FILE, THEME_FILE, type ThemeSetup } from "./theme";
 
 type ServerConfig = ViteDevServer["config"];
 
@@ -48,11 +48,18 @@ export function createConfigRestart(deck: ResolvedDeck, plugins: RestartedPlugin
     return { key: JSON.stringify([source, theme.key]), theme };
   };
 
+  /** When each file a load reads was last written. */
+  const lastWrites = () =>
+    [configFile, join(deck.dir, THEME_FILE), join(deck.dir, STYLES_FILE)]
+      .map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs)
+      .join();
+
   const followConfiguration = async (server: ViteDevServer) => {
     // Re-read after restart too: a save can arrive while the watcher is closed.
     for (;;) {
       if (closing) return;
-      let latest = await readConfiguration(true);
+      const writes = lastWrites();
+      const latest = await readConfiguration(true);
       if (closing) return;
       if (latest.key === configured?.key && !errors.has(server.config)) {
         configured = latest;
@@ -62,10 +69,9 @@ export function createConfigRestart(deck: ResolvedDeck, plugins: RestartedPlugin
       try {
         loaded = await loadDeck(deck.dir, deck.name);
       } catch (cause) {
-        const reread = await readConfiguration(true);
-        if (reread.key === latest.key) throw cause;
-        latest = reread;
-        loaded = await loadDeck(deck.dir, deck.name);
+        // The load can catch a save half-written, and that save can leave the same source.
+        if (lastWrites() !== writes) continue;
+        throw cause;
       }
       // A save between the read and the load would restart twice, once for each source.
       if ((await readConfiguration(true)).key !== latest.key) continue;

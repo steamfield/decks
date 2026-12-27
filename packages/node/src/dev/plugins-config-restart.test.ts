@@ -1,4 +1,5 @@
 import { EventEmitter, once } from "node:events";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 import { join } from "node:path";
@@ -185,6 +186,28 @@ writeFileSync(new URL("./deck.config.ts", import.meta.url), ${JSON.stringify(con
       expect(await app.get("/")).toContain("<title>Second save</title>"),
     );
     expect(await readFile(join(app.dir, "restarts.txt"), "utf8")).toBe("Second save\n");
+  });
+  it("loads a config again, and reports nothing, when the load caught a save of the same source half-written", async () => {
+    const app = await serve();
+    const half = join(app.dir, "half-written.txt");
+    await app.put("half-written.txt", "The save is not finished");
+    // The first load finds no title, as in a truncated file, and the save then finishes under it.
+    await app.put(
+      "deck.config.ts",
+      `import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+const [self, half] = [new URL(import.meta.url), new URL("./half-written.txt", import.meta.url)];
+const finished = !existsSync(half);
+if (!finished) {
+  rmSync(half);
+  writeFileSync(self, readFileSync(self));
+}
+export default { ...(finished && { title: "Finished save" }), vite: ${JSON.stringify(testVite)} };`,
+    );
+    await waitForWatcher(async () =>
+      expect(await app.get("/")).toContain("<title>Finished save</title>"),
+    );
+    expect(existsSync(half)).toBe(false);
+    expect(app.messages.filter((message) => message.includes('"type":"error"'))).toEqual([]);
   });
   it("drops removed Vite overrides and replaces deck plugins when config restarts", async () => {
     const { dir, put } = await fixture({
