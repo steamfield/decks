@@ -1,4 +1,4 @@
-import { useSlide } from "@steamfield/decks";
+import { registerSettleProbe, useSlide } from "@steamfield/decks";
 import { DUR, FILTER_IDS, filterUrl, SETTLE, TRACE, useStage } from "@steamfield/decks/kit";
 import { gsap, motionMode, useTween } from "@steamfield/decks/motion";
 import { useEffect, useId, useRef, useState } from "react";
@@ -29,6 +29,25 @@ const fan = Array.from({ length: FIELD.fanCount }, (_, i) => {
   return `M${FIELD.sunX} ${FIELD.horizon}L${FIELD.sunX + offset} ${FRAME.height}`;
 });
 const label = `Night drive: the Steamfield mark as a setting sun over a ridgeline drawn from ${RIDGE_WINDOW.days} days of commits across ${RIDGE_WINDOW.repos} product repositories.`;
+
+/** Calls `done` once the window has been visible for `ms`. A hidden window draws no frames. */
+function afterVisible(ms: number, done: () => void): () => void {
+  let left = ms;
+  let shownAt: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const sync = () => {
+    clearTimeout(timer);
+    if (shownAt !== undefined) left -= performance.now() - shownAt;
+    shownAt = document.hidden ? undefined : performance.now();
+    if (shownAt !== undefined) timer = setTimeout(done, left);
+  };
+  document.addEventListener("visibilitychange", sync);
+  sync();
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", sync);
+  };
+}
 
 export function NightDriveField({ low = false }: { low?: boolean }) {
   const prefix = useId();
@@ -103,7 +122,9 @@ export function NightDriveField({ low = false }: { low?: boolean }) {
     let live: { dispose(): void } | undefined;
     const stop = () => {
       cancelled = true;
-      clearTimeout(fallback);
+      stopWaiting();
+      // Disposing the scene loses the context too, which is not a failure.
+      el.removeEventListener("webglcontextlost", onLost);
       try {
         live?.dispose();
       } finally {
@@ -111,11 +132,23 @@ export function NightDriveField({ low = false }: { low?: boolean }) {
         setMode("still");
       }
     };
-    setMode("pending");
-    const fallback = setTimeout(() => {
+    const fail = (cause: unknown) => {
+      console.warn("NightDriveField: live scene unavailable, showing the still picture.", cause);
       visit.failed = true;
       stop();
-    }, LIVE_TIMEOUT_MS);
+    };
+    const onLost = () => fail("The graphics context was lost.");
+    el.addEventListener("webglcontextlost", onLost);
+    setMode("pending");
+    // Neither picture shows while the scene opens, so a capture has to wait for one.
+    const endProbe = registerSettleProbe(() => true, "the night drive");
+    const endLimit = afterVisible(LIVE_TIMEOUT_MS, () =>
+      fail(`No frame was drawn in ${LIVE_TIMEOUT_MS} ms.`),
+    );
+    const stopWaiting = () => {
+      endProbe();
+      endLimit();
+    };
     void import("../scene/night-drive")
       .then(({ mountNightDrive }) => {
         if (cancelled) return;
@@ -126,16 +159,13 @@ export function NightDriveField({ low = false }: { low?: boolean }) {
           settled,
           onFirstFrame: () => {
             if (cancelled) return;
-            clearTimeout(fallback);
+            stopWaiting();
             setMode("live");
           },
         });
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
-        console.warn("NightDriveField: live scene unavailable, showing the still picture.", error);
-        visit.failed = true;
-        stop();
+        if (!cancelled) fail(error);
       });
     return stop;
   }, [id, isActive, renderContext, motion]);
