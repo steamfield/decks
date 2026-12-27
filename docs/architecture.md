@@ -2209,6 +2209,7 @@ Message shape: `<file>[:line:col]: <what is wrong, naming the value>. <what to d
 | No slides | `no slides/*.mdx files in <dir>.` or `every slide in <dir>/slides has hide: true.` |
 | Step attribute | `slides/03-x.mdx:7:1: <Step at={n}>: at must be a literal whole number (at={2}). To compute it, set clicks: in the frontmatter.` |
 | Undefined component | `slides/03-x.mdx:3:1: <Nonexistent> is not defined. Export it from a file in components/ or import it in the slide.` |
+| Package not installed (`decks build`) | `components/Badge.tsx: cannot find "@scope/badge/icons". Install the package, for example with npm install @scope/badge, or start the path with ./ if it is a file in the deck.` |
 | Unknown CLI option | `decks build: unknown option --bogus. Options: --out, --base.` |
 | Port in use | `decks dev: port 3040 is already in use. Stop what is using it or pass a different --port.` |
 

@@ -99,16 +99,44 @@ export function compileError(cause: unknown, file: string): DeckError {
 export function authorError(error: unknown): DeckError | undefined {
   if (error instanceof DeckError) return error;
   if (error instanceof Error && error.cause) return authorError(error.cause);
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "errors" in error &&
-    Array.isArray(error.errors)
-  ) {
+  if (hasErrors(error)) {
     for (const child of error.errors) {
       const found = authorError(child);
       if (found) return found;
     }
   }
   return undefined;
+}
+
+/**
+ * The author's mistake behind a failed build in which a deck file imports a package that is not
+ * installed. A package missing from anywhere else is not theirs to fix, so it returns undefined.
+ */
+export function missingPackage(error: unknown, deckDir: string): DeckError | undefined {
+  const errors = hasErrors(error) ? error.errors : [error];
+  for (const child of errors) {
+    if (!(child instanceof Error)) continue;
+    const script = child.message.match(/failed to resolve import "([^"]+)" from "([^"]+)"/);
+    const style = child.message.match(/^\[postcss\] ENOENT: .*, open '([^']+)'/);
+    const specifier = script?.[1] ?? style?.[1];
+    const file = script?.[2] ?? ("id" in child ? child.id : undefined);
+    if (!specifier || typeof file !== "string") continue;
+    const path = relative(deckDir, file);
+    if (path.startsWith("..") || path.split(/[\\/]/).includes("node_modules")) continue;
+    const name = specifier.match(/^(@[\w.-]+\/)?[\w-][\w.-]*(?=\/|$)/)?.[0];
+    if (!name) continue;
+    return new DeckError(
+      `cannot find ${JSON.stringify(specifier)}. Install the package, for example with npm install ${name}, or start the path with ./ if it is a file in the deck.`,
+      file,
+      undefined,
+      { cause: error },
+    );
+  }
+  return undefined;
+}
+
+function hasErrors(error: unknown): error is { errors: unknown[] } {
+  return (
+    typeof error === "object" && error !== null && "errors" in error && Array.isArray(error.errors)
+  );
 }

@@ -159,3 +159,24 @@ it("gives a component syntax error's position and a remedy", async () => {
     end: " Check the component syntax.",
   });
 });
+
+it.each<[string, Record<string, string>, string]>([
+  [
+    "a component",
+    {
+      "components/Badge.tsx":
+        'import { Icon } from "@scope/icons/solid"; export const Badge = Icon;',
+    },
+    'components/Badge.tsx: cannot find "@scope/icons/solid". Install the package, for example with npm install @scope/icons, or start the path with ./ if it is a file in the deck.',
+  ],
+  [
+    "a stylesheet",
+    { "styles/index.css": '@import "some-font/latin.css";' },
+    'styles/index.css: cannot find "some-font/latin.css". Install the package, for example with npm install some-font, or start the path with ./ if it is a file in the deck.',
+  ],
+])("reports a package that %s imports and is not installed", async (_name, files, message) => {
+  const { dir } = await fixture(onTestFinished, files);
+  const result = await runDecks(dir, ["build", "."]);
+  expect(result.code).toBe(1);
+  expectReport(result.stderr, message);
+});
