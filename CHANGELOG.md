@@ -17,11 +17,15 @@
 - `bar-board` no longer cuts off long values.
 - `decks inspect` checks four slides at a time. A deck of 85 slides takes about a third as long.
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
+- `decks inspect` notes text with too little contrast against what is behind it, measured from pictures of the slide. Notes don't change the exit code.
+- `decks build`, and every command that builds first, says which package is missing when a deck imports one that isn't installed. It used to call that a bug in Decks.
+- The `building-a-deck` skill ends with an audience review, where a fresh agent reads the deck as someone in the room.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 
 ### Repo
 
 - `examples/agent-experience` is a 15-minute talk set in one WebGL room that stays up from the first slide to the last. Slides are plain MDX: the room measures their laid-out text and lights it, so the words can still be selected, searched and read aloud. Every state has a rendered still for the PDF, the overview, reduced motion and browsers without WebGL2.
+- The night drive in `examples/building-for-agents` goes live after it was opened in a hidden window, and shows its still if the graphics context is lost.
 
 ## 1.6.0
 

@@ -84,9 +84,21 @@ decks export q3 --out q3.pdf
 
 The screenshot commands above illustrate the scaffold's two states; capture every state of every new or changed slide, not just that slide. Use `--width` and `--height` to check 4:3 and 21:9 framing as well as 16:9. Screenshots settle a single instant state; also walk live forward/backward motion in `decks dev`.
 
-`decks check` fails a slide whose frontmatter `clicks:` stops before its template's last beat and names the fix; it prints a `note:` for a template whose list is imported, which it cannot count. Treat the note as unverified: set `build="focus"` or `"together"` for a fixed count, or `decks shot` the declared last click and raise `clicks:` until that shot shows the template's last beat. `inspect` cannot confirm the count: it visits only the declared clicks and reports overflow, not a missing beat. `decks inspect` lists content that leaves the canvas or clips its own text at each slide's last click, and with `--every-click` at arrival and every click; fix each line, or give a deliberate crop `overflow: clip`. It cannot see overlaps or poor contrast, so inspect the PNGs for clipping, overlaps, unreadable sources, card/mark collisions and headline wraps. Inspect the PDF for every click state, not only its page count. An all-click export should contain the sum of `clicks + 1` across visible slides. Use `--final` only for a requested final-state handout.
+`decks check` fails a slide whose frontmatter `clicks:` stops before its template's last beat and names the fix; it prints a `note:` for a template whose list is imported, which it cannot count. Treat the note as unverified: set `build="focus"` or `"together"` for a fixed count, or `decks shot` the declared last click and raise `clicks:` until that shot shows the template's last beat. `inspect` cannot confirm the count: it visits only the declared clicks and reports overflow, not a missing beat. `decks inspect` lists content that leaves the canvas or clips its own text at each slide's last click, and with `--every-click` at arrival and every click; fix each line, or give a deliberate crop `overflow: clip`. It prints a `note:` for text with too little contrast, which does not fail the command: fix the text the room has to read, and leave what a slide dims on purpose. It cannot see overlaps, or measure text that a picture draws, so inspect the PNGs for clipping, overlaps, unreadable sources, card/mark collisions and headline wraps. Inspect the PDF for every click state, not only its page count. An all-click export should contain the sum of `clicks + 1` across visible slides. Use `--final` only for a requested final-state handout.
 
 After a source or copy change, rerun the relevant fact-check and lint; after a visual or motion change, inspect affected states again. Do not claim an unavailable source or failed capture passed. Report the exact error and the work left to verify.
+
+### Audience review
+
+The author of a deck knows what each slide means, so they cannot tell where a listener gets lost. When the deck is otherwise finished, start a fresh agent that has seen none of the work. Give it a `decks shot` of every click in order, each with the notes the speaker says over it, and one line on who the audience is. Leave out the outline, the brief and what the talk is meant to prove. Tell it:
+
+- You are in the audience. Go through once, in order, without looking ahead.
+- For each slide, say what you took from it in a sentence. Then say what you did not follow, what you doubted, and where you had to read while the speaker was talking.
+- Point out a term used before it is explained, a number with nothing to compare it to, and a slide that repeats an earlier one.
+- Finish with what you would tell a colleague the talk was about, and the slides you would cut.
+- Quote the words on the slide for each finding. Skip layout and taste.
+
+Compare its one-sentence takeaways with the claim each slide was meant to make. A mismatch is a finding even if the reviewer did not complain. Check each finding against the slide before you change anything, since a reviewer without the speaker's voice misses some of what is said aloud. If you cannot start an agent, ask the user to have a colleague do it, and report the review as not done.
 
 ### Film a step
 
@@ -98,6 +110,7 @@ Run `decks film q3 2 1 --out slide-2-c1-film.png` and open the PNG. Read across 
 - `decks check`, `decks lint <deck>`, `decks build <deck>` and `decks inspect <deck> --every-click` pass, and every `decks check` note is resolved or reported. Review warnings too. These commands do not enforce every word budget, design rule or factual claim.
 - Prose review covers headlines, cards, labels, captions, chips, chart chrome and notes. Fix sentence shapes that phrase matching cannot catch. A fresh read-only reviewer is useful for a full new deck.
 - Every figure and real person/anecdote traces to evidence; the `decks:deck-data` fact-check report records current results. Load-bearing mismatches, unsourced or unverifiable claims are resolved. Deliberate attributed flags are reported.
+- A new deck, or one whose argument changed, has had an audience review, and its findings are fixed or reported.
 - Every changed click state is inspected, along with forward/backward navigation, later-click reload, presenter, overview, instant motion and alternate aspect ratios. Text scaling does not break key content.
 - The PDF exports and is visually inspected, with all click states unless a final-only handout was requested.
 - Deliver the deck location, output paths, checks and results, fact-check findings, deliberate flags and remaining limits. A clean screenshot run is evidence of rendering, not the author's aesthetic approval.
