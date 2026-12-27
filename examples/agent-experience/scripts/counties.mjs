@@ -85,10 +85,10 @@ for (const county of counties) {
   county.side = Math.round(Math.min(SIDE.most, Math.max(SIDE.least, county.side * zoom * SHARE)));
 }
 
-// Eastern counties are smaller than a hole, so neighbours push each other apart until none touch.
+// Eastern counties are smaller than a hole, so neighbours push each other apart. Some stay closer
+// than GAP; data/counties.test.ts checks that none touch.
 counties.sort((a, b) => a.x - b.x);
 for (let round = 0; round < 600; round++) {
-  let touching = 0;
   for (let i = 0; i < counties.length; i++) {
     const a = counties[i];
     for (let j = i + 1; j < counties.length && counties[j].x - a.x < SIDE.most + 8; j++) {
@@ -97,7 +97,6 @@ for (let round = 0; round < 600; round++) {
       const [dx, dy] = [b.x - a.x, b.y - a.y];
       const [overX, overY] = [apart - Math.abs(dx), apart - Math.abs(dy)];
       if (overX <= 0.05 || overY <= 0.05) continue;
-      touching++;
       const axis = overX < overY ? "x" : "y";
       const push = (axis === "x" ? overX * (dx < 0 ? -1 : 1) : overY * (dy < 0 ? -1 : 1)) * 0.3;
       a[axis] -= push;
@@ -105,7 +104,6 @@ for (let round = 0; round < 600; round++) {
     }
   }
   counties.sort((a, b) => a.x - b.x);
-  if (touching === 0) break;
 }
 
 const rows = counties.map(({ fips, x, y, side, shrank }) =>

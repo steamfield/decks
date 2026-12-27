@@ -201,10 +201,32 @@ describe("words on the wall", () => {
   it("leave a recess only where an opening that keeps one is shut", () => {
     const openings = [
       hole("shut", { open: 0, recess: true }),
-      hole("open", { recess: true }),
-      hole("bare", { open: 0 }),
+      hole("open", { x: 400, recess: true }),
+      hole("bare", { x: 700, open: 0 }),
     ];
     const { arriving } = sortSurface(undefined, scene({ openings }), "rise");
-    expect(arriving.shut.map(({ id }) => id)).toEqual(["shut"]);
+    expect(arriving.recesses).toEqual([[100, 300, 200, 100]]);
+  });
+
+  it("keep a recess still where neither state lights its hole", () => {
+    const counties = (lit: readonly number[]) => {
+      const spots = [
+        [0, 0, 10],
+        [20, 5, 12],
+        [40, 0, 8],
+      ] as const;
+      return hole("counties", {
+        recess: true,
+        cells: { columns: 3, rows: 1, w: 0, h: 0, spots, lit },
+      });
+    };
+    const { staying, leaving, arriving } = sortSurface(
+      scene({ openings: [counties([0])] }),
+      scene({ openings: [counties([1])] }),
+      "reshape",
+    );
+    expect(staying.recesses).toEqual([[140, 300, 8, 8]]);
+    expect(leaving.recesses).toEqual([[120, 305, 12, 12]]);
+    expect(arriving.recesses).toEqual([[100, 300, 10, 10]]);
   });
 });

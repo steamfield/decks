@@ -71,7 +71,10 @@ export default defineConfig({
           name: "examples",
           environment: "node",
           setupFiles: ["./vitest.setup.ts"],
-          include: ["examples/*/{styles,components,scene}/*.test.{ts,tsx}"],
+          include: [
+            "examples/*/{styles,components,scene}/*.test.{ts,tsx}",
+            "examples/agent-experience/data/*.test.ts",
+          ],
         },
       },
     ],

@@ -22,8 +22,8 @@ export const CHECKS = [
   },
   {
     name: "Ask what one row means",
-    how: "Show a fresh agent one API response. Ask the units, and if its rows can be added up.",
-    inShort: "Show a fresh agent one API response. Ask the units, and if its rows can be added up.",
+    how: "Show a fresh agent one API response. Ask what it measures, and if rows can be added.",
+    inShort: "Show a fresh agent one API response. Ask what it measures, and if rows can be added.",
   },
   {
     name: "Group your logs by client",

@@ -1,6 +1,7 @@
 /** Draws the wall's holes, its niches and the words painted on it. Every context is already in page pixels. */
-import { isLit, type Pose, type PosedLetters, type PosedOpening, type Surface } from "./move";
-import { type Line, type Opening, PAGE, REGION, type Rgb } from "./scene";
+import { eachCell } from "./cells";
+import type { Pose, PosedLetters, PosedOpening, Surface } from "./move";
+import { type Line, PAGE, REGION, type Rgb } from "./scene";
 
 /** How far below its place a standing letter starts, enough to be out of any opening. */
 const BELOW = PAGE.height;
@@ -27,16 +28,7 @@ export function drawNiches(
   context.globalCompositeOperation = "lighter";
   for (const part of ["staying", "leaving", "arriving"] as const) {
     context.fillStyle = NICHES[part];
-    for (const opening of surface[part].shut) {
-      const { x, y, w, h, cells } = opening;
-      if (!cells) {
-        context.fillRect(x, y, w, h);
-        continue;
-      }
-      eachCell({ x, y, w, h, cells }, (index, ...box) => {
-        if (!isLit(opening, index)) context.fillRect(...box);
-      });
-    }
+    for (const recess of surface[part].recesses) context.fillRect(...recess);
   }
   context.globalCompositeOperation = "source-over";
 }
@@ -54,7 +46,7 @@ function drawOpening(context: CanvasRenderingContext2D, opening: PosedOpening) {
     context.fillRect(x, y, w, h);
     return;
   }
-  eachCell({ x, y, w, h, cells }, (index, left, top, across, down) => {
+  eachCell(opening, cells, (index, left, top, across, down) => {
     const state = cell(index);
     if (state.open <= 0.004) return;
     // Each hole has its own shutter.
@@ -62,34 +54,6 @@ function drawOpening(context: CanvasRenderingContext2D, opening: PosedOpening) {
     context.fillStyle = paint(state.tint, 1);
     context.fillRect(left, top + down - height, across, height);
   });
-}
-
-function eachCell(
-  {
-    x,
-    y,
-    w,
-    h,
-    cells,
-  }: Pick<Opening, "x" | "y" | "w" | "h"> & { cells: NonNullable<Opening["cells"]> },
-  visit: (index: number, left: number, top: number, w: number, h: number) => void,
-) {
-  const { columns, rows, spots } = cells;
-  if (spots) {
-    for (const [index, [left, top, side]] of spots.entries())
-      visit(index, x + left, y + top, side, side);
-    return;
-  }
-  const across = columns > 1 ? (w - cells.w) / (columns - 1) : 0;
-  const down = rows > 1 ? (h - cells.h) / (rows - 1) : 0;
-  for (let index = 0; index < columns * rows; index++)
-    visit(
-      index,
-      x + (index % columns) * across,
-      y + Math.floor(index / columns) * down,
-      cells.w,
-      cells.h,
-    );
 }
 
 function drawLetters(context: CanvasRenderingContext2D, { lines, solid, level, dx }: PosedLetters) {

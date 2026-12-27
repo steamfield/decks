@@ -1,4 +1,5 @@
 /** What the room looks like part of the way from one state to the next. Pure. */
+import { eachCell, isLit } from "./cells";
 import { type Light, type Line, type Opening, PAGE, type Rgb, type Scene, WALL } from "./scene";
 
 /** `rise` brings up the light on a first look, `reshape` changes one wall, `walk` goes to the next. */
@@ -63,10 +64,13 @@ export function moveBetween(from: Scene | undefined, to: Scene): MoveKind {
   return Math.abs(to.wall - from.wall) === 1 ? "walk" : "reshape";
 }
 
-/** What is on the wall's surface: words, and the niches of shut openings. */
+/** A box on the page: its left, its top, its width and its height. */
+type Box = readonly [x: number, y: number, w: number, h: number];
+
+/** What is on the wall's surface: words, and the recesses that shut openings leave. */
 export interface Surface {
   readonly lines: readonly Line[];
-  readonly shut: readonly Opening[];
+  readonly recesses: readonly Box[];
 }
 
 /** Sorts what is on the wall's surface into what both states share, which stays put, and the rest. */
@@ -80,20 +84,37 @@ export function sortSurface(
   const before = surfaceOf(from);
   if (kind === "walk") return { staying: BARE, leaving: before, arriving: after };
   return {
-    staying: { lines: shared(after.lines, before.lines), shut: shared(after.shut, before.shut) },
-    leaving: { lines: absent(before.lines, after.lines), shut: absent(before.shut, after.shut) },
-    arriving: { lines: absent(after.lines, before.lines), shut: absent(after.shut, before.shut) },
+    staying: {
+      lines: shared(after.lines, before.lines),
+      recesses: shared(after.recesses, before.recesses),
+    },
+    leaving: {
+      lines: absent(before.lines, after.lines),
+      recesses: absent(before.recesses, after.recesses),
+    },
+    arriving: {
+      lines: absent(after.lines, before.lines),
+      recesses: absent(after.recesses, before.recesses),
+    },
   };
 }
 
-const BARE: Surface = { lines: [], shut: [] };
+const BARE: Surface = { lines: [], recesses: [] };
 
 /** A grid keeps a recess for each hole that is not lit; a plain opening has one while it is shut. */
 function surfaceOf({ painted, openings }: Scene): Surface {
-  return {
-    lines: painted,
-    shut: openings.filter(({ recess, cells, open }) => recess && (cells || open === 0)),
-  };
+  return { lines: painted, recesses: openings.flatMap(recessesOf) };
+}
+
+function recessesOf(opening: Opening): Box[] {
+  const { recess, open, x, y, w, h, cells } = opening;
+  if (!recess) return [];
+  if (!cells) return open === 0 ? [[x, y, w, h]] : [];
+  const boxes: Box[] = [];
+  eachCell(opening, cells, (index, ...box) => {
+    if (!isLit(opening, index)) boxes.push(box);
+  });
+  return boxes;
 }
 
 function shared<T>(items: readonly T[], others: readonly T[]): T[] {
@@ -312,17 +333,6 @@ const tiles = ({ w, h }: Opening, { columns, rows }: { columns: number; rows: nu
   w: columns > 1 ? w / columns + 1 : w,
   h: rows > 1 ? h / rows + 1 : h,
 });
-
-const lookups = new WeakMap<readonly number[], ReadonlySet<number>>();
-
-/** Whether one hole of a grid is open. */
-export function isLit({ cells }: Opening, index: number): boolean {
-  if (!cells || cells.lit === "all") return cells !== undefined;
-  // Every hole asks on every frame of a move, and slide 19 has 3,104 of them.
-  const known = lookups.get(cells.lit) ?? new Set(cells.lit);
-  lookups.set(cells.lit, known);
-  return known.has(index);
-}
 
 /** Holes change in a wave from the left, with each column a little ragged. */
 function turnOf(index: number, { columns, rows }: { columns: number; rows: number }): number {

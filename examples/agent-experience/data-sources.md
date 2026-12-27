@@ -76,7 +76,7 @@ Module: `data/counts.ts`
 
 ## Slides 18 to 21: county economies
 
-Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-016` of OpenData's phase 1 benchmark (`bench/questions/phase1.jsonl`, thirty questions). Both runs were on claude.ai with the same model, Claude Sonnet 5, on the night of September 18, 2026, once each. "Current dollars" is nominal GDP and "after inflation" is real GDP in chained 2017 dollars.
+Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-016` of OpenData's phase 1 benchmark (`bench/questions/phase1.jsonl`, thirty questions). Both runs were on claude.ai with the same model, Claude Sonnet 5, on the night of September 18, 2026, once each: without OpenData at 10:33 pm Central, and with it at 12:21 am. "Ignoring inflation" is nominal GDP, in current dollars, and "after inflation" is real GDP, in chained 2017 dollars.
 
 | Claim | Status | Source |
 |---|---|---|
@@ -84,14 +84,17 @@ Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-01
 | The run with OpenData answered 38, and left out nine counties with missing data | Confirmed | `bench/results/phase1-claude-1-superseded-v41-grades.jsonl`, line 14, and the transcript, conversation `8bc79eba` |
 | It said "values already in chained/real dollars" | Confirmed | The same answer |
 | The run without OpenData downloaded the Bureau of Economic Analysis's table and answered 579 | Confirmed | The same grades file, line 5 |
-| 579 of 3,104 counties after inflation, 38 in current dollars | Confirmed, as of September 2026 | [County GDP](https://tryopendata.ai/datasets/bea/regional-accounts-county), tables CAGDP9 and CAGDP2, line 1, 2024 against 2019, for counties with a figure in both years. Checked against the Bureau's own file on September 18 and rerun on the live service on December 26 |
+| 579 of 3,104 counties after inflation, 38 ignoring inflation | Confirmed, as of September 2026 | [County GDP](https://tryopendata.ai/datasets/bea/regional-accounts-county), tables CAGDP9 and CAGDP2, line 1, 2024 against 2019, for counties with a figure in both years. Checked against the Bureau's own file on September 18 and rerun on the live service on December 26 |
 | 635 and 43 on the newer figures (notes) | Confirmed | The Bureau's files dated December 2, 2026, which revised 2013 to 2024. Check again before March 2027 |
+| Connecticut isn't on the map (notes) | Confirmed | It replaced its eight counties with nine planning regions, so none has a figure for both years. The six other areas without one are in Alaska. The nine counties the run left out are Connecticut's eight and Valdez-Cordova, Alaska |
 | Which counties are lit | Confirmed | The last column of `data/counties.csv`: `both` shrank in current dollars and after inflation, `real` only after inflation. All 38 are among the 579 |
 | Where each county is, and how big | Placed by `scripts/counties.mjs` | The Census Bureau's 2020 gazetteer. A bigger county has a bigger opening, within limits, and eastern ones are pushed apart so they don't touch. Alaska and Hawaii are moved, and Alaska is reduced |
-| Our own answer key said 47, from the same table (notes) | Confirmed | `plans/2026-09-11-benchmark-infra/phase1-bank-v4-notes.md`, "v4.1". It is 38 plus nine counties with a zero for 2024 |
-| 26 of 30 right with the tool and 14 without (notes) | Confirmed, one run each | `bench/results/phase1-claude-1-report.md` |
+| Our own answer key said 47, from the same table (notes) | Confirmed | `plans/2026-09-11-benchmark-infra/phase1-bank-v4-notes.md`, "v4.1", which also says the run without OpenData is what showed it. It is 38 plus nine counties with a zero for 2024 |
+| 27 of 30 right with the tool and 15 without (notes) | Confirmed, one run each | The hand grades in `bench/results/phase1-claude-1-review.csv` and `phase1-claude-1-superseded-v41-review.csv` |
+| 25 and 6 after nine questions were rewritten (notes) | Confirmed, one run each | The hand grades in `bench/results/phase1-v5-combined-review.csv` |
 | The old and new descriptions | Confirmed | OpenData `64ab63bec` (September 26, 2026), `datasets/bea/regional-accounts-county/dataset.yaml`. The same commit added the inflation-adjusted table |
-| The new description fixed the answer | Not claimed | The question hasn't been rerun enough to say |
+| The run with OpenData read a search result that said "CAGDP2 (real GDP by industry)" (notes) | Inferred | It called only search and SQL, and its first query used that table name. The transcript keeps the first 200 characters of each result. The stored summary was written in July and still said this on December 26 |
+| The new description fixed the answer | Not claimed | Not tested yet |
 
 ## Slide 22: net migration
 
@@ -115,7 +118,7 @@ Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-01
 | 735 one-off screenshot scripts in 202 sessions | Confirmed | An agent's review of Riley's coding sessions, December 26, 2026 (not public) |
 | `shot 3000 -w 390,1280 -t light,dark` | Confirmed | A command on Riley's machine that came out of that review |
 | Twenty saved questions with known answers | Confirmed | OpenData `bench/questions/answer-quality.jsonl`. The county question isn't one of them |
-| Austin had 354,187 requests to 311 in 2023 | Confirmed | Question `aq-013` in the same file, from the City of Austin's [311 requests](https://tryopendata.ai/datasets/austin/service-requests-311), counted by creation date and rerun on December 26 |
+| Austin had 354,187 requests to 311 in 2023 | Confirmed | Question `aq-013` in the same file, from the City of Austin's [311 requests](https://tryopendata.ai/datasets/austin/service-requests-311), counted by creation date and rerun on December 26. The city's own portal gives the same count |
 
 ## Surfaces
 

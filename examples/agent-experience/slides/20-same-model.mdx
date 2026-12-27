@@ -12,17 +12,18 @@ import { BELIEVED, SHRANK } from '../data/counties'
   <Opening id="panel" x={110} y={362} w={920} h={340} />
   <Opening id="reported" x={1090} y={362} w={720} h={340} shut recess />
   <Say x={148} y={372} size={330} face="poster" cut="standing">{SHRANK.real.length}</Say>
+  <Say x={110} y={730} size={40} face="text">It downloaded the inflation-adjusted table<br /> from the Bureau of Economic Analysis.</Say>
   <Say x={1130} y={402} size={230} tone="dim">{SHRANK.current.length}</Say>
-  <Say x={110} y={730} size={40} face="text">It downloaded the table from<br /> the Bureau of Economic Analysis.</Say>
   <Say x={1090} y={730} size={36} face="text">It used our table and said it had<br /> “{BELIEVED}.”</Say>
 </Room>
 
 <Notes>
 - We'd run the same question on the same model without our tool, about two hours earlier
-- It went to the Bureau of Economic Analysis, downloaded the table and got 579
-- With our tool, it told the user these were "values already in chained/real dollars". They weren't. It got that from us
-- And that first run is how we found out our own answer key was wrong. The key said 47, because we'd made it from the same table
+- It went to the Bureau of Economic Analysis, downloaded the inflation-adjusted table and got 579
+- With our tool, it told us these were "values already in chained/real dollars". Real dollars means inflation is taken out. It wasn't
+- And that first run is how we found out our own answer key was wrong. The key said 47. We'd made it from the same table, and we hadn't left out the nine counties with missing data
 
 If asked
-- Over all thirty questions the model got 26 right with our tool and 14 without, one run each. This was one it got wrong because of us
+- That night, over all thirty questions, it got 27 right with our tool and 15 without, one run each
+- We rewrote nine of the questions the next day, this one included. That version came out 25 and 6
 </Notes>
