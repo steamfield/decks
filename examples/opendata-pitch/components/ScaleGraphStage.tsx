@@ -111,6 +111,12 @@ const COPY = [
     body: `${fmt(JULY_NODES)} datasets and ${fmt(JULY_EDGES)} links in July; ${fmt(NODE_COUNT)} and ${fmt(EDGE_COUNT)} today.`,
   },
 ];
+/**
+ * The graph's opacity while it warms up unseen behind the squares. At 0 the browser never composites
+ * its canvas, so nothing limits how many WebGL frames it queues, and a machine that draws them slowly
+ * freezes for seconds when the graph fades in.
+ */
+const UNSEEN = 0.001;
 const pct = (n: number) => `${Math.round(clamp01(n) * 100)}%`;
 const colorByCategory = (cell: UnitGridItem) =>
   cell.category === undefined ? undefined : colorForCategory(cell.category);
@@ -199,7 +205,10 @@ export function ScaleGraphStage() {
         <>
           <div
             className={styles.graph}
-            style={{ opacity: s.graph, pointerEvents: s.graph > 0.9 ? "auto" : "none" }}
+            style={{
+              opacity: Math.max(s.graph, UNSEEN),
+              pointerEvents: s.graph > 0.9 ? "auto" : "none",
+            }}
           >
             {clicks >= 1 && (
               <Graph3D

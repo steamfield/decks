@@ -4,7 +4,7 @@ import { loadExamples } from "../src/data/examples";
 import { announcement } from "../src/lib/player/format";
 import { test } from "./fixtures/test";
 
-test("the files and graph slides survive two complete forward and reverse walks", async ({
+test("the files and graph slides survive a walk forward, back and forward again", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -60,40 +60,39 @@ test("the files and graph slides survive two complete forward and reverse walks"
     ),
   ).toBeAttached({ timeout: 15_000 });
   await expect(play).toBeVisible();
-  for (let cycle = 0; cycle < 2; cycle++) {
-    for (const forward of [true, false]) {
-      const label = forward ? "Step forward" : "Step back";
-      const states = forward ? ordered.slice(1) : ordered.slice(0, -1).reverse();
-      for (const state of states) {
-        await player.getByRole("button", { name: label, exact: true }).click();
-        await expect(
-          player.getByText(
-            announcement(
-              { ...state, slides: example.slides, settled: true, direction: null },
-              example.slideTitles[state.slide - 1],
-            ),
-            { exact: true },
+  // The last walk mounts the graph again after its teardown on the way back.
+  for (const forward of [true, false, true]) {
+    const label = forward ? "Step forward" : "Step back";
+    const states = forward ? ordered.slice(1) : ordered.slice(0, -1).reverse();
+    for (const state of states) {
+      // A pointer click first waits for the button to hold still for two frames, and a frame of
+      // this graph takes a second or more on a busy machine without a GPU.
+      await player.getByRole("button", { name: label, exact: true }).press("Enter");
+      await expect(
+        player.getByText(
+          announcement(
+            { ...state, slides: example.slides, settled: true, direction: null },
+            example.slideTitles[state.slide - 1],
           ),
-        ).toBeAttached({ timeout: 15_000 });
-        await expect(
-          player.getByRole("paragraph").and(player.getByText(state.lead, { exact: true })),
-        ).toBeVisible();
-        const slide = frame.locator("[data-deck-active]");
-        await expect(slide).toHaveAttribute("data-deck-slide", String(state.slide));
-        if (state.slide === graphSlide && state.beat >= 1) {
-          const canvas = slide.locator("canvas");
-          await expect(canvas).toBeVisible();
-          expect(
-            await canvas.evaluate(
-              (element: HTMLCanvasElement) => element.width > 0 && element.height > 0,
-            ),
-          ).toBe(true);
-        }
-        // A live frame must still paint after the graph mounts and unmounts.
-        await slide.evaluate(
-          () => new Promise<void>((done) => requestAnimationFrame(() => done())),
-        );
+          { exact: true },
+        ),
+      ).toBeAttached({ timeout: 15_000 });
+      await expect(
+        player.getByRole("paragraph").and(player.getByText(state.lead, { exact: true })),
+      ).toBeVisible();
+      const slide = frame.locator("[data-deck-active]");
+      await expect(slide).toHaveAttribute("data-deck-slide", String(state.slide));
+      if (state.slide === graphSlide && state.beat >= 1) {
+        const canvas = slide.locator("canvas");
+        await expect(canvas).toBeVisible();
+        expect(
+          await canvas.evaluate(
+            (element: HTMLCanvasElement) => element.width > 0 && element.height > 0,
+          ),
+        ).toBe(true);
       }
+      // A live frame must still paint after the graph mounts and unmounts.
+      await slide.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
     }
   }
   expect(errors).toEqual([]);
