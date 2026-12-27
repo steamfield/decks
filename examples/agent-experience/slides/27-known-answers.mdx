@@ -1,5 +1,5 @@
 ---
-title: We save questions with known answers.
+title: I keep questions I know the answers to.
 ---
 import { count } from '../data/counties'
 import { SAVED } from '../data/counts'
@@ -8,11 +8,11 @@ import { SAVED } from '../data/counts'
 
 <Room wall={4}>
   <Light from="late" floor={890} eye={[960, 430]} sun={[0.18, 0.66]} haze={0.14} glow={0.14} thick={60} sunlight={0.6} />
-  <Say as="h1" x={104} y={84} size={94}>We save questions with known answers.</Say>
+  <Say as="h1" x={104} y={84} size={94}>I keep questions I know the answers to.</Say>
   <Opening id="command" x={110} y={270} w={1700} h={430} />
   <Say x={160} y={318} size={56} tone="ink">How many 311 requests did Austin get in 2023?</Say>
   <Say x={146} y={412} size={300} face="poster" cut="standing">{count(SAVED.austin311)}</Say>
-  <Say x={110} y={740} size={44} face="text">{SAVED.questions} so far. We worked out each answer ourselves.</Say>
+  <Say x={110} y={740} size={44} face="text">{SAVED.questions} so far, each worked out by hand. This one matches the city’s own count.</Say>
 </Room>
 
 <Notes>

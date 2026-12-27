@@ -1,5 +1,5 @@
 ---
-title: Then rr printed only counts.
+title: So I cut it down, way too far.
 ---
 import { FAILED_COUNT } from '../data/rr'
 
@@ -9,12 +9,11 @@ import { FAILED_COUNT } from '../data/rr'
   <Light from="noon" floor={940} eye={[960, 420]} sun={[-0.14, 0.7]} haze={0.16} glow={0.3} near={1.6} />
   <Opening id="failure-0" x={-480} y={150} w={2880} h={280} />
   <Say as="code" x={100} y={166} size={176} face="mono" tone="ink">{FAILED_COUNT}</Say>
-  <Say as="h1" x={98} y={510} size={140}>Then rr printed only counts.</Say>
-  <Say x={110} y={690} size={52} face="text">It didn’t say which two failed, so agents ran everything again.</Say>
+  <Say as="h1" x={98} y={510} size={140}>So I cut it down, way too far.</Say>
+  <Say x={110} y={690} size={44} face="text">In June I complained that agents “aren’t able to see what went wrong, so<br /> they always re-run the entire test suite just to see the failure.”</Say>
 </Room>
 
 <Notes>
-- Then I went too far the other way
-- Failed, two. Which two?
-- So agents ran the whole suite again just to see the failure
+- Failed, two. It didn't say which two
+- The quote is from my own prompt, June 24
 </Notes>

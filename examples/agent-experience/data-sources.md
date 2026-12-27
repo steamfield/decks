@@ -29,7 +29,7 @@ The QR code on slide 30 opens https://steamfield.io, whose blog has the article 
 
 ## Slides 6, 9 and 16: three behaviors
 
-Module: `data/behaviors.ts`. Riley's own framing. The term "agent experience" is from Mathias Biilmann, Netlify, January 2025.
+Module: `data/behaviors.ts`. Riley's own framing, reworded December 27, 2026. The term "agent experience" is from Mathias Biilmann, Netlify, January 2025.
 
 ## Slide 7: sorting bars
 
@@ -51,6 +51,7 @@ Module: `data/rr.ts`
 | Agents read the whole log at first | Author's account | |
 | 5,041 passed, 2 failed, 4,387 log lines, and the two names | Confirmed | A run of this repository's gate on December 24, 2026 |
 | Where the two failures sit in the grid | Schematic | The grid has exactly 5,043 holes |
+| "aren't able to see what went wrong, so they always re-run the entire test suite just to see the failure" | Confirmed | Riley's instruction to a coding agent on June 24, 2026, shipped in rr 0.22.2. As typed: "They arent able to see what went wrong, so they always re-run the entire test suite just to see the failure." |
 | `"failed":2`, and agents ran everything again | Confirmed | rr `CHANGELOG.md`, 0.22.2 (June 24, 2026). The line there is `{"failed":2,"passed":1,"total":3}`. The slide shows only the first count, so nobody takes it for the run on slide 10 |
 | `test_login`, `tests/test_auth.py:42`, `AssertionError: ...` | Confirmed | The example in rr's docs |
 | The full log stays on disk, and the result gives its path | Confirmed | rr `docs/troubleshooting.md`: `details.log_file` |
@@ -62,7 +63,7 @@ Module: `data/counts.ts`
 | Claim | Status | Source |
 |---|---|---|
 | Fifteen diagrams compiled on the first try, seven folded into columns, and the tool had measured them | Confirmed | The diagram tool's design notes, December 22, 2026 (not public) |
-| The agent wrote four throwaway scripts to find out (notes) | Confirmed | The same notes |
+| The agent wrote four throwaway scripts to find out | Confirmed | The same notes |
 | Which seven are upright | Schematic | |
 | 1022 px needed, 1020 px available | Confirmed | The check's own message, in the same notes |
 | The gap at 40 times its size | Schematic | Drawn from the same two widths, times `WIDTHS.drawnAt` |
@@ -72,7 +73,8 @@ Module: `data/counts.ts`
 | Claim | Status | Source |
 |---|---|---|
 | One research task on healthcare costs took 72 calls, then 8 | Confirmed, one task | "Designing an API for LLMs, Not Humans", OpenData's blog, March 29, 2026 |
-| Nobody checked the numbers against the source (notes) | Author's account | Riley doesn't remember it being done |
+| "I don't remember anyone checking the answers" | Author's account | |
+| Asking the agent what hurt is how 72 became 8 (slides 17 and 25) | Author's account | |
 
 ## Slides 18 to 21: county economies
 
@@ -94,6 +96,7 @@ Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-01
 | 25 and 6 after nine questions were rewritten (notes) | Confirmed, one run each | The hand grades in `bench/results/phase1-v5-combined-review.csv` |
 | The old and new descriptions | Confirmed | OpenData `64ab63bec` (September 26, 2026), `datasets/bea/regional-accounts-county/dataset.yaml`. The same commit added the inflation-adjusted table |
 | The run with OpenData read a search result that said "CAGDP2 (real GDP by industry)" (notes) | Inferred | It called only search and SQL, and its first query used that table name. The transcript keeps the first 200 characters of each result. The stored summary was written in July and still said this on December 26 |
+| Search results still showed the old description in December | Confirmed | The live search, December 26, 2026 |
 | The new description fixed the answer | Not claimed | Not tested yet |
 
 ## Slide 22: net migration
@@ -108,6 +111,7 @@ Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-01
 |---|---|---|
 | One client made 351 calls and never got a result, August 28 to November 14, 2026 | Confirmed | OpenData's query logs, grouped by client (not public) |
 | It worked within a day of the field becoming optional | Confirmed | The same logs |
+| Riley noticed in November, on grouping the logs by client | Author's account | |
 | The client is an agent | Not claimed | It looks like a script. The slides say "client" |
 | The long opening under the shut ones | Schematic | It stands for results arriving, not a count |
 

@@ -26,7 +26,7 @@ export function FiveChecks() {
         thick={14}
       />
       <Say as="h1" x={104} y={38} size={52}>
-        Five checks for a tool that agents use.
+        Five things to try on your own tool
       </Say>
       {CHECKS.map(({ name, inShort }, k) => {
         const y = TOP + k * PITCH;

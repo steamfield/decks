@@ -15,11 +15,11 @@ import { SILENT } from '../data/counts'
   </When>
   <When click={1}>
     <Light from="late" floor={920} eye={[960, 430]} sun={[0.22, 0.62]} haze={0.6} ambient={0.034} thick={40} />
-    <Say as="h1" x={104} y={72} size={92}>I made one field optional, and it<br /> worked within a day.</Say>
+    <Say as="h1" x={104} y={72} size={92}>A required field was blocking it. I made<br /> it optional, and it worked within a day.</Say>
     <SilentCalls answered />
     <Alt>Under the shut openings, one long opening is full of light.</Alt>
   </When>
-  <Say x={110} y={280} size={32} face="text" tone="dim">OpenData’s query tool, August 28 to November 14, 2026</Say>
+  <Say x={110} y={280} size={32} face="text" tone="dim">OpenData’s query tool, August 28 to November 14, 2026. I only noticed when I grouped the logs by client.</Say>
 </Room>
 
 <Notes>
@@ -30,7 +30,7 @@ import { SILENT } from '../data/counts'
 - But nobody told me, for months
 
 [click]
-- I made the field optional, and it started working within a day
+- It started working within a day
 - Clock: 12:00
 
 If asked

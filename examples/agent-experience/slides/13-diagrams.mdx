@@ -1,5 +1,5 @@
 ---
-title: An agent drew fifteen connected diagrams.
+title: An agent drew fifteen diagrams, and all compiled.
 clicks: 1
 ---
 
@@ -8,15 +8,15 @@ clicks: 1
 <Room wall={2}>
   <When click={0}>
     <Light from="noon" floor={900} eye={[1000, 430]} sun={[0.22, 0.7]} haze={0.5} glow={0.7} thick={40} />
-    <Say as="h1" x={104} y={108} size={94}>An agent drew<br /> fifteen connected<br /> diagrams.</Say>
-    <Say x={110} y={650} size={38} face="text" tone="dim">All fifteen compiled<br /> on the first try.</Say>
+    <Say as="h1" x={104} y={108} size={94}>An agent drew<br /> fifteen diagrams,<br /> and all compiled.</Say>
+    <Say x={110} y={650} size={38} face="text" tone="dim">They’re connected views<br /> of one system.</Say>
     <Diagrams />
     <Alt>Fifteen wide openings, one for each diagram.</Alt>
   </When>
   <When click={1}>
     <Light from="noon" floor={900} eye={[1000, 430]} sun={[0.3, 0.74]} haze={0.5} glow={0.7} thick={40} />
-    <Say as="h1" x={104} y={108} size={94}>Seven had folded<br /> into narrow<br /> columns.</Say>
-    <Say x={110} y={650} size={38} face="text" tone="dim">The tool had measured all of them<br /> and didn’t report it.</Say>
+    <Say as="h1" x={104} y={108} size={94}>Seven of them<br /> came out as<br /> skinny columns.</Say>
+    <Say x={110} y={650} size={34} face="text" tone="dim">The tool had measured them and said nothing,<br /> so the agent wrote four scripts to find out.</Say>
     <Diagrams folded />
     <Alt>Seven of the fifteen openings are now tall and narrow.</Alt>
   </When>
@@ -28,9 +28,8 @@ clicks: 1
 - All fifteen compiled first try
 
 [click]
-- Seven had collapsed into narrow columns
 - The tool had measured every one and didn't say so
-- So the agent wrote four throwaway scripts to find out
+- All four scripts were throwaways
 
 If asked
 - Which seven are upright here is schematic

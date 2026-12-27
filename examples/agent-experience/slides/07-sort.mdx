@@ -1,5 +1,5 @@
 ---
-title: My chart library rejected the usual way to sort bars.
+title: This is how Vega-Lite sorts bars. My chart library rejected it.
 clicks: 1
 ---
 import { SORT } from '../data/cities'
@@ -10,12 +10,12 @@ import { SORT } from '../data/cities'
   <Say as="code" x={110} y={634} size={56} face="mono">{SORT}</Say>
   <When click={0}>
     <Light from="morning" floor={880} eye={[960, 430]} sun={[0.42, 0.72]} ambient={0.075} />
-    <Say as="h1" x={104} y={108} size={94}>My chart library<br /> rejected the usual<br /> way to sort bars.</Say>
+    <Say as="h1" x={104} y={108} size={94}>This is how Vega-Lite<br /> sorts bars. My chart<br /> library rejected it.</Say>
     <CityBars />
   </When>
   <When click={1}>
     <Light from="noon" floor={880} eye={[1010, 430]} sun={[0.3, 0.78]} haze={0.6} />
-    <Say as="h1" x={104} y={108} size={94}>The library<br /> now accepts<br /> that sort.</Say>
+    <Say as="h1" x={104} y={108} size={94}>Agents would<br /> type it anyway,<br /> so I allowed it.</Say>
     <CityBars sorted />
     <Say x={112} y={738} size={28} face="text" tone="dim">Sales tax paid to six Texas cities,<br /> January to November 2026.<br /> Texas Comptroller</Say>
   </When>
@@ -32,7 +32,7 @@ import { SORT } from '../data/cities'
 - I could have written better docs, but the agent has already typed its guess by then
 
 [click]
-- So we made the guesses work
+- We did the same for the other guesses
 - Where one still can't, the error says what to write instead
 
 If asked

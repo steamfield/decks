@@ -36,9 +36,13 @@ async function withoutShading(page: Page) {
 
 test("a deck shown without motion has each state's words and no live room", async ({ page }) => {
   await page.goto(`${server.url}?motion=instant#/2`);
-  await expect(headline(page)).toHaveText("I built rr to run my tests on other machines.");
+  await expect(headline(page)).toHaveText(
+    "rr is a CLI I wrote in January to run my tests on other machines.",
+  );
   await page.keyboard.press("ArrowRight");
-  await expect(headline(page)).toHaveText("It had a spinner, colors and a progress bar.");
+  await expect(headline(page)).toHaveText(
+    "I gave it a progress bar, because I was the one watching it.",
+  );
   await showsStills(page);
 });
 
@@ -52,7 +56,9 @@ test("keys pressed faster than the room moves still end on the right state", asy
   for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft"])
     await page.keyboard.press(key);
   await expect(page).toHaveURL(/#\/2\?clicks=1$/);
-  await expect(headline(page)).toHaveText("It had a spinner, colors and a progress bar.");
+  await expect(headline(page)).toHaveText(
+    "I gave it a progress bar, because I was the one watching it.",
+  );
   await driver.settled();
   expect(errors).toEqual([]);
 });
@@ -110,7 +116,9 @@ test("losing the graphics context mid-talk puts the still in its place", async (
   await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
   await showsStills(page);
   await page.keyboard.press("ArrowRight");
-  await expect(headline(page)).toHaveText("It had a spinner, colors and a progress bar.");
+  await expect(headline(page)).toHaveText(
+    "I gave it a progress bar, because I was the one watching it.",
+  );
   await showsStills(page);
 });
 
@@ -142,10 +150,10 @@ test("the deck is not settled while its first slide is still dark", async ({ pag
 
 test("the overview and the presenter's window show stills", async ({ page }) => {
   await page.goto(`${server.url}#/overview`);
-  await expect(page.getByText("Seven had folded into narrow columns.")).toBeVisible();
+  await expect(page.getByText("Seven of them came out as skinny columns.")).toBeVisible();
   await showsStills(page);
   await page.goto(`${server.url}#/presenter/10`);
-  await expect(page.getByText("At first, agents read the whole test log.").first()).toBeVisible();
+  await expect(page.getByText("Agents used to read the whole test log.").first()).toBeVisible();
   await showsStills(page);
 });
 

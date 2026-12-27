@@ -1,5 +1,5 @@
 ---
-title: Our description of the table was wrong.
+title: We told it this was adjusted for inflation.
 ---
 import { DESCRIPTION } from '../data/counties'
 
@@ -7,9 +7,10 @@ import { DESCRIPTION } from '../data/counties'
 
 <Room wall={3}>
   <Light from="cold" floor={900} eye={[960, 430]} sun={[-0.14, 0.68]} haze={0.35} glow={0.5} />
-  <Say as="h1" x={104} y={84} size={100}>Our description of the table was wrong.</Say>
+  <Say as="h1" x={104} y={84} size={100}>We told it this was adjusted for inflation.</Say>
   <Opening id="old" x={110} y={246} w={1040} h={112} shut recess />
   <Say x={150} y={277} size={38} face="mono" tone="dim">{DESCRIPTION.before}</Say>
+  <Say x={1190} y={260} size={34} face="text" tone="dim">Search results were still showing<br /> this one in December.</Say>
   <Opening id="panel" x={110} y={400} w={1700} h={410} />
   <Say x={160} y={452} size={58} face="mono" tone="ink" width={1600} leading={1.75}>{DESCRIPTION.after}</Say>
 </Room>

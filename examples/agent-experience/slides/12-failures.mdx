@@ -1,5 +1,5 @@
 ---
-title: Now the result lists the failures.
+title: Now it names the file and the error.
 ---
 import { FAILURE } from '../data/rr'
 
@@ -7,7 +7,7 @@ import { FAILURE } from '../data/rr'
 
 <Room wall={2}>
   <Light from="noon" floor={930} eye={[960, 430]} sun={[0.2, 0.66]} haze={0.18} glow={0.3} />
-  <Say as="h1" x={104} y={84} size={112}>Now the result lists the failures.</Say>
+  <Say as="h1" x={104} y={84} size={112}>Now it names the file and the error.</Say>
   <Say x={110} y={212} size={34} face="text" tone="dim">An example with one failure, from rr’s docs</Say>
   <Opening id="failure-0" x={110} y={286} w={1700} h={460} />
   {FAILURE.map(([key, value], k) => <Say key={key} as="code" x={170} y={332 + k * 126} size={54} face="mono" tone="ink">"{key}": "{value}"</Say>)}
@@ -15,7 +15,7 @@ import { FAILURE } from '../data/rr'
 </Room>
 
 <Notes>
-- This one's from the docs: each failed test, with the file and the error
+- This one's from the docs. Every failed test gets an entry like it
 - The full log stays on disk, and the result says where
 - Enough to fix the test, and it can go get the rest
 </Notes>
