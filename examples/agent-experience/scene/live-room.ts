@@ -1,4 +1,6 @@
 /** The page's one live room, shared by every slide, and whether it is open. */
+import { registerSettleProbe } from "@steamfield/decks";
+import { duration } from "@steamfield/decks/motion";
 import { openGraphics } from "./graphics";
 import { openRoom, type Room } from "./room";
 import { loadSurfaces } from "./surfaces";
@@ -23,7 +25,12 @@ const FACES = [
 const SOON_MS = 1200;
 
 let live: LiveRoom = { status: "closed" };
+/** Resolves once the still that stands in for a late room is up. */
+let stillUp = Promise.resolve();
 const listeners = new Set<() => void>();
+
+// The page is dark while the room opens, so a poster or a capture has to wait for it.
+registerSettleProbe(() => live.status === "opening", "the live room");
 
 function set(state: LiveRoom) {
   live = state;
@@ -39,8 +46,14 @@ function fail(cause: unknown) {
 export function openLiveRoom(): void {
   if (live.status !== "closed") return;
   set({ status: "opening" });
-  setTimeout(() => live.status === "opening" && set({ status: "late" }), SOON_MS);
+  setTimeout(standIn, SOON_MS);
   open().catch(fail);
+}
+
+function standIn() {
+  if (live.status !== "opening") return;
+  set({ status: "late" });
+  stillUp = new Promise((resolve) => setTimeout(resolve, duration.slow * 1000));
 }
 
 async function open() {
@@ -49,6 +62,8 @@ async function open() {
     loadSurfaces(),
     ...FACES.map((face) => document.fonts.load(face)),
   ]);
+  // The room takes over at full light, so it would jump from a still that is halfway up.
+  await stillUp;
   set({ status: "open", room: openRoom(graphics, surfaces, live.status === "late", fail) });
 }
 

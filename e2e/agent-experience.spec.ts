@@ -129,6 +129,17 @@ test("a slide whose room is slow to open shows its still and its words", async (
   await expect(page.locator("canvas")).toBeVisible();
 });
 
+test("the deck is not settled while its first slide is still dark", async ({ page }) => {
+  await page.route(/surfaces\/wall\.avif$/, () => {});
+  await page.goto(`${server.url}#/2`);
+  // Read in the same turn as `settled()` resolves: a moment later the still is up either way.
+  const opacity = await headline(page).evaluate(async (heading) => {
+    await window.__deck?.settled();
+    return getComputedStyle(heading).opacity;
+  });
+  expect(opacity).toBe("1");
+});
+
 test("the overview and the presenter's window show stills", async ({ page }) => {
   await page.goto(`${server.url}#/overview`);
   await expect(page.getByText("Seven had folded into narrow columns.")).toBeVisible();
