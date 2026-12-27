@@ -129,7 +129,7 @@ The stills show only the start and end of the step. To check the motion between 
 
 ## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--width 1920] [--height 1080]`
 
-Builds the deck and reports text and elements that don't fit: each element whose box leaves the canvas, and each box that clips its own text. By default it opens every visible slide at its last click. It exits 1 when there are findings, and it needs Chromium, as PDF export does.
+Builds the deck and reports text and elements that don't fit: each element whose box leaves the canvas, and each box that clips its own text. It also notes text that is hard to read against what is behind it. By default it opens every visible slide at its last click. It exits 1 when there are findings, and it needs Chromium, as PDF export does.
 
 | Flag | Meaning |
 | --- | --- |
@@ -142,6 +142,15 @@ Builds the deck and reports text and elements that don't fit: each element whose
 Each finding is one line with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines are printed per slide (per click with `--every-click`), but the summary counts all of them.
 
 Some things are never reported: screen-reader-only text, the inside of an SVG, `aria-hidden` decoration with no text, and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask). Use `overflow: clip` when you crop something on purpose. Crops from `hidden`, `auto` and `scroll` are reported, so read each line before fixing it.
+
+Text with too little contrast is printed as a note, which doesn't change the exit code:
+
+```text
+note: slide 5 (05-split.mdx): contrast 1.1:1, needs 4.5:1: a.rd-credit "Created with"
+note: slide 9 (09-panels.mdx): contrast 2.1:1, needs 4.5:1: div.label "Script" and 2 more
+```
+
+It compares pictures of the slide and not CSS colours, so it works on gradient text, over photos, and on the "Created with Decks" credit. The number is for the worst stretch of a line, next to WCAG's minimum: 4.5:1, or 3:1 for text of 24 px and up (18.66 px if bold). Texts that share a selector are one note, and the same text is noted once for the deck. A slide that dims what you have finished talking about gets notes too, so decide whether the room still needs to read it. Transparent text that a picture draws can't be measured, and the last note counts it.
 
 Use `--every-click` to find a problem that is gone by the last click, such as a label that crowds the plot until the next click moves it, or a heading that wraps before the takeaway replaces it. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem present on every click is printed once per click.
 

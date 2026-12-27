@@ -76,8 +76,12 @@ function layoutSection(slide: number, inspect: CliRun): Section {
     };
   const finding = new RegExp(`^slide ${slide} click \\d+ \\(`);
   const more = new RegExp(`^\\.{3} and (\\d+) more on slide ${slide} click \\d+$`);
+  // Faint text may be deliberate, so inspect prints it as a note and it is not a problem here.
+  const note = new RegExp(`^note: slide ${slide} click \\d+ \\(`);
+  const lines = inspect.output.split("\n");
+  const notes = lines.filter((line) => note.test(line)).map((line) => `\n${line}`);
   let problems = 0;
-  const found = inspect.output.split("\n").filter((line) => {
+  const found = lines.filter((line) => {
     const omitted = more.exec(line);
     if (omitted) problems += Number(omitted[1]);
     else if (finding.test(line)) problems += 1;
@@ -85,9 +89,13 @@ function layoutSection(slide: number, inspect: CliRun): Section {
     return true;
   });
   if (found.length === 0)
-    return { text: "Layout at every click: no findings on this slide.", problems, verified: true };
+    return {
+      text: `Layout at every click: no findings on this slide.${notes.join("")}`,
+      problems,
+      verified: true,
+    };
   return {
-    text: `Layout at every click (decks inspect --every-click):\n${found.join("\n")}`,
+    text: `Layout at every click (decks inspect --every-click):\n${found.join("\n")}${notes.join("")}`,
     problems,
     verified: true,
   };

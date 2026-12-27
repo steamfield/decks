@@ -57,6 +57,17 @@ describe("clicks without an image", () => {
 });
 
 describe("layout lines", () => {
+  test("list this slide's contrast notes without counting them as problems", () => {
+    const note = (slide: number) =>
+      `note: slide ${slide} click 1 (02-reveal.mdx): contrast 2.1:1, needs 4.5:1: p "Faint"`;
+    const output = `${note(2)}\n${note(12)}\nno layout findings in 1 slide\n`;
+    const { sections } = report({ inspect: { code: 0, output } });
+    expect([sections[0], sections[4]]).toEqual([
+      "No problems; every click captured and checked.",
+      `Layout at every click: no findings on this slide.\n${note(2)}`,
+    ]);
+  });
+
   test("keep slide 1's findings and leave out slides 10 and 11", () => {
     const output = [
       'slide 1 click 1 (01-cover.mdx): outside by 30px right: h2 "Passing headline"',

@@ -63,7 +63,7 @@ npx -p @steamfield/decks decks check
 | Let you watch while it works | `decks dev <deck>` |
 | Find a broken deck, slide or note | `decks check` |
 | See a slide | `decks shot <deck> <slide> [click]`, which writes a PNG it can open |
-| Find text that overflows or is cut off | `decks inspect <deck> --every-click` |
+| Find text that overflows, is cut off or is too faint to read | `decks inspect <deck> --every-click` |
 | Find a step that stalls, jumps, overlaps or runs long | `decks inspect <deck> --motion` |
 | See how a step moves | `decks film <deck> <slide> [click]`, which writes the frames as one PNG, or an mp4 with `--video` |
 | Catch AI-sounding prose | `decks lint <deck>` |
@@ -165,7 +165,7 @@ When it finishes, the agent should tell you what each click shows and what didn'
 
 Ask for a check at presenter size before you rehearse. The agent has three commands for this:
 
-- `decks inspect` reports content that overflows the canvas or its own box at 1920x1080. It checks the last click only, unless you add `--every-click` to check arrival and every click.
+- `decks inspect` reports content that overflows the canvas or its own box at 1920x1080. It checks the last click only, unless you add `--every-click` to check arrival and every click. It also notes text that is too faint to read.
 - `decks shot` screenshots a slide so the agent can look at the fix.
 - `decks lint` reports AI-rhetoric patterns in the prose.
 
@@ -189,7 +189,7 @@ Done. The close was clipped at the bottom, so it keeps three bullets and the res
 | `decks check` | The deck registry, configs, slide names, error-level prose, note cues that miss a click, and a declared `clicks:` that is too low to reach a chart's last step |
 | `decks lint` | AI-rhetoric patterns in slide prose, components and story cards |
 | `decks shot`, `decks film` | What a slide looks like at presenter size, and how a click, a slide or the whole deck moves |
-| `decks inspect` | Content that overflows the canvas or its own box, at the last click or, with `--every-click`, at every click |
+| `decks inspect` | Content that overflows the canvas or its own box, at the last click or, with `--every-click`, at every click. Notes text with too little contrast |
 | `decks inspect --motion` | Steps that do nothing, start late, run long, jump, put text over text or go back slowly |
 | The prose hooks | Error-level patterns in an edit to deck prose. The hook, which `decks init` sets up, blocks the edit and the agent rewrites the sentence |
 | `data-sources.md` | Every figure on a slide, with its source, query and date, as `deck-data` requires |

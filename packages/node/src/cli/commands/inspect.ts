@@ -7,6 +7,7 @@ import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
+import { contrastFindings } from "../../dev/contrast-findings";
 import { DeckError } from "../../dev/errors";
 import { type Progress, withDeadline } from "../../dev/film-deadline";
 import { layoutFindings } from "../../dev/layout-findings";
@@ -144,7 +145,14 @@ async function inspectMotion(
   if (json) console.log(`[${reports.join(",")}]`);
 }
 
-type SlideReport = { lines: string[]; findings: number; error?: DeckError };
+/** `notes` maps the text a contrast note is about to its line, so the deck prints it once. */
+type SlideReport = {
+  lines: string[];
+  findings: number;
+  notes: Map<string, string>;
+  unmeasured: number;
+  error?: DeckError;
+};
 
 /** Checks one slide on a page of its own. Later clicks move that page by hash instead of reloading. */
 async function inspectSlide(
@@ -154,7 +162,7 @@ async function inspectSlide(
   viewport: { width: number; height: number },
   everyClick: boolean,
 ): Promise<SlideReport> {
-  const report: SlideReport = { lines: [], findings: 0 };
+  const report: SlideReport = { lines: [], findings: 0, notes: new Map(), unmeasured: 0 };
   const clicks = everyClick
     ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
     : [meta.clicks];
@@ -169,7 +177,19 @@ async function inspectSlide(
         else capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, viewport);
         await waitForCapture(capture.page);
         const findings = await layoutFindings(capture.page, meta.no, hash);
+        const contrast = await contrastFindings(capture.page, meta.no);
         if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
+        report.unmeasured = Math.max(report.unmeasured, contrast.unmeasured);
+        for (const { ratio, needed, selector, excerpt, texts } of contrast.findings) {
+          const text = `${selector} ${JSON.stringify(excerpt)}`;
+          if (report.notes.has(text)) continue;
+          const others = texts > 1 ? ` and ${texts - 1} more` : "";
+          report.notes.set(
+            text,
+            // Cut, not rounded: 4.46 against a needed 4.5 must not read as 4.5.
+            `note: ${label}: contrast ${Math.floor(ratio * 10) / 10}:1, needs ${needed}:1: ${text}${others}`,
+          );
+        }
         report.findings += findings.length;
         for (const { kind, pixels, side, selector, excerpt } of findings.slice(
           0,
@@ -206,15 +226,22 @@ async function inspectLayout(
   everyClick: boolean,
 ) {
   const reports: SlideReport[] = [];
-  const totals = { findings: 0, slides: 0 };
+  const totals = { findings: 0, slides: 0, unmeasured: 0 };
+  const noted = new Set<string>();
   let printed = 0;
   await runSteps(slides, async (slide, index) => {
     reports[index] = await inspectSlide(browser, preview, slide, viewport, everyClick);
     for (let next = reports[printed]; next !== undefined; next = reports[++printed]) {
       for (const line of next.lines.splice(0)) console.log(line);
+      for (const [text, line] of next.notes) {
+        if (!noted.has(text)) console.log(line);
+        noted.add(text);
+      }
+      next.notes.clear();
       // The queue stops here: `printed` stays on this slide, so nothing after it is printed.
       if (next.error) throw next.error;
       totals.findings += next.findings;
+      totals.unmeasured += next.unmeasured;
       if (next.findings > 0) totals.slides++;
     }
   });
@@ -225,7 +252,7 @@ async function inspectLayout(
 export const inspect = defineCommand({
   meta: {
     name: "decks inspect",
-    description: "Report layout overflow or inspect motion",
+    description: "Report layout overflow and faint text, or inspect motion",
   },
   args: {
     deck: { type: "positional", required: true, description: "Deck alias or directory" },
@@ -290,6 +317,10 @@ export const inspect = defineCommand({
             { width, height },
             args["every-click"],
           );
+          if (totals.unmeasured > 0)
+            console.log(
+              `note: contrast not measured for ${totals.unmeasured} transparent ${totals.unmeasured === 1 ? "text" : "texts"}, which a picture may draw`,
+            );
           findingsCount = totals.findings;
           slidesWithFindings = totals.slides;
         } finally {
