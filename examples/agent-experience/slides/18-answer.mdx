@@ -1,23 +1,23 @@
 ---
-title: Our agent got this answer wrong.
+title: An agent got this wrong, using our data.
 ---
-import { ANSWERED } from '../data/overdose'
+import { QUESTION, SHRANK } from '../data/counties'
 
-{/* SLIDE 18: the light goes cold and low for the overdose slides. The headline says it is wrong, since slides get photographed */}
+{/* SLIDE 18: the light goes cold and low for the wrong answer. The headline says it is wrong, since slides get photographed */}
 
 <Room wall={3}>
   <Light from="cold" floor={890} eye={[960, 430]} sun={[0.18, 0.62]} haze={0.22} glow={0.2} thick={60} />
-  <Say as="h1" x={104} y={62} size={112}>Our agent got this answer wrong.</Say>
-  <Say x={110} y={192} size={44} face="text">How many overdose deaths did Los Angeles County have in 2024?</Say>
+  <Say as="h1" x={104} y={62} size={94}>An agent got this wrong, using our data.</Say>
+  <Say x={110} y={186} size={43} face="text">{QUESTION}</Say>
   <Opening id="panel" x={110} y={290} w={1700} h={500} />
-  <Say x={154} y={410} size={252} face="poster" cut="standing">{ANSWERED}</Say>
-  <Say x={110} y={818} size={32} face="text" tone="dim">Answer from OpenData’s agent, December 2026, on a local test copy</Say>
+  <Say x={154} y={410} size={252} face="poster" cut="standing">{SHRANK.current.length} counties</Say>
+  <Say x={110} y={818} size={32} face="text" tone="dim">One run of our own benchmark, September 2026</Say>
 </Room>
 
 <Notes>
-- In December we asked it a simple question
-- Which county had the most overdose deaths in 2024, and how many did Los Angeles County have?
-- It said about 24,700, with a chart and some caveats. That's wrong, and nothing about it looked wrong
-- Play it straight. The subject is people dying
-- A test on a local copy. No user was misled
+- In September we did check. We wrote a benchmark, thirty questions with known answers
+- One of them: how many US counties had a smaller economy in 2024 than in 2019, after inflation?
+- It said 38
+- It was careful, too. It noticed nine counties with missing data and left them out
+- That's wrong, and nothing about it looked wrong
 </Notes>

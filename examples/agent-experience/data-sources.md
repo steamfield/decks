@@ -74,27 +74,30 @@ Module: `data/counts.ts`
 | One research task on healthcare costs took 72 calls, then 8 | Confirmed, one task | "Designing an API for LLMs, Not Humans", OpenData's blog, March 29, 2026 |
 | Nobody checked the numbers against the source (notes) | Author's account | Riley doesn't remember it being done |
 
-## Slides 18 to 21: overdose deaths
+## Slides 18 to 21: county economies
 
-Module: `data/overdose.ts`. These are counts of people who died. The slides state them and don't dramatize them.
+Modules: `data/counties.ts` and `data/counties.csv`. The question is item `p1-016` of OpenData's phase 1 benchmark (`bench/questions/phase1.jsonl`, thirty questions). Both runs were on claude.ai with the same model, Claude Sonnet 5, on the night of September 18, 2026, once each. "Current dollars" is nominal GDP and "after inflation" is real GDP in chained 2017 dollars.
 
 | Claim | Status | Source |
 |---|---|---|
-| Twelve rows, January to December 2024, each a twelve-month total | Confirmed, provisional | CDC, [provisional county drug overdose deaths](https://tryopendata.ai/datasets/cdc/vsrr-overdose-deaths-county), Los Angeles County. Provisional counts can change: check again before March 2027 |
-| 24,659 is their sum | Confirmed | `ADDED_UP` adds the rows |
-| 1,829 is the total for 2024 | Confirmed, provisional | The row for December 2024 covers January to December |
-| "About 24,700" was the product's own answer | Confirmed | A test on a local copy, December 23, 2026. No user saw it |
-| Another agent got 24,659, noted that it "looks about 12 times too high" and reread the rows | Confirmed | A second test about ten minutes earlier, with a different model |
-| One of OpenData's own saved views added the rows up the same way (notes) | Confirmed | The `by-state` view in OpenData `afe083df8`, the same file |
-| The old and new column descriptions | Confirmed | OpenData `afe083df8` (before) and `8775beb65` (after), `datasets/cdc/vsrr-overdose-deaths-county/dataset.yaml` |
-| The new description fixed the answer | Not claimed | It hasn't been tested enough to say. The wording on the slide is the one from December 23. It changed again on December 26 with the new default view, OpenData `48d7d9960` |
+| The question | Confirmed | Its first sentence, as asked. The second says to compare real GDP and count only counties with a figure in both years |
+| The run with OpenData answered 38, and left out nine counties with missing data | Confirmed | `bench/results/phase1-claude-1-superseded-v41-grades.jsonl`, line 14, and the transcript, conversation `8bc79eba` |
+| It said "values already in chained/real dollars" | Confirmed | The same answer |
+| The run without OpenData downloaded the Bureau of Economic Analysis's table and answered 579 | Confirmed | The same grades file, line 5 |
+| 579 of 3,104 counties after inflation, 38 in current dollars | Confirmed, as of September 2026 | [County GDP](https://tryopendata.ai/datasets/bea/regional-accounts-county), tables CAGDP9 and CAGDP2, line 1, 2024 against 2019, for counties with a figure in both years. Checked against the Bureau's own file on September 18 and rerun on the live service on December 26 |
+| 635 and 43 on the newer figures (notes) | Confirmed | The Bureau's files dated December 2, 2026, which revised 2013 to 2024. Check again before March 2027 |
+| Which counties are lit | Confirmed | The last column of `data/counties.csv`: `both` shrank in current dollars and after inflation, `real` only after inflation. All 38 are among the 579 |
+| Where each county is, and how big | Placed by `scripts/counties.mjs` | The Census Bureau's 2020 gazetteer. A bigger county has a bigger opening, within limits, and eastern ones are pushed apart so they don't touch. Alaska and Hawaii are moved, and Alaska is reduced |
+| Our own answer key said 47, from the same table (notes) | Confirmed | `plans/2026-09-11-benchmark-infra/phase1-bank-v4-notes.md`, "v4.1". It is 38 plus nine counties with a zero for 2024 |
+| 26 of 30 right with the tool and 14 without (notes) | Confirmed, one run each | `bench/results/phase1-claude-1-report.md` |
+| The old and new descriptions | Confirmed | OpenData `64ab63bec` (September 26, 2026), `datasets/bea/regional-accounts-county/dataset.yaml`. The same commit added the inflation-adjusted table |
+| The new description fixed the answer | Not claimed | The question hasn't been rerun enough to say |
 
 ## Slide 22: net migration
 
 | Claim | Status | Source |
 |---|---|---|
 | +51,687 from every row, −254,332 from the default view | Confirmed | 2024 American Community Survey state-to-state migration, OpenData `85c149cd6` (December 24, 2026). Both queries were run on the live service on December 26 |
-| The overdose table's default view now has one row per county per year, and gives 1,829 for Los Angeles County in 2024 (notes) | Confirmed | OpenData `48d7d9960` (December 26, 2026), run on the live service the same day |
 
 ## Slide 24: 351 calls
 
@@ -111,7 +114,8 @@ Module: `data/overdose.ts`. These are counts of people who died. The slides stat
 |---|---|---|
 | 735 one-off screenshot scripts in 202 sessions | Confirmed | An agent's review of Riley's coding sessions, December 26, 2026 (not public) |
 | `shot 3000 -w 390,1280 -t light,dark` | Confirmed | A command on Riley's machine that came out of that review |
-| Twenty saved questions with known answers | Confirmed | OpenData `bench/questions/answer-quality.jsonl` |
+| Twenty saved questions with known answers | Confirmed | OpenData `bench/questions/answer-quality.jsonl`. The county question isn't one of them |
+| Austin had 354,187 requests to 311 in 2023 | Confirmed | Question `aq-013` in the same file, from the City of Austin's [311 requests](https://tryopendata.ai/datasets/austin/service-requests-311), counted by creation date and rerun on December 26 |
 
 ## Surfaces
 

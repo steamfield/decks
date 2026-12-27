@@ -33,8 +33,8 @@ export function drawNiches(
         context.fillRect(x, y, w, h);
         continue;
       }
-      eachCell({ x, y, w, h, cells }, (index, left, top) => {
-        if (!isLit(opening, index)) context.fillRect(left, top, cells.w, cells.h);
+      eachCell({ x, y, w, h, cells }, (index, ...box) => {
+        if (!isLit(opening, index)) context.fillRect(...box);
       });
     }
   }
@@ -54,13 +54,13 @@ function drawOpening(context: CanvasRenderingContext2D, opening: PosedOpening) {
     context.fillRect(x, y, w, h);
     return;
   }
-  eachCell({ x, y, w, h, cells }, (index, left, top) => {
+  eachCell({ x, y, w, h, cells }, (index, left, top, across, down) => {
     const state = cell(index);
     if (state.open <= 0.004) return;
     // Each hole has its own shutter.
-    const height = cells.h * state.open;
+    const height = down * state.open;
     context.fillStyle = paint(state.tint, 1);
-    context.fillRect(left, top + cells.h - height, cells.w, height);
+    context.fillRect(left, top + down - height, across, height);
   });
 }
 
@@ -72,13 +72,24 @@ function eachCell(
     h,
     cells,
   }: Pick<Opening, "x" | "y" | "w" | "h"> & { cells: NonNullable<Opening["cells"]> },
-  visit: (index: number, left: number, top: number) => void,
+  visit: (index: number, left: number, top: number, w: number, h: number) => void,
 ) {
-  const { columns, rows } = cells;
+  const { columns, rows, spots } = cells;
+  if (spots) {
+    for (const [index, [left, top, side]] of spots.entries())
+      visit(index, x + left, y + top, side, side);
+    return;
+  }
   const across = columns > 1 ? (w - cells.w) / (columns - 1) : 0;
   const down = rows > 1 ? (h - cells.h) / (rows - 1) : 0;
   for (let index = 0; index < columns * rows; index++)
-    visit(index, x + (index % columns) * across, y + Math.floor(index / columns) * down);
+    visit(
+      index,
+      x + (index % columns) * across,
+      y + Math.floor(index / columns) * down,
+      cells.w,
+      cells.h,
+    );
 }
 
 function drawLetters(context: CanvasRenderingContext2D, { lines, solid, level, dx }: PosedLetters) {

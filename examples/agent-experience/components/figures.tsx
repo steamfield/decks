@@ -1,9 +1,9 @@
 /** The figures of the talk, each drawn as openings in the wall from its data module. */
 import { CITIES } from "../data/cities";
+import { MAP, SHRANK } from "../data/counties";
 import { DIAGRAMS, SCRIPTS, SILENT } from "../data/counts";
-import { count, ROWS } from "../data/overdose";
 import { RUN, RUN_GRID } from "../data/rr";
-import { Cells, Opening, Say } from "./parts";
+import { Cells, Opening, Say, Spots } from "./parts";
 
 const BARS = { left: 700, pitch: 188, width: 142, floor: 880, perMillion: 0.66 };
 
@@ -86,31 +86,9 @@ export function Diagrams({ folded = false }: { folded?: boolean }) {
   });
 }
 
-/** Months from February 2023, the first any row covers, to December 2024, the last. */
-const MONTH = 1700 / 23;
-const ROW = { top: 240, pitch: 48.5, height: 40 };
-
-/** Twelve rows of twelve months each, on one time scale; or December's alone, grown to a panel. */
-export function OverdoseRows({ decemberOnly = false }: { decemberOnly?: boolean }) {
-  if (decemberOnly) return <Opening id="panel" x={110} y={240} w={1700} h={560} />;
-  return ROWS.map(({ month, deaths }, k) => {
-    const x = 110 + k * MONTH;
-    const y = ROW.top + k * ROW.pitch;
-    const december = k === ROWS.length - 1;
-    return [
-      <Opening
-        key={month}
-        id={december ? "panel" : month}
-        x={x}
-        y={y}
-        w={12 * MONTH}
-        h={ROW.height}
-      />,
-      <Say key={`${month}-deaths`} x={x + 34} y={y + 4} size={31} tone="ink">
-        {count(deaths)}
-      </Say>,
-    ];
-  });
+/** An opening for each county, where it is on the map. The ones that shrank are lit. */
+export function Counties({ measure }: { measure: keyof typeof SHRANK }) {
+  return <Spots id="counties" x={730} y={176} spots={MAP} lit={SHRANK[measure]} />;
 }
 
 const SILENT_BOX = { x: 110, y: 352, w: 1700, h: 400 };

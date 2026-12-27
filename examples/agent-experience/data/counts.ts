@@ -12,5 +12,5 @@ export const MIGRATION = { everyRow: 51_687, defaultView: -254_332 } as const;
 export const SILENT = { calls: 351, columns: 39, rows: 9 } as const;
 /** Slide 26: one-off Playwright scripts found in old sessions, December 26, 2026. */
 export const SCRIPTS = { written: 735, sessions: 202, columns: 49, rows: 15 } as const;
-/** Slide 27: saved questions whose answers were worked out by hand. */
-export const SAVED_QUESTIONS = 20;
+/** Slide 27: saved questions whose answers were worked out by hand, and the answer to one. */
+export const SAVED = { questions: 20, austin311: 354_187 } as const;

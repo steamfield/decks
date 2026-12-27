@@ -114,6 +114,31 @@ export function Cells({
   return null;
 }
 
+/** Square holes that are not in a grid, one for each thing counted, given from left to right. */
+export function Spots({
+  id,
+  x,
+  y,
+  spots,
+  lit,
+}: Pick<Hole, "id" | "x" | "y"> & Required<Pick<CellGrid, "spots" | "lit">>) {
+  usePart(() => ({
+    kind: "opening",
+    opening: {
+      id,
+      x,
+      y,
+      w: Math.max(...spots.map(([left, , side]) => left + side)),
+      h: Math.max(...spots.map(([, top, side]) => top + side)),
+      tint: TINTS.day,
+      recess: true,
+      open: 1,
+      cells: { columns: spots.length, rows: 1, w: 0, h: 0, spots, lit },
+    },
+  }));
+  return null;
+}
+
 interface SayProps {
   readonly as?: "h1" | "h2" | "p" | "blockquote" | "code" | "span";
   readonly x: number;

@@ -313,9 +313,15 @@ const tiles = ({ w, h }: Opening, { columns, rows }: { columns: number; rows: nu
   h: rows > 1 ? h / rows + 1 : h,
 });
 
+const lookups = new WeakMap<readonly number[], ReadonlySet<number>>();
+
 /** Whether one hole of a grid is open. */
 export function isLit({ cells }: Opening, index: number): boolean {
-  return cells !== undefined && (cells.lit === "all" || cells.lit.includes(index));
+  if (!cells || cells.lit === "all") return cells !== undefined;
+  // Every hole asks on every frame of a move, and slide 19 has 3,104 of them.
+  const known = lookups.get(cells.lit) ?? new Set(cells.lit);
+  lookups.set(cells.lit, known);
+  return known.has(index);
 }
 
 /** Holes change in a wave from the left, with each column a little ragged. */

@@ -1,0 +1,42 @@
+---
+title: In current dollars, 38 counties shrank.
+clicks: 1
+---
+import { COUNTED, count, SHRANK } from '../data/counties'
+
+{/* SLIDE 19: an opening for each county, where it is on the map. The ones that shrank let light in */}
+
+export const sky = [0.6, 0.73, 0.88]
+/** The same light at every height, because a brighter county would seem to mean something. */
+export const even = { top: sky, mid: sky, low: sky, cloud: 0.4 }
+
+<Room wall={3}>
+  <When click={0}>
+    <Light from="cold" {...even} floor={890} eye={[1180, 430]} sun={[-0.2, 0.62]} haze={0.8} glow={0.9} thick={12} ambient={0.04} sunlight={1.1} />
+    <Say as="h1" x={104} y={60} size={68}>In current dollars,<br /> {SHRANK.current.length} counties shrank.</Say>
+    <Say x={92} y={270} size={340} face="poster" cut="through">{SHRANK.current.length}</Say>
+    <Say x={110} y={640} size={40} face="text">The agent’s answer</Say>
+    <Counties measure="current" />
+    <Alt>A map of the United States with an opening for each county. Thirty-eight are lit, seventeen of them in Oklahoma and Texas.</Alt>
+  </When>
+  <Say x={110} y={700} size={30} face="text" tone="dim">Economies of {count(COUNTED)} counties, 2024<br /> against 2019. Bureau of Economic<br /> Analysis, as of September 2026</Say>
+  <When click={1}>
+    <Light from="cold" {...even} floor={890} eye={[1180, 430]} sun={[0.12, 0.62]} haze={0.8} glow={0.8} thick={12} ambient={0.032} sunlight={1.1} />
+    <Say as="h1" x={104} y={60} size={68}>After inflation,<br /> {SHRANK.real.length} counties shrank.</Say>
+    <Say x={92} y={270} size={340} face="poster" cut="through">{SHRANK.real.length}</Say>
+    <Say x={110} y={640} size={40} face="text">The right answer</Say>
+    <Counties measure="real" />
+    <Alt>Lit counties are now scattered over the whole map.</Alt>
+  </When>
+</Room>
+
+<Notes>
+- Every opening is a county, and light means its economy got smaller
+- The agent counted in current dollars. Prices went up in those five years, so almost every county looks bigger
+
+[click]
+- Take inflation out, and it's 579
+
+If asked
+- The government revised these figures in December. On the new ones it's 635 after inflation and 43 in current dollars
+</Notes>

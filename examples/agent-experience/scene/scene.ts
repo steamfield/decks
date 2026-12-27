@@ -40,13 +40,18 @@ export interface Light {
   readonly near: number;
 }
 
-/** Equal holes in a grid, each standing for one thing being counted. */
+/** A square hole's left and top, from the corner of its opening's box, and its side. */
+export type Spot = readonly [x: number, y: number, side: number];
+
+/** Holes that each stand for one thing being counted, in a grid unless `spots` says otherwise. */
 export interface Cells {
   readonly columns: number;
   readonly rows: number;
-  /** One hole. */
+  /** One hole of a grid. */
   readonly w: number;
   readonly h: number;
+  /** Where each hole is when they are not in a grid, from left to right. */
+  readonly spots?: readonly Spot[];
   /** The holes that are open, by index in reading order. */
   readonly lit: "all" | readonly number[];
 }

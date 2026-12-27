@@ -54,7 +54,7 @@ export const LIGHTS = {
     sunlight: 0.8,
     cloud: 1.5,
   },
-  /** The overdose slides: an overcast hour with the light going. */
+  /** The wrong answer and why: an overcast hour with the light going. */
   cold: {
     ...ROOM,
     top: [0.13, 0.19, 0.27],

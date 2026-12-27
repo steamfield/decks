@@ -163,15 +163,17 @@ describe("a walk", () => {
 
 describe("words on the wall", () => {
   const from = scene({
-    painted: [line("CDC, provisional"), line("Twelve rows"), line("24,659", 10)],
+    painted: [line("September 2026"), line("In current dollars"), line("3,104", 10)],
   });
-  const to = scene({ painted: [line("CDC, provisional"), line("One row"), line("24,659", 20)] });
+  const to = scene({
+    painted: [line("September 2026"), line("After inflation"), line("3,104", 20)],
+  });
 
   it("stay where they are when the next state has them in the same place", () => {
     const { staying, leaving, arriving } = sortSurface(from, to, "reshape");
-    expect(staying.lines).toEqual([line("CDC, provisional")]);
-    expect(leaving.lines).toEqual([line("Twelve rows"), line("24,659", 10)]);
-    expect(arriving.lines).toEqual([line("One row"), line("24,659", 20)]);
+    expect(staying.lines).toEqual([line("September 2026")]);
+    expect(leaving.lines).toEqual([line("In current dollars"), line("3,104", 10)]);
+    expect(arriving.lines).toEqual([line("After inflation"), line("3,104", 20)]);
   });
 
   it("can be read throughout when only the lit sentence changes", () => {
