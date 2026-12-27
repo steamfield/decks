@@ -272,7 +272,7 @@ describe.skipIf(skipBrowserTests)("review_slide", () => {
       ]);
       // Each click names the build's own error, not a generic failure.
       const cause =
-        "decks build: Build failed with 1 error:\n\n[UNRESOLVED_IMPORT] Could not resolve './missing-chart'";
+        'decks build: talk/slides/02-broken.mdx: cannot find "./missing-chart". Check the path.';
       expect(report).toContain(`Unverified, no image:\nclick 0 (arrival): ${cause}`);
       expect(report).toContain(`\nclick 1: ${cause}`);
     },
