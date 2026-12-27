@@ -19,6 +19,7 @@ They are follow-up work: nothing here blocks the deck in progress. An RFC is dra
 | [0011](0011-agent-session-hero.md) | An agent session as the landing hero, and a guide page on working with agents | Done | agent-hero |
 | [0012](0012-data-templates.md) | Data templates: fourteen animated charts as one MDX tag, themed from the `data` token group | Done | data-templates |
 | [0013](0013-themes.md) | Themes: one stylesheet per theme, styled by facts each slide publishes | Accepted | the Planes default look |
+| [0014](0014-live-canvas.md) | A live canvas for custom WebGL scenes, with a skill to build one | Ready | agent-experience |
 
 Statuses: Draft, Ready (reviewed and executable, awaiting a go-ahead), Accepted, In progress, Done, Rejected. An RFC that's done keeps its file, with a line at the top naming the commit that landed it.
 
