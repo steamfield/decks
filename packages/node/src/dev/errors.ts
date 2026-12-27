@@ -1,4 +1,5 @@
 import { relative } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import type { z } from "zod";
 
 /** Appended to an error that the framework, not the author, caused. */
@@ -109,24 +110,33 @@ export function authorError(error: unknown): DeckError | undefined {
 }
 
 /**
- * The author's mistake behind a failed build in which a deck file imports a package that is not
- * installed. A package missing from anywhere else is not theirs to fix, so it returns undefined.
+ * The author's mistake behind a failed build that could not find an import: a package that is not
+ * installed, or a file that is not there. Undefined for any other failure, and for an import that an
+ * installed package makes, which is not theirs to fix.
  */
-export function missingPackage(error: unknown, deckDir: string): DeckError | undefined {
-  const errors = hasErrors(error) ? error.errors : [error];
-  for (const child of errors) {
+export function missingImport(error: unknown): DeckError | undefined {
+  for (const child of hasErrors(error) ? error.errors : [error]) {
     if (!(child instanceof Error)) continue;
-    const script = child.message.match(/failed to resolve import "([^"]+)" from "([^"]+)"/);
-    const style = child.message.match(/^\[postcss\] ENOENT: .*, open '([^']+)'/);
+    const message = stripVTControlCharacters(child.message);
+    const script =
+      message.match(/failed to resolve import "([^"]+)" from "([^"]+)"/) ??
+      message.match(/Could not resolve '([^']+)' in (\S+)/);
+    const style = message.match(/^\[postcss\] ENOENT: .*, open '([^']+)'/);
     const specifier = script?.[1] ?? style?.[1];
     const file = script?.[2] ?? ("id" in child ? child.id : undefined);
-    if (!specifier || typeof file !== "string") continue;
-    const path = relative(deckDir, file);
-    if (path.startsWith("..") || path.split(/[\\/]/).includes("node_modules")) continue;
-    const name = specifier.match(/^(@[\w.-]+\/)?[\w-][\w.-]*(?=\/|$)/)?.[0];
-    if (!name) continue;
+    if (!specifier || typeof file !== "string" || /[\\/]node_modules[\\/]/.test(file)) continue;
+    const name = specifier.match(/^(@[\w-][\w.-]*\/)?[\w-][\w.-]*(?=\/|$)/)?.[0];
+    const fix = name
+      ? `Install the package, for example with npm install ${name}, or start the path with ./ if it is a file in the deck.`
+      : "Check the path.";
+    // The error names the stylesheet the build began with, which may only import the one at fault.
+    const nested =
+      style &&
+      "pluginCode" in child &&
+      typeof child.pluginCode === "string" &&
+      !child.pluginCode.includes(specifier);
     return new DeckError(
-      `cannot find ${JSON.stringify(specifier)}. Install the package, for example with npm install ${name}, or start the path with ./ if it is a file in the deck.`,
+      `cannot find ${JSON.stringify(specifier)}${nested ? ", which a stylesheet it imports asks for" : ""}. ${fix}`,
       file,
       undefined,
       { cause: error },

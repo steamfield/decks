@@ -174,7 +174,22 @@ it.each<[string, Record<string, string>, string]>([
     { "styles/index.css": '@import "some-font/latin.css";' },
     'styles/index.css: cannot find "some-font/latin.css". Install the package, for example with npm install some-font, or start the path with ./ if it is a file in the deck.',
   ],
-])("reports a package that %s imports and is not installed", async (_name, files, message) => {
+  [
+    "a stylesheet that another imports",
+    { "styles/index.css": '@import "./type.css";', "styles/type.css": '@import "some-font";' },
+    'styles/index.css: cannot find "some-font", which a stylesheet it imports asks for. Install the package, for example with npm install some-font, or start the path with ./ if it is a file in the deck.',
+  ],
+  [
+    "a component with a wrong path",
+    { "components/Badge.tsx": 'import { Icon } from "./icon"; export const Badge = Icon;' },
+    'components/Badge.tsx: cannot find "./icon". Check the path.',
+  ],
+  [
+    "a stylesheet with a wrong path",
+    { "styles/index.css": '@import "./type.css";' },
+    'styles/index.css: cannot find "./type.css". Check the path.',
+  ],
+])("reports what %s imports and the build cannot find", async (_name, files, message) => {
   const { dir } = await fixture(onTestFinished, files);
   const result = await runDecks(dir, ["build", "."]);
   expect(result.code).toBe(1);
