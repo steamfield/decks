@@ -1,8 +1,9 @@
 /** Renders a scene to the still that stands in for it. Only scripts/plates.mjs calls this. */
-import { drawHoles, drawSurface } from "./draw";
-import { pose, surfaceOf } from "./move";
+import { drawHoles, drawNiches } from "./draw";
+import { pose, sortSurface } from "./move";
 import { createRenderer } from "./renderer";
 import { PAGE, type Scene } from "./scene";
+import { loadSurfaces } from "./surfaces";
 
 /** Every window from 4:3 to 21:9 shows some part of this stretch of the page. */
 export const PLATE = { width: 2560, height: 1440, detail: 0.75, quality: 0.86 } as const;
@@ -17,16 +18,13 @@ export async function renderPlate(scene: Scene): Promise<Blob> {
     const canvas = document.createElement("canvas");
     canvas.width = PLATE.width * PLATE.detail;
     canvas.height = PLATE.height * PLATE.detail;
-    shared = { canvas, renderer: createRenderer(canvas) };
+    shared = { canvas, renderer: createRenderer(canvas, await loadSurfaces()) };
   }
   const { canvas, renderer } = shared;
   const still = pose(undefined, scene, "rise", 1);
   renderer.holes((context) => drawHoles(context, still));
-  // The page sets the words itself; the plate keeps only the recesses under them.
-  const surface = { ...surfaceOf(scene), lines: [] };
-  renderer.words("staying", () => {});
-  renderer.words("leaving", () => {});
-  renderer.words("arriving", (context) => drawSurface(context, surface));
+  // The page sets the words itself, so the plate has none.
+  renderer.niches((context) => drawNiches(context, sortSurface(undefined, scene, "rise")));
   renderer.render(still, {
     view: {
       width: PLATE.width,

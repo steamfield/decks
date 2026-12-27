@@ -1,10 +1,15 @@
-/** Draws the wall's holes and the words painted on it. Both contexts are already in page pixels. */
+/** Draws the wall's holes, its niches and the words painted on it. Every context is already in page pixels. */
 import { isLit, type Pose, type PosedLetters, type PosedOpening, type Surface } from "./move";
 import { type Line, type Opening, PAGE, REGION, type Rgb } from "./scene";
 
 /** How far below its place a standing letter starts, enough to be out of any opening. */
 const BELOW = PAGE.height;
-const RECESS = "rgb(4 5 7 / 72%)";
+/** One channel of the drawing for each part of a move, so the three can sink and rise apart. */
+const NICHES = {
+  staying: "rgb(255 0 0)",
+  leaving: "rgb(0 255 0)",
+  arriving: "rgb(0 0 255)",
+} as const;
 
 /** Draws what light passes through: black is wall, and a colour is an opening with that tint. */
 export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
@@ -14,19 +19,30 @@ export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
   for (const letters of pose.letters) drawLetters(context, letters);
 }
 
-/** Draws what is on the wall's face: painted words, and a dark recess for each shut opening. */
-export function drawSurface(context: CanvasRenderingContext2D, { lines, shut }: Surface) {
-  context.fillStyle = RECESS;
-  for (const opening of shut) {
-    const { x, y, w, h, cells } = opening;
-    if (!cells) {
-      context.fillRect(x, y, w, h);
-      continue;
+/** Draws where the wall is set back behind a shut opening. */
+export function drawNiches(
+  context: CanvasRenderingContext2D,
+  surface: Readonly<Record<keyof typeof NICHES, Surface>>,
+) {
+  context.globalCompositeOperation = "lighter";
+  for (const part of ["staying", "leaving", "arriving"] as const) {
+    context.fillStyle = NICHES[part];
+    for (const opening of surface[part].shut) {
+      const { x, y, w, h, cells } = opening;
+      if (!cells) {
+        context.fillRect(x, y, w, h);
+        continue;
+      }
+      eachCell({ x, y, w, h, cells }, (index, left, top) => {
+        if (!isLit(opening, index)) context.fillRect(left, top, cells.w, cells.h);
+      });
     }
-    eachCell({ x, y, w, h, cells }, (index, left, top) => {
-      if (!isLit(opening, index)) context.fillRect(left, top, cells.w, cells.h);
-    });
   }
+  context.globalCompositeOperation = "source-over";
+}
+
+/** Draws the words painted on the wall's face. */
+export function drawWords(context: CanvasRenderingContext2D, { lines }: Surface) {
   drawLines(context, lines);
 }
 

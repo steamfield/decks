@@ -8,7 +8,7 @@ import { MIGRATION } from '../data/counts'
 export const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString('en-US')}`
 
 <Room wall={3}>
-  <Light from="afternoon" floor={900} eye={[960, 430]} sun={[-0.26, 0.7]} haze={0.16} glow={0.1} />
+  <Light from="afternoon" floor={900} eye={[960, 430]} sun={[-0.26, 0.7]} haze={0.16} glow={0.1} thick={60} />
   <Say as="h1" x={104} y={72} size={100} leading={1.03}>On a census table, we changed<br /> the default view.</Say>
   <Say x={110} y={296} size={32} face="text" tone="dim">People California gained or lost to other states, by the same query. 2024 American Community Survey</Say>
   <Opening id="old" x={110} y={362} w={700} h={320} shut recess />

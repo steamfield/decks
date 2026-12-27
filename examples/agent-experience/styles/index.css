@@ -27,16 +27,8 @@ body {
   font-family: var(--ax-sans);
 }
 
-/* The sun drifts, so stripes of light pass under the credit. The shadow keeps it readable there. */
+/* The room is darker in the credit's corner. The shadow helps where a stripe of sun passes under it. */
 [data-deck-layer="credit"] .rd-credit {
   opacity: 0.85;
   filter: drop-shadow(0 0 3px var(--ax-ink)) drop-shadow(0 0 10px var(--ax-ink));
-}
-
-[data-deck-slide]:has([data-ax-credit="ink"]) [data-deck-layer="credit"] {
-  color: var(--ax-ink);
-
-  .rd-credit {
-    filter: none;
-  }
 }

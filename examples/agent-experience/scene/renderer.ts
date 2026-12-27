@@ -1,7 +1,21 @@
 /** The WebGL program that draws the room, and the drawings it reads. */
+import {
+  createPass,
+  createSheet,
+  createSurface,
+  createTarget,
+  type Draw,
+  type Size,
+  type Uniforms,
+} from "./graphics";
 import type { Pose } from "./move";
 import { type Light, PAGE, REGION } from "./scene";
-import { FRAGMENT, VERTEX } from "./shader";
+import { AIR } from "./shader/air";
+import { FLOOR_MAP, ONTO_FLOOR, ONTO_WALL, WALL_MAP } from "./shader/bounce";
+import { DEVELOP } from "./shader/develop";
+import { FRAME } from "./shader/frame";
+import { WALL } from "./shader/wall";
+import type { Surfaces } from "./surfaces";
 
 /** Which part of the page the canvas shows. */
 export interface View {
@@ -19,73 +33,133 @@ export interface Moment {
 }
 
 export type WordSheet = "staying" | "leaving" | "arriving";
-type Draw = (context: CanvasRenderingContext2D) => void;
 
 export interface Renderer {
   /** Redraws the holes in the wall. */
   holes(draw: Draw): void;
+  /** Redraws the niches of shut openings. */
+  niches(draw: Draw): void;
   /** Redraws one sheet of painted words. */
   words(sheet: WordSheet, draw: Draw): void;
   render(pose: Pose, moment: Moment): void;
 }
 
-const SHEETS = ["holes", "staying", "leaving", "arriving"] as const;
-const SAMPLERS = {
-  holes: "uHoles",
-  staying: "uStaying",
-  leaving: "uLeaving",
-  arriving: "uArriving",
-};
 /** Texels to a page pixel. Words are finer than the wall, so they stay crisp on a large screen. */
 const WORD_DETAIL = 2;
 
-/** @throws {Error} when WebGL2 is unavailable or the shader does not build, with the driver's log. */
-export function createRenderer(canvas: HTMLCanvasElement): Renderer {
+/**
+ * Draws the room in six passes: light that bounces off the floor and up the wall, the wall, the
+ * haze, the whole picture with its floor, and the picture developed the way a camera would.
+ *
+ * @throws {Error} when WebGL2 is unavailable or a shader does not build, with the driver's log.
+ */
+export function createRenderer(canvas: HTMLCanvasElement, surfaces: Surfaces): Renderer {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
     powerPreference: "high-performance",
   });
   if (!gl) throw new Error("WebGL2 is not available in this browser.");
-  const program = link(gl);
-  // biome-ignore lint/correctness/useHookAtTopLevel: a WebGL call, not a React hook.
-  gl.useProgram(program);
-  const locations = new Map<string, WebGLUniformLocation | null>();
-  const uniform = (name: string) => {
-    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
-    return locations.get(name) ?? null;
-  };
+  if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float"))
+    throw new Error("This browser cannot draw light brighter than its screen.");
 
-  const sheets = SHEETS.map((name, unit) => {
-    gl.uniform1i(uniform(SAMPLERS[name]), unit);
-    return name === "holes"
-      ? createSheet(gl, REGION, 1)
-      : createSheet(gl, { x: 0, y: 0, ...PAGE }, WORD_DETAIL);
-  });
-  const [holes, staying, leaving, arriving] = sheets;
-  if (!holes || !staying || !leaving || !arriving)
-    throw new Error("A sheet of the wall is missing.");
-  const words = { staying, leaving, arriving };
+  const holes = createSheet(gl, REGION, 1);
+  const page = { x: 0, y: 0, ...PAGE };
+  const niches = createSheet(gl, page, 1);
+  const words = {
+    staying: createSheet(gl, page, WORD_DETAIL),
+    leaving: createSheet(gl, page, WORD_DETAIL),
+    arriving: createSheet(gl, page, WORD_DETAIL),
+  };
+  const stone = createSurface(gl, surfaces.wall);
+  const slab = createSurface(gl, surfaces.floor);
+
+  const floorMap = createTarget(gl, 2);
+  const wallMap = createTarget(gl, 1);
+  const wall = createTarget(gl, 1);
+  const air = createTarget(gl, 1);
+  const picture = createTarget(gl, 1);
+  const [sunny, skylit] = floorMap.textures;
+  const [bounce] = wallMap.textures;
+  const [wallSeen] = wall.textures;
+  const [airSeen] = air.textures;
+  const [taken] = picture.textures;
+  if (!sunny || !skylit || !bounce || !wallSeen || !airSeen || !taken)
+    throw new Error("The WebGL context was lost before the room was built.");
+
+  const passes = {
+    ontoFloor: createPass(gl, ONTO_FLOOR, { uHoles: holes.texture }),
+    ontoWall: createPass(gl, ONTO_WALL, { uHoles: holes.texture, uSunny: sunny, uSkylit: skylit }),
+    wall: createPass(gl, WALL, {
+      uHoles: holes.texture,
+      uNiches: niches.texture,
+      uStone: stone,
+      uBounce: bounce,
+    }),
+    air: createPass(gl, AIR, { uHoles: holes.texture }),
+    frame: createPass(gl, FRAME, {
+      uHoles: holes.texture,
+      uWall: wallSeen,
+      uAir: airSeen,
+      uSkylit: skylit,
+      uSlab: slab,
+    }),
+    develop: createPass(gl, DEVELOP, {
+      uPicture: taken,
+      uStone: stone,
+      uStaying: words.staying.texture,
+      uLeaving: words.leaving.texture,
+      uArriving: words.arriving.texture,
+    }),
+  };
+  let frames = 0;
 
   return {
     holes: (draw) => holes.redraw(draw),
+    niches: (draw) => niches.redraw(draw),
     words: (sheet, draw) => words[sheet].redraw(draw),
     render(pose, { view, seconds, grain }) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      sheets.forEach(({ texture }, unit) => {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
+      const { width, height } = canvas;
+      const half = { width: Math.ceil(width / 2), height: Math.ceil(height / 2) };
+      frames = (frames + 1) % 1024;
+      const run = (
+        pass: ReturnType<typeof createPass>,
+        size: Size,
+        extra: (uniform: Uniforms) => void = () => {},
+      ) => {
+        pass.draw(size, (uniform) => {
+          gl.uniform4f(uniform("uView"), view.width / size.width, view.left, view.top, size.height);
+          gl.uniform2f(uniform("uSize"), size.width, size.height);
+          gl.uniform1f(uniform("uZoom"), pose.zoom);
+          gl.uniform1f(uniform("uWalked"), pose.walked);
+          gl.uniform1f(uniform("uTime"), seconds);
+          gl.uniform1f(uniform("uEdge"), pose.edge);
+          setLight(gl, uniform, pose);
+          extra(uniform);
+        });
+      };
+      const handover = (uniform: Uniforms) => {
+        gl.uniform2f(uniform("uGone"), pose.leaving.gone, pose.leaving.dx);
+        gl.uniform2f(uniform("uHere"), pose.arriving.here, pose.arriving.dx);
+      };
+      floorMap.into(FLOOR_MAP);
+      run(passes.ontoFloor, FLOOR_MAP);
+      floorMap.shrink();
+      wallMap.into(WALL_MAP);
+      run(passes.ontoWall, WALL_MAP);
+      wall.into(canvas);
+      run(passes.wall, canvas, handover);
+      wall.shrink();
+      air.into(half);
+      run(passes.air, half, (uniform) => gl.uniform1f(uniform("uFrame"), grain ? frames : 0));
+      picture.into(canvas);
+      run(passes.frame, canvas);
+      picture.shrink();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      run(passes.develop, canvas, (uniform) => {
+        handover(uniform);
+        gl.uniform1f(uniform("uGrain"), grain);
       });
-      gl.uniform4f(uniform("uView"), view.width / canvas.width, view.left, view.top, canvas.height);
-      gl.uniform1f(uniform("uZoom"), pose.zoom);
-      gl.uniform1f(uniform("uWalked"), pose.walked);
-      gl.uniform1f(uniform("uTime"), seconds);
-      gl.uniform1f(uniform("uGrain"), grain);
-      gl.uniform2f(uniform("uGone"), pose.leaving.gone, pose.leaving.dx);
-      gl.uniform2f(uniform("uHere"), pose.arriving.here, pose.arriving.dx);
-      gl.uniform1f(uniform("uEdge"), pose.edge);
-      setLight(gl, uniform, pose);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
 }
@@ -95,11 +169,7 @@ const PLACE = ["floor", "thick", "near", "eye", "sun"] as const;
 const HOUR = ["haze", "ambient", "sunlight", "glow", "cloud", "stars"] as const;
 const COLORS = ["top", "mid", "low", "sunColor"] as const;
 
-function setLight(
-  gl: WebGL2RenderingContext,
-  uniform: (name: string) => WebGLUniformLocation | null,
-  { light, hours }: Pose,
-) {
+function setLight(gl: WebGL2RenderingContext, uniform: Uniforms, { light, hours }: Pose) {
   const at = (key: keyof Light) => uniform(`u${key.charAt(0).toUpperCase()}${key.slice(1)}`);
   for (const key of PLACE) {
     const value = light[key];
@@ -116,62 +186,4 @@ function setLight(
       at(key),
       hours.flatMap((hour) => [...hour[key]]),
     );
-}
-
-/** A 2D canvas in page pixels and the mipmapped texture it is copied to. */
-function createSheet(
-  gl: WebGL2RenderingContext,
-  area: { x: number; y: number; width: number; height: number },
-  detail: number,
-) {
-  const canvas = document.createElement("canvas");
-  canvas.width = area.width * detail;
-  canvas.height = area.height * detail;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("A 2D canvas is not available in this browser.");
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texStorage2D(
-    gl.TEXTURE_2D,
-    1 + Math.floor(Math.log2(canvas.width)),
-    gl.RGBA8,
-    canvas.width,
-    canvas.height,
-  );
-  const redraw = (draw: Draw) => {
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.setTransform(detail, 0, 0, detail, -area.x * detail, -area.y * detail);
-    draw(context);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  };
-  redraw(() => {});
-  return { texture, redraw };
-}
-
-function link(gl: WebGL2RenderingContext): WebGLProgram {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) throw new Error("The WebGL context was lost before the room was built.");
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw new Error(`The room's shader does not compile: ${gl.getShaderInfoLog(shader)}`);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(`The room's shader does not link: ${gl.getProgramInfoLog(program)}`);
-  return program;
 }

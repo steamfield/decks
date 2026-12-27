@@ -63,7 +63,7 @@ export function moveBetween(from: Scene | undefined, to: Scene): MoveKind {
   return Math.abs(to.wall - from.wall) === 1 ? "walk" : "reshape";
 }
 
-/** What one sheet of the wall's surface shows: words, and the dark recesses of shut openings. */
+/** What is on the wall's surface: words, and the niches of shut openings. */
 export interface Surface {
   readonly lines: readonly Line[];
   readonly shut: readonly Opening[];

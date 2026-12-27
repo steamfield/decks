@@ -1,5 +1,6 @@
 /** The page's one live room, shared by every slide, and whether it is open. */
 import { openRoom, type Room } from "./room";
+import { loadSurfaces } from "./surfaces";
 
 /** `closed` until a slide first asks for it. A `failed` room leaves the stills showing. */
 export type LiveRoom =
@@ -31,8 +32,8 @@ function fail(cause: unknown) {
 export function openLiveRoom(): void {
   if (live.status !== "closed") return;
   set({ status: "opening" });
-  Promise.all(FACES.map((face) => document.fonts.load(face)))
-    .then(() => set({ status: "open", room: openRoom(fail) }))
+  Promise.all([loadSurfaces(), ...FACES.map((face) => document.fonts.load(face))])
+    .then(([surfaces]) => set({ status: "open", room: openRoom(surfaces, fail) }))
     .catch(fail);
 }
 

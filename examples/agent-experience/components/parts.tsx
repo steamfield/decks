@@ -47,18 +47,10 @@ function usePart(read: () => Part) {
   }, [parts]);
 }
 
-/**
- * The hour and weather of a state: a named light, and what this state changes about it.
- *
- * @param credit - `ink` where the floor under the "Created with Decks" credit is lit all the way across.
- */
-export function Light({
-  from,
-  credit,
-  ...changes
-}: { from: LightName; credit?: "ink" } & Partial<LightValues>) {
+/** The hour and weather of a state: a named light, and what this state changes about it. */
+export function Light({ from, ...changes }: { from: LightName } & Partial<LightValues>) {
   usePart(() => ({ kind: "light", light: { ...LIGHTS[from], ...changes } }));
-  return <span hidden data-ax-credit={credit} />;
+  return null;
 }
 
 const TINTS = {

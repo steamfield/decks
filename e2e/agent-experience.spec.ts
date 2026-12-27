@@ -75,6 +75,17 @@ test("a browser without WebGL shows the still under the slide's own words", asyn
   await showsStills(page);
 });
 
+test("a room whose concrete cannot be fetched leaves the still in place", async ({ page }) => {
+  await page.route(/surfaces\/wall\.avif/, (route) => route.abort());
+  const failed = page.waitForEvent("console", (message) =>
+    message.text().startsWith("The live room is not available"),
+  );
+  await page.goto(`${server.url}#/2`);
+  await failed;
+  await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
+  await showsStills(page);
+});
+
 test("losing the graphics context mid-talk puts the still in its place", async ({ page }) => {
   await withoutShading(page);
   await page.goto(`${server.url}#/2`);

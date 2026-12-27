@@ -32,7 +32,7 @@ export function Check({
   const room = LETTERS.bottom - LETTERS.top - size * LETTERS.leading * LETTERS.lines;
   return (
     <Room wall={wall}>
-      <Light from="check" credit="ink" />
+      <Light from="check" />
       <Opening id={opening} {...PANEL} />
       <Say x={1808} y={78} size={34} align="right" tone="ink">
         Check {number} of {CHECKS.length}

@@ -67,6 +67,7 @@ export const LIGHTS = {
   },
   afternoon: {
     ...ROOM,
+    ambient: 0.017,
     top: [0.34, 0.46, 0.85],
     mid: [1.0, 0.74, 0.5],
     low: [1.7, 0.86, 0.34],
@@ -74,8 +75,9 @@ export const LIGHTS = {
   },
   late: {
     ...ROOM,
-    top: [1.05, 0.3, 0.34],
-    mid: [1.55, 0.5, 0.26],
+    ambient: 0.017,
+    top: [0.72, 0.34, 0.5],
+    mid: [1.5, 0.56, 0.3],
     low: [1.9, 0.8, 0.28],
     sunColor: [3.1, 1.02, 0.34],
   },
@@ -97,10 +99,10 @@ export const LIGHTS = {
     ambient: 0.01,
     thick: 70,
     glow: 0.1,
-    top: [0.98, 0.085, 0.006],
-    mid: [1.15, 0.115, 0.007],
-    low: [1.35, 0.17, 0.01],
-    sunColor: [2.0, 0.26, 0.014],
+    top: [0.98, 0.105, 0.006],
+    mid: [1.15, 0.15, 0.007],
+    low: [1.35, 0.225, 0.01],
+    sunColor: [2.0, 0.31, 0.014],
   },
 } as const satisfies Record<string, Light>;
 

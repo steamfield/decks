@@ -112,3 +112,7 @@ Module: `data/overdose.ts`. These are counts of people who died. The slides stat
 | 735 one-off screenshot scripts in 202 sessions | Confirmed | An agent's review of Riley's coding sessions, December 26, 2026 (not public) |
 | `shot 3000 -w 390,1280 -t light,dark` | Confirmed | A command on Riley's machine that came out of that review |
 | Twenty saved questions with known answers | Confirmed | OpenData `bench/questions/answer-quality.jsonl` |
+
+## Surfaces
+
+The wall and the floor are scans of real concrete by ambientCG, released under [CC0](https://docs.ambientcg.com/license/): [Concrete030](https://ambientcg.com/view?id=Concrete030) is the wall and [Concrete036](https://ambientcg.com/view?id=Concrete036) the floor. `scripts/surfaces.mjs` packs each into one image in `surfaces/`.

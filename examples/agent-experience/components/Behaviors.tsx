@@ -33,10 +33,10 @@ export function Behaviors({
         floor={810}
         eye={[960, 400]}
         sun={[0.26, 0.56]}
-        haze={0.55}
-        glow={0.55}
+        haze={0.42}
+        glow={0.4}
         thick={24}
-        ambient={0.045}
+        ambient={0.02}
       />
       {BEHAVIORS.map((sentence, k) => (
         <Say
