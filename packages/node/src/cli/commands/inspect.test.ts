@@ -15,7 +15,7 @@ browserTest(
   "reports each visible slide at its last click, in slide and document order, at the size asked for",
   async () => {
     const label = (index: number) =>
-      `<p style={{position: "absolute", right: -${2 * index + 2}}}>Label ${index}</p>`;
+      `<p style={{position: "absolute", top: ${40 * index}, right: -${2 * index + 2}}}>Label ${index}</p>`;
     const labels = (count: number) =>
       Array.from({ length: count }, (_, index) => label(index + 1)).join("\n\n");
     const result = await inspect(

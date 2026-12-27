@@ -18,8 +18,13 @@ it.skipIf(skipBrowserTests)(
         `<p style={{${big}, color: "#eee"}}><span className="shadowed">Shadowed words</span></p>`,
         '<p className="gradient">Gradient words</p>',
         '<p style={{color: "transparent"}}>Drawn by a picture</p>',
+        '<p style={{color: "oklch(0.5 0.1 20 / 0)"}}>Drawn by another</p>',
+        // 12 units drawn five times as large: 60 px, so 3:1 is enough.
+        '<svg className="chart" width="1000" height="100" viewBox="0 0 200 20" style={{background: "#fff"}}><text y="14" fill="#888" style={{font: "700 12px sans-serif"}}>Large label</text></svg>',
       ].join("\n\n"),
-      "slides/02-second.mdx": `<p className="faint" style={{${big}, color: "#bbb"}}>Fainter words</p>`,
+      "slides/02-second.mdx": `<p className="faint" style={{${big}, color: "#bbb"}}>Fainter words</p>
+
+<Step at={1}><p className="faint" style={{${big}, color: "#ccc"}}>Late words</p></Step>`,
       "styles/index.css": [
         "p { margin: 0; }",
         ".stubborn { font: 700 60px sans-serif; background: #fff; -webkit-text-fill-color: #aaa !important; }",
@@ -29,16 +34,17 @@ it.skipIf(skipBrowserTests)(
       "layers/credit.tsx":
         'export default function Credit() { return <p className="credit" style={{position: "absolute", bottom: 0, font: "700 60px sans-serif", background: "#fff", color: "#999"}}>Made here</p>; }',
     });
-    const note = (contrast: string, text: string) =>
-      `note: slide 1 (01-first.mdx): contrast ${contrast}:1, needs 3:1: ${text}`;
-    expect(await runDecks(dir, ["inspect", "."])).toEqual({
+    const note = (contrast: string, text: string, state = "slide 1 click 0 (01-first.mdx)") =>
+      `note: ${state}: contrast ${contrast}:1, needs 3:1: ${text}`;
+    expect(await runDecks(dir, ["inspect", ".", "--every-click"])).toEqual({
       code: 0,
       stdout: [
         note("1.9", 'p.faint "Fainter words" and 1 more'),
         note("2.3", 'p.stubborn "Stubborn words"'),
         note("1.6", 'p.gradient "Gradient words"'),
         note("2.8", 'p.credit "Made here"'),
-        "note: contrast not measured for 1 transparent text, which a picture may draw",
+        note("1.6", 'p.faint "Late words"', "slide 2 click 1 (02-second.mdx)"),
+        "note: contrast not measured for 2 texts",
         "no layout findings in 2 slides\n",
       ].join("\n"),
       stderr: "",

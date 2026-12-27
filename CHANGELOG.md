@@ -18,7 +18,7 @@
 - `decks inspect` checks four slides at a time. A deck of 85 slides takes about a third as long.
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
 - `decks inspect` notes text with too little contrast against what is behind it, measured from pictures of the slide. Notes don't change the exit code.
-- `decks build`, and every command that builds first, says which package is missing when a deck imports one that isn't installed. It used to call that a bug in Decks.
+- `decks build`, and every command that builds first, names the package or file when a deck imports one it can't find. It used to call that a bug in Decks.
 - The `building-a-deck` skill ends with an audience review, where a fresh agent reads the deck as someone in the room.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 

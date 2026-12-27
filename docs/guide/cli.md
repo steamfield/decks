@@ -150,7 +150,7 @@ note: slide 5 (05-split.mdx): contrast 1.1:1, needs 4.5:1: a.rd-credit "Created 
 note: slide 9 (09-panels.mdx): contrast 2.1:1, needs 4.5:1: div.label "Script" and 2 more
 ```
 
-It compares pictures of the slide and not CSS colours, so it works on gradient text, over photos, and on the "Created with Decks" credit. The number is for the worst stretch of a line, next to WCAG's minimum: 4.5:1, or 3:1 for text of 24 px and up (18.66 px if bold). Texts that share a selector are one note, and the same text is noted once for the deck. A slide that dims what you have finished talking about gets notes too, so decide whether the room still needs to read it. Transparent text that a picture draws can't be measured, and the last note counts it.
+It compares pictures of the slide and not CSS colours, so it works on gradient text, over photos, and on the "Created with Decks" credit. The number is for the worst stretch of a line, next to WCAG's minimum: 4.5:1, or 3:1 for text of 24 canvas px and up (18.66 if bold). Texts that share a selector are one note, and the same text is noted once for the deck. A slide that dims what you have finished talking about gets notes too, so decide whether the room still needs to read it. The last note counts text it could not measure: transparent text that a picture draws, and text over something that moves.
 
 Use `--every-click` to find a problem that is gone by the last click, such as a label that crowds the plot until the next click moves it, or a heading that wraps before the takeaway replaces it. Its lines name the click, as `slide 4 click 1 (04-ferry.mdx): ...`, and a problem present on every click is printed once per click.
 

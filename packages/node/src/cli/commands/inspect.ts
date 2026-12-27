@@ -7,7 +7,7 @@ import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
-import { contrastFindings } from "../../dev/contrast-findings";
+import { contrastFindings, type FaintText } from "../../dev/contrast-findings";
 import { DeckError } from "../../dev/errors";
 import { type Progress, withDeadline } from "../../dev/film-deadline";
 import { layoutFindings } from "../../dev/layout-findings";
@@ -145,11 +145,11 @@ async function inspectMotion(
   if (json) console.log(`[${reports.join(",")}]`);
 }
 
-/** `notes` maps the text a contrast note is about to its line, so the deck prints it once. */
+/** `faint` holds the hard-to-read text of each state inspected, under the state's label. */
 type SlideReport = {
   lines: string[];
   findings: number;
-  notes: Map<string, string>;
+  faint: Map<string, FaintText[]>;
   unmeasured: number;
   error?: DeckError;
 };
@@ -162,7 +162,7 @@ async function inspectSlide(
   viewport: { width: number; height: number },
   everyClick: boolean,
 ): Promise<SlideReport> {
-  const report: SlideReport = { lines: [], findings: 0, notes: new Map(), unmeasured: 0 };
+  const report: SlideReport = { lines: [], findings: 0, faint: new Map(), unmeasured: 0 };
   const clicks = everyClick
     ? Array.from({ length: meta.clicks + 1 }, (_, click) => click)
     : [meta.clicks];
@@ -180,16 +180,7 @@ async function inspectSlide(
         const contrast = await contrastFindings(capture.page, meta.no);
         if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
         report.unmeasured = Math.max(report.unmeasured, contrast.unmeasured);
-        for (const { ratio, needed, selector, excerpt, texts } of contrast.findings) {
-          const text = `${selector} ${JSON.stringify(excerpt)}`;
-          if (report.notes.has(text)) continue;
-          const others = texts > 1 ? ` and ${texts - 1} more` : "";
-          report.notes.set(
-            text,
-            // Cut, not rounded: 4.46 against a needed 4.5 must not read as 4.5.
-            `note: ${label}: contrast ${Math.floor(ratio * 10) / 10}:1, needs ${needed}:1: ${text}${others}`,
-          );
-        }
+        report.faint.set(label, contrast.faint);
         report.findings += findings.length;
         for (const { kind, pixels, side, selector, excerpt } of findings.slice(
           0,
@@ -217,6 +208,25 @@ async function inspectSlide(
   }
 }
 
+/** One note per selector for the faint text not in `noted` yet, led by its hardest to read. */
+function contrastNotes(label: string, faint: readonly FaintText[], noted: Set<string>): string[] {
+  const groups = new Map<string, FaintText[]>();
+  for (const text of faint) {
+    const key = `${text.selector} ${text.excerpt}`;
+    if (noted.has(key)) continue;
+    noted.add(key);
+    groups.set(text.selector, [...(groups.get(text.selector) ?? []), text]);
+  }
+  return [...groups.values()].map((texts) => {
+    const { ratio, needed, selector, excerpt } = texts.reduce((worst, text) =>
+      text.ratio < worst.ratio ? text : worst,
+    );
+    const others = texts.length > 1 ? ` and ${texts.length - 1} more` : "";
+    // Cut, not rounded: 4.46 against a needed 4.5 must not read as 4.5.
+    return `note: ${label}: contrast ${Math.floor(ratio * 10) / 10}:1, needs ${needed}:1: ${selector} ${JSON.stringify(excerpt)}${others}`;
+  });
+}
+
 /** Checks the slides side by side and prints their findings in slide order, up to a failed one. */
 async function inspectLayout(
   browser: Awaited<ReturnType<typeof launchBrowser>>,
@@ -233,11 +243,9 @@ async function inspectLayout(
     reports[index] = await inspectSlide(browser, preview, slide, viewport, everyClick);
     for (let next = reports[printed]; next !== undefined; next = reports[++printed]) {
       for (const line of next.lines.splice(0)) console.log(line);
-      for (const [text, line] of next.notes) {
-        if (!noted.has(text)) console.log(line);
-        noted.add(text);
-      }
-      next.notes.clear();
+      for (const [label, faint] of next.faint)
+        for (const line of contrastNotes(label, faint, noted)) console.log(line);
+      next.faint.clear();
       // The queue stops here: `printed` stays on this slide, so nothing after it is printed.
       if (next.error) throw next.error;
       totals.findings += next.findings;
@@ -319,7 +327,7 @@ export const inspect = defineCommand({
           );
           if (totals.unmeasured > 0)
             console.log(
-              `note: contrast not measured for ${totals.unmeasured} transparent ${totals.unmeasured === 1 ? "text" : "texts"}, which a picture may draw`,
+              `note: contrast not measured for ${totals.unmeasured} ${totals.unmeasured === 1 ? "text" : "texts"}`,
             );
           findingsCount = totals.findings;
           slidesWithFindings = totals.slides;

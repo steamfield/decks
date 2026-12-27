@@ -64,7 +64,7 @@ The plugin's skills define the conventions; this file describes your job and con
    and a `data/*.ts` module. Never invent a figure; source it, omit it, or mark
    user-provided figures `FLAG: author-reported`.
 7. Follow `decks:working-with-decks` for commands and validation. Run `decks check`,
-   `decks lint <alias>`, `decks inspect <alias>` (layout overflow) and `decks build <alias>`.
+   `decks lint <alias>`, `decks inspect <alias>` (layout overflow, and notes on faint text) and `decks build <alias>`.
    Film every animated step with `decks film <alias> <slide> [click]` and read the sheet.
    Inspect rendered slides and beats;
    use `decks export <alias>` when the user requests an export.

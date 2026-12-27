@@ -77,7 +77,7 @@ function layoutSection(slide: number, inspect: CliRun): Section {
   const finding = new RegExp(`^slide ${slide} click \\d+ \\(`);
   const more = new RegExp(`^\\.{3} and (\\d+) more on slide ${slide} click \\d+$`);
   // Faint text may be deliberate, so inspect prints it as a note and it is not a problem here.
-  const note = new RegExp(`^note: slide ${slide} click \\d+ \\(`);
+  const note = new RegExp(`^note: (?:slide ${slide} click \\d+ \\(|contrast not measured )`);
   const lines = inspect.output.split("\n");
   const notes = lines.filter((line) => note.test(line)).map((line) => `\n${line}`);
   let problems = 0;

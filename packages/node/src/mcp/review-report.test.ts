@@ -60,11 +60,12 @@ describe("layout lines", () => {
   test("list this slide's contrast notes without counting them as problems", () => {
     const note = (slide: number) =>
       `note: slide ${slide} click 1 (02-reveal.mdx): contrast 2.1:1, needs 4.5:1: p "Faint"`;
-    const output = `${note(2)}\n${note(12)}\nno layout findings in 1 slide\n`;
+    const unmeasured = "note: contrast not measured for 3 texts";
+    const output = `${note(2)}\n${note(12)}\n${unmeasured}\nno layout findings in 1 slide\n`;
     const { sections } = report({ inspect: { code: 0, output } });
     expect([sections[0], sections[4]]).toEqual([
       "No problems; every click captured and checked.",
-      `Layout at every click: no findings on this slide.\n${note(2)}`,
+      `Layout at every click: no findings on this slide.\n${note(2)}\n${unmeasured}`,
     ]);
   });
 

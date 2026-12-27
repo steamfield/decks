@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { expect, type TestContext } from "vitest";
 import { cliProcess } from "../packages/node/src/cli/cli-process.test-support";
 
-/** Runs `decks inspect` on a copy of an example deck in a theme, and expects no findings. */
+/** Runs `decks inspect` on a copy of an example deck in a theme, and expects no findings. Contrast notes pass. */
 export async function expectNoFindings(
   { onTestFinished }: Pick<TestContext, "onTestFinished">,
   deck: string,
@@ -25,7 +25,7 @@ export async function expectNoFindings(
   const [code] = await command.exit;
   expect({ code, ...command.output() }).toEqual({
     code: 0,
-    stdout: expect.stringMatching(/^no layout findings in \d+ slides\n$/),
+    stdout: expect.stringMatching(/^(?:note: .*\n)*no layout findings in \d+ slides\n$/),
     stderr: "",
   });
 }
