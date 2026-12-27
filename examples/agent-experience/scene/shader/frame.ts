@@ -19,23 +19,23 @@ vec3 mirrored(vec2 p, float ds, float rough, vec2 tilt) {
     if (q.y > uFloor - 0.5) q.y = 2.0 * uFloor - q.y - 1.0;
     vec2 uv = onScreen(q);
     float lod = log2(1.0 + reach * 0.22 / uView.x);
-    sum += w * min(textureLod(uWall, uv, lod).rgb, vec3(6.0)) * smoothstep(1.0, 0.94, uv.y);
+    sum += w * min(textureLod(uWall, uv, lod).rgb, vec3(6.0)) * (1.0 - smoothstep(0.94, 1.0, uv.y));
     total += w;
   }
   return sum / total;
 }
 
-vec3 ground(vec2 p, vec2 g, vec4 t) {
+vec3 ground(vec2 p, vec2 g, vec2 spread, vec4 t) {
   float ds = p.y - uFloor, z = g.y;
   vec2 tilt = (t.rg * 2.0 - 1.0);
   float albedo = 0.75 * pow(t.b, 2.2), rough = mix(0.10, 0.62, smoothstep(0.15, 0.75, t.a));
   // Saw cuts let the slab shrink without cracking.
   vec2 cut = vec2(960.0, 780.0), j = abs(fract(g / cut + vec2(0.31, 0.04)) - 0.5) * cut;
-  vec2 wide = 1.0 + fwidth(g) * 0.7;
+  vec2 wide = 1.0 + spread * 0.7;
   float joint = max(1.0 - smoothstep(wide.x, 2.0 * wide.x, j.x), 1.0 - smoothstep(wide.y, 2.0 * wide.y, j.y)) / (1.0 + 0.25 * max(wide.x, wide.y));
 
   vec3 sun = sunAt(vec2(g.x - uWalked, uFloor), z, 0.0) * sunColor * sunlight * SUN * uSun.y * slant();
-  vec3 sky = texture(uSkylit, onFloorMap(vec2(g.x - uWalked, z))).rgb;
+  vec3 sky = textureLod(uSkylit, onFloorMap(vec2(g.x - uWalked, z)), 0.0).rgb;
   vec3 fill = mix(top, vec3(dot(mid, vec3(0.33))), 0.5) * ambient * 1.6;
   float corner = 1.0 - 0.75 * exp(-z / 22.0) - 0.20 * exp(-z / 160.0);
   vec3 c = albedo * (sun + (sky + fill) * corner) / PI;
@@ -51,9 +51,10 @@ void main() {
   tellTime(p.x);
   float y = max(p.y, uFloor + 0.75), w = (uFloor - uEye.y) / (y - uEye.y);
   vec2 g = vec2(uEye.x + (p.x - uEye.x) * w + uWalked, VIEWER * (1.0 - w));
+  vec2 spread = fwidth(g);
   vec4 t = texture(uSlab, g / SCAN);
   vec2 uv = gl_FragCoord.xy / uSize;
-  vec3 c = p.y < uFloor ? textureLod(uWall, uv, 0.0).rgb : ground(p, g, t);
+  vec3 c = p.y < uFloor ? textureLod(uWall, uv, 0.0).rgb : ground(p, g, spread, t);
   // Five taps clear the dither out of the haze.
   vec2 e = 1.5 / vec2(textureSize(uAir, 0));
   vec3 air = 0.28 * texture(uAir, uv).rgb;

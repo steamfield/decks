@@ -48,7 +48,7 @@ Stone faceAt(vec2 p, vec2 dx, vec2 dy) {
   vec2 tie = abs(q - PANEL * 0.5) - TIES;
   tie *= sign(q - PANEL * 0.5);
   float r = length(tie);
-  float cone = smoothstep(8.6 + px, 8.6 - px, r), plug = smoothstep(5.0 + px, 5.0 - px, r);
+  float cone = 1.0 - smoothstep(8.6 - px, 8.6 + px, r), plug = 1.0 - smoothstep(5.0 - px, 5.0 + px, r);
   s.normal.xy -= tie / max(r, 0.5) * 1.5 * (cone - plug);
   // Light comes down the wall, so the top of the cone is in its own shadow.
   s.shade *= mix(1.0, mix(0.55, 0.30, smoothstep(-2.0, 5.0, -tie.y)), cone);
@@ -63,7 +63,7 @@ vec3 washAt(vec2 p) {
   vec3 cool = mix(skyAt(uFloor * 0.25), vec3(dot(skyAt(uFloor * 0.4), vec3(0.3, 0.5, 0.2))), 0.62);
   return cool * ambient * 34.0 * fall * uneven / FROM_ABOVE.z;
 }
-vec3 bouncedAt(vec2 p) { return texture(uBounce, (p - REGION.xy) / REGION.zw).rgb / FROM_BELOW.z; }
+vec3 bouncedAt(vec2 p) { return textureLod(uBounce, (p - REGION.xy) / REGION.zw, 0.0).rgb / FROM_BELOW.z; }
 
 vec3 faceLight(vec2 p, vec3 n) {
   vec3 wash = washAt(p) * max(dot(n, FROM_ABOVE), 0.0), bounced = bouncedAt(p) * max(dot(n, FROM_BELOW), 0.0);
@@ -76,8 +76,8 @@ vec3 sky(vec2 p) {
   vec3 c = skyAt(p.y);
   if (stars > 0.0) {
     vec2 g = p / 9.0;
-    float h = hash(floor(g) + 9.0), star = step(0.985, h) * smoothstep(0.30, 0.04, length(fract(g) - 0.5));
-    c += stars * star * (0.7 + 0.3 * sin(uTime * 1.4 + h * 900.0)) * smoothstep(0.6, 0.1, p.y / uFloor)
+    float h = hash(floor(g) + 9.0), star = step(0.985, h) * (1.0 - smoothstep(0.04, 0.30, length(fract(g) - 0.5)));
+    c += stars * star * (0.7 + 0.3 * sin(uTime * 1.4 + h * 900.0)) * (1.0 - smoothstep(0.1, 0.6, p.y / uFloor))
        * vec3(0.8, 0.9, 1.2);
   }
   // The lens is focused on the wall, so clouds are only soft changes of light.
@@ -131,12 +131,12 @@ vec3 cutFace(vec2 q, float depth, float m, vec3 tint, vec2 dir, float px) {
   vec3 outside = mix(skyAt(uFloor * 0.85), skyAt(uFloor * 0.15), 0.5 - 0.5 * n.y);
   outside = mix(outside, skyAt(q.y), 0.4);
   vec3 light = PI * outside * seen;
-  light += (texture(uBounce, (q - REGION.xy) / REGION.zw).rgb + PI * 0.02 * outside) * inside * 2.0;
+  light += (bouncedAt(q) * FROM_BELOW.z + PI * 0.02 * outside) * inside * 2.0;
   // Between two pale faces light goes back and forth.
   float again = clamp(1.0 - seen - inside, 0.0, 0.9);
   light += (PI * outside * 0.32 + sunColor * sunlight * SUN * 0.10) * again * (0.35 + 0.65 * depth / uThick);
   // The outer and inner arrises are worn, and corners are dirty.
-  float worn = smoothstep(3.5, 0.0, depth) * 0.25;
+  float worn = (1.0 - smoothstep(0.0, 3.5, depth)) * 0.25;
   return tint * albedo * (sun + light) * (1.0 + worn) / PI;
 }
 
@@ -189,11 +189,11 @@ vec3 inNiche(vec2 p, vec3 which, float depth, float px) {
                      dot(nichesAt(q + e.yx, 1.0) - nichesAt(q - e.yx, 1.0), which));
     n = vec3(edge / max(length(edge), 0.001), 0.0);
     bool upright = abs(n.x) > abs(n.y);
-    vec4 t = texture(uStone, (vec2(deep, upright ? q.y : q.x + uWalked) + vec2(97.0, 611.0)) / SCAN);
+    vec4 t = scan(vec2(deep, upright ? q.y : q.x + uWalked), vec2(97.0, 611.0), vec2(px, 0.0), vec2(0.0, px));
     albedo = albedoOf(t.b) * 0.85;
     n = normalize(n + vec3(0.0, 0.0, 0.25) + vec3(t.rg * 2.0 - 1.0, 0.0) * 0.4);
   } else {
-    vec4 t = texture(uStone, (q.yx + vec2(233.0, uWalked + 57.0)) / SCAN * vec2(0.7, 2.6));
+    vec4 t = scan(vec2(q.y * 0.7, (q.x + uWalked) * 2.6), vec2(163.0, 148.0), vec2(0.7 * px, 0.0), vec2(0.0, 2.6 * px));
     albedo = 0.055 + 0.05 * t.b;
     n = normalize(vec3((t.rg * 2.0 - 1.0) * 0.35, 1.0));
   }
@@ -223,7 +223,7 @@ void main() {
     // The drawing has one texel to a page pixel. Its edges are sharper than that.
     float full = max(open(p + way * 2.0), m);
     if (full > 0.004) clear = clamp((m / full - 0.5) / max(0.7 * px, 0.35) + 0.5, 0.0, 1.0);
-    m = max(m, full * step(0.004, clear));
+    if (clear > 0.0) m = max(m, full);
   } else if (m > 0.004) clear = 1.0;
 
   vec3 c = vec3(0.0);
@@ -238,11 +238,13 @@ void main() {
     float corner = 1.0 - 0.60 * exp(-(uFloor - p.y) / 16.0) - 0.22 * exp(-(uFloor - p.y) / 90.0);
     c = s.albedo * s.shade * corner * e / PI;
 
-    vec3 sunk = nichesAt(p, 0.0), far = vec3(1.0, 1.0 - smoothstep(0.0, 1.0, uGone.x), smoothstep(0.0, 1.0, uHere.x));
+    // How deep the niches of each part of a move are now. One that is still flush hides none of the others.
+    vec3 far = vec3(1.0, 1.0 - smoothstep(0.0, 1.0, uGone.x), smoothstep(0.0, 1.0, uHere.x));
+    vec3 sunk = nichesAt(p, 0.0) * step(vec3(0.01), far);
     float within = most(sunk);
     if (within > 0.02) {
       vec3 which = vec3(equal(sunk, vec3(within)));
-      float depth = NICHE * dot(which, far) / max(dot(which, vec3(1.0)), 1.0);
+      float depth = NICHE * most(which * far);
       if (depth > 0.3) c = mix(c, inNiche(p, which, depth, px), smoothstep(0.5 - 0.6 * px, 0.5 + 0.6 * px, within));
     }
   }

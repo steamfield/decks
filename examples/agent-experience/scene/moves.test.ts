@@ -113,3 +113,19 @@ describe("a state measured again", () => {
     expect(seen).toEqual(["one to two", "two", "two to three, wider", "three, wider"]);
   });
 });
+
+describe("the first state", () => {
+  const quiet = { holes: () => {}, surface: () => {} };
+
+  it("comes up out of the dark", () => {
+    const fresh = createMoves(quiet);
+    fresh.show("one", scene("one"));
+    expect(fresh.pose()?.light.sunlight).toBe(0);
+  });
+
+  it("is in full light at once when the audience has been looking at its still", () => {
+    const late = createMoves(quiet, true);
+    late.show("one", scene("one"));
+    expect(late.pose()?.light).toEqual(LIGHTS.noon);
+  });
+});

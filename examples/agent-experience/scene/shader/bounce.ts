@@ -46,10 +46,11 @@ void main() {
   const int ACROSS = 32, OUT = 16;
   vec3 sum = vec3(0.0);
   for (int j = 0; j < OUT; j++) {
-    float v = (float(j) + 0.5) / float(OUT), z = v * v * DEEP, dz = 2.0 * v * DEEP / float(OUT);
+    float v = (float(j) + 0.5) / float(OUT), dz = 2.0 * v * DEEP / float(OUT);
     for (int i = 0; i < ACROSS; i++) {
       vec2 uv = vec2((float(i) + 0.5) / float(ACROSS), v);
-      float dx = REGION.x + uv.x * REGION.z - p.x, r2 = dx * dx + dy * dy + z * z;
+      vec2 g = floorAt(uv);
+      float dx = g.x - p.x, z = g.y, r2 = dx * dx + dy * dy + z * z;
       vec3 lit = textureLod(uSunny, uv, 1.0).rgb + textureLod(uSkylit, uv, 1.0).rgb;
       sum += lit * dy * z / (r2 * r2) * dz;
     }

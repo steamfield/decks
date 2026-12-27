@@ -68,7 +68,7 @@ interface Hole {
   readonly w: number;
   readonly h: number;
   readonly tint?: keyof typeof TINTS;
-  /** Leaves a dark recess where the wall is shut. */
+  /** Leaves a niche in the wall where the opening is shut. */
   readonly recess?: boolean;
 }
 

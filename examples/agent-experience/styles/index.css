@@ -27,7 +27,18 @@ body {
   font-family: var(--ax-sans);
 }
 
-/* The room is darker in the credit's corner. The shadow helps where a stripe of sun passes under it. */
+/* The light falls away toward the credit's corner, so it reads on a floor in full sun. */
+[data-deck-layer="credit"] {
+  background: radial-gradient(
+    620px 210px at calc(100% - 200px) 100%,
+    rgb(0 0 0 / 62%),
+    rgb(0 0 0 / 47%) 35%,
+    rgb(0 0 0 / 18%) 68%,
+    transparent
+  );
+}
+
+/* A stripe of sun can still pass under it. */
 [data-deck-layer="credit"] .rd-credit {
   opacity: 0.85;
   filter: drop-shadow(0 0 3px var(--ax-ink)) drop-shadow(0 0 10px var(--ax-ink));

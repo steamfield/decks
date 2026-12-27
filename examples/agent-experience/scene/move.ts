@@ -89,7 +89,7 @@ export function sortSurface(
 const BARE: Surface = { lines: [], shut: [] };
 
 /** A grid keeps a recess for each hole that is not lit; a plain opening has one while it is shut. */
-export function surfaceOf({ painted, openings }: Scene): Surface {
+function surfaceOf({ painted, openings }: Scene): Surface {
   return {
     lines: painted,
     shut: openings.filter(({ recess, cells, open }) => recess && (cells || open === 0)),

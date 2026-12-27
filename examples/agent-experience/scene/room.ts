@@ -1,6 +1,7 @@
 /** A live room: the clock, idle drift and the size it is drawn at. What it shows is `moves.ts`. */
 import { gsap } from "@steamfield/decks/motion";
 import { drawHoles, drawNiches, drawWords } from "./draw";
+import type { Graphics } from "./graphics";
 import { type Pose, sortSurface } from "./move";
 import { createMoves, type Moves } from "./moves";
 import { createPacer } from "./pacer";
@@ -17,24 +18,33 @@ export interface Room extends Pick<Moves, "show" | "restate"> {
 }
 
 /**
- * @param onLost - Called once if the browser takes the graphics context away or cannot keep up.
- * @throws {Error} when WebGL2 or the shader is unavailable, with the driver's message.
+ * @param seen - The first state's still is already on screen, so the room takes over from it as it is.
+ * @param onLost - Called if the browser takes the graphics context away or cannot keep up.
+ * @throws {Error} when a shader does not build, with the driver's message.
  */
-export function openRoom(surfaces: Surfaces, onLost: (cause: Error) => void): Room {
-  const canvas = document.createElement("canvas");
+export function openRoom(
+  graphics: Graphics,
+  surfaces: Surfaces,
+  seen: boolean,
+  onLost: (cause: Error) => void,
+): Room {
+  const { canvas } = graphics;
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   canvas.tabIndex = -1;
-  const renderer = createRenderer(canvas, surfaces);
+  const renderer = createRenderer(graphics, surfaces);
   const pacer = createPacer(onLost);
-  const moves = createMoves({
-    holes: (now) => renderer.holes((context) => drawHoles(context, now)),
-    surface(from, to, kind) {
-      const surface = sortSurface(from, to, kind);
-      for (const sheet of ["staying", "leaving", "arriving"] as const)
-        renderer.words(sheet, (context) => drawWords(context, surface[sheet]));
-      renderer.niches((context) => drawNiches(context, surface));
+  const moves = createMoves(
+    {
+      holes: (now) => renderer.holes((context) => drawHoles(context, now)),
+      surface(from, to, kind) {
+        const surface = sortSurface(from, to, kind);
+        for (const sheet of ["staying", "leaving", "arriving"] as const)
+          renderer.words(sheet, (context) => drawWords(context, surface[sheet]));
+        renderer.niches((context) => drawNiches(context, surface));
+      },
     },
-  });
+    seen,
+  );
   let host: HTMLElement | undefined;
   const lean = { x: 0, y: 0, toX: 0, toY: 0, until: 0 };
 
@@ -48,11 +58,17 @@ export function openRoom(surfaces: Surfaces, onLost: (cause: Error) => void): Ro
     fit(host);
     const width = Math.max(PAGE.width, (canvas.width / canvas.height) * PAGE.height);
     const height = (width * canvas.height) / canvas.width;
-    renderer.render(drift(now, time), {
-      view: { width, left: (width - PAGE.width) / 2, top: (height - PAGE.height) / 2 },
-      seconds: time,
-      grain: 1,
-    });
+    try {
+      renderer.render(drift(now, time), {
+        view: { width, left: (width - PAGE.width) / 2, top: (height - PAGE.height) / 2 },
+        seconds: time,
+        grain: 1,
+      });
+    } catch (cause) {
+      gsap.ticker.remove(frame);
+      onLost(cause instanceof Error ? cause : new Error(String(cause)));
+      return;
+    }
     pacer.frame(elapsed);
   }
 

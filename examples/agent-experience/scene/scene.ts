@@ -61,7 +61,7 @@ export interface Opening {
   /** 0 is shut, 1 is open. */
   readonly open: number;
   readonly tint: Rgb;
-  /** Leaves a dark recess in the wall where it is shut. */
+  /** Leaves a niche in the wall, with a steel shutter at the back, where it is shut. */
   readonly recess: boolean;
   readonly cells?: Cells;
 }

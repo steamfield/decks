@@ -90,7 +90,7 @@ export function Room({
     return () => resized.disconnect();
   }, [room, key, id, parts, wall, sunrise]);
 
-  const state = room ? "live" : lit ? "opening" : "still";
+  const state = room ? "live" : lit && live.status !== "late" ? "opening" : "still";
   // A hidden neighbour never shows its still while the deck is live.
   const plate = moving && !isActive ? undefined : plateUrl(id, clicks);
   return (

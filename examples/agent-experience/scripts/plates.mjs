@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Renders the still for every slide and click, and records the scene each one was rendered from.
- * Run it after changing a slide, a light or the shader:
+ * Run it after changing a slide, a light, a shader or a scan in surfaces/:
  *
  *   bun run decks dev ax --port 4177
  *   node examples/agent-experience/scripts/plates.mjs http://localhost:4177 [slide-id ...]

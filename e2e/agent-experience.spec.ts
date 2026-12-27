@@ -20,6 +20,10 @@ async function showsStills(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("canvas")).toHaveCount(0);
 }
+const roomFails = (page: Page) =>
+  page.waitForEvent("console", (message) =>
+    message.text().startsWith("The live room is not available"),
+  );
 /**
  * Without a GPU a frame can take seconds, and the room soon gives way to the stills. A test about
  * the live room skips the shading, so the room stays open on any machine.
@@ -77,9 +81,20 @@ test("a browser without WebGL shows the still under the slide's own words", asyn
 
 test("a room whose concrete cannot be fetched leaves the still in place", async ({ page }) => {
   await page.route(/surfaces\/wall\.avif$/, (route) => route.abort());
-  const failed = page.waitForEvent("console", (message) =>
-    message.text().startsWith("The live room is not available"),
-  );
+  const failed = roomFails(page);
+  await page.goto(`${server.url}#/2`);
+  await failed;
+  await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");
+  await showsStills(page);
+});
+
+test("a graphics card with no room for the pictures leaves the still in place", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.checkFramebufferStatus = (target) => target;
+  });
+  const failed = roomFails(page);
   await page.goto(`${server.url}#/2`);
   await failed;
   await expect(headline(page)).toHaveCSS("-webkit-text-fill-color", "rgb(241, 236, 226)");

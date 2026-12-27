@@ -1,10 +1,10 @@
-/** The WebGL program that draws the room, and the drawings it reads. */
+/** Draws the room: the passes a frame goes through, and the drawings they read. */
 import {
   createPass,
   createSheet,
-  createSurface,
   createTarget,
   type Draw,
+  type Graphics,
   type Size,
   type Uniforms,
 } from "./graphics";
@@ -15,7 +15,7 @@ import { FLOOR_MAP, ONTO_FLOOR, ONTO_WALL, WALL_MAP } from "./shader/bounce";
 import { DEVELOP } from "./shader/develop";
 import { FRAME } from "./shader/frame";
 import { WALL } from "./shader/wall";
-import type { Surfaces } from "./surfaces";
+import { createSurface, type Surfaces } from "./surfaces";
 
 /** Which part of the page the canvas shows. */
 export interface View {
@@ -41,6 +41,7 @@ export interface Renderer {
   niches(draw: Draw): void;
   /** Redraws one sheet of painted words. */
   words(sheet: WordSheet, draw: Draw): void;
+  /** @throws {Error} when the graphics card has no room for a picture of the canvas's size. */
   render(pose: Pose, moment: Moment): void;
 }
 
@@ -51,18 +52,9 @@ const WORD_DETAIL = 2;
  * Draws the room in six passes: light that bounces off the floor and up the wall, the wall, the
  * haze, the whole picture with its floor, and the picture developed the way a camera would.
  *
- * @throws {Error} when WebGL2 is unavailable or a shader does not build, with the driver's log.
+ * @throws {Error} when a shader does not build, with the driver's log.
  */
-export function createRenderer(canvas: HTMLCanvasElement, surfaces: Surfaces): Renderer {
-  const gl = canvas.getContext("webgl2", {
-    alpha: false,
-    antialias: false,
-    powerPreference: "high-performance",
-  });
-  if (!gl) throw new Error("WebGL2 is not available in this browser.");
-  if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float"))
-    throw new Error("This browser cannot draw light brighter than its screen.");
-
+export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Renderer {
   const holes = createSheet(gl, REGION, 1);
   const page = { x: 0, y: 0, ...PAGE };
   const niches = createSheet(gl, page, 1);
@@ -89,7 +81,7 @@ export function createRenderer(canvas: HTMLCanvasElement, surfaces: Surfaces): R
 
   const passes = {
     ontoFloor: createPass(gl, ONTO_FLOOR, { uHoles: holes.texture }),
-    ontoWall: createPass(gl, ONTO_WALL, { uHoles: holes.texture, uSunny: sunny, uSkylit: skylit }),
+    ontoWall: createPass(gl, ONTO_WALL, { uSunny: sunny, uSkylit: skylit }),
     wall: createPass(gl, WALL, {
       uHoles: holes.texture,
       uNiches: niches.texture,

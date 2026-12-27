@@ -1,10 +1,14 @@
 /** The page's one live room, shared by every slide, and whether it is open. */
+import { openGraphics } from "./graphics";
 import { openRoom, type Room } from "./room";
 import { loadSurfaces } from "./surfaces";
 
-/** `closed` until a slide first asks for it. A `failed` room leaves the stills showing. */
+/**
+ * `closed` until a slide first asks for it. While it is `late` the stills show, and they stay for
+ * good when it has `failed`.
+ */
 export type LiveRoom =
-  | { readonly status: "closed" | "opening" | "failed" }
+  | { readonly status: "closed" | "opening" | "late" | "failed" }
   | { readonly status: "open"; readonly room: Room };
 
 /** The faces the wall is lettered in. A line measured before its face loads would be misplaced. */
@@ -14,6 +18,9 @@ const FACES = [
   "800 40px 'Archivo Variable'",
   "500 condensed 40px 'Martian Mono Variable'",
 ];
+
+/** How long the first state stays dark for a room that is about to open. */
+const SOON_MS = 1200;
 
 let live: LiveRoom = { status: "closed" };
 const listeners = new Set<() => void>();
@@ -32,9 +39,17 @@ function fail(cause: unknown) {
 export function openLiveRoom(): void {
   if (live.status !== "closed") return;
   set({ status: "opening" });
-  Promise.all([loadSurfaces(), ...FACES.map((face) => document.fonts.load(face))])
-    .then(([surfaces]) => set({ status: "open", room: openRoom(surfaces, fail) }))
-    .catch(fail);
+  setTimeout(() => live.status === "opening" && set({ status: "late" }), SOON_MS);
+  open().catch(fail);
+}
+
+async function open() {
+  const graphics = openGraphics();
+  const [surfaces] = await Promise.all([
+    loadSurfaces(),
+    ...FACES.map((face) => document.fonts.load(face)),
+  ]);
+  set({ status: "open", room: openRoom(graphics, surfaces, live.status === "late", fail) });
 }
 
 /** The room as it is now, for `useSyncExternalStore`. */

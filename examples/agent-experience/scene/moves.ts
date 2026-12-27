@@ -41,8 +41,12 @@ interface Move {
   turned: boolean;
 }
 
-/** Plays the talk's states on one wall, a move at a time, on gsap's clock. */
-export function createMoves(painter: Painter): Moves {
+/**
+ * Plays the talk's states on one wall, a move at a time, on gsap's clock.
+ *
+ * @param seen - The audience is already looking at the first state, so its light does not come up.
+ */
+export function createMoves(painter: Painter, seen = false): Moves {
   let current: State | undefined;
   let move: Move | undefined;
   let next: State | undefined;
@@ -89,7 +93,7 @@ export function createMoves(painter: Painter): Moves {
     show(key, scene) {
       const state = { key, scene };
       if (!move) {
-        if (current?.key === key) rest(state);
+        if (current ? current.key === key : seen) rest(state);
         else start(state);
         return;
       }

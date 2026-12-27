@@ -21,15 +21,13 @@
   translate: -50% -50%;
 }
 
-/* The room is usually open before anyone could see this. */
-.room[data-state="opening"] :is(.plate, .say) {
-  animation: appear var(--ax-fade) 1.2s both;
+/* A room that opens at once lights the first state itself. When it is late, the still comes up. */
+.room :is(.plate, .say) {
+  transition: opacity var(--ax-fade);
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+.room[data-state="opening"] :is(.plate, .say) {
+  opacity: 0;
 }
 
 .page {

@@ -11,6 +11,25 @@ export type Draw = (context: CanvasRenderingContext2D) => void;
 /** Where a program keeps a uniform, by name. */
 export type Uniforms = (name: string) => WebGLUniformLocation | null;
 
+export interface Graphics {
+  readonly canvas: HTMLCanvasElement;
+  readonly gl: WebGL2RenderingContext;
+}
+
+/** @throws {Error} when this browser has no WebGL2, or cannot draw into pictures brighter than white. */
+export function openGraphics(): Graphics {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+    powerPreference: "high-performance",
+  });
+  if (!gl) throw new Error("WebGL2 is not available in this browser.");
+  if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float"))
+    throw new Error("This browser cannot draw light brighter than its screen.");
+  return { canvas, gl };
+}
+
 /** One full-screen program and the textures it reads. */
 export function createPass(
   gl: WebGL2RenderingContext,
@@ -54,7 +73,11 @@ export function createTarget(gl: WebGL2RenderingContext, count: number) {
   }
   return {
     textures,
-    /** Makes the next pass draw here, at this size. */
+    /**
+     * Makes the next pass draw here, at this size.
+     *
+     * @throws {Error} when the graphics card has no room for it.
+     */
     into({ width, height }: Size) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
       if (drawn.width === width && drawn.height === height) return;
@@ -72,6 +95,9 @@ export function createTarget(gl: WebGL2RenderingContext, count: number) {
         );
       });
       gl.drawBuffers(attachments);
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE)
+        throw new Error(`A ${width}x${height} picture could not be made: ${status}.`);
     },
     /** Makes the smaller copies that blurs read. */
     shrink() {
@@ -83,19 +109,6 @@ export function createTarget(gl: WebGL2RenderingContext, count: number) {
       }
     },
   };
-}
-
-/** A scan that repeats, kept sharp at the low angle the floor is seen from. */
-export function createSurface(gl: WebGL2RenderingContext, image: ImageBitmap): WebGLTexture {
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  const sharper = gl.getExtension("EXT_texture_filter_anisotropic");
-  if (sharper) gl.texParameteri(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  return texture;
 }
 
 /** A 2D canvas in page pixels and the mipmapped texture it is copied to. */

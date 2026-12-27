@@ -1,5 +1,6 @@
 /** Renders a scene to the still that stands in for it. Only scripts/plates.mjs calls this. */
 import { drawHoles, drawNiches } from "./draw";
+import { openGraphics } from "./graphics";
 import { pose, sortSurface } from "./move";
 import { createRenderer } from "./renderer";
 import { PAGE, type Scene } from "./scene";
@@ -15,10 +16,11 @@ let shared: { canvas: HTMLCanvasElement; renderer: ReturnType<typeof createRende
 /** @throws {Error} when WebGL2 is unavailable or the browser cannot encode the image. */
 export async function renderPlate(scene: Scene): Promise<Blob> {
   if (!shared) {
-    const canvas = document.createElement("canvas");
+    const graphics = openGraphics();
+    const { canvas } = graphics;
     canvas.width = PLATE.width * PLATE.detail;
     canvas.height = PLATE.height * PLATE.detail;
-    shared = { canvas, renderer: createRenderer(canvas, await loadSurfaces()) };
+    shared = { canvas, renderer: createRenderer(graphics, await loadSurfaces()) };
   }
   const { canvas, renderer } = shared;
   const still = pose(undefined, scene, "rise", 1);
