@@ -49,7 +49,6 @@ export function openSky(canvas: HTMLCanvasElement) {
   let state: State | undefined;
   let view = viewOf("1.0");
   let move: Move | undefined;
-  let last = 0;
   let dark = 0;
 
   function tablesFor(planet: View["planet"]) {
@@ -97,10 +96,10 @@ export function openSky(canvas: HTMLCanvasElement) {
     /** Goes to a slide's state: at once the first time, and by moving there after that. */
     go(next: State) {
       if (next === state) return;
-      const step = state ? STATES.indexOf(next) - STATES.indexOf(state) : 0;
+      const steps = state ? STATES.indexOf(next) - STATES.indexOf(state) : 0;
       const before = state;
       state = next;
-      if (Math.abs(step) !== 1) {
+      if (Math.abs(steps) !== 1) {
         view = viewOf(next);
         move = undefined;
         dark = 0;
@@ -108,7 +107,7 @@ export function openSky(canvas: HTMLCanvasElement) {
       }
       const sameSlide = before?.[0] === next[0];
       const seconds =
-        step < 0
+        steps < 0
           ? SECONDS.back
           : next === "4.1"
             ? SECONDS.sunset
@@ -129,10 +128,10 @@ export function openSky(canvas: HTMLCanvasElement) {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
     },
-    draw(seconds: number) {
+    draw(seconds: number, step: number) {
       if (!state) return false;
       if (move) {
-        move.spent += Math.min(0.1, seconds - last);
+        move.spent += step;
         [view, dark] = during(move);
         if (move.spent >= move.seconds) {
           view = move.to;
@@ -140,7 +139,6 @@ export function openSky(canvas: HTMLCanvasElement) {
           dark = 0;
         }
       }
-      last = seconds;
       paint(view, seconds);
       return true;
     },

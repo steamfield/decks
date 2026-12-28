@@ -27,7 +27,7 @@ try {
     return STATES.filter((state) => !only.length || only.includes(state)).map((state) => {
       sky.go(state);
       sky.start();
-      sky.draw(0);
+      sky.draw(0, 0);
       return [state, canvas.toDataURL("image/webp", 0.86)];
     });
   }, only);
