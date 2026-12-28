@@ -12,10 +12,10 @@ export interface PixelReader {
   /** Whether a picture is one colour from edge to edge. */
   isFlat(shot: Buffer): Promise<boolean>;
   /**
-   * Whether hiding the canvas changes the slide. Yes too when so much moves behind the canvas that
-   * the pictures can't tell.
+   * Whether some of the boxes changed in the second picture and changed back in the third, more than
+   * they would by moving.
    */
-  visible(shot: Buffer, hidden: Buffer, again: Buffer, boxes: readonly Box[]): Promise<boolean>;
+  follows(first: Buffer, other: Buffer, again: Buffer, boxes: readonly Box[]): Promise<boolean>;
   /** The share of pixels, 0 to 1, that differ between two pictures of the same size. */
   changed(before: Buffer, after: Buffer): Promise<number>;
   /** The share of a slide that differs between every pair of pictures from the two runs. */
@@ -28,8 +28,6 @@ const SAME = 6;
 const SLIDE_THRESHOLD = 40;
 /** Fewer pixels than this of another colour are not a picture. */
 const SPECKS = 12;
-/** The share of a canvas that may be moving behind it before nothing can be said of what shows. */
-const UNSURE = 0.1;
 
 /**
  * Opens the page the pictures are read in.
@@ -86,21 +84,19 @@ export async function openPixelReader(browser: Browser): Promise<PixelReader> {
         'return look(a, { x: 0, y: 0, width: a.width, height: a.height }) !== "picture";',
         [shot],
       ),
-    visible: (shot, hidden, again, boxes) =>
+    follows: (first, other, again, boxes) =>
       ask<boolean>(
-        `let count = 0, unsure = 0, area = 0;
-         for (const box of boxes) {
-           area += box.width * box.height;
+        `const far = (p, q, i) => Math.max(...[0, 1, 2].map((c) => Math.abs(p.data[i + c] - q.data[i + c])));
+         let count = 0;
+         for (const box of boxes)
            for (let y = box.y; y < box.y + box.height; y++)
              for (let x = box.x; x < box.x + box.width; x++) {
                const i = (y * a.width + x) * 4;
-               if (!differs(a.data, i, b.data, i) || !differs(a.data, i, c.data, i)) continue;
-               if (differs(b.data, i, c.data, i)) unsure++;
-               else if (++count > ${SPECKS}) return true;
+               if (Math.min(far(a, b, i), far(c, b, i)) > 3 * far(a, c, i) + ${SAME} && ++count > ${SPECKS})
+                 return true;
              }
-         }
-         return unsure > area * ${UNSURE};`,
-        [shot, hidden, again],
+         return false;`,
+        [first, other, again],
         boxes,
       ),
     changed: compare,

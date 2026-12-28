@@ -276,6 +276,12 @@ export function Swaps({ kinds }) {
   return { "2d": <Flat />, webgl: <Loose />, none: null }[kinds[clicks]];
 }
 
+/** Changes a 3D canvas for a 2D one in another element, which joins the page before the first leaves. */
+export function Apart() {
+  const { clicks } = useSlide();
+  return <><div>{clicks > 0 && <Flat />}</div><div>{clicks === 0 && <Loose />}</div></>;
+}
+
 /** Fails to render a while after it drew. */
 export function Breaks() {
   const live = useLive();
@@ -380,6 +386,11 @@ const slides = {
   "wrong line": "---\nclicks: 2\n---\n<WrongLine />",
   "chart and gone": "<Chart />\n\n<Careful fails removes />",
   "chart and lost": "<Chart />\n\n<Careful removes words />",
+  "chart and never opened": "<Chart />\n\n<Vanishes immediately />",
+  "3d then 2d apart": "---\nclicks: 1\n---\n<Apart />",
+  "covered by a moving one": "<Loose />\n\n<div className='turns' />",
+  "under a scrim":
+    "<Flat />\n\n<div style={{ position: 'absolute', inset: 0, background: 'rgb(0 0 0 / 0.8)' }} />",
   "over a moving backdrop": "<div className='turns' />\n\n<Half />",
   "beside a loop": "---\nclicks: 2\n---\n<Striped />\n\n<div className='loops' />",
   warns: "<Loose warns />",

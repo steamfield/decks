@@ -2,7 +2,7 @@
 import type { Page } from "playwright-core";
 import type { PixelReader } from "./pixels";
 import { answered, findScene, sceneShot } from "./scene";
-import { type SceneState, sceneState, waitForScene } from "./scene-state";
+import { type SceneState, waitForScene } from "./scene-state";
 
 export interface LiveShot {
   readonly picture: Buffer;
@@ -18,19 +18,15 @@ export interface LiveShot {
  */
 export async function liveShot(page: Page, pixels: PixelReader): Promise<LiveShot> {
   const state = await waitForScene(page, pixels);
-  // Bracket the picture with two views of the background so moving edges don't count.
-  const hidden =
-    state.drawing === "picture" && !state.lost && !state.crash && !state.left
-      ? await sceneShot(page, "rest", state.kind)
-      : undefined;
   const picture = await answered(page.screenshot());
-  if (hidden) {
-    const again = await sceneShot(page, "rest", state.kind);
+  if (state.drawing === "picture" && !state.lost && !state.crash && !state.left) {
+    // Painting the canvas in turn tells it from anything that moves over it or behind it.
+    const first = await sceneShot(page, "magenta", state.kind);
+    const other = await sceneShot(page, "green", state.kind);
+    const again = await sceneShot(page, "magenta", state.kind);
     if ((await findScene(page)).left)
       return { picture, ...(await answer(page, pixels, { ...state, left: true })) };
-    const isSeen = await pixels.visible(picture, hidden, again, state.boxes);
-    // A scene that has cleared its canvas for a moment looks covered too.
-    if (!isSeen && (await sceneState(page, pixels, state.kind)).drawing === "picture")
+    if (!(await pixels.follows(first, other, again, state.boxes)))
       return { picture, answer: "blank", reason: "has something covering the whole canvas" };
   }
   return { picture, ...(await answer(page, pixels, state)) };

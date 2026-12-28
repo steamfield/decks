@@ -1,6 +1,7 @@
 # RFC 0014: Tools for agents that build live 3D slides
 
-Status: In progress since 2026-12-27, from [plans/live-canvas.md](../../plans/live-canvas.md). Two devil's
+Status: Done for 1.7, 2026-12-28, except item 10 (the room of `examples/agent-experience` moves to the host
+after 2027-03-05). Build plan: `plans/done/live-canvas.md`. Two devil's
 advocate reviews (Gemini Neon and Codex Astra) found the first version of this text not ready. It was
 revised to answer them, and a third review (Opus) read the build plan against the code.
 

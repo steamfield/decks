@@ -65,30 +65,32 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
 
     // A scene may fail before it even asks for a context. A canvas made off the page to
     // measure text never leaves a slide, and a canvas on the previous slide doesn't count.
-    const removed = new WeakMap(); // the last 3D and the last 2D canvas each slide lost, and when
-    const joined = new WeakMap(); // when each canvas was put on the page, counted in changes
-    let changes = 0;
-    const is3d = (canvas) => (kinds.get(canvas) ?? "2d") !== "2d";
+    const removed = new WeakMap(); // for each slide, the last scene it lost and whether it lost a 2D canvas
+    const joined = new WeakMap(); // when each canvas was put on the page, counted in updates of the page
+    let updates = 0;
     const canvasesIn = (nodes) => [...nodes].flatMap((node) =>
       node instanceof HTMLCanvasElement ? [node] : [...(node.querySelectorAll?.("canvas") ?? [])]);
     new MutationObserver((records) => {
-      for (const { target, removedNodes, addedNodes } of records) {
-        changes++;
+      updates++;
+      for (const { target, removedNodes } of records) {
         const slide = target.closest?.("[data-deck-active]");
-        if (slide) for (const canvas of canvasesIn(removedNodes))
-          removed.set(slide, { ...removed.get(slide), [is3d(canvas) ? "in3d" : "in2d"]: changes });
-        for (const canvas of canvasesIn(addedNodes)) joined.set(canvas, changes);
+        if (slide) for (const canvas of canvasesIn(removedNodes)) {
+          const lost = kinds.get(canvas) === "2d" ? { a2d: true } : { scene: joined.get(canvas) ?? updates };
+          removed.set(slide, { ...removed.get(slide), ...lost });
+        }
       }
+      for (const { addedNodes } of records)
+        for (const canvas of canvasesIn(addedNodes)) joined.set(canvas, updates);
     }).observe(document, { childList: true, subtree: true });
     /**
-     * Whether a slide lost its scene. A 2D canvas that was there all along doesn't replace a 3D one, and
-     * a canvas that has yet to ask for a context does.
+     * Whether a slide lost its scene and has nothing in its place. What replaces a scene joins the page
+     * after it, even if only for a moment they are both there. A chart that came with it doesn't.
      */
     function hasLeft(slide) {
-      const { in3d, in2d } = removed.get(slide) ?? {};
+      const { scene, a2d } = removed.get(slide) ?? {};
       const here = slide ? canvasesIn([slide]) : [];
-      if (in3d) return !here.some((canvas) => is3d(canvas) || joined.get(canvas) >= in3d);
-      return in2d !== undefined && !here.length;
+      if (scene === undefined) return a2d === true && !here.length;
+      return !here.some((canvas) => (kinds.get(canvas) ?? "2d") !== "2d" || joined.get(canvas) > scene);
     }
 
     const ranks = ["webgl", "webgpu", "worker", "2d"];
@@ -186,7 +188,11 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
         for (const canvas of canvases(only).found)
           canvas.setAttribute("data-decks-scene", getComputedStyle(canvas).visibility);
         sheet = document.createElement("style");
-        sheet.textContent = part === "scene"
+        const paint = { magenta: "rgb(255 0 254)", green: "rgb(0 255 1)" }[part];
+        sheet.textContent = paint
+          ? "canvas[data-decks-scene] { object-fit: none !important; object-position: -100000px 0 !important; " +
+            "filter: none !important; background: " + paint + " !important; " + still + " }"
+          : part === "scene"
           ? "*:not([data-decks-scene]), *::before, *::after { visibility: hidden !important; " + still + " }" +
             "canvas[data-decks-scene] { background: none !important; " + still + " }" +
             "canvas[data-decks-scene=visible] { visibility: visible !important; }" +
@@ -228,14 +234,14 @@ export function findScene(page: Page, kind?: SceneKind): Promise<Scene> {
 
 /**
  * Takes a picture of the scene alone on the backdrop (`scene`), of the slide without it (`rest`), or
- * without it and the credit, which is on a slide with nothing else on it (`bare`). Leaves the page as
- * it was.
+ * without it and the credit, which is on a slide with nothing else on it (`bare`), or of the slide with
+ * a plain colour where the canvas is (`magenta`, `green`). Leaves the page as it was.
  *
  * @param change - Done to the page just before the picture, once the rest of it is hidden.
  */
 export async function sceneShot(
   page: Page,
-  part: "scene" | "rest" | "bare",
+  part: "scene" | "rest" | "bare" | "magenta" | "green",
   kind?: SceneKind,
   change?: () => Promise<void>,
 ): Promise<Buffer> {

@@ -91,12 +91,15 @@ describe.skipIf(skipBrowserTests)("filming a live scene", { timeout: 60_000 }, (
     expect(empty).toEqual(["500 ms"]);
   });
 
-  it.each(["2d then 3d", "3d then 2d"] as const)("films a click that changes %s", async (name) => {
-    const { frames, captions, left } = await film(name, [100, 1100], 1);
-    expect({ captions, left }).toEqual({ captions: ["100 ms", "1100 ms"], left: undefined });
-    const [first, last] = frames.map((frame) => PNG.sync.read(frame));
-    expect(first?.data.equals(last?.data ?? Buffer.of())).toBe(false);
-  });
+  it.each(["2d then 3d", "3d then 2d", "3d then 2d apart"] as const)(
+    "films a click that changes %s",
+    async (name) => {
+      const { frames, captions, left } = await film(name, [100, 1100], 1);
+      expect({ captions, left }).toEqual({ captions: ["100 ms", "1100 ms"], left: undefined });
+      const [first, last] = frames.map((frame) => PNG.sync.read(frame));
+      expect(first?.data.equals(last?.data ?? Buffer.of())).toBe(false);
+    },
+  );
 
   it("names the click it starts from when that has no canvas", { timeout: 120_000 }, async () => {
     const slide = slideWith("nothing then 3d");
