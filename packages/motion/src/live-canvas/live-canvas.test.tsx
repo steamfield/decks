@@ -165,6 +165,18 @@ it("tells the scene how long it has been on screen", async () => {
   expect(scene.seconds.at(-1)).toBeCloseTo(1.98, 5);
 });
 
+it("tells the scene how much time is new, and doesn't let it leap after a stall", async () => {
+  giveElementsSize(800, 600);
+  const scene = recordedScene();
+  await mountSlides([scene.canvas]);
+  await scene.open();
+  await play(40);
+  await play(700, 700);
+  await play(20);
+  expect(scene.steps).toEqual([0, 0.02, 0.1, 0.02]);
+  expect(scene.seconds.at(-1)).toBeCloseTo(0.14, 5);
+});
+
 it("tells the scene its size before a draw, and only when it has changed", async () => {
   const size = giveElementsSize(800, 600);
   let sharpness = 2;

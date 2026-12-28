@@ -24,15 +24,17 @@ export async function play(ms: number, frame = 20) {
 export function recordedScene(options: Partial<LiveCanvasOptions<LiveScene>> = {}) {
   const calls: string[] = [];
   const seconds: number[] = [];
+  const steps: number[] = [];
   const canvases: HTMLCanvasElement[] = [];
   const opening = Promise.withResolvers<LiveScene>();
-  const record = { calls, seconds, canvases, ready: true };
+  const record = { calls, seconds, steps, canvases, ready: true };
   const scene: LiveScene = {
     start: (seen) => calls.push(`start(${seen})`),
     resize: ({ width, height, ratio }) => calls.push(`resize ${width}x${height} at ${ratio}`),
-    draw(at) {
+    draw(at, step) {
       if (calls.at(-1) !== "draw") calls.push("draw");
       seconds.push(at);
+      steps.push(step);
       return record.ready;
     },
   };

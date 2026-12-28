@@ -2,6 +2,8 @@
 
 Work through this list while you write the component. Each item says what goes wrong without it.
 
+With `useLiveCanvas`, these are done for you: "Where it runs", when to show the still, the canvas's size, "Slow machines", waiting for the scene in `settled()`, and stopping when the slide is left. The rest is yours: making the stills, time, clicks, fewer bodies for a slow simulation, and a settle probe for the moves.
+
 ## Where it runs
 
 Draw only on the active slide, in the `slide` context, with live motion. A deck mounts the slides either side of the current one, and the presenter's window, the overview and print each render every slide again. Everywhere else show the still.

@@ -831,7 +831,7 @@ You don't have to use the components on this page. If you write your own motion,
 
 ### A canvas that keeps drawing
 
-A 3D scene, a simulation or a shader background has more to handle, because it can fail on a machine that isn't yours. Decide what each of these shows before you write the scene:
+A 3D scene, a simulation or a shader background has more to handle, because it can fail on a machine that isn't yours. [`useLiveCanvas`](#uselivecanvas) does much of it for you. Either way, decide what each of these shows before you write the scene:
 
 - Where it runs. Draw only on the active slide, in the `slide` context, with live motion. Everywhere else (the overview, the presenter's window, print, a neighbouring slide) show a still picture.
 - A still for every click. It's what the PDF, the overview and every failure below will show. Keep it in the page, hidden while the canvas is live, so it has loaded by the time it's needed.
@@ -847,6 +847,129 @@ A 3D scene, a simulation or a shader background has more to handle, because it c
 - Leaving. Stop the loop when the slide isn't active, and either free the context or keep the scene for the next slide that uses it. A browser allows about sixteen contexts on a page.
 
 `decks stress` shows you the scene reached by a press and by opening it there, without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
+
+### `useLiveCanvas`
+
+This is new, and it may still change. `createLiveCanvas` and `useLiveCanvas` run a canvas for you, whichever library draws on it. They decide when the scene runs and when a slide shows its still, share one canvas between slides, choose how many pixels to draw, and handle a hidden window, a slow load, a lost context and a slow machine. You write the scene, the stills, and what each click does.
+
+Create the canvas once, in a module:
+
+```ts
+// scene/orbit.ts
+import { createLiveCanvas } from "@steamfield/decks/motion";
+
+export const orbit = createLiveCanvas({
+  name: "The orbit",
+  async open(canvas) {
+    const { createOrbit } = await import("./orbit-scene"); // imports three.js, so it loads only when needed
+    return createOrbit(canvas);
+  },
+});
+```
+
+`open` runs the first time an active slide uses the canvas, and returns your scene. If the scene also has models or textures to load, get the graphics context before you wait for them, so a machine without WebGL shows the still at once. The scene has three methods that are called for you, and any others that your slides need:
+
+```ts
+// scene/orbit-scene.ts
+import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
+
+export function createOrbit(canvas: HTMLCanvasElement) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const camera = new PerspectiveCamera(40);
+  const scene = new Scene();
+  let click: number | undefined;
+  // ... lights and meshes
+
+  return {
+    // Yours: starts a move towards a click's state.
+    show(next: number) {
+      click = next;
+    },
+    start(seen: boolean) {
+      // ... if seen, end the move at once
+    },
+    resize({ width, height, ratio }: { width: number; height: number; ratio: number }) {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    },
+    draw(seconds: number, step: number) {
+      if (click === undefined) return false;
+      // ... place everything for this time and click
+      renderer.render(scene, camera);
+      return true;
+    },
+  };
+}
+```
+
+| Method | When it's called |
+| --- | --- |
+| `start(seen)` | Before the first frame, and again when the scene takes over from a still. `seen` is true when the still is on screen, so begin from the state it shows, without a move or an opening. Your slide has usually told the scene what to show by then, so a move may already have begun: end it here |
+| `resize({ width, height, ratio })` | Just before `draw`, when the size has changed. `width` and `height` are in slide pixels, and `ratio` is how many pixels to draw for each |
+| `draw(seconds, step)` | Every frame while the slide is active. `seconds` counts only the time the scene has been on screen, and `step` is the part of it since the last frame, 0.1 at most. Move things by `step`, and a simulation or a click's move runs at the same speed on every screen. Return `false` while there's nothing to draw yet |
+
+Then use it on any number of slides:
+
+```tsx
+// components/Orbit.tsx
+import { useSlide } from "@steamfield/decks";
+import { useLiveCanvas } from "@steamfield/decks/motion";
+import { useLayoutEffect } from "react";
+import { orbit } from "../scene/orbit";
+
+const STILLS = import.meta.glob<string>("../stills/*.webp", { eager: true, query: "?url", import: "default" });
+
+export function Orbit({ describe }: { describe: string[] }) {
+  const { no, clicks } = useSlide();
+  const { state, scene, ref } = useLiveCanvas(orbit);
+  useLayoutEffect(() => scene?.show(clicks), [scene, clicks]);
+  return (
+    <div className="orbit">
+      <img data-shown={state === "still"} src={STILLS[`../stills/${no}-${clicks}.webp`]} alt={describe[clicks]} />
+      <div ref={ref} aria-hidden="true" />
+    </div>
+  );
+}
+```
+
+```css
+.orbit > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.orbit > img {
+  opacity: 0;
+}
+.orbit > img[data-shown="true"] {
+  opacity: 1;
+  transition: opacity var(--deck-dur-slow);
+}
+```
+
+The hook returns:
+
+- `state`: `live` when the canvas shows the scene, `still` when the slide has to show its picture, and `opening` before either. A neighbouring slide that is mounted off screen is `opening` too. Keep the still in the page all the time, hidden unless `state` is `still`, so it has loaded when it's needed. It has to be fully up within `duration.slow`, because the scene may take over after that.
+- `scene`: what `open` returned, only on the slide that has the canvas. It can be there before `state` is `live`.
+- `ref`: goes on the element the canvas fills. Give that element a size.
+
+A few things to know:
+
+- The still comes up when the scene hasn't drawn after 1.2 seconds. Set `stillAfter` to another number of seconds if the scene is worth waiting for. A scene that arrives later still takes over.
+- If the scene can't open, throws while drawing, loses its context or is too slow at any size, its slides show stills until the page is reloaded, and the console says why.
+- The canvas moves to the next slide that uses it and the scene goes on running, so a camera can travel from slide to slide. Give those slides `transition: cut`, because a transition would show the slide that is leaving with its still. The scene stays open when you leave it, and keeps its graphics memory.
+- `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as long as the scene is there:
+
+```tsx
+useEffect(() => {
+  if (scene) return registerSettleProbe(scene.moving, "the orbit");
+}, [scene]);
+```
+
+Drawing the stills and testing the slides is still up to you. `examples/why-the-sky-is-blue` is a complete deck built this way, in plain WebGL, with a script that draws its stills. Run `decks stress` on every slide that uses the canvas.
 
 ## gsap plugins
 

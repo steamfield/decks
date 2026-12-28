@@ -29,7 +29,7 @@ For a realistic look, render one slide in a path tracer and match the scene to t
 
 ## 4. Build it so it can fail
 
-Use the library that fits: three.js, a physics engine, plain WebGL or a 2D canvas. Before the first version is done, handle everything in [canvas.md](references/canvas.md). Most of it can't be seen on your own machine, and it is harder to add later. `decks stress` checks the failures and the sizes in step 6. The stills, Back, `settled()` and leaving the slide are yours to check.
+Use the library that fits: three.js, a physics engine, plain WebGL or a 2D canvas. Run it with `createLiveCanvas` and `useLiveCanvas` (installed `docs/motion.md`), which handle when it runs, failures, slow machines, size and sharing one canvas between slides. If the library insists on making its own canvas, as React Three Fiber does, you handle those yourself. Either way, go through [canvas.md](references/canvas.md) before the first version is done. Most of it can't be seen on your own machine, and it is harder to add later. `decks stress` checks the failures and the sizes in step 6. The stills, Back, `settled()` and leaving the slide are yours to check.
 
 Set `clicks:` in the slide's frontmatter, because the compiler can't count clicks inside a component.
 

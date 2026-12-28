@@ -17,9 +17,9 @@ export interface LiveScene {
   resize(size: { width: number; height: number; ratio: number }): void;
   /**
    * Draws a frame, or returns false when there is nothing to draw yet. `seconds` counts only the
-   * time the scene has been on screen.
+   * time the scene has been on screen, and `step` is how much of it is new: 0.1 at most.
    */
-  draw(seconds: number): boolean;
+  draw(seconds: number, step: number): boolean;
 }
 
 export interface LiveCanvasOptions<S extends LiveScene> {
@@ -68,6 +68,8 @@ export interface CanvasProgress<S extends LiveScene> {
 }
 
 const FADE_MS = duration.slow * 1000;
+/** A longer frame is a stall. The scene goes on from where it was, since a simulation can't leap. */
+const LONGEST_STEP = 0.1;
 
 /** Runs one canvas. All its time comes from gsap's ticker, so a capture can step it. */
 class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
@@ -193,16 +195,18 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     if (!scene || !element?.clientWidth || !element.clientHeight) return;
     // The scene takes over at full light, so it would jump from a still that is halfway up.
     if (status === "late" && this.waited < FADE_MS) return;
+    let step = 0;
     if (status === "live" && watched > 0) {
       this.pacer.frame(watched);
-      this.seconds += watched / 1000;
+      step = Math.min(watched / 1000, LONGEST_STEP);
+      this.seconds += step;
     }
     if (!this.started) {
       scene.start(status === "late");
       this.started = true;
     }
     this.resizeScene(scene, element.clientWidth, element.clientHeight);
-    if (scene.draw(this.seconds)) this.update({ ...this.now, status: "live" });
+    if (scene.draw(this.seconds, step)) this.update({ ...this.now, status: "live" });
   }
 
   private resizeScene(scene: S, width: number, height: number): void {
