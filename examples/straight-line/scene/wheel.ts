@@ -13,10 +13,7 @@ export const wheel = createLiveCanvas({
     let target = radius;
     return {
       show(next: number, pin: number) {
-        if (slide !== next) {
-          angle = startAngle;
-          distance = pin;
-        }
+        if (slide !== next) distance = pin;
         slide = next;
         target = pin;
       },

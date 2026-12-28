@@ -47,3 +47,31 @@
 .dial img[data-shown="false"] {
   visibility: hidden;
 }
+
+@container (aspect-ratio < 1) {
+  .plate {
+    grid-template-columns: 100%;
+    align-content: center;
+    row-gap: 120px;
+  }
+
+  .words {
+    padding: 0 110px;
+  }
+
+  .words h1 {
+    font-size: calc(min(8cqw, 5cqh) * var(--deck-text-scale, 1));
+  }
+
+  .words p {
+    font-size: calc(min(4cqw, 2.4cqh) * var(--deck-text-scale, 1));
+  }
+
+  .dial {
+    width: min(92cqw, 58cqh);
+  }
+
+  .plate small {
+    font-size: calc(2.3cqw * var(--deck-text-scale, 1));
+  }
+}

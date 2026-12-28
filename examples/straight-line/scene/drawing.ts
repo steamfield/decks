@@ -35,8 +35,10 @@ export function drawing(slide: number, angle: number, distance: number) {
   add(oval(0, 0, ring + 9), surface, ink, 18);
   const wheel: Transform = [x, y, angle * spin];
   add(oval(x, y, radius - 4), wash, blue, 8);
-  add(wheelMarks, "", blue, 3, wheel);
-  add(oval(x, y, radius - 40), "", blue, 2);
+  if (slide !== 3 && slide !== 5) {
+    add(wheelMarks, "", blue, 3, wheel);
+    add(oval(x, y, radius - 40), "", blue, 2);
+  }
   if (slide === 2) {
     add(oval(0, 0, ring - radius), "", ink, 4);
     add("M25 236L-14 220L25 204Z", ink);

@@ -30,9 +30,9 @@ export function Wheel({ description, caption }: { description: string; caption?:
       <small>
         Rolling model　·　Ring to wheel　{ring / radius}∶{radius / radius}
       </small>
-      <div className={styles.dial}>
+      <div className={styles.dial} role="img" aria-label={description}>
         <img
-          alt={description}
+          alt=""
           data-shown={state === "still"}
           src={`data:image/svg+xml,${encodeURIComponent(still(no, pin))}`}
         />
