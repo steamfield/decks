@@ -116,6 +116,15 @@ describe("a reshape", () => {
     expect(second).toBeGreaterThan(third);
     expect(third).toBeGreaterThan(last);
   });
+
+  it("never has a plain hole open ahead of a grid that is as new as it is", () => {
+    const cells = { columns: 4, rows: 1, w: 10, h: 10, lit: "all" } as const;
+    const to = scene({ openings: [hole("grid", { cells }), hole("plain")] });
+    for (let t = 0; t <= 1; t += 0.02) {
+      const [grid, plain] = between(scene(), to, t).openings;
+      if (plain?.h === 100) expect(grid?.cell?.(3).open, `at ${t}`).toBe(1);
+    }
+  });
 });
 
 describe("openings that change shape", () => {

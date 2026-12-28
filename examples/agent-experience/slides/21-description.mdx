@@ -6,7 +6,7 @@ import { DESCRIPTION } from '../data/counties'
 {/* SLIDE 21: the old description is a shut recess, the new one is lit */}
 
 <Room wall={3}>
-  <Light from="cold" floor={900} eye={[960, 430]} sun={[-0.14, 0.88]} haze={0.35} glow={0.5} />
+  <Light from="cold" floor={900} eye={[960, 430]} sun={[-0.14, 0.88]} haze={0.35} glow={0.5} thick={64} />
   <Say as="h1" x={104} y={84} size={100}>We told it this was adjusted for inflation.</Say>
   <Opening id="old" x={110} y={246} w={1040} h={112} shut recess />
   <Say x={150} y={277} size={38} face="mono" tone="dim">{DESCRIPTION.before}</Say>

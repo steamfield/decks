@@ -19,8 +19,12 @@ export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
   for (const opening of pose.openings) drawOpening(context, opening);
   for (const letters of pose.letters) {
     context.save();
-    // A letter on its way up is still behind the wall, not part of it.
-    if (letters.solid) clipTo(context, pose.openings);
+    // A letter on its way up is still behind the wall, not part of it. None stands in a grid.
+    if (letters.solid)
+      clipTo(
+        context,
+        pose.openings.filter(({ cells }) => !cells),
+      );
     drawLetters(context, letters);
     context.restore();
   }

@@ -211,11 +211,10 @@ function walk(from: Scene, to: Scene, t: number): Pose {
 }
 
 function reshape(from: Scene, to: Scene, progress: number): Pose {
-  const elapsed = progress * stretch(from, to);
-  const filled = clamp(elapsed - HANDOVER);
-  const t = clamp(elapsed);
+  const length = stretch(from, to);
+  const t = clamp(progress * length);
   const shut = clamp(t / HANDOVER);
-  const open = clamp((t - HANDOVER) / (1 - HANDOVER));
+  const open = clamp((progress * length - HANDOVER) / (length - HANDOVER));
   const before = new Map(from.openings.map((opening) => [opening.id, opening]));
   const after = new Set(to.openings.map((opening) => opening.id));
   const gone = from.openings.filter(({ id }) => !after.has(id));
@@ -239,7 +238,7 @@ function reshape(from: Scene, to: Scene, progress: number): Pose {
       ...gone.map((opening, k) => lowered(opening, 1 - inTurn(shut, k, gone.length, 0.4))),
       ...carried.map(({ old, opening }, k) => between(old, opening, t, k, carried.length)),
       ...fresh.map((opening, k) =>
-        lowered(opening, opening.cells ? filled : inTurn(open, k, fresh.length)),
+        lowered(opening, opening.cells ? open : inTurn(open, k, fresh.length)),
       ),
     ],
     letters: [

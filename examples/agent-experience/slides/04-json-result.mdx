@@ -6,7 +6,7 @@ import { RESULT } from '../data/rr'
 {/* SLIDE 4: both openings become one slot. From here, dark monospace over light is tool output */}
 
 <Room>
-  <Light from="morning" floor={880} eye={[940, 420]} sun={[-0.12, 0.9]} haze={0.2} glow={0.34} />
+  <Light from="morning" floor={880} eye={[940, 420]} sun={[-0.12, 0.9]} haze={0.2} glow={0.34} thick={56} />
   <Say as="h1" x={104} y={104} size={116}>Now it prints JSON, and I have<br /> to ask for the colors.</Say>
   <Opening id="agents" x={-480} y={400} w={2880} h={170} />
   <Say as="code" x={110} y={443} size={60} face="mono" tone="ink">{RESULT}</Say>
