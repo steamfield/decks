@@ -75,21 +75,21 @@ const show = (bar: HTMLElement, elevation: number) => {
 /** A bar as long as the air the sunlight crosses, which follows the sun while it sets. */
 export function AirInTheWay() {
   const view = useSkyState();
-  const { scene } = useLiveCanvas(sky);
+  const { state, scene } = useLiveCanvas(sky);
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = bar.current;
     if (!element) return;
-    show(element, viewOf(view).sun);
-    if (!scene) return;
+    if (!scene || state !== "live") return show(element, viewOf(view).sun);
     const follow = () => show(element, scene.sun());
+    follow();
     gsap.ticker.add(follow);
     return () => gsap.ticker.remove(follow);
-  }, [scene, view]);
+  }, [state, scene, view]);
   return (
     <div className={styles.air} ref={bar}>
       <p>
-        Air in the way, compared with a sun straight overhead: <output />
+        <output /> the air of an overhead sun
       </p>
       <div className={styles.bar} />
     </div>

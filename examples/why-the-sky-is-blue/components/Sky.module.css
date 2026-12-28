@@ -107,6 +107,11 @@
 .say > :nth-child(n + 2) {
   animation-delay: 90ms;
 }
+/* These wait for the picture they are about: the dark under the Earth's edge, and the strips. */
+.low > :nth-child(n),
+.strips {
+  animation-delay: 1.1s;
+}
 html:not([data-deck-motion="live"]) :is(.say > *, .strips) {
   animation: none;
 }
