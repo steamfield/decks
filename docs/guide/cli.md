@@ -94,10 +94,10 @@ A plain `shot` turns motion off, so a slide with a 3D scene or a simulation is s
 | Answer | Meaning | Exit |
 | --- | --- | --- |
 | `live` | The canvas is drawing a picture | 0 |
-| `still` | The canvas draws nothing, so the picture shows only what is around it | 1 |
-| `blank` | The canvas draws a single colour, has lost its graphics context, or draws nothing on an empty slide. Or the slide threw an error | 1 |
+| `still` | The canvas draws nothing or has left the slide, so the picture shows only what is around it | 1 |
+| `blank` | The canvas draws a single colour, has lost its graphics context, or draws nothing on an empty slide. Or something covers all of it, or the slide threw an error | 1 |
 
-The picture is written in every case. A still made from the same scene looks right in a picture, which is why the answer is separate. To find out what a canvas draws, `shot` hides everything else on the slide for a moment, so it works with any library: three.js, a physics engine, plain WebGL or a 2D canvas. If a slide has a 3D canvas, its 2D canvases don't count. A slide with no canvas is refused.
+When the scene isn't live, the command also prints the first line of each warning and error on the page. The picture is written in every case. A still made from the same scene looks right in a picture, which is why the answer is separate. To find out what a canvas draws, `shot` hides everything else on the slide for a moment, so it works with any library: three.js, a physics engine, plain WebGL or a 2D canvas. If a slide has a 3D canvas, its 2D canvases don't count. A slide with no canvas is refused.
 
 ## `decks film <deck> [slide] [click] [--all] [--back] [--frames 6] [--video] [--out film.png] [--width 1280] [--height 720]`
 
@@ -145,6 +145,8 @@ Without a click, it opens the slide directly and starts at the first frame the c
 
 `--frames`, `--out`, `--width` and `--height` work as usual. `--all`, `--back` and `--video` can't be combined with it. If the canvas hasn't drawn after 10 seconds, the command says so and exits 1.
 
+A frame where the canvas draws nothing says so in its caption, and the command lists those times and exits 0, since a scene may clear on purpose. If the canvas leaves the slide while it is filmed, as it does when the scene throws an error, the sheet is still written. The command says when, prints the page's warnings and errors, and exits 1.
+
 The page's clock moves only when film moves it, so the same scene gives the same frames, as long as everything in it follows that clock. A scene that uses `Math.random` without a seed won't repeat, and a worker keeps its own time. CSS animations that loop forever look frozen here too.
 
 A scene that repeats can also look frozen. Ten frames in ten seconds of a pendulum that swings once a second all catch it at the same point. Before you call a scene still, film it again with another `--frames` or `--seconds`.
@@ -168,7 +170,7 @@ slide 19  1920x1080                  live     60 fps
 
 | Condition | What it stands for |
 | --- | --- |
-| After a press, after quick presses | The way the audience gets there. The slide is opened a step earlier and the key is pressed once, then Back and forward again without waiting |
+| After a press, after quick presses | The way the audience gets there. The slide is opened a step earlier and the key is pressed once, then Back and forward again without waiting: two clicks back and two forward from click 2 on |
 | Hidden, then shown | A window that opens behind another one, and a tab you leave and come back to. The page is hidden for 5 s while it opens, and once more after the scene is running |
 | Slow load | A bad network. Scripts, fetches and models the slide asks for are held for 4 s. Images aren't, so a still can load |
 | On the CPU | A laptop without a usable graphics card |
@@ -178,13 +180,13 @@ slide 19  1920x1080                  live     60 fps
 
 | Answer | Meaning | Exit |
 | --- | --- | --- |
-| `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here, and with the canvas's size if the scene draws fewer pixels here to keep up | 0 |
+| `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here, and with the canvas's size if it draws fewer pixels for its size than in the normal run, to keep up or because it ignored a new window size | 0 |
 | `still` | The canvas draws nothing, and the slide shows something it doesn't show in the normal run | 0 |
 | `blank` | The canvas is showing a lost context or a single colour, or nothing is left on the slide. Or the slide threw an error | 1 |
 | `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Or the canvas was empty in the first picture after the window changed size, which the audience sees as a flash. Or the slide ended up looking different when it was reached by a press than when it is opened at that click. Look at the sheet | 0 |
 | `skipped` | The condition couldn't be applied, and the reason is beside it. A 2D canvas has no WebGL context to lose | 0 |
 
-An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with, and the command says so.
+An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with. The command says so, prints the page's warnings and errors, and exits 1.
 
 To stress every click of a slide, leave out `click`. To stress the whole deck, pass `--all`. The deck is built once, each click takes about a minute, and the output is a directory (`stress/`, or what `--out` names) with a sheet for each, such as `02-1.png` for slide 2 click 1. A slide without a canvas is passed over. When something fails, the other clicks still run and the command exits 1 at the end, saying what failed.
 
