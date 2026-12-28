@@ -59,6 +59,7 @@ Layout, in `packages/node/src/`:
     dev/film-seconds.ts          opens a scene on the step clock and films it for a set time (phase 2, lane a)
     dev/stress-conditions.ts     what each condition does to a page (phase 2, lane b)
     dev/stress-answer.ts         turns one picture's measurements into live, still, blank or check; pure (lane b)
+    dev/stress-look.ts           measures one picture of a slide under a condition
     dev/stress.ts                runs the conditions on one slide and returns the report (lane b)
     cli/commands/shot.ts         gains --live
     cli/commands/film.ts         gains --seconds (phase 2, lane a)
@@ -123,7 +124,7 @@ Scaffold: 906bcbbf12984f5cda56798994163f024b94ea0e
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/film-seconds.ts, packages/node/src/dev/film-seconds.test.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-seconds-cli.test.ts, packages/node/src/dev/play-step.ts | contracts, RFC section 1, packages/node/src/dev/film-step.ts, packages/node/src/dev/step-clock.ts | | astra | merged | deliver/live-canvas-2a | its tests pass and two films of the room match |
-| b | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | contracts, RFC section 2, packages/node/src/dev/browser.ts, packages/node/src/cli/commands/shot.ts | | opus | running | deliver/live-canvas-2b | its tests pass and the two real decks give the RFC's evidence table |
+| b | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | contracts, RFC section 2, packages/node/src/dev/browser.ts, packages/node/src/cli/commands/shot.ts | | opus | merged | deliver/live-canvas-2b | its tests pass and the two real decks give the RFC's evidence table |
 
 Inline while they run: `docs/guide/cli.md`, `agents.md`, "Custom motion" in `motion.md`, `CHANGELOG.md` (RFC item 4).
 
@@ -252,6 +253,8 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, phase 1 review (Opus): six findings, all accepted and fixed. A slide whose own words said "failed to" read as a crash. A page error was lost when the slide had no canvas. A 2D canvas that drew first ended the wait for a 3D one still loading. A page that hangs hung the command, so every wait on the page now ends after 20 s with a `DeckError` (`answered`). `asked`, `watchScene(page, false)` and `loseContexts` had no tests. A canvas's border, its CSS background and a pill-shaped clip counted as drawing.
 - 2026-12-27: a deck mounts the slides either side of the one shown, so what a neighbour logs is in `The page reported`. Kept: the message says the page, and the neighbour's error is real.
 - 2026-12-27, lane 2/a landed. Accepted: `captureScene` is exported so the tests can use the shared fixture build, and the film sets the page's `Date` and `performance` clocks to the same millisecond first, which is what made the RFC's night drive differ in 6 of 6 frames. Now the room (slides 1 and 19) and the night drive each give two identical sheets on the Mac, in about 7 s a run.
+- 2026-12-27, lane 2/b landed. Accepted: a failed page's remaining pictures are `skipped`; the credit counts as mounted, because `imports` shows nothing else until its code arrives; lines print before the sheet is written; `careful in words` is live while loading, since it loads nothing. On the Mac both real decks exit 0 and match the RFC's table, except that the night drive runs at 7 frames a second on the CPU.
+- 2026-12-27, my changes after 2/b: `stress.ts` split (`stress-look.ts` measures one picture); an empty slide is `blank` even where it differs from the normal run; the credit no longer keeps an empty slide from counting as empty, in `shot --live` too; and a canvas that is empty just after a resize says so. The night drive's sheet showed that on two sizes while its lines said `live`.
 
 ## Follow-ups
 
