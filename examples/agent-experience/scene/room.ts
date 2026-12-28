@@ -87,6 +87,7 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
         view: { width, left: (width - PAGE.width) / 2, top: (height - PAGE.height) / 2 },
         seconds,
         grain: 1,
+        paint: 1,
       });
       return true;
     },

@@ -192,6 +192,45 @@ test("each still was rendered from the slide as it is now", async ({ page }) => 
   }
 });
 
+test("words across an opening are missing from the light on the floor, in the still too", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto(`${server.url}?motion=instant#/3`);
+  await deckDriver(page).settled();
+  const brightness = await page.evaluate(
+    async ({ room, plate }) => {
+      await document.fonts.ready;
+      const [{ sceneOf }, { renderPlate }] = await Promise.all([import(room), import(plate)]);
+      const scene = sceneOf(document.querySelector("[data-deck-active]"));
+      /** The mean of a box of the page, 0 to 255. A still shows 320 by 180 more around it, at 0.75. */
+      const mean = async (still: Blob, x: number, y: number, w: number, h: number) => {
+        const canvas = new OffscreenCanvas(w * 0.75, h * 0.75);
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("No 2D canvas.");
+        const image = await createImageBitmap(still);
+        context.drawImage(image, -(x + 320) * 0.75, -(y + 180) * 0.75);
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        return (
+          data.reduce((sum, value, k) => sum + (k % 4 === 3 ? 0 : value), 0) / (data.length * 0.75)
+        );
+      };
+      const measured = async (still: Blob) => ({
+        quote: await mean(still, 180, 340, 700, 160),
+        floor: await mean(still, 120, 990, 700, 50),
+      });
+      return {
+        worded: await measured(await renderPlate(scene)),
+        bare: await measured(await renderPlate({ ...scene, painted: [] })),
+      };
+    },
+    { room: "/components/Room.tsx", plate: "/scene/render-plate.ts" },
+  );
+  expect(brightness.worded.floor).toBeLessThan(brightness.bare.floor - 5);
+  // The page sets the words themselves, so the still must not have them as well.
+  expect(Math.abs(brightness.worded.quote - brightness.bare.quote)).toBeLessThan(2);
+});
+
 /** The paths at which two scenes differ. Lengths may differ by the pixel or two fonts vary by. */
 function differences(a: unknown, b: unknown, path = ""): string[] {
   if (typeof a === "number" && typeof b === "number") {

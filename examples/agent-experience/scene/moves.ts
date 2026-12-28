@@ -1,10 +1,9 @@
 /** Which state is on the wall, the move that is under way, and what a key pressed during it does. */
 import { gsap } from "@steamfield/decks/motion";
-import { type MoveKind, moveBetween, type Pose, pose } from "./move";
+import { type MoveKind, moveBetween, type Pose, pose, secondsFor } from "./move";
 import type { Scene } from "./scene";
 
-/** Seconds each move takes, and the first sunrise of the talk. */
-const SECONDS: Record<MoveKind, number> = { rise: 1.8, reshape: 1.5, walk: 2.2 };
+/** Seconds the first sunrise of the talk takes. */
 const SUNRISE = 5.5;
 /** A page that plays the deck in a frame covers it with a picture until the first state settles. */
 const FRAMED = window.parent !== window;
@@ -56,7 +55,10 @@ export function createMoves(painter: Painter): Moves {
     const progress = { t: 0 };
     const tween = gsap.to(progress, {
       t: 1,
-      duration: kind === "rise" && to.scene.sunrise && !FRAMED ? SUNRISE : SECONDS[kind],
+      duration:
+        kind === "rise" && to.scene.sunrise && !FRAMED
+          ? SUNRISE
+          : secondsFor(current?.scene, to.scene, kind),
       ease: "none",
       onComplete: () => finish(to),
       onReverseComplete: () => finish(move?.from ?? to),

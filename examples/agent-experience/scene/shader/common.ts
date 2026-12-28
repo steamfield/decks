@@ -4,7 +4,8 @@
  * The room is a wall with holes in it, a floor and weather outside. Coordinates are page pixels, and
  * a page pixel is about 4 mm; depth runs from the wall (0) to the viewer. Light is linear. The holes
  * are a drawing (`uHoles`), and that one drawing decides what is seen through the wall, what lands on
- * the floor and where the haze lights up.
+ * the floor and where the haze lights up. Words painted across a hole are flush with the wall's face
+ * and keep light out of the room, so there is a second drawing without them (`uPassing`).
  */
 import { PAGE, REGION } from "../scene";
 
@@ -20,7 +21,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 
-uniform sampler2D uHoles;
+uniform sampler2D uHoles, uPassing;
 uniform vec4 uView;      // page pixels per fragment, page offset x and y, canvas height
 uniform vec2 uSize;      // fragments across and down this pass
 uniform float uZoom, uWalked, uTime;
@@ -83,14 +84,17 @@ float dither(vec2 frag) {
   return fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))));
 }
 
-vec3 hole(vec2 p, float lod) { return textureLod(uHoles, (p - REGION.xy) / REGION.zw, lod).rgb; }
+vec3 drawn(sampler2D drawing, vec2 p, float lod) { return textureLod(drawing, (p - REGION.xy) / REGION.zw, lod).rgb; }
+/** The wall's holes, and what is left of them once words are painted across. */
+vec3 hole(vec2 p, float lod) { return drawn(uHoles, p, lod); }
+vec3 passing(vec2 p, float lod) { return drawn(uPassing, p, lod); }
 float most(vec3 c) { return max(c.r, max(c.g, c.b)); }
 float open(vec2 p) { return most(hole(p, 0.0)); }
 // Four rotated taps hide the blockiness of a coarse mip.
-vec3 soft(vec2 p, float lod) {
+vec3 soft(sampler2D drawing, vec2 p, float lod) {
   float e = exp2(lod) * 0.8;
-  return 0.25 * (hole(p + vec2(e, e * 0.4), lod) + hole(p + vec2(-e * 0.4, e), lod)
-               + hole(p + vec2(-e, -e * 0.4), lod) + hole(p + vec2(e * 0.4, -e), lod));
+  return 0.25 * (drawn(drawing, p + vec2(e, e * 0.4), lod) + drawn(drawing, p + vec2(-e * 0.4, e), lod)
+               + drawn(drawing, p + vec2(-e, -e * 0.4), lod) + drawn(drawing, p + vec2(e * 0.4, -e), lod));
 }
 
 /** The sky's own light at a height on the wall, with no weather in it. */
@@ -100,13 +104,13 @@ vec3 skyAt(float y) {
 }
 
 /** The sun is a disc, so a hole's edge gets softer the further its light has come. */
-const float DISC = 0.024;
+const float DISC = 0.012;
 vec3 sunAt(vec2 p, float z, float least) {
   vec2 s = p - uSun * z;
   if (s.y < ABOVE) return vec3(0.0);
   float lod = max(least, log2(1.0 + z * DISC));
   // It has to clear both faces of the wall.
-  return min(soft(s, lod), soft(s - uSun * uThick, lod));
+  return min(soft(uPassing, s, lod), soft(uHoles, s - uSun * uThick, lod));
 }
 float slant() { return 1.0 / length(vec3(uSun, 1.0)); }
 

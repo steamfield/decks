@@ -15,6 +15,7 @@ import { FLOOR_MAP, ONTO_FLOOR, ONTO_WALL, WALL_MAP } from "./shader/bounce";
 import { DEVELOP } from "./shader/develop";
 import { FRAME } from "./shader/frame";
 import { WALL } from "./shader/wall";
+import { LETTERED } from "./shader/words";
 import { createSurface, type Surfaces } from "./surfaces";
 
 /** Which part of the page the canvas shows. */
@@ -30,6 +31,8 @@ export interface Moment {
   readonly view: View;
   readonly seconds: number;
   readonly grain: number;
+  /** How much of the painted words shows: 0 leaves only their shadows. */
+  readonly paint: number;
 }
 
 export type WordSheet = "staying" | "leaving" | "arriving";
@@ -49,8 +52,9 @@ export interface Renderer {
 const WORD_DETAIL = 2;
 
 /**
- * Draws the room in six passes: light that bounces off the floor and up the wall, the wall, the
- * haze, the whole picture with its floor, and the picture developed the way a camera would.
+ * Draws the room in seven passes: the holes as words cross them, light that bounces off the floor
+ * and up the wall, the wall, the haze, the whole picture with its floor, and the picture developed
+ * the way a camera would.
  *
  * @throws {Error} when a shader does not build, with the driver's log.
  */
@@ -66,21 +70,30 @@ export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Re
   const stone = createSurface(gl, surfaces.wall);
   const slab = createSurface(gl, surfaces.floor);
 
+  const lettered = createTarget(gl, 1);
   const floorMap = createTarget(gl, 2);
   const wallMap = createTarget(gl, 1);
   const wall = createTarget(gl, 1);
   const air = createTarget(gl, 1);
   const picture = createTarget(gl, 1);
+  const [passing] = lettered.textures;
   const [sunny, skylit] = floorMap.textures;
   const [bounce] = wallMap.textures;
   const [wallSeen] = wall.textures;
   const [airSeen] = air.textures;
   const [taken] = picture.textures;
-  if (!sunny || !skylit || !bounce || !wallSeen || !airSeen || !taken)
+  if (!passing || !sunny || !skylit || !bounce || !wallSeen || !airSeen || !taken)
     throw new Error("The WebGL context was lost before the room was built.");
 
+  const wordSheets = {
+    uStaying: words.staying.texture,
+    uLeaving: words.leaving.texture,
+    uArriving: words.arriving.texture,
+  };
+  const light = { uHoles: holes.texture, uPassing: passing };
   const passes = {
-    ontoFloor: createPass(gl, ONTO_FLOOR, { uHoles: holes.texture }),
+    lettered: createPass(gl, LETTERED, { uHoles: holes.texture, ...wordSheets }),
+    ontoFloor: createPass(gl, ONTO_FLOOR, light),
     ontoWall: createPass(gl, ONTO_WALL, { uSunny: sunny, uSkylit: skylit }),
     wall: createPass(gl, WALL, {
       uHoles: holes.texture,
@@ -88,9 +101,9 @@ export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Re
       uStone: stone,
       uBounce: bounce,
     }),
-    air: createPass(gl, AIR, { uHoles: holes.texture }),
+    air: createPass(gl, AIR, light),
     frame: createPass(gl, FRAME, {
-      uHoles: holes.texture,
+      ...light,
       uWall: wallSeen,
       uAir: airSeen,
       uSkylit: skylit,
@@ -99,18 +112,24 @@ export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Re
     develop: createPass(gl, DEVELOP, {
       uPicture: taken,
       uStone: stone,
-      uStaying: words.staying.texture,
-      uLeaving: words.leaving.texture,
-      uArriving: words.arriving.texture,
+      ...wordSheets,
     }),
   };
   let frames = 0;
+  /** Whether the holes or words have been redrawn since the last frame. A move redraws the holes on each. */
+  let changed = true;
 
   return {
-    holes: (draw) => holes.redraw(draw),
+    holes(draw) {
+      holes.redraw(draw);
+      changed = true;
+    },
     niches: (draw) => niches.redraw(draw),
-    words: (sheet, draw) => words[sheet].redraw(draw),
-    render(pose, { view, seconds, grain }) {
+    words(sheet, draw) {
+      words[sheet].redraw(draw);
+      changed = true;
+    },
+    render(pose, { view, seconds, grain, paint }) {
       const { width, height } = canvas;
       const half = { width: Math.ceil(width / 2), height: Math.ceil(height / 2) };
       frames = (frames + 1) % 1024;
@@ -134,6 +153,12 @@ export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Re
         gl.uniform2f(uniform("uGone"), pose.leaving.gone, pose.leaving.dx);
         gl.uniform2f(uniform("uHere"), pose.arriving.here, pose.arriving.dx);
       };
+      if (changed) {
+        lettered.into(REGION);
+        run(passes.lettered, REGION, handover);
+        lettered.shrink();
+        changed = false;
+      }
       floorMap.into(FLOOR_MAP);
       run(passes.ontoFloor, FLOOR_MAP);
       floorMap.shrink();
@@ -151,6 +176,7 @@ export function createRenderer({ canvas, gl }: Graphics, surfaces: Surfaces): Re
       run(passes.develop, canvas, (uniform) => {
         handover(uniform);
         gl.uniform1f(uniform("uGrain"), grain);
+        gl.uniform1f(uniform("uPaint"), paint);
       });
     },
   };

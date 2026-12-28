@@ -25,6 +25,15 @@ vec4 scan(vec2 p, vec2 shift, vec2 dx, vec2 dy) {
 }
 float albedoOf(float brightness) { return 2.5 * pow(brightness, 2.2); }
 
+/** Whether a letter stands here. The drawing's alpha is 0 where one covers its opening. */
+bool standingAt(vec2 p) { return textureLod(uHoles, (p - REGION.xy) / REGION.zw, 0.0).a < 0.5; }
+
+/** The face of a standing letter: one piece of concrete, with none of the wall's seams or ties. */
+Stone letterAt(vec2 p, vec2 dx, vec2 dy) {
+  vec4 t = scan(p, vec2(0.0), dx, dy);
+  return Stone(albedoOf(t.b), normalize(vec3((t.rg * 2.0 - 1.0) * vec2(1.0, -1.0) * 1.35, 1.0)), 1.0);
+}
+
 /** Concrete cast against plywood panels, held by ties that leave a cone in the face. */
 Stone faceAt(vec2 p, vec2 dx, vec2 dy) {
   vec2 cell = floor((p - CORNER) / PANEL), q = p - CORNER - cell * PANEL;
@@ -68,7 +77,7 @@ vec3 bouncedAt(vec2 p) { return textureLod(uBounce, (p - REGION.xy) / REGION.zw,
 vec3 faceLight(vec2 p, vec3 n) {
   vec3 wash = washAt(p) * max(dot(n, FROM_ABOVE), 0.0), bounced = bouncedAt(p) * max(dot(n, FROM_BELOW), 0.0);
   // Lit haze is a faint light of its own.
-  vec3 air = (soft(p, 6.6) + soft(p + vec2(0.0, -60.0), 7.8)) * skyAt(p.y) * 0.055 * glow;
+  vec3 air = (soft(uHoles, p, 6.6) + soft(uHoles, p + vec2(0.0, -60.0), 7.8)) * skyAt(p.y) * 0.055 * glow;
   return wash + bounced + air;
 }
 
@@ -228,7 +237,9 @@ void main() {
 
   vec3 c = vec3(0.0);
   if (clear < 1.0) {
-    Stone s = faceAt(w, dx, dy);
+    Stone s;
+    if (standingAt(p)) s = letterAt(w, dx, dy);
+    else s = faceAt(w, dx, dy);
     vec3 n = s.normal;
     // The arris is rubbed down a little and catches the light from the hole.
     float arris = smoothstep(0.05, 0.42, most(hole(p, 1.0))) * step(0.001, close);

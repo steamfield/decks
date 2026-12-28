@@ -23,7 +23,7 @@ void main() {
     if (q.y > uFloor || s.y < ABOVE) continue;
     float dense = 0.72 + 0.56 * noise(vec2((q.x + uWalked) * 0.0019 + uTime * 0.03,
                                            q.y * 0.0027 - uTime * 0.012 + z * 0.0017));
-    vec3 lit = min(hole(s, max(wide, log2(2.0 + z * DISC))), hole(s - uSun * uThick, max(wide, log2(2.0 + z * DISC))));
+    vec3 lit = min(passing(s, max(wide, log2(2.0 + z * DISC))), hole(s - uSun * uThick, max(wide, log2(2.0 + z * DISC))));
     air += lit * dense * exp(-z * 0.00035);
   }
   float c = dot(normalize(vec3(uEye - p, VIEWER)), normalize(vec3(uSun, 1.0)));

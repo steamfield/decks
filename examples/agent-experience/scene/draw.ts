@@ -17,7 +17,13 @@ export function drawHoles(context: CanvasRenderingContext2D, pose: Pose) {
   context.fillStyle = "black";
   context.fillRect(REGION.x, REGION.y, REGION.width, REGION.height);
   for (const opening of pose.openings) drawOpening(context, opening);
-  for (const letters of pose.letters) drawLetters(context, letters);
+  for (const letters of pose.letters) {
+    context.save();
+    // A letter on its way up is still behind the wall, not part of it.
+    if (letters.solid) clipTo(context, pose.openings);
+    drawLetters(context, letters);
+    context.restore();
+  }
 }
 
 /** Draws where the wall is set back behind a shut opening. */
@@ -56,14 +62,19 @@ function drawOpening(context: CanvasRenderingContext2D, opening: PosedOpening) {
   });
 }
 
+function clipTo(context: CanvasRenderingContext2D, openings: readonly PosedOpening[]) {
+  context.beginPath();
+  for (const { x, y, w, h } of openings) context.rect(x, y, w, h);
+  context.clip();
+}
+
+/** Standing letters are cut out of the drawing's alpha too, which tells them from the wall. */
 function drawLetters(context: CanvasRenderingContext2D, { lines, solid, level, dx }: PosedLetters) {
   if (level <= 0) return;
-  context.save();
   if (solid) context.globalCompositeOperation = "destination-out";
   else context.globalAlpha = level;
   context.translate(dx, solid ? (1 - level) * BELOW : 0);
   drawLines(context, lines, "white");
-  context.restore();
 }
 
 function drawLines(context: CanvasRenderingContext2D, lines: readonly Line[], color?: string) {

@@ -1,10 +1,10 @@
 /** The camera: glare, exposure, film response and grain, then the words painted on the wall. */
 import { COMMON } from "./common";
+import { WORDS } from "./words";
 
-export const DEVELOP = `${COMMON}
-uniform sampler2D uPicture, uStone, uStaying, uLeaving, uArriving;
-uniform vec2 uGone, uHere; // progress, sideways offset
-uniform float uGrain;
+export const DEVELOP = `${COMMON}${WORDS}
+uniform sampler2D uPicture, uStone;
+uniform float uGrain, uPaint;
 out vec4 color;
 
 // AgX, by Troy Sobotka, with the fitted curve from three.js. It lets a bright colour go pale, as film does.
@@ -35,24 +35,6 @@ vec3 haloed(vec2 uv, float lod) {
                + textureLod(uPicture, uv - vec2(e.x, e.y * 0.4), lod).rgb + textureLod(uPicture, uv - vec2(-e.x * 0.4, e.y), lod).rgb);
 }
 
-vec4 over(vec4 under, vec4 paint) { return paint + under * (1.0 - paint.a); } // premultiplied
-
-// Painted words. New ones come into focus from left to right; old ones blur away the same way.
-vec4 words(vec2 p) {
-  vec2 at = (p - vec2(uHere.y, 0)) / PAGE;
-  vec4 t = texture(uStaying, p / PAGE), sharp = texture(uArriving, at);
-  float x = clamp(p.x / PAGE.x, 0.0, 1.0);
-  if (uGone.x < 1.0) {
-    float left = 1.0 - smoothstep(0.0, 1.0, uGone.x * 1.5 - x * 0.5);
-    t = over(t, textureLod(uLeaving, (p - vec2(uGone.y, 0)) / PAGE, (1.0 - left) * 4.0) * left);
-  }
-  if (uHere.x > 0.0) {
-    float here = smoothstep(0.0, 1.0, uHere.x * 1.6 - x * 0.6);
-    t = over(t, (here < 1.0 ? textureLod(uArriving, at, (1.0 - here) * 5.0) : sharp) * here);
-  }
-  return t;
-}
-
 void main() {
   vec2 uv = gl_FragCoord.xy / uSize, p = pageAt(gl_FragCoord.xy);
   vec3 c = textureLod(uPicture, uv, 0.0).rgb;
@@ -64,7 +46,7 @@ void main() {
   float edge = 1.0 / (1.0 + 0.9 * dot(v, v));
   c = film(c * edge * edge);
   c = pow(c, vec3(1.0 / 2.2));
-  vec4 t = words(p);
+  vec4 t = words(p) * uPaint;
   vec4 stone = texture(uStone, (p + vec2(uWalked, 0.0)) / 1000.0);
   float paint = t.a * (0.70 + 0.30 * smoothstep(0.12, 0.30, stone.b));
   vec3 ink = t.rgb / max(t.a, 0.001);

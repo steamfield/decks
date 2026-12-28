@@ -32,6 +32,7 @@
 
 - `examples/agent-experience` is a 15-minute talk set in one WebGL room that stays up from the first slide to the last. Slides are plain MDX: the room measures their laid-out text and lights it, so the words can still be selected, searched and read aloud. Every state has a rendered still for the PDF, the overview, reduced motion and browsers without WebGL2.
 - The room in `examples/agent-experience` runs on `createLiveCanvas`, with the same pictures as before.
+- In `examples/agent-experience`, words across an opening throw a shadow on the floor, standing letters are plain concrete with no seams or ties, the title is cut through a thinner wall, and a progress bar new to the wall fills as slowly as one that was already there.
 - The night drive in `examples/building-for-agents` goes live after it was opened in a hidden window, and shows its still if the graphics context is lost.
 
 ## 1.6.0

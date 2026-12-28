@@ -134,6 +134,46 @@ describe("a state measured again", () => {
   });
 });
 
+describe("a grid of holes", () => {
+  const bar = (lit: "all" | readonly number[]): Scene => ({
+    ...scene("a bar"),
+    openings: [
+      {
+        id: "bar",
+        x: 0,
+        y: 0,
+        w: 300,
+        h: 100,
+        open: 1,
+        tint: [1, 1, 1],
+        recess: false,
+        cells: { columns: 30, rows: 1, w: 8, h: 100, lit },
+      },
+    ],
+  });
+
+  /** Seconds from the first hole starting to open until all of them are open. */
+  function secondsToFill(from: Scene, to: Scene) {
+    moves.show("before", from);
+    step(5);
+    moves.show("after", to);
+    let filling = 0;
+    for (let left = 5; left > 0; left -= 0.01) {
+      step(0.01);
+      const [now] = moves.pose()?.openings ?? [];
+      const open = Array.from({ length: 30 }, (_, k) => now?.cell?.(k).open ?? 0);
+      if (open.every((one) => one === 1)) return filling;
+      if (open.some((one) => one > 0)) filling += 0.01;
+    }
+    throw new Error("The grid never filled.");
+  }
+
+  it("fills as slowly on a wall that had none as when it was there already", () => {
+    expect(secondsToFill(bar([]), bar("all"))).toBeCloseTo(1.5, 1);
+    expect(secondsToFill(scene("a title"), bar("all"))).toBeCloseTo(1.5, 1);
+  });
+});
+
 describe("the first state", () => {
   const quiet = { holes: () => {}, surface: () => {} };
 

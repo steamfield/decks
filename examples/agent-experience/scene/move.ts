@@ -64,6 +64,22 @@ export function moveBetween(from: Scene | undefined, to: Scene): MoveKind {
   return Math.abs(to.wall - from.wall) === 1 ? "walk" : "reshape";
 }
 
+/** Seconds each move takes. */
+const SECONDS: Record<MoveKind, number> = { rise: 1.8, reshape: 1.5, walk: 2.2 };
+
+/** How long a move lasts, in seconds. */
+export const secondsFor = (from: Scene | undefined, to: Scene, kind: MoveKind) =>
+  SECONDS[kind] * (from && kind === "reshape" ? stretch(from, to) : 1);
+
+/**
+ * How many times its usual length a reshape lasts. A grid new to the wall waits for the old holes to
+ * shut, and then fills as slowly as one that was there already.
+ */
+const stretch = (from: Scene, to: Scene) =>
+  to.openings.some(({ id, cells }) => cells && !from.openings.some((old) => old.id === id))
+    ? 1 + HANDOVER
+    : 1;
+
 /** A box on the page: its left, its top, its width and its height. */
 type Box = readonly [x: number, y: number, w: number, h: number];
 
@@ -194,7 +210,10 @@ function walk(from: Scene, to: Scene, t: number): Pose {
   };
 }
 
-function reshape(from: Scene, to: Scene, t: number): Pose {
+function reshape(from: Scene, to: Scene, progress: number): Pose {
+  const elapsed = progress * stretch(from, to);
+  const filled = clamp(elapsed - HANDOVER);
+  const t = clamp(elapsed);
   const shut = clamp(t / HANDOVER);
   const open = clamp((t - HANDOVER) / (1 - HANDOVER));
   const before = new Map(from.openings.map((opening) => [opening.id, opening]));
@@ -219,7 +238,9 @@ function reshape(from: Scene, to: Scene, t: number): Pose {
     openings: [
       ...gone.map((opening, k) => lowered(opening, 1 - inTurn(shut, k, gone.length, 0.4))),
       ...carried.map(({ old, opening }, k) => between(old, opening, t, k, carried.length)),
-      ...fresh.map((opening, k) => lowered(opening, inTurn(open, k, fresh.length))),
+      ...fresh.map((opening, k) =>
+        lowered(opening, opening.cells ? filled : inTurn(open, k, fresh.length)),
+      ),
     ],
     letters: [
       ...lettersOf(pick(to, from, shared), 1, 0),

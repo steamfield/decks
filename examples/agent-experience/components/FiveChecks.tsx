@@ -20,7 +20,7 @@ export function FiveChecks() {
         from="check"
         floor={900}
         eye={[1650, 336]}
-        sun={[0.2, 0.7]}
+        sun={[0.2, 1.1]}
         haze={0.1}
         glow={0.13}
         thick={14}

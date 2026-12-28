@@ -57,8 +57,10 @@ for (const [index, id] of slides.entries()) {
         if (!active) throw new Error(`Slide ${slide} did not open.`);
         const { sceneOf } = await import(room);
         const { renderPlate } = await import("/scene/render-plate.ts");
-        const { painted: _, ...lit } = sceneOf(active);
-        const blob = await renderPlate({ ...lit, painted: [] });
+        const scene = sceneOf(active);
+        const blob = await renderPlate(scene);
+        // Where painted words wrap depends on the browser, so they are left out of the record.
+        const { painted: _, ...lit } = scene;
         const bytes = new Uint8Array(await blob.arrayBuffer());
         return { image: bytes.toBase64(), scene: lit };
       },

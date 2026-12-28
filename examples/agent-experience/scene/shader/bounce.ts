@@ -30,7 +30,7 @@ void main() {
       float x = REGION.x + (float(i) + 0.5) * cell.x, dx = x - g.x;
       float r2 = dx * dx + dy * dy + z * z;
       // A deep hole is narrower from the side.
-      sum += hole(vec2(x, y), lod) * sky * dy * z / (r2 * r2) * smoothstep(0.0, 0.5, z / sqrt(r2));
+      sum += passing(vec2(x, y), lod) * sky * dy * z / (r2 * r2) * smoothstep(0.0, 0.5, z / sqrt(r2));
     }
   }
   skylit = vec4(sum * cell.x * cell.y, 1.0);

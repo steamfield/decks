@@ -1,5 +1,5 @@
 /** Renders a scene to the still that stands in for it. Only scripts/plates.mjs calls this. */
-import { drawHoles, drawNiches } from "./draw";
+import { drawHoles, drawNiches, drawWords } from "./draw";
 import { openGraphics } from "./graphics";
 import { pose, sortSurface } from "./move";
 import { createRenderer } from "./renderer";
@@ -25,8 +25,9 @@ export async function renderPlate(scene: Scene): Promise<Blob> {
   const { canvas, renderer } = shared;
   const still = pose(undefined, scene, "rise", 1);
   renderer.holes((context) => drawHoles(context, still));
-  // The page sets the words itself, so the plate has none.
-  renderer.niches((context) => drawNiches(context, sortSurface(undefined, scene, "rise")));
+  const surface = sortSurface(undefined, scene, "rise");
+  renderer.niches((context) => drawNiches(context, surface));
+  renderer.words("arriving", (context) => drawWords(context, surface.arriving));
   renderer.render(still, {
     view: {
       width: PLATE.width,
@@ -35,6 +36,8 @@ export async function renderPlate(scene: Scene): Promise<Blob> {
     },
     seconds: SECONDS,
     grain: 0,
+    // The page sets the words itself, so the plate has only the shadows they cast.
+    paint: 0,
   });
   return new Promise((resolve, reject) => {
     canvas.toBlob(
