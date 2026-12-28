@@ -1,9 +1,11 @@
+import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
+import { promisify } from "node:util";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { DeckError } from "../dev/errors";
 import { repoPath } from "../dev/server.test-support";
-import { createCapture } from "./capture";
-import { folderWithDeck } from "./mcp.test-support";
+import { createCapture, untilAborted } from "./capture";
+import { folderWithDeck, scratch } from "./mcp.test-support";
 
 // Each capture starts the CLI in a child before it finds Chromium missing.
 const timeout = 60_000;
@@ -68,4 +70,44 @@ describe("installing Chromium for a capture", () => {
     },
     timeout,
   );
+});
+
+test("a cancelled review rejects before starting its browser or waiting on a shared install", async () => {
+  const reason = new Error("Review cancelled");
+  const signal = AbortSignal.abort(reason);
+  const capture = createCapture(await scratch());
+  await expect(capture.launchChromium(signal).then((browser) => browser.close())).rejects.toThrow(
+    "Review cancelled",
+  );
+  await expect(untilAborted(Promise.resolve(), signal)).rejects.toThrow("Review cancelled");
+});
+
+test("a review reports Chromium still missing when installation leaves the browser cache empty", async () => {
+  // Playwright reads its cache path at import time. Isolate that environment in a fresh process.
+  const empty = await scratch();
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--conditions=@steamfield/decks/source",
+      "--input-type=module",
+      "--eval",
+      `
+      import { createCapture } from "./packages/node/src/mcp/capture.ts";
+      const capture = createCapture(process.cwd(), async () => console.log("installing"));
+      try {
+        const browser = await capture.launchChromium();
+        await browser.close();
+      } catch (error) {
+        console.log(error.message);
+      }
+    `,
+    ],
+    { cwd: repoPath(), env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty } },
+  );
+  expect(stdout.trim().split("\n")).toEqual([
+    "installing",
+    "The browser engine for screenshots and PDFs (Chromium) is still missing after installing it. Restart Claude and try again; if it persists, reinstall the Decks extension.",
+  ]);
 });
