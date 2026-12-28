@@ -54,7 +54,8 @@ const average = () =>
   );
 const report = async (name) => console.log(`${name}: ${(await average()).toFixed(1)} ms a frame`);
 
-await page.waitForTimeout(3000); // the scene opens and settles on a size
+await page.evaluate("window.__deck.settled()");
+await page.waitForTimeout(3000); // the scene may still be choosing a size
 await report("at rest");
 for (let press = 1; press <= +presses; press++) {
   await page.keyboard.press("ArrowRight");
