@@ -39,6 +39,15 @@ export function canvasAnswer({
   return undefined;
 }
 
+/**
+ * The answer for a scene whose canvas was empty in the first picture after a change of size. Nobody
+ * would call it live, and a still that covers the change is as good as before.
+ */
+export function emptiedAnswer(answer: Answer): Answer {
+  if (answer.answer !== "live" && answer.answer !== "check") return answer;
+  return { answer: "check", detail: "the canvas is empty just after the window changes size" };
+}
+
 /** What to add to a live scene that stands still here, unless it does so in the normal run too. */
 export function movementNote(moves: boolean, movesNormally: boolean): string | undefined {
   return movesNormally && !moves ? "not moving" : undefined;
@@ -48,7 +57,7 @@ export function movementNote(moves: boolean, movesNormally: boolean): string | u
 export function slideAnswer({ drawing, covered, unlikeNormal, noise, isFlat }: SlideLook): Answer {
   // A single colour that hides nothing is behind something else, so nobody sees it.
   if (drawing === "flat" && covered > noise) return blank("the canvas draws a single colour");
-  if (unlikeNormal > noise) return { answer: "still" };
   if (isFlat) return blank("nothing is on the slide");
+  if (unlikeNormal > noise) return { answer: "still" };
   return { answer: "check", detail: "the canvas draws nothing; look at the sheet" };
 }

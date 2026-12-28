@@ -154,7 +154,8 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
             "canvas[data-decks-scene] { background: none !important; " + still + " }" +
             "canvas[data-decks-scene=visible] { visibility: visible !important; }" +
             "html { background: rgb(${BACKDROP.join(",")}) !important; }"
-          : "canvas[data-decks-scene] { visibility: hidden !important; " + still + " }";
+          : "canvas[data-decks-scene] { visibility: hidden !important; " + still + " }" +
+            (part === "bare" ? "[data-deck-layer=credit] { visibility: hidden !important; }" : "");
         document.documentElement.append(sheet);
       },
     };
@@ -189,15 +190,20 @@ export function findScene(page: Page, kind?: SceneKind): Promise<Scene> {
 }
 
 /**
- * Takes a picture of the scene alone on the backdrop, or of the slide without it, and leaves the
- * page as it was.
+ * Takes a picture of the scene alone on the backdrop (`scene`), of the slide without it (`rest`), or
+ * without it and the credit, which is on a slide with nothing else on it (`bare`). Leaves the page as
+ * it was.
+ *
+ * @param change - Done to the page just before the picture, once the rest of it is hidden.
  */
 export async function sceneShot(
   page: Page,
-  part: "scene" | "rest",
+  part: "scene" | "rest" | "bare",
   kind?: SceneKind,
+  change?: () => Promise<void>,
 ): Promise<Buffer> {
   await ask(page, `window.__deckScene.show("${part}", ${JSON.stringify(kind)})`);
+  if (change) await answered(change());
   const shot = await answered(page.screenshot());
   await ask(page, 'window.__deckScene.show("all")');
   return shot;

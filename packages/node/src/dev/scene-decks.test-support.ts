@@ -53,7 +53,7 @@ export const Artwork = () => (
 );
 
 /** Handles no failure at all. */
-export function Loose({ draw = drawSquare, file, busy, pausesForGood, complains, style }) {
+export function Loose({ draw = drawSquare, file, busy, pausesForGood, clears, complains, style }) {
   const canvas = useRef(null);
   const live = useLive();
   useEffect(() => {
@@ -68,11 +68,23 @@ export function Loose({ draw = drawSquare, file, busy, pausesForGood, complains,
     else start();
     const pause = () => document.hidden && stop();
     if (pausesForGood) document.addEventListener("visibilitychange", pause);
+    let again;
+    const clear = () => {
+      stop();
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      clearTimeout(again);
+      again = setTimeout(start, 300);
+    };
+    if (clears) window.addEventListener("resize", clear);
     const idle = busy ? registerSettleProbe(() => true, "a scene that never rests") : () => {};
     return () => {
       gone = true;
       stop();
       idle();
+      clearTimeout(again);
+      window.removeEventListener("resize", clear);
       document.removeEventListener("visibilitychange", pause);
     };
   }, [live]);
@@ -195,6 +207,7 @@ const slides = {
   "black in a rounded card":
     "<div style={{ position: 'absolute', left: 200, top: 200, width: 800, height: 450, borderRadius: 60, overflow: 'hidden' }}><Black /></div>",
   "pauses for good": "<Loose pausesForGood />",
+  "clears on a resize": "<Artwork />\n\n<Loose clears />",
   "2d": "<Flat />",
   loads: "<Loose file='model.txt' />",
   busy: "---\nclicks: 1\n---\n<Loose busy />\n\n<Step at={1}>One click in</Step>",

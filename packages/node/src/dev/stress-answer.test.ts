@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { canvasAnswer, movementNote, type SlideLook, slideAnswer } from "./stress-answer";
+import {
+  type Answer,
+  canvasAnswer,
+  emptiedAnswer,
+  movementNote,
+  type SlideLook,
+  slideAnswer,
+} from "./stress-answer";
 
 const crash = "Slide 4 (slides/4.mdx) failed to render: No model to draw";
 const lostContext = "the canvas is on the slide with a lost context";
@@ -40,6 +47,20 @@ it.each([
   expect(movementNote(moves, movesNormally)).toBe(note);
 });
 
+describe("a canvas that is empty just after the window changes size", () => {
+  const emptied = {
+    answer: "check",
+    detail: "the canvas is empty just after the window changes size",
+  };
+  it.each<[string, Answer, object]>([
+    ["is check when it draws again", { answer: "live" }, emptied],
+    ["is check when it hasn't drawn again yet", { answer: "check", detail: "" }, emptied],
+    ["is still when a still covers it", { answer: "still" }, { answer: "still" }],
+  ])("%s", (_, answer, expected) => {
+    expect(emptiedAnswer(answer)).toEqual(expected);
+  });
+});
+
 describe("the answer for a slide whose canvas draws no picture", () => {
   /** A canvas that draws nothing, on a slide with artwork that is the same as in the normal run. */
   const artwork: SlideLook = {
@@ -78,6 +99,11 @@ describe("the answer for a slide whose canvas draws no picture", () => {
       { answer: "still" },
     ],
     ["is blank when one flat colour is left", { isFlat: true }, nothing],
+    [
+      "is blank when one flat colour is left of a slide that had more on it",
+      { isFlat: true, unlikeNormal: 0.5 },
+      nothing,
+    ],
     ["is check when only the usual artwork is left", {}, check],
   ])("%s", (_, look, answer) => {
     expect(slideAnswer({ ...artwork, ...look })).toEqual(answer);

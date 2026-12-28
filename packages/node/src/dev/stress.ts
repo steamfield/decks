@@ -8,10 +8,11 @@ import { launchBrowser, openPreviewPage, startPreview } from "./browser";
 import { DeckError } from "./errors";
 import { liveShot } from "./live-shot";
 import { openPixelReader, type PixelReader } from "./pixels";
-import { answered, findScene, type SceneKind, sceneShot, watchScene } from "./scene";
-import { sceneState, waitForScene } from "./scene-state";
-import { type Answer, canvasAnswer, movementNote, slideAnswer } from "./stress-answer";
+import { findScene, type SceneKind, watchScene } from "./scene";
+import { waitForScene } from "./scene-state";
+import { type Answer, emptiedAnswer } from "./stress-answer";
 import { atRest, type Condition, stressConditions } from "./stress-conditions";
+import { type Look, lookAt, measureMotion, type Reference, takeReference } from "./stress-look";
 
 /** One picture of the slide under one condition, and what it shows. */
 export interface StressLine {
@@ -42,12 +43,6 @@ interface Run {
   readonly path: string;
 }
 
-/** The normal slide without its canvas at one window size, and how much of it changes by itself. */
-interface Reference {
-  readonly rest: Buffer;
-  readonly noise: number;
-}
-
 interface NormalRun {
   readonly line: StressLine;
   readonly kind: SceneKind | undefined;
@@ -57,7 +52,6 @@ interface NormalRun {
 }
 
 const NORMAL_SIZE: Viewport = { width: 1280, height: 720 };
-const NOISE_MS = 1000;
 /** A page whose script never ends may never close. Closing the browser ends it. */
 const CLOSE_MS = 5000;
 
@@ -100,8 +94,9 @@ async function runNormally(run: Run): Promise<NormalRun> {
     const { page } = opened;
     const picture = await livePicture(run, opened);
     const { kind } = await findScene(page);
-    const motion = await measureMotion(page, run.pixels, kind);
-    const reference = await takeReference(page, run.pixels, kind);
+    const shown = { page, pixels: run.pixels, kind };
+    const motion = await measureMotion(shown);
+    const reference = await takeReference(shown);
     return {
       line: { condition: "normal", answer: "live", ...motion, picture, ...takeErrors(opened) },
       kind,
@@ -157,9 +152,16 @@ async function runCondition(
   try {
     opened = await openPreviewPage(browser, run.server, run.path, NORMAL_SIZE, condition.prepare);
     const { page } = opened;
-    for await (const due of condition.play({ page, pixels: run.pixels, kind: normal.kind })) {
-      const look = due === "picture" ? await lookAt(run, normal, opened) : skipped(due.skipped);
-      lines.push({ condition: nextName(), ...look, ...takeErrors(opened) });
+    const shown = { page, pixels: run.pixels, kind: normal.kind };
+    const asking = opened;
+    for await (const due of condition.play(shown)) {
+      let line: Look | ReturnType<typeof skipped>;
+      if (typeof due === "object") line = skipped(due.skipped);
+      else {
+        const look = await lookAt(shown, normal.moving, () => referenceFor(run, normal, asking));
+        line = due === "emptied" ? { ...look, ...emptiedAnswer(look) } : look;
+      }
+      lines.push({ condition: nextName(), ...line, ...takeErrors(opened) });
     }
   } catch (cause) {
     const detail = pageFailure(cause);
@@ -181,83 +183,6 @@ const skippedLine = (condition: string, detail: string): StressLine => ({
   logged: [],
 });
 
-/** Takes the picture, then measures what answers for it. */
-async function lookAt(
-  run: Run,
-  normal: NormalRun,
-  opened: OpenPage,
-): Promise<Omit<StressLine, "condition" | "uncaught" | "logged">> {
-  const { page } = opened;
-  const { pixels } = run;
-  const { kind } = normal;
-  const picture = await answered(page.screenshot());
-  const { drawing, lost, crash } = await sceneState(page, pixels, kind);
-  const answer = canvasAnswer({ drawing, lost, crash });
-  if (answer?.answer === "live") {
-    const motion = await measureMotion(page, pixels, kind);
-    return { ...answer, ...motion, detail: movementNote(motion.moving, normal.moving), picture };
-  }
-  if (answer) return { ...answer, picture };
-
-  const rest = await sceneShot(page, "rest", kind);
-  const reference = await referenceFor(run, normal, opened);
-  const look = {
-    drawing,
-    covered: await pixels.changed(picture, rest),
-    unlikeNormal: await pixels.changed(reference.rest, rest),
-    noise: reference.noise,
-    isFlat: await pixels.isFlat(await shotWithoutCredit(page, kind)),
-  };
-  return { ...slideAnswer(look), picture };
-}
-
-/** The slide with neither its canvas nor the credit, which is on a slide with nothing else on it. */
-async function shotWithoutCredit(page: Page, kind: SceneKind | undefined): Promise<Buffer> {
-  const setCredit = (visibility: "hidden" | "") =>
-    answered(
-      page.evaluate(`document.querySelectorAll('[data-deck-layer="credit"]')
-        .forEach((credit) => { credit.style.visibility = "${visibility}"; })`),
-    );
-  await setCredit("hidden");
-  const shot = await sceneShot(page, "rest", kind);
-  await setCredit("");
-  return shot;
-}
-
-/** Counts frames for about a second, and for up to five when they are slow to come. */
-const FRAME_RATE = `new Promise((done) => {
-  let first;
-  let frames = -1;
-  setTimeout(() => done(Math.max(0, frames) / 5), 5000);
-  requestAnimationFrame(function count(now) {
-    first ??= now;
-    frames++;
-    if (frames >= 2 && now - first >= 1000) done((frames * 1000) / (now - first));
-    else requestAnimationFrame(count);
-  });
-})`;
-
-/**
- * The frame rate, and whether the scene changes. The frames are counted between the two pictures,
- * so that a scene at two frames a second has drawn again before it is said to stand still.
- */
-async function measureMotion(page: Page, pixels: PixelReader, kind: SceneKind | undefined) {
-  const before = await sceneShot(page, "scene", kind);
-  const fps = await answered(page.evaluate<number>(FRAME_RATE));
-  const after = await sceneShot(page, "scene", kind);
-  return { fps, moving: (await pixels.changed(before, after)) > 0 };
-}
-
-async function takeReference(
-  page: Page,
-  pixels: PixelReader,
-  kind: SceneKind | undefined,
-): Promise<Reference> {
-  const rest = await sceneShot(page, "rest", kind);
-  await sleep(NOISE_MS);
-  return { rest, noise: await pixels.changed(rest, await sceneShot(page, "rest", kind)) };
-}
-
 const sizeOf = (page: Page) => {
   const { width, height } = page.viewportSize() ?? NORMAL_SIZE;
   return `${width}x${height}`;
@@ -273,7 +198,11 @@ async function referenceFor(run: Run, normal: NormalRun, asking: OpenPage): Prom
   try {
     await waitForScene(opened.page, run.pixels, normal.kind);
     await atRest(opened.page);
-    const reference = await takeReference(opened.page, run.pixels, normal.kind);
+    const reference = await takeReference({
+      page: opened.page,
+      pixels: run.pixels,
+      kind: normal.kind,
+    });
     normal.references.set(size, reference);
     // This page has no line of its own, so its errors go under the picture that needed it.
     asking.uncaught.push(...opened.uncaught);

@@ -36,7 +36,7 @@ async function answer(
   const canvas = state.kind
     ? "has a canvas that draws nothing"
     : "asked for WebGL and has no canvas";
-  if (await pixels.isFlat(await sceneShot(page, "rest", state.kind)))
+  if (await pixels.isFlat(await sceneShot(page, "bare", state.kind)))
     return { answer: "blank", reason: `${canvas}, and nothing is in its place` };
   return { answer: "still", reason: `${canvas}, so the picture shows only what is around it` };
 }

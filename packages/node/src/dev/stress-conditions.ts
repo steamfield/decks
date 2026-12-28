@@ -5,7 +5,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Page, Route } from "playwright-core";
 import type { PixelReader } from "./pixels";
-import { answered, loseContexts, type SceneKind, watchScene } from "./scene";
+import { answered, findScene, loseContexts, type SceneKind, sceneShot, watchScene } from "./scene";
 import { settle, waitForScene } from "./scene-state";
 
 /** The slide, open on a page of its own, and what the normal run found its scene to be. */
@@ -15,8 +15,11 @@ export interface OpenSlide {
   readonly kind: SceneKind | undefined;
 }
 
-/** Said when a picture is due: take it now, or skip it because the condition had no effect. */
-export type Due = "picture" | { readonly skipped: string };
+/**
+ * Said when a picture is due: take it now, or skip it because the condition had no effect. `emptied`
+ * is a picture too, of a canvas that was seen empty in the first frame after the window changed size.
+ */
+export type Due = "picture" | "emptied" | { readonly skipped: string };
 
 export interface Condition {
   /** The name of each picture, in the order they fall due. */
@@ -208,6 +211,23 @@ const SIZES = [
   { width: 390, height: 844 },
 ] as const;
 
+/**
+ * Whether the canvas is empty in the first picture at a new size, and puts the old size back. The
+ * canvas has to be alone on the page before the size changes, because it is only empty for a frame.
+ */
+async function isEmptied(
+  { page, pixels, kind }: OpenSlide,
+  size: { width: number; height: number },
+) {
+  const before = page.viewportSize();
+  const shot = await sceneShot(page, "scene", kind, () => page.setViewportSize(size));
+  const { boxes } = await findScene(page, kind);
+  const drawing = boxes.length ? await pixels.drawing(shot, boxes) : "nothing";
+  if (before) await answered(page.setViewportSize(before));
+  await drawn({ page, pixels, kind });
+  return drawing !== "picture";
+}
+
 const resized: Condition = {
   pictures: SIZES.map(({ width, height }) => `${width}x${height}`).flatMap((size) => [
     `${size}, at once`,
@@ -219,8 +239,9 @@ const resized: Condition = {
   async *play(slide) {
     await drawn(slide);
     for (const size of SIZES) {
+      const empty = await isEmptied(slide, size);
       await answered(slide.page.setViewportSize(size));
-      yield "picture";
+      yield empty ? "emptied" : "picture";
       await atRest(slide.page);
       yield "picture";
     }

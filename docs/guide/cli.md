@@ -176,7 +176,7 @@ slide 19  1920x1080                  live   60 fps
 | `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here | 0 |
 | `still` | The canvas draws nothing, and the slide shows something it doesn't show in the normal run | 0 |
 | `blank` | The canvas is showing a lost context or a single colour, or nothing is left on the slide. Or the slide threw an error | 1 |
-| `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Look at the sheet | 0 |
+| `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Or the canvas was empty in the first picture after the window changed size, which the audience sees as a flash. Look at the sheet | 0 |
 | `skipped` | The condition couldn't be applied, and the reason is beside it. A 2D canvas has no WebGL context to lose | 0 |
 
 An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with, and the command says so.

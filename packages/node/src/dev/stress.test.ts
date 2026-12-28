@@ -23,6 +23,7 @@ const allLive = {
 };
 
 const lost = "blank: the canvas is on the slide with a lost context";
+const emptied = "check: the canvas is empty just after the window changes size";
 const nothing = "blank: nothing is on the slide";
 
 const answers = (lines: readonly StressLine[]) =>
@@ -56,6 +57,16 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
     [
       "pauses for good",
       { "hidden, then shown": "live: not moving", "no WebGL": nothing, "context lost": lost },
+    ],
+    [
+      "clears on a resize",
+      {
+        "no WebGL": "check: the canvas draws nothing; look at the sheet",
+        "context lost": lost,
+        "1920x1080, at once": emptied,
+        "1024x768, at once": emptied,
+        "390x844, at once": emptied,
+      },
     ],
     [
       "2d",
