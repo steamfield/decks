@@ -867,7 +867,7 @@ export const orbit = createLiveCanvas({
 });
 ```
 
-`open` runs the first time an active slide uses the canvas, and returns your scene. The scene has three methods that are called for you, and any others that your slides need:
+`open` runs the first time an active slide uses the canvas, and returns your scene. If the scene also has models or textures to load, get the graphics context before you wait for them, so a machine without WebGL shows the still at once. The scene has three methods that are called for you, and any others that your slides need:
 
 ```ts
 // scene/orbit-scene.ts
@@ -881,18 +881,20 @@ export function createOrbit(canvas: HTMLCanvasElement) {
   // ... lights and meshes
 
   return {
-    // Yours: puts the scene in a click's state, or starts a move towards it.
+    // Yours: starts a move towards a click's state.
     show(next: number) {
       click = next;
     },
-    start(seen: boolean) {},
+    start(seen: boolean) {
+      // ... if seen, end the move at once
+    },
     resize({ width, height, ratio }: { width: number; height: number; ratio: number }) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     },
-    draw(seconds: number) {
+    draw(seconds: number, step: number) {
       if (click === undefined) return false;
       // ... place everything for this time and click
       renderer.render(scene, camera);
@@ -904,9 +906,9 @@ export function createOrbit(canvas: HTMLCanvasElement) {
 
 | Method | When it's called |
 | --- | --- |
-| `start(seen)` | Before the first frame, and again when the scene takes over from a still. `seen` is true when the still is on screen, so begin from the state it shows, without a move or an opening |
+| `start(seen)` | Before the first frame, and again when the scene takes over from a still. `seen` is true when the still is on screen, so begin from the state it shows, without a move or an opening. Your slide has usually told the scene what to show by then, so a move may already have begun: end it here |
 | `resize({ width, height, ratio })` | Just before `draw`, when the size has changed. `width` and `height` are in slide pixels, and `ratio` is how many pixels to draw for each |
-| `draw(seconds)` | Every frame while the slide is active. `seconds` counts only the time the scene has been on screen. Return `false` while there's nothing to draw yet |
+| `draw(seconds, step)` | Every frame while the slide is active. `seconds` counts only the time the scene has been on screen, and `step` is the part of it since the last frame, 0.1 at most. Move things by `step`, and a simulation or a click's move runs at the same speed on every screen. Return `false` while there's nothing to draw yet |
 
 Then use it on any number of slides:
 
@@ -950,7 +952,7 @@ export function Orbit({ describe }: { describe: string[] }) {
 
 The hook returns:
 
-- `state`: `live` when the canvas shows the scene, `still` when the slide has to show its picture, and `opening` before either. Keep the still in the page all the time, hidden unless `state` is `still`, so it has loaded when it's needed. It has to be fully up within `duration.slow`, because the scene may take over after that.
+- `state`: `live` when the canvas shows the scene, `still` when the slide has to show its picture, and `opening` before either. A neighbouring slide that is mounted off screen is `opening` too. Keep the still in the page all the time, hidden unless `state` is `still`, so it has loaded when it's needed. It has to be fully up within `duration.slow`, because the scene may take over after that.
 - `scene`: what `open` returned, only on the slide that has the canvas. It can be there before `state` is `live`.
 - `ref`: goes on the element the canvas fills. Give that element a size.
 
