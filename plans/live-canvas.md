@@ -239,6 +239,7 @@ Lane b runs in an empty folder outside the repo, after lane a, and gets no point
 Demo: a fixture deck on the host, stressed with no `blank`
 Depends on: phase 2
 Scaffold: 3de1eac211b850298d8e7ba936567c3d56c825be
+Tag: live-canvas-phase-4
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -293,13 +294,40 @@ It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c sh
 
 Demo: `bun run decks dev agents`, cover to close and back
 Depends on: phase 4
+Scaffold: @SELF@
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/building-for-agents/, e2e/building-for-agents.spec.ts | the host, RFC item 9 | | opus | pending | | RFC item 9 |
-| b | M | examples/hanging-arch/ | the host | | astra | pending | | the deck is on the host and `stress` has no `blank` |
+| a | M | examples/building-for-agents/, e2e/building-for-agents.spec.ts | the host, RFC item 9 | | opus | running | deliver/live-canvas-5a | RFC item 9 |
+| b | M | examples/hanging-arch/ | the host | | astra | running | deliver/live-canvas-5b | the deck is on the host and `stress` has no `blank` |
 
-First, before either lane, the room is ported on a branch as a trial (RFC item 8). Inline while they run: the guide section (item 11).
+The room's trial port (RFC item 8) came first and is in the Log. The guide section (item 11) is written; lane 6/b is the agent who builds a scene from the guide alone.
+
+#### Lane 5/a brief: the night drive on the host
+
+- Goal: RFC 0014 item 9 for `examples/building-for-agents`. `NightDriveField` gets its canvas from one `createLiveCanvas` shared by the cover and the closing slide, and loses its own handling of opening, waiting, failing, size and disposal.
+- What changes for the audience, and nothing else: a failure on the cover also puts the closing slide on its still; a scene that loads late takes over from the still; the closing slide shares the cover's scene and calls `restart` on its first visit; no empty frame when the window changes size.
+- `stillAfter: 3`, as today. The sunrise plays once: returning to the cover, or taking over from a still (`start(true)`), shows the scene at the end of it. The SVG still has a short entrance of its own, driven by `useStage`; keep it. It also has to be fully up within `duration.slow` when `state` becomes `still`.
+- `mountNightDrive` in `scene/night-drive.ts` becomes the scene the host asks for: `start`, `resize`, `draw(seconds, step)`, plus `restart`. Its own frame loop, resize observer, frame-time checks and `dispose` go, with whatever only they used. The canvas covers the window and hangs over the slide's edges, so size it from the `ref` element. The closing slide passes `low` to the still only, as today.
+- Look at how the canvas and the SVG trade places today (the crossfade in the CSS module) and keep what the audience sees. Canvas visibility is the host's.
+- Tests: `e2e/building-for-agents.spec.ts` keeps what the audience sees and changes only where it checks how the canvas is hidden and sized. New: cover, closing slide, cover, closing slide, with the sunrise once on each; and a failure on the cover that puts the closing slide on its still.
+- By hand on this Mac: `decks stress` on both slides, no `blank`, and look at the sheets. `shot --live` and `film --seconds 5` of both slides before and after, compared by eye, with differences explained. Memory: with the deck built and opened in Chromium, the GPU process's memory on the cover, and again on slide 3 after leaving it, before and after the change. Over 256 MB kept after leaving is a finding, not something to fix.
+- Mutations the tests must catch: `restart` left out on the closing slide; `restart` on every visit; the failure kept to the cover.
+- Out of scope: the scene's look, the other slides, the host.
+- Done when: `rr rd-e2e -- building-for-agents.spec.ts --repeat-each=5` passes, and once on one core with `rr run --host prod "taskset -c 0 bun run test:e2e building-for-agents.spec.ts"`, with typecheck and lint.
+
+#### Lane 5/b brief: the arch on the host
+
+- Goal: `examples/hanging-arch` gets its canvas from `createLiveCanvas`, and `scene/stage.ts` goes. A trial diff that ran is in /private/tmp/claude-501/-Users-riley-Projects-decks/d2da4531-8949-4b90-9263-73266c5e4394/scratchpad/arch-trial-Scene.diff and arch-trial-live-arch.ts; it is a start, not the answer. `draw(seconds, step)` now gives the step, capped at 0.1.
+- The deck is an example people copy from, so its code should read as the guide's `useLiveCanvas` section does, in names and in shape.
+- Two faults of today's `stage.ts` have to be gone: after giving up for the still and a wider window, the canvas came back with the wrong click; and turning on reduced motion mid-talk left an old frame over the still.
+- The words of a slide's first picture wait for the camera (`data-words` in `Scene.tsx`); keep that. `settled()` waits for moves and runs through a probe registered while the scene is there. The still is hidden unless `state` is `still`, and is fully up within `duration.slow`. `start(true)` puts the scene in the current state at its end, without a move.
+- The shadow map was halved on a slow machine. Choose its size from `ratio` in `resize` if that still helps, or drop it, and say which.
+- `scripts/stills.mjs` and `scripts/check-physics.ts` keep working. Redraw no stills unless the picture changes.
+- No unit tests: the deck has none, and the host's are in `packages/motion`. Don't add any.
+- By hand on this Mac: `decks stress` on all nine clicks, no `blank` and no `doesn't look as it does`, and look at every sheet; `decks film arch --all` before and after, compared; two quick presses from slide 3 click 1 into slide 4 click 1 end as opening it does; the two faults above, tried by hand with a small Playwright script outside the repo.
+- Out of scope: the scene's look, the words, the physics, the host, `AGENTS.md`.
+- Done when: typecheck and lint pass, the checks above hold, and `rr rd-test examples tests` passes.
 
 ### Phase 6: QA by the agents it is for
 
@@ -308,8 +336,8 @@ Depends on: phase 5
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/qa-opus/ | the guide and the skill | | inline | pending | | the deck ships, with a list of what got in my way |
-| b | M | examples/qa-astra/ | the guide and the skill | | astra | pending | | the deck ships, with a list of what got in its way |
+| a | M | examples/why-the-sky-is-blue/ | the guide and the skill | | inline | running | deliver/live-canvas-6a | the deck ships, with a list of what got in my way |
+| b | M | examples/qa-astra/ | the guide and the skill | | astra | running | deliver/live-canvas-6b | the deck ships, with a list of what got in its way |
 
 Each deck is renamed for its subject once it has one. A third agent, Astra, then does QA on the tools as a user, on all the decks with a scene, and reports. Its findings and both lists are triaged like review findings and fixed before the final review.
 
@@ -334,6 +362,10 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, lane 6/a started early on `deliver/live-canvas-6a`: `examples/why-the-sky-is-blue`, seven slides, with its scene, stills, words and sources done and its canvas waiting for the host.
 - 2026-12-27, lane 3/c landed. A press that leaves the slide unlike its normal run is `check`: 11.4% of the slide on the arch with its fault put back, 0 to 0.4% on seven healthy clicks. Gate on `c0cdc61f`: 20 of 20 parts.
 - 2026-12-27, phase 3 review (Opus): six findings, all hold. Fixed now: two quick presses into the arch's slide 4 left the camera between two views; `stress` didn't wait for a scene that opens late after a press; a scene that drifts for as long as it is up was called different, so a moving scene is watched for 12 s before it is; and the CLI test's smaller canvas now shows on every system. Left to 5/b, because the host replaces that code: the arch's retry after a resize, and its old frame over the still when motion is reduced mid-talk. Not changed: `stress` presses back and forth over one step, so it misses a fault that needs two steps in a row, like the arch's. To decide in phase 6.
+- 2026-12-27, lane 4/a landed after its review (Opus). Two findings, both fixed: slides that weren't the active one put the canvas on its still, so opening the overview spoiled the next arrival; and no test covered the slide's scale. The pacer's step is 0.75 of each side, as in the room, because 0.75 of the pixels is too small a step to get back under a frame.
+- 2026-12-27, lane 4/b landed: five browser tests, no fault found in the host. Gate on `fadfbf2f`: 20 of 20 parts.
+- 2026-12-27, the room's trial port (RFC item 8) runs on the host, on `deliver/live-canvas-room-trial`, which isn't merged. 377 lines of the deck go and 78 come. No second option was needed. `stress` answers as before the port, its 11 browser tests pass, and `film --seconds` matches to the pixel once both clocks start at the same moment. Plain films differ by up to 12 of 255, as two runs of today's deck do on this machine.
+- 2026-12-27, changed after the trials: `draw(seconds, step)`, because the arch and the sky took the step from the total and both had to cap it. The host is 403 lines with that, and nothing else is planned for it. Guide: `show` usually comes before `start`; a neighbour is `opening` too; get the graphics context before loading. Not changed: a scene isn't told when it leaves the screen, since no scene has anything costly to stop.
 
 ## Follow-ups
 
