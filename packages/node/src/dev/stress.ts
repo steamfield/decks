@@ -1,5 +1,5 @@
 /**
- * Runs one slide of a built deck under every stress condition and reports a line per picture. The
+ * Runs one slide of a built deck under every stress condition and gives a line per picture. The
  * normal run comes first, and is what the others are compared with.
  */
 import { setTimeout as sleep } from "node:timers/promises";
@@ -64,18 +64,19 @@ const CLOSE_MS = 5000;
 
 /**
  * Opens a slide under each condition, one after another so that none slows the next, and answers
- * for every picture. A page that fails is a `blank` line, and the rest still run.
+ * for every picture as soon as it is taken. A page that fails is a `blank` line, and the rest still run.
  *
  * @param built - The folder of a deck built with the base `./`.
  * @param clicks - Last click of each slide in deck order.
+ * @throws {NoCanvasError} When the slide has no canvas.
  * @throws {DeckError} When the step is unreachable, the normal scene fails, or Chromium is missing.
  */
-export async function stressSlide(
+export async function* stressSlide(
   built: string,
   slide: number,
   click: number,
   clicks: number[],
-): Promise<StressLine[]> {
+): AsyncGenerator<StressLine, void, undefined> {
   const step =
     slide === 1 && !click
       ? undefined
@@ -87,10 +88,9 @@ export async function stressSlide(
       const pixels = await openPixelReader(browser);
       const run = { browser, server, pixels, slide, path: `#/${slide}?clicks=${click}` };
       const normal = await runNormally(run);
-      const lines = [normal.line];
+      yield normal.line;
       for (const condition of stressConditions(step))
-        lines.push(...(await runCondition(run, normal, condition)));
-      return lines;
+        yield* await runCondition(run, normal, condition);
     } finally {
       await browser.close();
     }
@@ -128,6 +128,8 @@ async function runNormally(run: Run): Promise<NormalRun> {
 
 /** The slide has no running scene to begin with, so the run ends. */
 class NothingToStressError extends DeckError {}
+/** The slide has no canvas at this click. */
+export class NoCanvasError extends NothingToStressError {}
 
 const notRunning = (slide: number, why: string) =>
   `The scene on slide ${slide} doesn't run on this machine, so there is nothing to compare with. ${why}`;
@@ -142,10 +144,12 @@ async function livePicture({ pixels, slide }: Run, opened: OpenPage): Promise<Bu
   }
   if (shot.answer === "live") return shot.picture;
   const reported = opened.errors.length ? ` The page reported: ${opened.errors.join("; ")}` : "";
+  if (!shot.answer)
+    throw new NoCanvasError(
+      `Slide ${slide} has no canvas, so there is no scene to stress. Use decks shot to look at it.${reported}`,
+    );
   throw new NothingToStressError(
-    shot.answer
-      ? `${notRunning(slide, `Slide ${slide} ${shot.reason}.`)} Run decks shot with --live to see it.${reported}`
-      : `Slide ${slide} has no canvas, so there is no scene to stress. Use decks shot to look at it.${reported}`,
+    `${notRunning(slide, `Slide ${slide} ${shot.reason}.`)} Run decks shot with --live to see it.${reported}`,
   );
 }
 

@@ -41,15 +41,15 @@ interface State {
 }
 
 const STATES = {
-  "1.0": { view: VIEWS.cover, curve: "chain" },
-  "2.0": { view: VIEWS.circle, curve: "circle", frame: true },
-  "2.1": { view: VIEWS.circle, curve: "circle", run: "fold" },
-  "3.0": { view: VIEWS.hang, curve: "chain", run: "swing", hanging: true },
-  "3.1": { view: VIEWS.hang, curve: "chain" },
-  "4.0": { view: VIEWS.stand, curve: "chain", frame: true },
-  "4.1": { view: VIEWS.stand, curve: "chain", run: "stand" },
-  "4.2": { view: VIEWS.stand, curve: "chain", run: "load" },
-  "5.0": { view: VIEWS.close, curve: "chain", run: "sway", cord: true },
+  "1-0": { view: VIEWS.cover, curve: "chain" },
+  "2-0": { view: VIEWS.circle, curve: "circle", frame: true },
+  "2-1": { view: VIEWS.circle, curve: "circle", run: "fold" },
+  "3-0": { view: VIEWS.hang, curve: "chain", run: "swing", hanging: true },
+  "3-1": { view: VIEWS.hang, curve: "chain" },
+  "4-0": { view: VIEWS.stand, curve: "chain", frame: true },
+  "4-1": { view: VIEWS.stand, curve: "chain", run: "stand" },
+  "4-2": { view: VIEWS.stand, curve: "chain", run: "load" },
+  "5-0": { view: VIEWS.close, curve: "chain", run: "sway", cord: true },
 } satisfies Record<string, State>;
 
 type StateName = keyof typeof STATES;
@@ -126,7 +126,7 @@ function turnedOver(amount: number): Pose[] {
  * Builds the arch on the supplied canvas and prepares the simulation for its first click.
  * @throws {Error} When WebGL or the physics engine cannot start.
  */
-export async function openPlayer(canvas: HTMLCanvasElement) {
+export async function createArch(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -227,7 +227,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     };
   }
 
-  let shown = shownAt("1.0", "end");
+  let shown = shownAt("1-0", "end");
   let now: StateName | null = null;
   let move: { seconds: number; spent: number; at(t: number): Shown; then?: () => void } | null =
     null;
@@ -279,7 +279,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
   /** Turns the hanging row up onto the brackets, or back down. */
   function turn(up: boolean, seconds: number, then?: () => void) {
     const from = shown;
-    const to = shownAt(up ? "3.1" : "3.0", "end");
+    const to = shownAt(up ? "3-1" : "3-0", "end");
     move = {
       seconds,
       spent: 0,
@@ -321,8 +321,8 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     const state: State = STATES[name];
     const { run: next } = state;
     const begins = next && (() => begin(next));
-    if (step === 1 && name === "3.1") turn(true, SECONDS.turn);
-    else if (step === -1 && name === "3.0") turn(false, SECONDS.click);
+    if (step === 1 && name === "3-1") turn(true, SECONDS.turn);
+    else if (step === -1 && name === "3-0") turn(false, SECONDS.click);
     else if (step === 1) {
       const start = shownAt(name, "start");
       if (sameSlide) {
@@ -333,7 +333,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
             return Math.hypot(x - nowX, y - nowY);
           }),
         );
-        if (name === "4.2") glide({ ...start, frame: DROPPED }, SECONDS.weight, begins);
+        if (name === "4-2") glide({ ...start, frame: DROPPED }, SECONDS.weight, begins);
         else if (off < 0.03 && !interrupted) begins?.();
         else glide(start, SECONDS.click, begins);
       } else glide(start, SECONDS.slide, begins);

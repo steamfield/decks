@@ -147,21 +147,21 @@ Without a click, it opens the slide directly and starts at the first frame the c
 
 The page's clock moves only when film moves it, so the same scene gives the same frames, as long as everything in it follows that clock. A scene that uses `Math.random` without a seed won't repeat, and a worker keeps its own time. CSS animations that loop forever look frozen here too.
 
-## `decks stress <deck> <slide> [click] [--out stress.png]`
+## `decks stress <deck> [slide] [click] [--all] [--out stress.png]`
 
-Runs a slide's scene under conditions your machine doesn't have, and shows what the audience would see. It writes one labelled sheet with a picture for each, and prints a line per picture:
+Runs a slide's scene under conditions your machine doesn't have, and shows what the audience would see. It writes one labelled sheet with a picture for each, and prints a line per picture as soon as it has it:
 
 ```text
-slide 19  normal                     live   60 fps
-slide 19  after a press              live   60 fps
-slide 19  after quick presses        live   60 fps
-slide 19  hidden, then shown         live   60 fps
-slide 19  slow load, still loading   still
-slide 19  slow load, loaded          live   60 fps
-slide 19  on the CPU                 live   2 fps, drawing 640x360
-slide 19  no WebGL                   still
-slide 19  context lost               blank  the canvas is on the slide with a lost context
-slide 19  1920x1080                  live   60 fps
+slide 19  normal                     live     60 fps
+slide 19  after a press              live     60 fps
+slide 19  after quick presses        live     60 fps
+slide 19  hidden, then shown         live     60 fps
+slide 19  slow load, still loading   still  
+slide 19  slow load, loaded          live     60 fps
+slide 19  on the CPU                 live     2 fps, drawing 640x360
+slide 19  no WebGL                   still  
+slide 19  context lost               blank    the canvas is on the slide with a lost context
+slide 19  1920x1080                  live     60 fps
 ```
 
 | Condition | What it stands for |
@@ -183,6 +183,8 @@ slide 19  1920x1080                  live   60 fps
 | `skipped` | The condition couldn't be applied, and the reason is beside it. A 2D canvas has no WebGL context to lose | 0 |
 
 An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with, and the command says so.
+
+To stress every click of a slide, leave out `click`. To stress the whole deck, pass `--all`. The deck is built once, each click takes about a minute, and the output is a directory (`stress/`, or what `--out` names) with a sheet for each, such as `02-1.png` for slide 2 click 1. A slide without a canvas is passed over. When something fails, the other clicks still run and the command exits 1 at the end, saying what failed.
 
 Look at the sheet even when every line is fine. Stress takes a few pictures of each condition, so it misses a single black frame, a fault at one particular window width, a graphics card that refuses a texture format, and a slide that reports itself settled too early.
 

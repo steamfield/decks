@@ -1,22 +1,26 @@
-/** Runs a slide's scene under other machines' conditions, and reports it as lines and one sheet. */
+/** Runs a slide's scene under other machines' conditions, and reports it as lines and a sheet for each click. */
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { defineCommand } from "citty";
 import type { Browser } from "playwright-core";
-import { launchBrowser } from "../../dev/browser";
+import { launchBrowser, MissingChromiumError } from "../../dev/browser";
 import { contactSheet } from "../../dev/contact-sheet";
 import { DeckError } from "../../dev/errors";
 import { build } from "../../dev/server";
-import { type StressLine, stressSlide } from "../../dev/stress";
+import { NoCanvasError, type StressLine, stressSlide } from "../../dev/stress";
+import { type StressStep, stressPlan } from "../../dev/stress-plan";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
 import { resolveDeck } from "../registry";
 
 const SHEET_SIZE = { width: 1920, height: 1080 };
+// The longest of each, since a line is printed before the next one is known.
+const CONDITION_WIDTH = "slow load, still loading".length;
+const ANSWER_WIDTH = "skipped".length;
 
 /**
- * Prints a line per picture and writes the sheet.
+ * Prints a line per picture as it is taken, and writes a sheet for each click.
  * @throws {DeckError} For invalid arguments, a scene that doesn't run, and pictures that failed.
  */
 export const stress = defineCommand({
@@ -25,13 +29,17 @@ export const stress = defineCommand({
     description: "Run a slide's scene as it would be on other machines",
   },
   args: {
+    all: { type: "boolean", description: "Stress every click of the deck" },
     deck: { type: "positional", required: true, description: "Deck alias or directory" },
-    slide: { type: "positional", required: true, description: "Slide number" },
-    click: { type: "positional", required: false, description: "Click step (default 0)" },
-    out: { type: "string", default: "stress.png", description: "Sheet path" },
+    slide: { type: "positional", required: false, description: "Slide to stress, every click" },
+    click: { type: "positional", required: false, description: "Stress just this click" },
+    out: { type: "string", description: "Sheet path, or directory for several clicks" },
   },
   setup({ rawArgs }) {
-    const positionals = commandPositionals(rawArgs, { out: { type: "string" } });
+    const positionals = commandPositionals(rawArgs, {
+      all: { type: "boolean" },
+      out: { type: "string" },
+    });
     if (positionals.length > 3)
       throw new DeckError(
         `Unexpected argument "${positionals[3]}". Pass a deck, slide and optional click.`,
@@ -39,39 +47,89 @@ export const stress = defineCommand({
   },
   async run({ args }) {
     const { deck } = await resolveDeck(args.deck);
-    const slides = await scanSlides(deck);
-    const slide = wholeNumber(args.slide, "slide", 1);
-    const click = wholeNumber(args.click ?? "0", "clicks", 0);
-    const meta = slides[slide - 1];
-    if (!meta) throw new DeckError(`Unknown slide ${slide}. Use 1 through ${slides.length}.`);
-    if (click > meta.meta.clicks)
-      throw new DeckError(`Slide ${slide} has ${meta.meta.clicks} clicks, got ${click}.`);
-    const out = resolve(args.out);
+    const clicks = (await scanSlides(deck)).map((slide) => slide.meta.clicks);
+    const slide = args.slide === undefined ? undefined : wholeNumber(args.slide, "slide", 1);
+    const click = args.click === undefined ? undefined : wholeNumber(args.click, "click", 0);
+    const plan = stressPlan(clicks, slide, click, args.all ?? false, args.out);
     const browser = await launchBrowser();
     let built: string | undefined;
     try {
-      await writing(out, () => mkdir(dirname(out), { recursive: true }));
+      const folder = plan.batch ? plan.out : dirname(plan.out);
+      await writing(plan.out, () => mkdir(folder, { recursive: true }));
       built = await mkdtemp(join(tmpdir(), "decks-stress-"));
       await build(deck, { outDir: built, base: "./", ogImage: false });
-      const lines = await stressSlide(
-        built,
-        slide,
-        click,
-        slides.map((s) => s.meta.clicks),
-      );
-      const label = click ? `slide ${slide} click ${click}` : `slide ${slide}`;
-      for (const text of reportLines(label, lines)) console.log(text);
-      const sheet = await drawSheet(browser, lines);
-      await writing(out, () => writeFile(out, sheet));
+      const capture = { browser, built, clicks };
+      const failed = await stressEach(capture, plan);
       console.log('Look at every picture. "live" only means that the canvas drew something.');
-      console.log(out);
-      throwFailures(lines, out);
+      if (failed) throw new DeckError(failed);
     } finally {
       await browser.close();
       if (built) await rm(built, { recursive: true, force: true });
     }
   },
 });
+
+interface Capture {
+  readonly browser: Browser;
+  readonly built: string;
+  readonly clicks: number[];
+}
+
+/**
+ * Runs every step and returns what failed, a line for each. With several steps, one that fails
+ * doesn't stop the rest, and a slide without a canvas is passed over.
+ * @throws {DeckError} When there is no scene to stress.
+ */
+async function stressEach(
+  capture: Capture,
+  { batch, steps }: ReturnType<typeof stressPlan>,
+): Promise<string | undefined> {
+  const failures: string[] = [];
+  let empty = 0;
+  for (const step of steps) {
+    let failed: string | undefined;
+    try {
+      failed = await stressStep(capture, step);
+    } catch (cause) {
+      if (!batch || !(cause instanceof DeckError) || cause instanceof MissingChromiumError)
+        throw cause;
+      if (cause instanceof NoCanvasError) {
+        console.log(`${labelOf(step)}  has no canvas`);
+        empty++;
+      } else failed = cause.message;
+    }
+    if (failed) failures.push(batch ? `${labelOf(step)}: ${failed}` : failed);
+  }
+  if (empty === steps.length)
+    throw new DeckError(
+      `None of the ${steps.length} clicks has a canvas, so there is no scene to stress. Use decks shot to look at them.`,
+    );
+  return failures.join("\n") || undefined;
+}
+
+/**
+ * Prints a step's lines, writes its sheet, and returns what failed on its pictures.
+ * @throws {DeckError} When the slide has no scene, or it doesn't run.
+ */
+async function stressStep(
+  { browser, built, clicks }: Capture,
+  step: StressStep,
+): Promise<string | undefined> {
+  const lines: StressLine[] = [];
+  for await (const line of stressSlide(built, step.slide, step.click, clicks)) {
+    lines.push(line);
+    for (const text of reportLine(labelOf(step), line)) console.log(text);
+  }
+  const unsure = names(lines.filter(({ answer }) => answer === "check"));
+  if (unsure) console.log(`check on the sheet: ${unsure}`);
+  const sheet = await drawSheet(browser, lines);
+  await writing(step.sheet, () => writeFile(step.sheet, sheet));
+  console.log(step.sheet);
+  return failuresOf(lines, step.sheet);
+}
+
+const labelOf = ({ slide, click }: StressStep) =>
+  click ? `slide ${slide} click ${click}` : `slide ${slide}`;
 
 /** @throws {DeckError} When the sheet or its folder can't be written. */
 async function writing(out: string, write: () => Promise<unknown>) {
@@ -88,18 +146,14 @@ async function writing(out: string, write: () => Promise<unknown>) {
   }
 }
 
-/** The aligned lines, each followed by its page's errors, and then the pictures to look at. */
-function reportLines(label: string, lines: readonly StressLine[]): string[] {
-  const conditionWidth = Math.max(...lines.map(({ condition }) => condition.length));
-  const answerWidth = Math.max(...lines.map(({ answer }) => answer.length));
+/** The line, aligned with the ones still to come, and its page's errors. */
+function reportLine(label: string, line: StressLine): string[] {
   const indent = " ".repeat(label.length + 2);
-  const report = lines.flatMap((line) => [
-    `${label}  ${line.condition.padEnd(conditionWidth)}   ${line.answer.padEnd(answerWidth)}  ${notes(line)}`.trimEnd(),
+  return [
+    `${label}  ${line.condition.padEnd(CONDITION_WIDTH)}   ${line.answer.padEnd(ANSWER_WIDTH)}  ${notes(line)}`.trimEnd(),
     ...counted(line.uncaught).map((message) => `${indent}uncaught error: ${message}`),
     ...counted(line.logged).map((message) => `${indent}console error: ${message}`),
-  ]);
-  const unsure = names(lines.filter(({ answer }) => answer === "check"));
-  return unsure ? [...report, `check on the sheet: ${unsure}`] : report;
+  ];
 }
 
 const notes = ({ fps, detail }: StressLine) =>
@@ -128,13 +182,13 @@ async function drawSheet(browser: Browser, lines: readonly StressLine[]): Promis
   );
 }
 
-/** @throws {DeckError} When a picture is blank, or an error on a page was never caught. */
-function throwFailures(lines: readonly StressLine[], out: string) {
+/** Names the pictures that are blank, and the ones with an error that nothing caught. */
+function failuresOf(lines: readonly StressLine[], sheet: string): string | undefined {
   const blank = names(lines.filter(({ answer }) => answer === "blank"));
   const uncaught = names(lines.filter((line) => line.uncaught.length));
   const failures = [
     blank && `Blank: ${blank}.`,
     uncaught && `Errors nothing caught: ${uncaught}.`,
   ].filter(Boolean);
-  if (failures.length) throw new DeckError(`${failures.join(" ")} Sheet: ${out}.`);
+  return failures.length ? `${failures.join(" ")} Sheet: ${sheet}.` : undefined;
 }

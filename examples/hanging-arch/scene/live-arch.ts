@@ -5,8 +5,8 @@ import { createLiveCanvas } from "@steamfield/decks/motion";
 export const arch = createLiveCanvas({
   name: "The arch",
   async open(canvas) {
-    const { openPlayer } = await import("./player");
-    return openPlayer(canvas);
+    const { createArch } = await import("./arch-scene");
+    return createArch(canvas);
   },
 });
 
@@ -14,9 +14,9 @@ if (import.meta.env.DEV) {
   Object.assign(window, {
     /** Draws a click at rest for scripts/stills.mjs. */
     async archStill(name: string, width: number, height: number, ratio: number) {
-      const { openPlayer } = await import("./player");
+      const { createArch } = await import("./arch-scene");
       const canvas = document.createElement("canvas");
-      const scene = await openPlayer(canvas);
+      const scene = await createArch(canvas);
       try {
         scene.show(name);
         scene.resize({ width, height, ratio });

@@ -1,16 +1,9 @@
 /** Runs the fixture scenes through the whole stress report. */
-import { describe, expect, inject, it } from "vitest";
-import { type SceneName, sceneClicks, slideWith } from "./scene-decks.test-support";
+import { describe, expect, it } from "vitest";
+import { type SceneName, slideWith } from "./scene-decks.test-support";
 import { skipBrowserTests } from "./server.test-support";
-import { type StressLine, stressSlide } from "./stress";
-
-const stressScene = (name: SceneName) =>
-  stressSlide(
-    inject("captureDecks").scenes,
-    slideWith(name),
-    name === "loose on white" ? 1 : 0,
-    sceneClicks,
-  );
+import type { StressLine } from "./stress";
+import { stressScene } from "./stress.test-support";
 
 const allLive = {
   normal: "live",
@@ -86,13 +79,13 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
     ["imports", { "slow load, still loading": nothing, "no WebGL": nothing, "context lost": lost }],
     ["loads", { "slow load, still loading": nothing, "no WebGL": nothing, "context lost": lost }],
   ])("%s", async ([name, exceptions]) => {
-    const lines = await stressScene(name);
+    const lines = await stressScene(name, name === "loose on white" ? 1 : 0);
     expect(answers(lines)).toEqual(Object.entries({ ...allLive, ...exceptions }));
     expect(incomplete(lines)).toEqual([]);
   });
 
   it.concurrent("puts a logged error under the condition that caused it", async () => {
-    const lines = await stressScene("careful after logging");
+    const lines = await stressScene("careful after logging", 0);
     expect(answers(lines)).toEqual(
       Object.entries({ ...allLive, "no WebGL": "still", "context lost": "still" }),
     );
@@ -115,6 +108,6 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
       `Slide ${slideWith("no canvas")} has no canvas, so there is no scene to stress. Use decks shot to look at it.`,
     ],
   ])("refuses the slide %s", async ([name, message]) => {
-    await expect(stressScene(name)).rejects.toThrow(message);
+    await expect(stressScene(name, 0)).rejects.toThrow(message);
   });
 });

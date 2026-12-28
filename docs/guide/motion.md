@@ -971,7 +971,7 @@ A few things to know:
 - The canvas moves to the next slide that uses it and the scene goes on running, so a camera can travel from slide to slide. Give those slides `transition: cut`, because a transition would show the slide that is leaving with its still. The scene stays open when you leave it, and keeps its graphics memory.
 - `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as `Orbit` does above.
 
-Drawing the stills and testing the slides is still up to you. Run `decks stress` on every slide that uses the canvas.
+Drawing the stills and testing the slides is still up to you. Run `decks stress <deck> --all`, which goes through every click with a canvas.
 
 ## gsap plugins
 
