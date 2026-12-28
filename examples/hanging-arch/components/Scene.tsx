@@ -1,8 +1,8 @@
-import { registerSettleProbe, useSlide, useSlideScale } from "@steamfield/decks";
-import { useMotionMode } from "@steamfield/decks/motion";
+/** Places each slide's words over the arch or its still. */
+import { registerSettleProbe, useSlide } from "@steamfield/decks";
+import { useLiveCanvas } from "@steamfield/decks/motion";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
-import type { StateName } from "../scene/player";
-import { busy, enter, leave } from "../scene/stage";
+import { arch } from "../scene/live-arch";
 
 const STILLS = import.meta.glob<string>("../stills/*.webp", {
   eager: true,
@@ -12,41 +12,33 @@ const STILLS = import.meta.glob<string>("../stills/*.webp", {
 
 /** The set behind a slide: the simulation on the slide being shown, and its still everywhere else. */
 export function Scene({ describe, children }: { describe: string[]; children: ReactNode }) {
-  const { no, clicks, isActive, renderContext } = useSlide();
-  const mode = useMotionMode();
-  const scale = useSlideScale();
-  const set = useRef<HTMLDivElement>(null);
-  const host = useRef<HTMLDivElement>(null);
-  const live = isActive && renderContext === "slide" && mode === "live";
-  const state = `${no}.${clicks}` as StateName;
+  const { no, clicks, isActive } = useSlide();
+  const { state, scene, ref } = useLiveCanvas(arch);
+  useLayoutEffect(() => scene?.show(`${no}.${clicks}`), [scene, no, clicks]);
+  useEffect(() => {
+    if (scene) return registerSettleProbe(scene.moving, "the arch");
+  }, [scene]);
 
-  useEffect(() => registerSettleProbe(busy, "the arch"), []);
+  const set = useRef<HTMLDivElement>(null);
   // The words of a slide's first picture wait for the camera. A press on the slide waits for nothing, and Back is quicker.
-  const before = useRef(clicks);
+  const lastClick = useRef(clicks);
   useLayoutEffect(() => {
-    set.current?.setAttribute("data-words", clicks < before.current ? "back" : "on");
-    before.current = clicks;
+    set.current?.setAttribute("data-words", clicks < lastClick.current ? "back" : "on");
+    lastClick.current = clicks;
   }, [clicks]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only becoming live is an arrival, and Back to click 0 is not
   useLayoutEffect(() => {
-    if (live && clicks === 0) set.current?.setAttribute("data-words", "arriving");
-  }, [live]);
-  useLayoutEffect(() => {
-    if (live && host.current) enter({ element: host.current, state, scale });
-  }, [live, state, scale]);
-  useLayoutEffect(() => {
-    const element = host.current;
-    if (live && element) return () => leave(element);
-  }, [live]);
+    if (isActive && lastClick.current === 0) set.current?.setAttribute("data-words", "arriving");
+  }, [isActive]);
 
   return (
     <div className="set" ref={set}>
       <img
         className="set-still"
+        data-shown={state === "still"}
         src={STILLS[`../stills/${no}-${clicks}.webp`]}
         alt={describe[clicks]}
       />
-      <div className="set-live" ref={host} />
+      <div className="set-live" ref={ref} aria-hidden="true" />
       <div className="words">{children}</div>
     </div>
   );

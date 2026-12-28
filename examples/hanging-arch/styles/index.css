@@ -26,9 +26,6 @@
 .set {
   overflow: clip;
 }
-.set-live canvas {
-  display: block;
-}
 
 /* Stills are drawn 2560 x 1440, so they line up with the scene in any window from 4:3 to 21:9. */
 .set-still {
@@ -38,7 +35,12 @@
   width: 2560px;
   height: 1440px;
   max-width: none;
+  opacity: 0;
   translate: -50% -50%;
+}
+.set-still[data-shown="true"] {
+  opacity: 1;
+  transition: opacity var(--deck-dur-slow);
 }
 
 /* The words keep to the middle 1920 x 1080, where the scene leaves room for them. */
