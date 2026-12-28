@@ -71,7 +71,7 @@ export function Room({
     return () => resized.disconnect();
   }, [room, key, id, parts, wall, sunrise]);
 
-  // A hidden neighbour is always opening, and doesn't need its still while the room is live.
+  // A hidden neighbour is opening while the room is live, and doesn't need its still then.
   const plate = state === "opening" && !isActive ? undefined : plateUrl(id, clicks);
   return (
     <RoomParts value={parts}>

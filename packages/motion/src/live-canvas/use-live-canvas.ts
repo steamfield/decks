@@ -45,8 +45,8 @@ export function useLiveCanvas<S extends LiveScene>(canvas: LiveCanvas<S>): LiveC
     return () => host.leave(element);
   }, [host, hasCanvas, element]);
 
-  const showsStill =
-    !moving || isLeaving || status === "failed" || (hasCanvas && status === "late");
+  // A neighbour's too, so its picture has loaded by the time the slide arrives.
+  const showsStill = !moving || isLeaving || status === "failed" || status === "late";
   const showsScene = hasCanvas && status === "live";
   return {
     state: showsStill ? "still" : showsScene ? "live" : "opening",

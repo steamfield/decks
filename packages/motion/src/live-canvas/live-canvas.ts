@@ -100,6 +100,8 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   private started = false;
   /** The scene has drawn its first picture. */
   private drew = false;
+  /** The still came up because the scene took too long. */
+  private slow = false;
   /** Components on the active slide that use the canvas. */
   private callers = 0;
   /** Milliseconds the slide has had no picture, or has had its still while `late`. */
@@ -174,6 +176,8 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   private forgetStill(): void {
     this.waited = 0;
     if (this.now.status !== "late") return;
+    // A scene that is slow to load is slow for the next slide too, so its still is up at once.
+    if (this.slow && !this.drew) return;
     // A scene that has drawn goes on where it was, as it does after any other slide.
     this.started = this.drew;
     this.update({ ...this.now, status: this.drew ? "live" : "opening" });
@@ -251,6 +255,7 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     if (this.now.status !== "opening" || this.waited < this.stillAfterMs) return;
     this.waited = 0;
     this.started = false;
+    this.slow = true;
     this.update({ ...this.now, status: "late" });
   }
 
