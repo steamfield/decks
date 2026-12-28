@@ -877,16 +877,20 @@ export function createOrbit(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const camera = new PerspectiveCamera(40);
   const scene = new Scene();
-  let click: number | undefined;
+  let view: string | undefined;
+  let moving = false;
   // ... lights and meshes
 
   return {
-    // Yours: starts a move towards a click's state.
-    show(next: number) {
-      click = next;
+    // Yours: starts a move to the view of one slide and click, such as "3-1".
+    show(next: string) {
+      view = next;
+      moving = true;
     },
+    // Yours: true until that move has arrived.
+    moving: () => moving,
     start(seen: boolean) {
-      // ... if seen, end the move at once
+      if (seen) moving = false; // ... and put everything where the move ends
     },
     resize({ width, height, ratio }: { width: number; height: number; ratio: number }) {
       renderer.setPixelRatio(ratio);
@@ -895,8 +899,8 @@ export function createOrbit(canvas: HTMLCanvasElement) {
       camera.updateProjectionMatrix();
     },
     draw(seconds: number, step: number) {
-      if (click === undefined) return false;
-      // ... place everything for this time and click
+      if (view === undefined) return false;
+      // ... place everything for this time and view, and set moving to false when the move arrives
       renderer.render(scene, camera);
       return true;
     },
@@ -908,15 +912,15 @@ export function createOrbit(canvas: HTMLCanvasElement) {
 | --- | --- |
 | `start(seen)` | Before the first frame, and again when the scene takes over from a still. `seen` is true when the still is on screen, so begin from the state it shows, without a move or an opening. Your slide has usually told the scene what to show by then, so a move may already have begun: end it here |
 | `resize({ width, height, ratio })` | Just before `draw`, when the size has changed. `width` and `height` are in slide pixels, and `ratio` is how many pixels to draw for each |
-| `draw(seconds, step)` | Every frame while the slide is active. `seconds` counts only the time the scene has been on screen, and `step` is the part of it since the last frame, 0.1 at most. Move things by `step`, and a simulation or a click's move runs at the same speed on every screen. Return `false` while there's nothing to draw yet |
+| `draw(seconds, step)` | Every frame while the slide is active. `seconds` counts only the time the scene has been on screen, and `step` is the part of it since the last frame, 0.1 at most. Move things by `step`, and a simulation or a click's move runs at the same speed on every screen. Return `false` while there's nothing to draw yet. That counts only until the scene's first picture, so load in `open` whatever any of its slides needs |
 
 Then use it on any number of slides:
 
 ```tsx
 // components/Orbit.tsx
-import { useSlide } from "@steamfield/decks";
+import { registerSettleProbe, useSlide } from "@steamfield/decks";
 import { useLiveCanvas } from "@steamfield/decks/motion";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { orbit } from "../scene/orbit";
 
 const STILLS = import.meta.glob<string>("../stills/*.webp", { eager: true, query: "?url", import: "default" });
@@ -924,10 +928,14 @@ const STILLS = import.meta.glob<string>("../stills/*.webp", { eager: true, query
 export function Orbit({ describe }: { describe: string[] }) {
   const { no, clicks } = useSlide();
   const { state, scene, ref } = useLiveCanvas(orbit);
-  useLayoutEffect(() => scene?.show(clicks), [scene, clicks]);
+  const view = `${no}-${clicks}`; // The slides share the scene, so a click alone doesn't say which view.
+  useLayoutEffect(() => scene?.show(view), [scene, view]);
+  useEffect(() => {
+    if (scene) return registerSettleProbe(scene.moving, "the orbit");
+  }, [scene]);
   return (
     <div className="orbit">
-      <img data-shown={state === "still"} src={STILLS[`../stills/${no}-${clicks}.webp`]} alt={describe[clicks]} />
+      <img data-shown={state === "still"} src={STILLS[`../stills/${view}.webp`]} alt={describe[clicks]} />
       <div ref={ref} aria-hidden="true" />
     </div>
   );
@@ -958,18 +966,12 @@ The hook returns:
 
 A few things to know:
 
-- The still comes up when the scene hasn't drawn after 1.2 seconds. Set `stillAfter` to another number of seconds if the scene is worth waiting for. A scene that arrives later still takes over.
+- The still comes up when the scene hasn't drawn its first picture after 1.2 seconds. Set `stillAfter` to another number of seconds if the scene is worth waiting for. A scene that arrives later still takes over.
 - If the scene can't open, throws while drawing, loses its context or is too slow at any size, its slides show stills until the page is reloaded, and the console says why.
 - The canvas moves to the next slide that uses it and the scene goes on running, so a camera can travel from slide to slide. Give those slides `transition: cut`, because a transition would show the slide that is leaving with its still. The scene stays open when you leave it, and keeps its graphics memory.
-- `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as long as the scene is there:
+- `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as `Orbit` does above.
 
-```tsx
-useEffect(() => {
-  if (scene) return registerSettleProbe(scene.moving, "the orbit");
-}, [scene]);
-```
-
-Drawing the stills and testing the slides is still up to you. `examples/why-the-sky-is-blue` is a complete deck built this way, in plain WebGL, with a script that draws its stills. Run `decks stress` on every slide that uses the canvas.
+Drawing the stills and testing the slides is still up to you. Run `decks stress` on every slide that uses the canvas.
 
 ## gsap plugins
 

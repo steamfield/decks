@@ -294,7 +294,7 @@ It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c sh
 
 Demo: `bun run decks dev agents`, cover to close and back
 Depends on: phase 4
-Scaffold: @SELF@
+Scaffold: 75c17fab7e5d048288fdd90ce0a492b13b15ec90
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -366,6 +366,7 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, lane 4/b landed: five browser tests, no fault found in the host. Gate on `fadfbf2f`: 20 of 20 parts.
 - 2026-12-27, the room's trial port (RFC item 8) runs on the host, on `deliver/live-canvas-room-trial`, which isn't merged. 377 lines of the deck go and 78 come. No second option was needed. `stress` answers as before the port, its 11 browser tests pass, and `film --seconds` matches to the pixel once both clocks start at the same moment. Plain films differ by up to 12 of 255, as two runs of today's deck do on this machine.
 - 2026-12-27, changed after the trials: `draw(seconds, step)`, because the arch and the sky took the step from the total and both had to cap it. The host is 403 lines with that, and nothing else is planned for it. Guide: `show` usually comes before `start`; a neighbour is `opening` too; get the graphics context before loading. Not changed: a scene isn't told when it leaves the screen, since no scene has anything costly to stop.
+- 2026-12-27, phase 4 review (Opus): five findings, all held. The guide's `Orbit` told the shared scene only the click, so every slide after the first showed the first one's picture; its settle probe called a method its scene didn't have; the guide now says that `false` from `draw` counts only until the first picture. A test for a canvas `createLiveCanvas` didn't make, seen failing without the check. The sentence about the sky deck moved to lane 6/a.
 
 ## Follow-ups
 
