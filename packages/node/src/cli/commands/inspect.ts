@@ -1,8 +1,9 @@
 /** Reports layout and motion problems on a built deck. */
 
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { errors, type Page } from "playwright-core";
@@ -274,6 +275,10 @@ export const inspect = defineCommand({
       description: "Check each slide on arrival and at every click, not only its last click",
     },
     slide: { type: "string", description: "Inspect only this slide number" },
+    built: {
+      type: "string",
+      description: "Inspect this folder from decks build, without building",
+    },
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
@@ -283,6 +288,7 @@ export const inspect = defineCommand({
       height: { type: "string" },
       "every-click": { type: "boolean" },
       slide: { type: "string" },
+      built: { type: "string" },
     });
     if (positionals.length > 1)
       throw new DeckError(
@@ -298,11 +304,18 @@ export const inspect = defineCommand({
     const height = wholeNumber(args.height, "height", 1);
     const all = await scanSlides(deck);
     const slides = inspectedSlides(all, args.slide);
-    const outDir = await mkdtemp(join(tmpdir(), "decks-inspect-"));
+    if (args.built !== undefined && !existsSync(join(args.built, "index.html")))
+      throw new DeckError(
+        `No built deck in --built "${args.built}": it has no index.html. Make one with decks build ${args.deck} --out ${args.built}.`,
+      );
+    const outDir =
+      args.built === undefined
+        ? await mkdtemp(join(tmpdir(), "decks-inspect-"))
+        : resolve(args.built);
     let findingsCount = 0;
     let slidesWithFindings = 0;
     try {
-      await build(deck, { outDir, base: "./", ogImage: false });
+      if (args.built === undefined) await build(deck, { outDir, base: "./", ogImage: false });
       // One preview serves every slide; each slide gets a fresh page.
       const preview = await startPreview(outDir, "./");
       try {
@@ -338,7 +351,7 @@ export const inspect = defineCommand({
         await preview.close();
       }
     } finally {
-      await rm(outDir, { recursive: true, force: true });
+      if (args.built === undefined) await rm(outDir, { recursive: true, force: true });
     }
 
     if (findingsCount === 0) {

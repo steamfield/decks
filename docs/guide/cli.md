@@ -192,7 +192,7 @@ To stress every click of a slide, leave out `click`. To stress the whole deck, p
 
 Look at the sheet even when every line is fine. Stress takes a few pictures of each condition, so it misses a single black frame, a fault at one particular window width, a graphics card that refuses a texture format, and a slide that reports itself settled too early.
 
-## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--width 1920] [--height 1080]`
+## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--built <dir>] [--width 1920] [--height 1080]`
 
 Builds the deck and reports text and elements that don't fit: each element whose box leaves the canvas, and each box that clips its own text. It also notes text that is hard to read against what is behind it. By default it opens every visible slide at its last click. It exits 1 when there are findings, and it needs Chromium, as PDF export does.
 
@@ -202,6 +202,7 @@ Builds the deck and reports text and elements that don't fit: each element whose
 | `--motion` | Report on movement instead of layout. Cannot be combined with `--every-click`, since it already covers every click. |
 | `--json` | With `--motion`, print the report as JSON. |
 | `--slide N` | Inspect only slide N. Works with every other flag. A number past the last slide fails as it does in `decks shot` (`Unknown slide 9. Use 1 through 8.`). |
+| `--built <dir>` | Inspect the folder `decks build` wrote instead of building the deck again. The folder is kept. After a change to the deck, build it again first. |
 | `--width`, `--height` | The viewport size. Default 1920 by 1080. |
 
 Each finding is one line with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines are printed per slide (per click with `--every-click`), but the summary counts all of them.

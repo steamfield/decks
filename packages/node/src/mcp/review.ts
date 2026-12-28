@@ -1,7 +1,7 @@
 /**
- * review_slide's work: an image of one slide at arrival and each click, all from one build and
- * one Chromium, then `decks check` and `decks inspect --slide N --every-click`, reported through
- * review-report.ts.
+ * review_slide's work: an image of one slide at arrival and each click, then `decks check` and
+ * `decks inspect --slide N --every-click`, reported through review-report.ts. The images and
+ * inspect share one build.
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +20,8 @@ import { deckFile } from "./workspace";
 
 /**
  * Reviews slide `slide` of `deck`. A click that fails to capture is named as unverified while
- * the others are still returned, and an inspect that fails is reported, not thrown.
+ * the others are still returned, and an inspect that fails is reported, not thrown. A deck that
+ * cannot build fails every click and inspect with the build's error.
  *
  * @param onStep - Called after each click's image (taken or not), then after check and after
  * inspect, with the steps done and the total.
@@ -43,32 +44,46 @@ export async function reviewSlide(
   const total = steps + 2;
   const content: CallToolResult["content"] = [];
   const unverified: string[] = [];
-  for await (const shot of slideClicks(capture, deck, slide, meta.clicks, signal)) {
-    const label = shot.click === 0 ? "click 0 (arrival)" : `click ${shot.click}`;
-    if ("failure" in shot) unverified.push(`${label}: ${shot.failure.message}`);
-    else
-      content.push(
-        { type: "text", text: `Slide ${slide}, ${label}:` },
-        { type: "image", data: shot.png.toString("base64"), mimeType: "image/png" },
-      );
-    await onStep(shot.click + 1, total, `Slide ${slide}, ${label}`);
+  const outDir = await mkdtemp(join(tmpdir(), "decks-review-"));
+  try {
+    const built = capture.buildForCapture(deck, outDir, signal);
+    const buildFailure = await built.then(
+      () => undefined,
+      (cause: unknown) => captureFailure(cause, signal, `Cannot prepare ${deck} for capture`),
+    );
+    const shots = slideClicks(capture, buildFailure ?? outDir, deck, slide, meta.clicks, signal);
+    for await (const shot of shots) {
+      const label = shot.click === 0 ? "click 0 (arrival)" : `click ${shot.click}`;
+      if ("failure" in shot) unverified.push(`${label}: ${shot.failure.message}`);
+      else
+        content.push(
+          { type: "text", text: `Slide ${slide}, ${label}:` },
+          { type: "image", data: shot.png.toString("base64"), mimeType: "image/png" },
+        );
+      await onStep(shot.click + 1, total, `Slide ${slide}, ${label}`);
+    }
+    const check = await checkDecks(root, signal);
+    await onStep(steps + 1, total, "decks check");
+    const inspected = buildFailure
+      ? Promise.reject(buildFailure)
+      : capture.inspectSlide(deck, slide, outDir, signal);
+    const inspect = await inspected.catch((cause: unknown) => {
+      if (!(cause instanceof DeckError)) throw cause;
+      return { code: 1, output: cause.message };
+    });
+    await onStep(total, total, "decks inspect --every-click");
+    const report = reviewReport({
+      slide,
+      files: await slidePaths(root, dir, deck, meta.file),
+      steps,
+      unverified,
+      check,
+      inspect,
+    });
+    return { content: [...content, { type: "text", text: report.text }], isError: report.isError };
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
   }
-  const check = await checkDecks(root, signal);
-  await onStep(steps + 1, total, "decks check");
-  const inspect = await capture.inspectSlide(deck, slide, signal).catch((cause: unknown) => {
-    if (!(cause instanceof DeckError)) throw cause;
-    return { code: 1, output: cause.message };
-  });
-  await onStep(total, total, "decks inspect --every-click");
-  const report = reviewReport({
-    slide,
-    files: await slidePaths(root, dir, deck, meta.file),
-    steps,
-    unverified,
-    check,
-    inspect,
-  });
-  return { content: [...content, { type: "text", text: report.text }], isError: report.isError };
 }
 
 /**
@@ -91,26 +106,31 @@ async function slidePaths(
 type Preview = Awaited<ReturnType<typeof startPreview>>;
 
 /**
- * The slide at clicks 0 through `lastClick` as PNGs, in order, from one build and one Chromium,
- * each click on a fresh page. A click that cannot be captured yields its failure and the next
- * click still runs; a failure every click shares (the build, Chromium) is yielded for each.
- * The build, preview and browser are released however the loop ends.
+ * The slide at clicks 0 through `lastClick` as PNGs, in order, from one Chromium, each click on a
+ * fresh page. A click that cannot be captured yields its failure and the next click still runs; a
+ * failure every click shares (the build, Chromium) is yielded for each. The preview and browser
+ * are released however the loop ends.
+ *
+ * @param built - The folder the deck was built in, or why it could not be built.
  *
  * @throws {Error} The abort reason, or the CLI's AbortError, when `signal` aborts.
  */
 async function* slideClicks(
   capture: ReturnType<typeof createCapture>,
+  built: string | DeckError,
   deck: string,
   slide: number,
   lastClick: number,
   signal: AbortSignal,
 ): AsyncGenerator<{ click: number; png: Buffer } | { click: number; failure: DeckError }> {
-  const outDir = await mkdtemp(join(tmpdir(), "decks-review-"));
   const held: { browser?: Browser; preview?: Preview } = {};
   try {
-    const served = await serveBuild(capture, deck, outDir, held, signal).catch((cause: unknown) =>
-      captureFailure(cause, signal, `Cannot prepare ${deck} for capture`),
-    );
+    const served =
+      built instanceof DeckError
+        ? built
+        : await serveBuild(capture, built, held, signal).catch((cause: unknown) =>
+            captureFailure(cause, signal, `Cannot prepare ${deck} for capture`),
+          );
     for (let click = 0; click <= lastClick; click++) {
       signal.throwIfAborted();
       if (served instanceof DeckError) {
@@ -130,27 +150,21 @@ async function* slideClicks(
     try {
       await held.preview?.close();
     } finally {
-      try {
-        await held.browser?.close();
-      } finally {
-        await rm(outDir, { recursive: true, force: true });
-      }
+      await held.browser?.close();
     }
   }
 }
 
 /**
- * Builds `deck` into `outDir`, launches Chromium and previews the build, recording each in
- * `held` as soon as it exists so the caller releases it.
+ * Launches Chromium and previews the build in `outDir`, recording each in `held` as soon as it
+ * exists so the caller releases it.
  */
 async function serveBuild(
   capture: ReturnType<typeof createCapture>,
-  deck: string,
   outDir: string,
   held: { browser?: Browser; preview?: Preview },
   signal: AbortSignal,
 ): Promise<{ browser: Browser; preview: Preview }> {
-  await capture.buildForCapture(deck, outDir, signal);
   const browser = await capture.launchChromium(signal);
   held.browser = browser;
   signal.throwIfAborted();

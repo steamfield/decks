@@ -98,12 +98,13 @@ export function createCapture(
   /** Writes `<root>/Exports/<deck>.<format>` and returns its absolute path. */
   exportDeck(deck: string, format: "html" | "pdf", signal?: AbortSignal): Promise<string>;
   /**
-   * Runs `decks inspect --slide <slide> --every-click` on the deck. Findings exit 1, so the exit
-   * code and output are returned rather than thrown.
+   * Runs `decks inspect --slide <slide> --every-click` on the deck as built in `outDir`. Findings
+   * exit 1, so the exit code and output are returned rather than thrown.
    */
   inspectSlide(
     deck: string,
     slide: number,
+    outDir: string,
     signal?: AbortSignal,
   ): Promise<{ code: number; output: string }>;
 } {
@@ -210,8 +211,8 @@ export function createCapture(
       await runCapture(["export", deck, ...kind, "--out", out], signal);
       return out;
     },
-    async inspectSlide(deck, slide, signal) {
-      const args = ["inspect", deck, "--slide", String(slide), "--every-click"];
+    async inspectSlide(deck, slide, outDir, signal) {
+      const args = ["inspect", deck, "--slide", String(slide), "--every-click", "--built", outDir];
       const { code, output } = await runWithChromium(args, signal);
       return { code, output };
     },

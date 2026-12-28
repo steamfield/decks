@@ -1,5 +1,8 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { fixture, skipBrowserTests } from "../../dev/server.test-support";
+import { build, loadDeck } from "../../index";
 import { runDecks } from "../cli-run.test-support";
 
 const browserTest = it.skipIf(skipBrowserTests);
@@ -39,6 +42,31 @@ browserTest("with --slide and --every-click, inspects only that slide at every c
       "1 finding in 1 slide\n",
     ].join("\n"),
     stderr: "",
+  });
+});
+
+browserTest("with --built, inspects that build as it was made and keeps it", async () => {
+  const { dir, put } = await fixture(onTestFinished, intermediateOverflow);
+  await build(await loadDeck(dir), { outDir: join(dir, "site"), base: "./", ogImage: false });
+  await put("slides/01-first.mdx", "---\nclicks: 1\n---\n\n# Fits since the build");
+  const flags = ["--slide", "1", "--every-click", "--built", "site"];
+  expect(await runDecks(dir, ["inspect", ".", ...flags])).toEqual({
+    code: 1,
+    stdout: [
+      'slide 1 click 0 (01-first.mdx): outside by 20px right: h1 "Arrival headline"',
+      "1 finding in 1 slide\n",
+    ].join("\n"),
+    stderr: "",
+  });
+  expect(existsSync(join(dir, "site/index.html"))).toBe(true);
+});
+
+it("refuses a --built folder that holds no build", async () => {
+  expect(await inspect(["--built", "site"])).toEqual({
+    code: 1,
+    stdout: "",
+    stderr:
+      'decks inspect: No built deck in --built "site": it has no index.html. Make one with decks build . --out site.\n',
   });
 });
 

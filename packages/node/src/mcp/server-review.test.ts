@@ -1,4 +1,6 @@
+import { writeFileSync } from "node:fs";
 import { access } from "node:fs/promises";
+import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Browser } from "playwright-core";
 import { PNG } from "pngjs";
@@ -77,15 +79,23 @@ function described({ content, isError }: CallToolResult) {
   };
 }
 
-/** Calls review_slide as Claude does: every CLI command is a child process. */
-async function reviewAsClient(files: Record<string, string>) {
+/**
+ * Calls review_slide as Claude does: every CLI command is a child process.
+ * @param onFirstImage - Called with the decks folder while the later clicks are still to come.
+ */
+async function reviewAsClient(files: Record<string, string>, onFirstImage: (root: string) => void) {
   const root = await folderWithDeck(files);
   const { client } = await connect(root);
   const progress: string[] = [];
   const result = await client.callTool(
     { name: "review_slide", arguments: { deck: "talk", slide: 2 } },
     undefined,
-    { onprogress: (step) => progress.push(`${step.progress}/${step.total} ${step.message}`) },
+    {
+      onprogress: (step) => {
+        progress.push(`${step.progress}/${step.total} ${step.message}`);
+        if (step.progress === 1) onFirstImage(root);
+      },
+    },
   );
   return { ...described(result as CallToolResult), progress };
 }
@@ -110,8 +120,8 @@ function captureInProcess(root: string) {
         used.browser = await capture.launchChromium(signal);
         return used.browser;
       },
-      async inspectSlide(deck: string, slide: number) {
-        const args = ["inspect", deck, "--slide", String(slide), "--every-click"];
+      async inspectSlide(deck: string, slide: number, outDir: string) {
+        const args = ["inspect", deck, "--slide", `${slide}`, "--every-click", "--built", outDir];
         const { code, stdout, stderr } = await runDecks(root, args);
         return { code: Number(code), output: stdout + stderr };
       },
@@ -137,11 +147,15 @@ async function reviewInProcess(files: Record<string, string>) {
 }
 
 describe.skipIf(skipBrowserTests)("review_slide", () => {
-  test("returns an image at arrival and each click, then the slide's findings, reporting each step", {
-    // Two deck builds and a check, each in a CLI child: about 40 s on CI's busy cores.
+  test("returns an image at arrival and each click, then the findings of the same build, reporting each step", {
+    // A build, a check and an inspect, each in a CLI child, which CI's busy cores slow down.
     timeout: 120_000,
   }, async () => {
-    expect(await reviewAsClient(twoClicks)).toEqual({
+    // The headline is moved back onto the slide once the pictures are being taken.
+    const fixed = twoClicks["slides/02-reveal.mdx"].replace("right: -30", "right: 0");
+    const fixHeadline = (root: string) =>
+      writeFileSync(join(root, "talk/slides/02-reveal.mdx"), fixed);
+    expect(await reviewAsClient(twoClicks, fixHeadline)).toEqual({
       isError: false,
       content: [
         "Slide 2, click 0 (arrival):",
@@ -256,6 +270,7 @@ describe.skipIf(skipBrowserTests)("review_slide", () => {
       'decks build: talk/slides/02-broken.mdx: cannot find "./missing-chart". Check the path.';
     expect(report).toContain(`Unverified, no image:\nclick 0 (arrival): ${cause}`);
     expect(report).toContain(`\nclick 1: ${cause}`);
+    expect(report).toContain(`decks inspect --every-click did not finish: ${cause}`);
   });
 });
 
