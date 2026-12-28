@@ -91,11 +91,14 @@ const PRESS_SETTLE_MS = 12_000;
 const QUICK_MS = 200;
 
 /** @throws {DeckError} When the keys leave the deck at another position. */
-async function pressTo(page: Page, { to }: Step, keys: string[]) {
+async function pressTo(slide: OpenSlide, { to }: Step, keys: string[]) {
+  const { page } = slide;
   for (const [index, key] of keys.entries()) {
     if (index) await sleep(QUICK_MS);
     await answered(page.keyboard.press(key));
   }
+  // A scene that opens on arrival says nothing until it has drawn.
+  await drawn(slide);
   await atRest(page, PRESS_SETTLE_MS);
   const url = new URL(await answered(page.evaluate<string>("location.href")));
   const arrived = parseLocation(url.hash, url.search);
@@ -112,15 +115,16 @@ function pressing(step: Step | undefined): Condition {
     start: step && startOf(step),
     skips: () => (step ? undefined : "nothing comes before the first slide"),
     prepare: (page) => watchScene(page),
-    async *play({ page, pixels }) {
+    async *play(slide) {
       if (!step) return;
+      const { page, pixels } = slide;
       await answered(page.waitForFunction(MOUNTED));
       const scene = await findScene(page);
       if (scene.kind || scene.asked) await waitForScene(page, pixels);
       await atRest(page, PRESS_SETTLE_MS);
-      await pressTo(page, step, ["ArrowRight"]);
+      await pressTo(slide, step, ["ArrowRight"]);
       yield "pressed";
-      await pressTo(page, step, ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]);
+      await pressTo(slide, step, ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]);
       yield "pressed";
     },
   };

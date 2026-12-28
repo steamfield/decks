@@ -8,17 +8,19 @@ const different = { answer: "check", detail: "doesn't look as it does when opene
 const live = { answer: "live" };
 
 describe.skipIf(skipBrowserTests)("reaching a click by pressing", { timeout: 300_000 }, () => {
-  it.concurrent.for<[SceneName, object, object]>([
-    ["stuck", different, different],
-    ["arrives", live, live],
-    ["interrupted", live, different],
+  it.concurrent.for<[SceneName, number, object, object]>([
+    ["stuck", 2, different, different],
+    ["arrives", 2, live, live],
+    ["interrupted", 2, live, different],
+    ["late", 0, live, live],
+    ["drifts", 2, live, live],
   ])(
     "compares both arrivals with the opened slide for the %s scene",
-    async ([name, first, quick]) => {
+    async ([name, click, first, quick]) => {
       const lines = await stressSlide(
         inject("captureDecks").scenes,
         slideWith(name),
-        2,
+        click,
         sceneClicks,
       );
       expect(

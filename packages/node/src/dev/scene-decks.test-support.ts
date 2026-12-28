@@ -93,6 +93,24 @@ export function Loose({ draw = drawSquare, file, busy, pausesForGood, clears, co
 
 export const Black = (props) => <Loose draw={drawBlack} {...props} />;
 
+/** Draws nothing for its first two seconds, and tells nobody. */
+export const Late = () => (
+  <Loose draw={(gl, seconds) => seconds > 2 && drawSquare(gl, seconds)} />
+);
+
+/** A block a quarter as wide as the canvas that is on the move for as long as the slide is up. */
+export const Drifting = () => (
+  <Loose draw={(gl, seconds) => {
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(15 * seconds, 0, WIDTH / 4, HEIGHT);
+    gl.clearColor(0, 0.5, 0.5, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }} />
+);
+
 /** Two colours everywhere, however much of the canvas shows. */
 export const Striped = () => (
   <Loose draw={(gl) => {
@@ -270,6 +288,8 @@ const slides = {
   stuck: "---\nclicks: 2\n---\n<Bar stuck />",
   arrives: "---\nclicks: 2\n---\n<Bar />",
   interrupted: "---\nclicks: 2\n---\n<Bar interrupted />",
+  late: "---\nclicks: 2\n---\n<Late />",
+  drifts: "---\nclicks: 2\n---\n<Drifting />",
   fades: "<div className='fades'>\n\n# Fades\n\n<Artwork />\n\n<Loose />\n\n</div>",
 } as const;
 
