@@ -1,3 +1,4 @@
+import type { Page } from "playwright-core";
 import {
   afterAll,
   beforeAll,
@@ -10,7 +11,7 @@ import {
 import { launchBrowser } from "./browser";
 import { liveShot } from "./live-shot";
 import { openPixelReader, type PixelReader } from "./pixels";
-import { findScene, sceneShot, watchScene } from "./scene";
+import { findScene, loseContexts, sceneShot, watchScene } from "./scene";
 import { type SceneName, slideWith } from "./scene-decks.test-support";
 import { waitForScene } from "./scene-state";
 import { captureFixture, skipBrowserTests } from "./server.test-support";
@@ -27,11 +28,14 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
   });
   afterAll(() => browser?.close());
 
-  async function show(name: SceneName, finished: TestContext["onTestFinished"] = onTestFinished) {
-    const slide = slideWith(name);
-    const { page, close } = await open(`#/${slide}`, viewport, watchScene);
+  async function show(
+    name: SceneName,
+    finished: TestContext["onTestFinished"] = onTestFinished,
+    watch: (page: Page) => Promise<void> = watchScene,
+  ) {
+    const { page, close } = await open(`#/${slideWith(name)}`, viewport, watch);
     finished(close);
-    return { page, slide };
+    return page;
   }
 
   // Side by side, because a scene that never draws takes the whole ten seconds.
@@ -45,6 +49,9 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     ["fades", "live", "is running"],
     ["black", "blank", "has a canvas that draws a single colour"],
     ["black in a rounded card", "blank", "has a canvas that draws a single colour"],
+    ["black with a border", "blank", "has a canvas that draws a single colour"],
+    ["in a pill", "live", "is running"],
+    ["complains", "live", "is running"],
     ["chart and black", "blank", "has a canvas that draws a single colour"],
     ["lost", "blank", "shows a canvas whose WebGL context is lost"],
     [
@@ -61,8 +68,8 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     "a slide with the scene %s is %s",
     { timeout: 60_000 },
     async ([name, answer, reason], context) => {
-      const { page, slide } = await show(name, context.onTestFinished);
-      expect(await liveShot(page, pixels, slide)).toEqual({
+      const page = await show(name, context.onTestFinished);
+      expect(await liveShot(page, pixels)).toEqual({
         picture: expect.any(Buffer),
         answer,
         reason,
@@ -70,36 +77,87 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     },
   );
 
-  it("waits for a scene whose model settled() knows nothing about", async () => {
-    const { page: warm, close } = await open("#/1", viewport, watchScene);
-    onTestFinished(close);
-    const held: (() => void)[] = [];
-    await warm.route("**/model.txt", async (route) => {
-      await new Promise<void>((release) => held.push(release));
-      await route.continue();
+  it.concurrent("has no answer for a slide without a canvas", {
+    timeout: 60_000,
+  }, async (context) => {
+    const page = await show("no canvas", context.onTestFinished);
+    expect(await liveShot(page, pixels)).toEqual({
+      picture: expect.any(Buffer),
+      answer: undefined,
+      reason: "has no canvas. Leave out --live to shoot it as it is",
     });
-    await warm.goto(`${warm.url().split("#")[0]}#/${slideWith("loads")}`);
+  });
+
+  it.concurrent("shows the still of a scene that took its canvas away", {
+    timeout: 60_000,
+  }, async (context) => {
+    const page = await show("takes its canvas away", context.onTestFinished, (page) =>
+      watchScene(page, false),
+    );
+    expect(await liveShot(page, pixels)).toEqual({
+      picture: expect.any(Buffer),
+      answer: "still",
+      reason: "asked for WebGL and has no canvas, so the picture shows only what is around it",
+    });
+  });
+
+  /** The slide with its model requested and not yet answered. */
+  async function withModelHeld(name: SceneName) {
+    const held: (() => void)[] = [];
+    const page = await show(name, onTestFinished, async (page) => {
+      await watchScene(page);
+      await page.route("**/model.txt", async (route) => {
+        await new Promise<void>((release) => held.push(release));
+        await route.continue();
+      });
+    });
     await expect.poll(() => held.length).toBeGreaterThan(0);
-    await warm.evaluate("window.__deck.settled()");
-    expect((await waitForScene(warm, pixels, undefined, 1)).drawing).toBe("nothing");
-    for (const release of held) release();
-    expect((await waitForScene(warm, pixels)).drawing).toBe("picture");
+    return { page, release: () => held.forEach((release) => void release()) };
+  }
+
+  it("waits for a scene whose model settled() knows nothing about", async () => {
+    const { page, release } = await withModelHeld("loads");
+    await page.evaluate("window.__deck.settled()");
+    expect((await waitForScene(page, pixels, undefined, 1)).drawing).toBe("nothing");
+    release();
+    expect((await waitForScene(page, pixels)).drawing).toBe("picture");
   });
 
   it("answers for a slide that never settles", { timeout: 30_000 }, async () => {
-    const { page } = await show("busy");
+    const page = await show("busy");
     expect((await waitForScene(page, pixels, undefined, 1500)).drawing).toBe("picture");
   });
 
-  it("refuses a slide without a canvas", { timeout: 30_000 }, async () => {
-    const { page, slide } = await show("no canvas");
-    await expect(liveShot(page, pixels, slide)).rejects.toThrow(
-      `Slide ${slide} has no canvas, so there is no scene to wait for. Leave out --live.`,
+  // Alone, because pages can share the process it blocks.
+  it("says so when the slide stops answering", { timeout: 90_000 }, async () => {
+    const page = await show("loose on white");
+    await page.evaluate("void setTimeout(() => { for (;;); })");
+    await expect(liveShot(page, pixels)).rejects.toThrow(
+      "The page has not answered for 20 s. Something on the slide never finishes, such as a loop in a frame or a physics step.",
     );
   });
 
+  it("waits for a 3D canvas that joins a 2D one", { timeout: 30_000 }, async () => {
+    const { page, release } = await withModelHeld("chart and late");
+    expect(await waitForScene(page, pixels, undefined, 1)).toMatchObject({
+      kind: "webgl",
+      drawing: "nothing",
+    });
+    const waiting = waitForScene(page, pixels);
+    release();
+    expect(await waiting).toMatchObject({ kind: "webgl", drawing: "picture" });
+  });
+
+  it("takes away the contexts a page has made, and says how many there were", async () => {
+    const page = await show("loose on white");
+    await waitForScene(page, pixels);
+    expect(await loseContexts(page)).toBe(1);
+    expect((await findScene(page)).lost).toBe(true);
+    expect(await loseContexts(page)).toBe(0);
+  });
+
   it("shows the scene without the page, and the page without the scene, and puts both back", async () => {
-    const { page } = await show("fades");
+    const page = await show("fades");
     const { boxes } = await waitForScene(page, pixels);
     // The square moves, so it is stopped to compare what is around it.
     await page.evaluate("window.requestAnimationFrame = () => 0");

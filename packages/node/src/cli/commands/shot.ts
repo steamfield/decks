@@ -91,11 +91,13 @@ async function shootLive(
   const pixels = await openPixelReader(browser);
   const capture = await openBuiltPage(browser, built, "./", hash, viewport, watchScene);
   try {
-    const { picture, answer, reason } = await liveShot(capture.page, pixels, slide);
+    const { picture, answer, reason } = await liveShot(capture.page, pixels);
     await writeFile(out, picture);
     const errors = capture.errors.length ? ` The page reported: ${capture.errors.join("; ")}` : "";
     if (answer !== "live" || errors)
-      throw new DeckError(`${answer}: slide ${slide} ${reason}. Picture: ${out}.${errors}`);
+      throw new DeckError(
+        `${answer ? `${answer}: slide` : "Slide"} ${slide} ${reason}. Picture: ${out}.${errors}`,
+      );
     console.log(`${answer} ${out}`);
   } finally {
     await capture.close();

@@ -28,6 +28,7 @@ export async function sceneState(
  * Waits for the scene to draw a picture and for the deck to settle, `patience` milliseconds in
  * all, and says how things stand then. A scene that never draws and a slide that never settles
  * are answers, not errors.
+ * @throws {DeckError} When the page stops answering.
  */
 export async function waitForScene(
   page: Page,
@@ -37,18 +38,20 @@ export async function waitForScene(
 ): Promise<SceneState> {
   const end = performance.now() + patience;
   for (;;) {
-    const state = await sceneState(page, pixels, kind);
-    if (state.crash) return state;
-    const left = end - performance.now();
-    if (left <= 0) return state;
-    if (state.drawing === "picture" && !state.lost) {
-      await settle(page, left);
-      // It may have given way to a still, or a 3D canvas may have joined a 2D one.
-      return sceneState(page, pixels, kind);
+    let state = await sceneState(page, pixels, kind);
+    if (drawn(state)) {
+      await settle(page, end - performance.now());
+      // It may have given way to a still, or a 3D canvas may have joined a 2D one and be loading.
+      state = await sceneState(page, pixels, kind);
+      if (drawn(state)) return state;
     }
+    const left = end - performance.now();
+    if (state.crash || left <= 0) return state;
     await sleep(Math.min(BETWEEN_LOOKS, left));
   }
 }
+
+const drawn = ({ drawing, lost, crash }: SceneState) => drawing === "picture" && !lost && !crash;
 
 /** Waits for the deck to settle, for at most `ms`. A slide may be busy for as long as it is up. */
 export async function settle(page: Page, ms: number): Promise<void> {

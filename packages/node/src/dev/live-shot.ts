@@ -1,28 +1,24 @@
 /** One picture of a slide with its scene running, and whether the scene is what the picture shows. */
 import type { Page } from "playwright-core";
-import { DeckError } from "./errors";
 import type { PixelReader } from "./pixels";
-import { sceneShot } from "./scene";
+import { answered, sceneShot } from "./scene";
 import { type SceneState, waitForScene } from "./scene-state";
 
 export interface LiveShot {
   readonly picture: Buffer;
-  readonly answer: "live" | "still" | "blank";
+  /** Undefined when there is no scene to answer for. */
+  readonly answer: "live" | "still" | "blank" | undefined;
   /** What the canvas is doing, as the end of a sentence about the slide. */
   readonly reason: string;
 }
 
 /**
  * Waits for the scene and takes the picture. The page was opened with `watchScene`, in live motion.
- * @throws {DeckError} When no canvas is on the slide and nothing on the page asked for one.
+ * @throws {DeckError} When the page stops answering.
  */
-export async function liveShot(page: Page, pixels: PixelReader, slide: number): Promise<LiveShot> {
+export async function liveShot(page: Page, pixels: PixelReader): Promise<LiveShot> {
   const state = await waitForScene(page, pixels);
-  if (!state.kind && !state.asked && !state.crash)
-    throw new DeckError(
-      `Slide ${slide} has no canvas, so there is no scene to wait for. Leave out --live.`,
-    );
-  return { picture: await page.screenshot(), ...(await answer(page, pixels, state)) };
+  return { picture: await answered(page.screenshot()), ...(await answer(page, pixels, state)) };
 }
 
 async function answer(
@@ -35,10 +31,12 @@ async function answer(
   if (state.drawing === "picture") return { answer: "live", reason: "is running" };
   if (state.drawing === "flat")
     return { answer: "blank", reason: "has a canvas that draws a single colour" };
+  if (!state.kind && !state.asked)
+    return { answer: undefined, reason: "has no canvas. Leave out --live to shoot it as it is" };
+  const canvas = state.kind
+    ? "has a canvas that draws nothing"
+    : "asked for WebGL and has no canvas";
   if (await pixels.isFlat(await sceneShot(page, "rest", state.kind)))
-    return { answer: "blank", reason: "has a canvas that draws nothing, and nothing in its place" };
-  return {
-    answer: "still",
-    reason: "has a canvas that draws nothing, so the picture shows only what is around it",
-  };
+    return { answer: "blank", reason: `${canvas}, and nothing is in its place` };
+  return { answer: "still", reason: `${canvas}, so the picture shows only what is around it` };
 }

@@ -3,6 +3,7 @@
  * because it asks the browser and never the scene.
  */
 import type { Page } from "playwright-core";
+import { DeckError } from "./errors";
 
 /** What a scene draws with. `worker` is a canvas handed to a worker, whose context is out of reach. */
 export type SceneKind = "webgl" | "webgpu" | "worker" | "2d";
@@ -68,19 +69,23 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
     const shown = (canvas) => canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     let sheet;
 
-    /** What an element's rounded corners leave of its box: the largest rectangle inside them. */
+    /** The largest rectangle inside an element's border and rounded corners, and a canvas's padding. */
     function inside(element) {
-      const { left, top, right, bottom, width } = element.getBoundingClientRect();
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       const style = getComputedStyle(element);
-      const radius = Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((corner) => {
-        const value = parseFloat(style["border" + corner + "Radius"]) || 0;
-        const size = style["border" + corner + "Radius"].includes("%") ? element.offsetWidth / 100 : 1;
-        return value * size;
-      }));
       const scale = element.offsetWidth ? width / element.offsetWidth : 1;
+      const edge = (side) => ((parseFloat(style["border" + side + "Width"]) || 0) +
+        (element.tagName === "CANVAS" ? parseFloat(style["padding" + side]) || 0 : 0)) * scale;
+      const radius = Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((corner) => {
+        const value = style["border" + corner + "Radius"];
+        return (parseFloat(value) || 0) * (value.includes("%") ? element.offsetWidth / 100 : 1);
+      }));
       // 1 - cos 45°: how far a corner's arc reaches in along each side.
-      const inset = Math.min(radius * scale, width / 2) * 0.3;
-      return { left: left + inset, top: top + inset, right: right - inset, bottom: bottom - inset };
+      const inset = Math.min(radius * scale, width / 2, height / 2) * 0.3;
+      return {
+        left: left + Math.max(edge("Left"), inset), top: top + Math.max(edge("Top"), inset),
+        right: right - Math.max(edge("Right"), inset), bottom: bottom - Math.max(edge("Bottom"), inset),
+      };
     }
     function visibleBox(canvas) {
       let box = inside(canvas);
@@ -122,7 +127,7 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
           lost: found.some((canvas) => lost.has(canvas) && shown(canvas)),
           asked: [...kinds].some(([canvas, kind]) =>
             kind !== "2d" && (!canvas.isConnected || canvas.closest("[data-deck-active]"))),
-          crash: crash?.includes(" failed to ") ? crash : undefined,
+          crash: /^Slide \\S+ (\\([^)]*\\) failed to render: |failed to load\\. See )/.test(crash) ? crash : undefined,
         };
       },
       /** Shows the scene alone, everything but the scene, or the page as it is. */
@@ -146,7 +151,7 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
         sheet = document.createElement("style");
         sheet.textContent = part === "scene"
           ? "*:not([data-decks-scene]), *::before, *::after { visibility: hidden !important; " + still + " }" +
-            "canvas[data-decks-scene] { " + still + " }" +
+            "canvas[data-decks-scene] { background: none !important; " + still + " }" +
             "canvas[data-decks-scene=visible] { visibility: visible !important; }" +
             "html { background: rgb(${BACKDROP.join(",")}) !important; }"
           : "canvas[data-decks-scene] { visibility: hidden !important; " + still + " }";
@@ -156,9 +161,31 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
   }`);
 }
 
+const ANSWER_MS = 20_000;
+
+/**
+ * Waits for the page to do something. Playwright would wait forever for a script, and says nothing
+ * of the slide when a picture times out.
+ * @throws {DeckError} When something on the slide blocks the page.
+ */
+export async function answered<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silence = new Promise<never>((_, reject) => {
+    const message = `The page has not answered for ${ANSWER_MS / 1000} s. Something on the slide never finishes, such as a loop in a frame or a physics step.`;
+    timer = setTimeout(() => reject(new DeckError(message)), ANSWER_MS);
+  });
+  try {
+    return await Promise.race([work, silence]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const ask = <T>(page: Page, script: string) => answered(page.evaluate<T>(script));
+
 /** The scene on the active slide. `kind` counts only canvases of that kind, as an earlier look found. */
 export function findScene(page: Page, kind?: SceneKind): Promise<Scene> {
-  return page.evaluate<Scene>(`window.__deckScene.look(${JSON.stringify(kind)})`);
+  return ask(page, `window.__deckScene.look(${JSON.stringify(kind)})`);
 }
 
 /**
@@ -170,12 +197,10 @@ export async function sceneShot(
   part: "scene" | "rest",
   kind?: SceneKind,
 ): Promise<Buffer> {
-  await page.evaluate(`window.__deckScene.show("${part}", ${JSON.stringify(kind)})`);
-  try {
-    return await page.screenshot();
-  } finally {
-    await page.evaluate('window.__deckScene.show("all")');
-  }
+  await ask(page, `window.__deckScene.show("${part}", ${JSON.stringify(kind)})`);
+  const shot = await answered(page.screenshot());
+  await ask(page, 'window.__deckScene.show("all")');
+  return shot;
 }
 
 /**
@@ -183,5 +208,5 @@ export async function sceneShot(
  * Returns how many there were to take.
  */
 export function loseContexts(page: Page): Promise<number> {
-  return page.evaluate<number>("window.__deckScene.lose()");
+  return ask(page, "window.__deckScene.lose()");
 }

@@ -53,7 +53,7 @@ export const Artwork = () => (
 );
 
 /** Handles no failure at all. */
-export function Loose({ draw = drawSquare, file, busy, pausesForGood }) {
+export function Loose({ draw = drawSquare, file, busy, pausesForGood, complains, style }) {
   const canvas = useRef(null);
   const live = useLive();
   useEffect(() => {
@@ -62,6 +62,7 @@ export function Loose({ draw = drawSquare, file, busy, pausesForGood }) {
     if (!gl) return;
     let stop = () => {};
     let gone = false;
+    if (complains) console.error("A texture is missing.");
     const start = () => { if (!gone) stop = loop((seconds) => draw(gl, seconds)); };
     if (file) fetch(file).then((response) => response.text()).then(start);
     else start();
@@ -75,32 +76,51 @@ export function Loose({ draw = drawSquare, file, busy, pausesForGood }) {
       document.removeEventListener("visibilitychange", pause);
     };
   }, [live]);
-  return <Canvas ref={canvas} />;
+  return <Canvas ref={canvas} style={{ ...full, boxSizing: "border-box", ...style }} />;
 }
 
-export const Black = () => <Loose draw={drawBlack} />;
+export const Black = (props) => <Loose draw={drawBlack} {...props} />;
+
+/** Two colours everywhere, however much of the canvas shows. */
+export const Striped = () => (
+  <Loose draw={(gl) => {
+    for (let x = 0; x < WIDTH; x += 40) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x, 0, 40, HEIGHT);
+      gl.clearColor(x % 80 ? 1 : 0, 0.5, 0.5, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+  }} />
+);
+
+/** Its code can't be loaded. */
+export function Missing() {
+  useEffect(() => { void import(/* @vite-ignore */ "./gone.js"); }, []);
+  return null;
+}
 
 /** Loads its code when it is shown, as a scene in three.js does, and handles no failure. */
-export function Imports() {
+export function Imports(props) {
   const [Scene, setScene] = useState();
   const live = useLive();
   useEffect(() => {
     if (live) import("../late/late-scene").then((module) => setScene(() => module.LateScene));
   }, [live]);
-  return Scene ? <Scene /> : null;
+  return Scene ? <Scene {...props} /> : null;
 }
 
 /** Shows something else when it can't open, can't draw in time or loses its context. */
-export function Careful({ file, fails, logs, words }) {
+export function Careful({ file, fails, logs, words, removes }) {
   const canvas = useRef(null);
   const live = useLive();
   const [state, setState] = useState("still");
+  const [gone, setGone] = useState(false);
   useEffect(() => {
     if (!live) return;
     setState("opening");
     let stop = () => {};
-    let gone = false;
-    const fail = () => { gone = true; stop(); setState("still"); };
+    let over = false;
+    const fail = () => { over = true; stop(); setState("still"); setGone(true); };
     const late = setTimeout(() => setState((now) => (now === "opening" ? "late" : now)), 1000);
     const gl = canvas.current.getContext("webgl");
     canvas.current.addEventListener("webglcontextlost", fail);
@@ -110,15 +130,15 @@ export function Careful({ file, fails, logs, words }) {
     } else {
       const ready = file ? fetch(file).then((response) => response.text()) : Promise.resolve();
       ready.then(() => {
-        if (gone) return;
+        if (over) return;
         stop = loop((seconds) => { drawSquare(gl, seconds); if (!seconds) setState("live"); });
       });
     }
-    return () => { gone = true; stop(); clearTimeout(late); };
+    return () => { over = true; stop(); clearTimeout(late); };
   }, [live]);
   return (
     <>
-      <Canvas ref={canvas} style={{ ...full, opacity: state === "live" ? 1 : 0 }} />
+      {!(removes && gone) && <Canvas ref={canvas} style={{ ...full, opacity: state === "live" ? 1 : 0 }} />}
       {(state === "still" || state === "late") && (words ? <p>The square is not available here.</p> : <Artwork />)}
     </>
   );
@@ -166,6 +186,7 @@ const slides = {
   "loose on white": "<Loose />",
   "loose on artwork": "<Artwork />\n\n<Loose />",
   careful: "<Careful file='model.txt' />",
+  "takes its canvas away": "<Careful removes />",
   "careful in words": "<Careful words />",
   "careful after logging": "<Careful logs />",
   "gives up": "<Careful fails />",
@@ -178,6 +199,12 @@ const slides = {
   loads: "<Loose file='model.txt' />",
   busy: "---\nclicks: 1\n---\n<Loose busy />\n\n<Step at={1}>One click in</Step>",
   imports: "<Imports />",
+  "chart and late": "<Chart />\n\n<Imports file='model.txt' />",
+  "imports nothing": "<Missing />",
+  complains: "The deploy failed to start.\n\n<Loose complains />",
+  "black with a border": "<Black style={{ border: '8px solid teal', background: 'orange' }} />",
+  "in a pill":
+    "<div style={{ position: 'absolute', left: 100, top: 300, width: 1000, height: 160, borderRadius: 9999, overflow: 'hidden' }}><Striped /></div>",
   "chart and black": "<Black />\n\n<Chart />",
   lost: "<Lost />",
   throws: "<Throws />",
@@ -205,7 +232,7 @@ export function sceneDeck(names: readonly SceneName[] = Object.keys(slides) as S
     "public/model.txt": "a model",
     "components/Scenes.tsx": scenes,
     "late/late-scene.tsx":
-      'import { Loose } from "../components/Scenes"; export const LateScene = () => <Loose />;',
+      'import { Loose } from "../components/Scenes"; export const LateScene = (props) => <Loose {...props} />;',
     "styles/index.css": "body { background: white } .fades * { transition: all 1s linear }",
   };
 }
