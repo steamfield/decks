@@ -12,6 +12,7 @@ const captures = [
   "packages/node/src/cli/commands/film-seconds-cli.test.ts",
   "packages/node/src/cli/commands/shot-live.test.ts",
   "packages/node/src/cli/commands/stress-cli.test.ts",
+  "packages/node/src/cli/commands/stress-cli-many.test.ts",
 ];
 const registry = "tests/recipes-reference.test.ts";
 const cli = {
