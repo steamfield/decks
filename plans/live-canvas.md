@@ -41,7 +41,8 @@ Error model:
 - Everything a user can fix is a `DeckError`, printed as `decks <command>: <message>`, exit 1.
 - `shot --live` writes the picture first, then exits 1 with the answer in the message.
 - `stress` finishes every condition, writes the sheet, prints every line, and only then exits 1 naming the pictures that failed. A page that crashes in one condition is a line in the report and never stops the rest. A failure of the tool itself (no Chromium, a build error, an unwritable path) stops it.
-- A page that stops answering is given up on after a minute without progress, as `film` does today (`film-deadline.ts`), and is a `blank` line in `stress`.
+- A page that stops answering: every wait inside `scene.ts` ends after 20 s with a `DeckError` (`answered`). Wrap any other `page.evaluate` or `page.screenshot` a tool makes in `answered` too. `film --seconds` also keeps `film-deadline.ts`'s minute without progress. In `stress` it is a `blank` line with that message.
+- A deck mounts the slides either side of the one shown, so a neighbour's console errors are on the page too.
 - `shot --live` and `film --seconds` fail on any page or console error, as `shot` and `film` do, naming it. `stress` fails on an uncaught page error and only prints console errors.
 - A slide that threw while rendering is `blank`, with the framework's message. The framework catches that error and shows its text, which would otherwise count as a still.
 - Host: a failure to open, a throw in `draw`, or a lost context is one `console.warn` with the cause, and the still.
@@ -71,6 +72,11 @@ export function watchScene(page: Page, gpu = true): Promise<void>;  // before na
 export function loseContexts(page: Page): Promise<number>;
 export function findScene(page: Page, kind?: SceneKind): Promise<Scene>;
 export function sceneShot(page: Page, part: "scene" | "rest", kind?: SceneKind): Promise<Buffer>;
+export function answered<T>(work: Promise<T>): Promise<T>;          // DeckError after 20 s without an answer
+// dev/scene-state.ts
+export function sceneState(page, pixels, kind?): Promise<SceneState>;          // one look: Scene plus drawing
+export function waitForScene(page, pixels, kind?, patience = 10_000): Promise<SceneState>;
+export function settle(page: Page, ms: number): Promise<void>;
 // dev/pixels.ts
 export type Drawing = "nothing" | "flat" | "picture";
 export interface PixelReader { drawing(shot, boxes); isFlat(shot); changed(before, after); close() }
@@ -114,10 +120,77 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/dev/film-seconds.ts, packages/node/src/dev/film-seconds.test.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-seconds-cli.test.ts, packages/node/src/dev/play-step.ts | contracts, packages/node/src/dev/film-step.ts, packages/node/src/dev/step-clock.ts | | astra | pending | | its tests pass and two films of the room match |
-| b | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | contracts, packages/node/src/dev/browser.ts, packages/node/src/cli/commands/shot.ts | | opus | pending | | its tests pass and the two real decks give the RFC's evidence table |
+| a | M | packages/node/src/dev/film-seconds.ts, packages/node/src/dev/film-seconds.test.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/film-seconds-cli.test.ts, packages/node/src/dev/play-step.ts | contracts, RFC section 1, packages/node/src/dev/film-step.ts, packages/node/src/dev/step-clock.ts | | astra | pending | | its tests pass and two films of the room match |
+| b | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | contracts, RFC section 2, packages/node/src/dev/browser.ts, packages/node/src/cli/commands/shot.ts | | opus | pending | | its tests pass and the two real decks give the RFC's evidence table |
 
 Inline while they run: `docs/guide/cli.md`, `agents.md`, "Custom motion" in `motion.md`, `CHANGELOG.md` (RFC item 4).
+
+#### Lane 2/a brief: `decks film --seconds`
+
+- Goal: `decks film <deck> <slide> [click] --seconds N` films a scene for N seconds of page time, whether or not the slide ever settles, as one contact sheet. RFC 0014 section 1 is the spec, with the changes below.
+- Interface: `filmSeconds(settings: { built: string; dir: string; viewport: { width: number; height: number }; count: number; seconds: number }, slide: number, click: number, out: string): Promise<void>` in `dev/film-seconds.ts`. It uses `openBuiltPage`, `installStepClock`, `stepClock`, `catchUp`, `watchScene`, `findScene`, `sceneState`, `openPixelReader`, `frameTimes`, `contactSheet` and `withDeadline` as they are. `play-step.ts` may export its existing `press`; nothing else in it changes.
+- Behavior:
+  - No click, or click 0: opens the slide directly. Time 0 is the first page frame on which the scene draws a picture (`sceneState(...).drawing === "picture"`).
+  - Click n > 0: opens the slide at click n - 1, waits for the first drawing, runs the clock 2 s, presses the key with `press`, and time 0 is the press.
+  - Loading: page time moves one 16 ms frame at a time, with `catchUp` after each. It does not move at all while a script, fetch or xhr request is in flight (count them from Playwright's `request`, `requestfinished` and `requestfailed` events, listening from before navigation). Otherwise the deck's own timeouts, such as "show a still after 1.2 s", run out while a file loads, and how far depends on the machine. A request in flight for 30 s of real time is a `DeckError` naming its URL.
+  - No drawing after 10 s of page time: `DeckError` `Slide 3 drew nothing on its canvas in 10 s of loading. Look at it with decks shot <dir> 3 --live.` When `findScene` finds no canvas and nothing asked for one, say instead that the slide has no canvas and that film without `--seconds` films its motion.
+  - A slide that threw (`findScene(...).crash`) or a page or console error is reported at once as film reports one today: `Cannot film <dir>: <errors>`.
+  - Filming: moves the same clock in steps of at most 250 ms to each frame's time, then `catchUp`, then `clock.seek`, then a screenshot. Never waits for `settled()`. Keep one continuous page time for `seek` and subtract the start for the captions: CSS animations already running are placed by it.
+  - One pass. Frames at `frameTimes(seconds * 1000, count)`, captioned `<n> ms`. `--frames` keeps its range of 2 to 24 and default of 6. `--out` defaults to `film.png`, and the command prints the path like film does.
+- Entry points: `film.ts` `args`, the `commandPositionals` options in `setup`, and `run`. `runJobs`, `filmStep` and `filmPlan` are untouched.
+- Invalid inputs, each a `DeckError`: `--seconds` not a whole number from 1 to 30 (`Invalid --seconds "31". Use a whole number from 1 to 30.`, also for `-1`, `2.5`, `abc`); with `--all`, `--back` or `--video` (`Cannot combine --seconds and --video. Remove one.`); without a slide; an unknown slide or click, in the words film uses now.
+- Test cases (fixture deck `scenes`, through `captureFixture`'s built directory, `inject("captureDecks").scenes`; `film-seconds.test.ts` is already in the capture project):
+  - The square of `loose on white` is where its equation puts it in every frame: `SQUARE` in `scene-decks.test-support.ts`, canvas pixels scaled to the frame, within one 16 ms frame's travel plus a pixel.
+  - Two films of it are identical, frame by frame.
+  - `busy`, whose probe never ends: 15 s without a click, and click 1. The frames after the click show the click's text.
+  - Slide 1 works.
+  - `loads` with `model.txt` answered late: the film still starts at the square's start, and a deck timeout (`careful`, still after 1 s) doesn't run out while the request is held.
+  - No canvas, a scene that never draws (`black`), and `throws`: the messages above.
+  - Each invalid input, through `runDecks`.
+- Mutations the tests must catch: page time moving while a request is in flight; time 0 at navigation instead of the first drawing; the 2 s before a click left out (the square is then 120 canvas pixels short); frames taken before the clock reaches their time.
+- Out of scope: `--video`, several slides in one run, filming the change from the slide before, MCP.
+- Done when: `rr rd-test packages/node/src/dev/film-seconds.test.ts packages/node/src/cli/commands/film-seconds-cli.test.ts packages/node/src/cli/commands/film.test.ts packages/node/src/dev/play-step*.test.ts packages/node/src/dev/film-capture.test.ts` passes, with typecheck and lint. On this Mac: film slide 19 of `ax` with click 1 for 5 s, slide 1 of `ax` for 8 s and slide 1 of `agents` for 10 s, each twice; compare the sheets' bytes; report which match and how long each took. If one doesn't match, find the cause in the scene's code and report it. Don't change the decks.
+
+#### Lane 2/b brief: `decks stress`
+
+- Goal: `decks stress <deck> <slide> [click]` opens one slide under conditions this machine doesn't have, writes one labelled sheet and prints a line per picture. RFC 0014 section 2 is the spec, with the changes below.
+- Interface: `dev/stress.ts` exports `stressSlide(built: string, slide: number, click: number): Promise<StressLine[]>`, where a line is `{ condition: string; answer: "live" | "still" | "blank" | "check" | "skipped"; detail?: string; fps?: number; moving?: boolean; picture?: Buffer; uncaught: string[]; logged: string[] }`. `dev/stress-conditions.ts` holds what each condition does to a page. `dev/stress-answer.ts` is a pure function from measurements to an answer. `cli/commands/stress.ts` parses, builds, prints, writes the sheet and sets the exit code. Use `watchScene`, `findScene`, `sceneShot`, `sceneState`, `waitForScene`, `settle`, `loseContexts`, `openPixelReader`, `launchBrowser("cpu")`, `startPreview`, `openPreviewPage` (`uncaught` apart from `errors`) and `contactSheet` as they are.
+- Conditions, in this order, each on a page of its own at 1280 x 720 unless it says otherwise:
+  - `normal`. If it isn't live, stop with `DeckError`: the scene doesn't run on this machine, why, and that there is nothing to compare with. A slide without a canvas is refused in the words `shot --live` uses. The kind of scene found here is passed to every later look.
+  - `hidden, then shown`: `document.hidden` and `visibilityState` say hidden and `requestAnimationFrame` callbacks are kept back, from before the page loads until 5 s after; then both come back, with `visibilitychange`. Once the scene draws, the page is hidden for 1 s more and shown again. The first half catches a scene that gave up while hidden, the second one that stops and never restarts. Playwright's `waitForFunction` polls on animation frames, so check that opening a page still works while they are kept back.
+  - `slow load, still loading` and `slow load, loaded`: script, fetch and xhr requests made after the slide has mounted are held; images, fonts and styles aren't. Route every request from the start. For each script, fetch or xhr, ask the page whether the active slide has mounted (an element child of `[data-deck-active]` that is not a `[data-deck-layer]`), let it go when it hasn't, and hold it when it has. A request made in a mount effect can't be asked about before its slide is in the page. First picture 4 s after the slide mounts, the second after letting go. A slide that asks for nothing still gets both.
+  - `on the CPU`: a browser from `launchBrowser("cpu")`. After the first drawing let it run 3 s before measuring, because a deck may decide the machine is too slow.
+  - `no WebGL`: `watchScene(page, false)`. Skipped for a 2D scene, and for one in a worker, whose context is out of reach.
+  - `context lost`: `loseContexts` once the scene draws. Skipped, with the reason, for 2D, WebGPU and worker scenes and when it returns 0.
+  - `1920x1080`, `1024x768`, `390x844`: one page, resized in turn from 1280 x 720. Two pictures each, `1920x1080, at once` and `1920x1080`, a second later.
+- After a condition is applied, wait for `settle` (bounded) and at least 1 s, so a still has faded in; don't wait 10 s for a canvas that can't draw. Measure: what the canvas draws; the slide without the canvas; the whole slide, which is the picture on the sheet; two scene pictures at least 500 ms apart, for `moving`; and frames a second from `requestAnimationFrame` over about a second, for at least two frames and at most 5 s.
+- Answers, first match wins:
+  - The slide threw while rendering (`crash`): `blank`, with the message.
+  - A canvas showing a lost context: `blank`, `the canvas is on the slide with a lost context`.
+  - A picture: `live`, with the frame rate, and `not moving` when the normal run moved and this one doesn't.
+  - One colour, and hiding the canvas changes the slide: `blank`, `the canvas draws a single colour`. When hiding it changes nothing it is covered, and counts as drawing nothing.
+  - Nothing, and the slide without the canvas differs from the normal run's: `still`. "Differs" means more pixels than the normal run differs from itself between two pictures taken a second apart, because a deck may have film grain or a clock.
+  - Nothing, and the slide is one flat colour: `blank`, `nothing is on the slide`.
+  - Nothing else: `check`, `the canvas draws nothing; look at the sheet`.
+  - At another window size the comparison needs a normal run at that size. Open one only when the canvas isn't drawing.
+- Output: aligned lines as in the RFC (`slide 19  on the CPU   live   2 fps`; with a click, `slide 19 click 1`), console errors under the lines they belong to, then the pictures answered `check`, then the sheet's path. Exit 1 through a `DeckError` that names the failing pictures and the sheet, when any answer is `blank` or any page had an uncaught error. The sheet is written and every line printed first.
+- Error model: an uncaught error before the deck starts makes `openPreviewPage` throw a `DeckError`; that is this condition's `blank` line, not the end of the run. A page that stops answering (`answered` in `scene.ts` throws a `DeckError` after 20 s) is a `blank` line with that message, and closing it must not hang the run. A build error, no Chromium (`MissingChromiumError`) or an unwritable `--out` ends the run with a `DeckError`. Close every page, browser and server in `finally`.
+- Invalid inputs, each a `DeckError`: unknown slide or click in the words `shot` uses, an extra positional, an unknown flag.
+- Test cases. `stress-answer.test.ts`: one row per answer above and the near miss beside it. `stress.test.ts` (already in the capture project), fixture scenes from `scene-decks.test-support.ts`, run side by side with `it.concurrent`, comparing the whole list of condition and answer pairs:
+  - `careful`: every condition live, but still while loading, without WebGL and with its context lost.
+  - `loose on white`: blank without WebGL and with its context lost, live otherwise.
+  - `loose on artwork`: `check` without WebGL, blank with its context lost.
+  - `careful in words`: still where `careful` is, although its fallback is one line of text.
+  - `careful after logging`: still without WebGL, with the logged error on that line and no failure.
+  - `pauses for good`: `hidden, then shown` is live and not moving.
+  - `2d`: `no WebGL` and `context lost` are skipped with a reason.
+  - `imports` and `loads`: blank while loading, live once loaded.
+  - `black`: refused, because it isn't live to begin with.
+  - Frame rates are asserted to be numbers above 0, never a threshold.
+  - `stress-cli.test.ts`, through `runDecks`: the printed lines, the sheet file and exit code of one deck that passes and one that fails, and each invalid input.
+- Mutations the tests must catch: holding every request from the start (the slide never mounts); not restoring animation frames after the second hiding; comparing with the canvas still in the picture; a lost context counted as a picture because Chrome draws an icon.
+- Out of scope: a whole deck in one run, other browsers, options beyond `--out`, a JSON output.
+- Done when: `rr rd-test packages/node/src/dev/stress.test.ts packages/node/src/dev/stress-answer.test.ts packages/node/src/cli/commands/stress-cli.test.ts packages/node/src/cli/cli-usage.test.ts` passes, with typecheck and lint. On this Mac, `bun run decks stress ax 19` and `bun run decks stress agents 1` give the answers in the RFC's evidence table ("From a test on December 27"); look at both sheets, and paste both outputs into the report.
 
 ### Phase 3: a skill, tested on a physics deck
 
@@ -173,6 +246,9 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 
 - 2026-12-27, baseline gate: 9 min 41 s, 19 of 20 parts passed. The first browser shard ran on `prod` for 8 minutes with tests of 1 to 2 minutes each and 18 timeouts; the other nine took 1 to 2 minutes. The host was overloaded, so a failure there is read twice.
 - 2026-12-27, plan critique (Opus): eight findings. Applied: the clock held while requests are in flight, clip-aware boxes, `loseContexts` and refusing WebGL in the contract, what each tool does with page errors and hangs, shared files moved to the phase 2 scaffold, the host's browser tests in the host's phase, the room's trial before the ports. Rejected: moving `stress-answer.ts` to phase 1, because `shot --live` has no normal run to compare with. Rejected: a race in holding requests for the slow load. Every request waits while the page is asked whether its slide has mounted, and an effect's import can't be made before that; phase 2 tests it.
+- 2026-12-27, phase 1 gate on `3137727d`: 20 of 20 parts passed.
+- 2026-12-27, phase 1 review (Opus): six findings, all accepted and fixed. A slide whose own words said "failed to" read as a crash. A page error was lost when the slide had no canvas. A 2D canvas that drew first ended the wait for a 3D one still loading. A page that hangs hung the command, so every wait on the page now ends after 20 s with a `DeckError` (`answered`). `asked`, `watchScene(page, false)` and `loseContexts` had no tests. A canvas's border, its CSS background and a pill-shaped clip counted as drawing.
+- 2026-12-27: a deck mounts the slides either side of the one shown, so what a neighbour logs is in `The page reported`. Kept: the message says the page, and the neighbour's error is real.
 
 ## Follow-ups
 

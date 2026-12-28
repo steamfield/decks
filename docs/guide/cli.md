@@ -85,9 +85,19 @@ The PDF is printed from the deck's print view (`#/print`) in Chromium. It has on
 
 The HTML file plays offline when opened from disk, so you can send it on its own. It needs no browser to export. Scripts, styles and fonts are inlined, and so are the files in the deck's `public/` that the deck references as `"/<path>"` in quotes or in `url()`. If a `public/` file is still referenced after inlining, a warning names it.
 
-## `decks shot <deck> <slide> [clicks] [--out file.png] [--width 1920] [--height 1080]`
+## `decks shot <deck> <slide> [clicks] [--live] [--out file.png] [--width 1920] [--height 1080]`
 
 Builds the deck and saves one frame as a PNG, after its animations have finished. The default file is `slide-<n>-c<clicks>.png`. It needs Chromium, as PDF export does.
+
+A plain `shot` turns motion off, so a slide with a 3D scene or a simulation is shown with whatever still picture stands in for it. `--live` leaves motion on. It waits up to 10 s for the slide's canvas to draw and for the deck to settle, takes the picture and says what the canvas is doing:
+
+| Answer | Meaning | Exit |
+| --- | --- | --- |
+| `live` | The canvas is drawing a picture | 0 |
+| `still` | The canvas draws nothing, so the picture shows only what is around it | 1 |
+| `blank` | The canvas draws a single colour, has lost its graphics context, or draws nothing on an empty slide. Or the slide threw an error | 1 |
+
+The picture is written in every case. A still made from the same scene looks right in a picture, which is why the answer is separate. To find out what a canvas draws, `shot` hides everything else on the slide for a moment, so it works with any library: three.js, a physics engine, plain WebGL or a 2D canvas. If a slide has a 3D canvas, its 2D canvases don't count. A slide with no canvas is refused.
 
 ## `decks film <deck> [slide] [click] [--all] [--back] [--frames 6] [--video] [--out film.png] [--width 1280] [--height 720]`
 
@@ -126,6 +136,52 @@ slide 2 click 1 measured 300 ms in the first pass and 600 ms in the second pass.
 ```
 
 The stills show only the start and end of the step. To check the motion between them, watch it live in `decks dev`.
+
+### `decks film <deck> <slide> [click] --seconds 5`
+
+Plain `film` stops when the slide settles. A scene that keeps drawing goes on after that, so film it for a set time instead, from 1 to 30 seconds. The frames are evenly spaced and labelled with their time.
+
+Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before. With a click, it opens the slide one click earlier, lets the scene run for two seconds, presses the key and films from there.
+
+`--frames`, `--out`, `--width` and `--height` work as usual. `--all`, `--back` and `--video` can't be combined with it. If the canvas hasn't drawn after 10 seconds, the command says so and exits 1.
+
+The page's clock moves only when film moves it, so the same scene gives the same frames, as long as everything in it follows that clock. A scene that uses `Math.random` without a seed won't repeat, and a worker keeps its own time. CSS animations that loop forever look frozen here too.
+
+## `decks stress <deck> <slide> [click] [--out stress.png]`
+
+Runs a slide's scene under conditions your machine doesn't have, and shows what the audience would see. It writes one labelled sheet with a picture for each, and prints a line per picture:
+
+```text
+slide 19  normal                     live   60 fps
+slide 19  hidden, then shown         live   60 fps
+slide 19  slow load, still loading   still
+slide 19  slow load, loaded          live   60 fps
+slide 19  on the CPU                 live   2 fps
+slide 19  no WebGL                   still
+slide 19  context lost               blank  the canvas is on the slide with a lost context
+slide 19  1920x1080                  live   60 fps
+```
+
+| Condition | What it stands for |
+| --- | --- |
+| Hidden, then shown | A window that opens behind another one, and a tab you leave and come back to. The page is hidden for 5 s while it opens, and once more after the scene is running |
+| Slow load | A bad network. Scripts, fetches and models the slide asks for are held for 4 s. Images aren't, so a still can load |
+| On the CPU | A laptop without a usable graphics card |
+| No WebGL | A browser that refuses to open a 3D canvas |
+| Context lost | The browser taking the graphics context away partway through the talk |
+| 1920x1080, 1024x768, 390x844 | A window that changes size. Each has a picture at once and another a second later |
+
+| Answer | Meaning | Exit |
+| --- | --- | --- |
+| `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here | 0 |
+| `still` | The canvas draws nothing, and the slide shows something it doesn't show in the normal run | 0 |
+| `blank` | The canvas is showing a lost context or a single colour, or nothing is left on the slide. Or the slide threw an error | 1 |
+| `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Look at the sheet | 0 |
+| `skipped` | The condition couldn't be applied, and the reason is beside it. A 2D canvas has no WebGL context to lose | 0 |
+
+An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with, and the command says so.
+
+Look at the sheet even when every line is fine. Stress takes a few pictures of each condition, so it misses a single black frame, a fault at one particular window width, a graphics card that refuses a texture format, and a slide that reports itself settled too early.
 
 ## `decks inspect <deck> [--every-click | --motion [--json]] [--slide N] [--width 1920] [--height 1080]`
 

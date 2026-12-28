@@ -66,10 +66,12 @@ npx -p @steamfield/decks decks check
 | Find text that overflows, is cut off or is too faint to read | `decks inspect <deck> --every-click` |
 | Find a step that stalls, jumps, overlaps or runs long | `decks inspect <deck> --motion` |
 | See how a step moves | `decks film <deck> <slide> [click]`, which writes the frames as one PNG, or an mp4 with `--video` |
+| See a 3D scene or simulation running | `decks shot <deck> <slide> --live`, then `decks film <deck> <slide> --seconds 5` for frames over time |
+| Find out how a scene fails on other machines | `decks stress <deck> <slide>`, which writes one sheet and a line per condition |
 | Catch AI-sounding prose | `decks lint <deck>` |
 | Produce the finished talk | `decks build <deck>` for a website, `decks export <deck>` for a PDF |
 
-`shot`, `inspect`, `film` and `export` drive a headless Chromium. If the browser is missing, the command prints how to install it.
+`shot`, `inspect`, `film`, `stress` and `export` drive a headless Chromium. If the browser is missing, the command prints how to install it.
 
 This guide ships inside the package at `node_modules/@steamfield/decks/docs/`, so the agent reads the pages for the version you have installed. Before the package is installed, it can start from [llms.txt](https://decks.steamfield.io/llms.txt), which lists every page as Markdown.
 
@@ -189,6 +191,7 @@ Done. The close was clipped at the bottom, so it keeps three bullets and the res
 | `decks check` | The deck registry, configs, slide names, error-level prose, note cues that miss a click, and a declared `clicks:` that is too low to reach a chart's last step |
 | `decks lint` | AI-rhetoric patterns in slide prose, components and story cards |
 | `decks shot`, `decks film` | What a slide looks like at presenter size, and how a click, a slide or the whole deck moves |
+| `decks stress` | A slide that goes blank without WebGL, on a slow machine, in a hidden window, on a slow network or after a resize |
 | `decks inspect` | Content that overflows the canvas or its own box, at the last click or, with `--every-click`, at every click. Notes text with too little contrast |
 | `decks inspect --motion` | Steps that do nothing, start late, run long, jump, put text over text or go back slowly |
 | The prose hooks | Error-level patterns in an edit to deck prose. The hook, which `decks init` sets up, blocks the edit and the agent rewrites the sentence |

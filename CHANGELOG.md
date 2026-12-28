@@ -20,6 +20,10 @@
 - `decks inspect` notes text with too little contrast against what is behind it, measured from pictures of the slide. Notes don't change the exit code.
 - `decks build`, and every command that builds first, names the package or file when a deck imports one it can't find. It used to call that a bug in Decks.
 - The `building-a-deck` skill ends with an audience review, where a fresh agent reads the deck as someone in the room.
+- `decks shot --live` takes a picture of a slide with its canvas running and says whether it is `live`, `still` or `blank`. It works on any renderer, because it hides everything but the canvas and looks at what is left.
+- `decks film --seconds 5` films a scene for a set time. Plain `film` stops when the slide settles, so it missed a scene that goes on after that.
+- `decks stress <deck> <slide>` runs a slide's scene hidden, on a slow network, on the CPU, without WebGL, with its context lost and at other window sizes, and says where it goes blank.
+- `docs/guide/motion.md` lists what a canvas that keeps drawing has to handle.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 
 ### Repo
