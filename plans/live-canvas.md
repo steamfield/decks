@@ -117,6 +117,7 @@ Test cases, each against a built fixture deck:
 
 Demo: `bun run decks film ax 19 1 --seconds 5` and `bun run decks stress ax 19`
 Depends on: phase 1
+Scaffold: 906bcbbf12984f5cda56798994163f024b94ea0e
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

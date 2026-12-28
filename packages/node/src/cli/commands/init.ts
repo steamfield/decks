@@ -16,6 +16,7 @@ const skillNames = [
   "writing-slides",
   "deck-design",
   "deck-motion",
+  "deck-scenes",
   "visualization",
   "deck-data",
   "working-with-decks",

@@ -31,6 +31,7 @@ These are plugin skills, invoked as `decks:<name>`. Follow their linked referenc
 | Choose a layout, typography, theme or visual hierarchy | `decks:deck-design` |
 | Add reveals, transitions, demos or story beats, or film a step to check its motion | `decks:deck-motion` |
 | Add a motion graphic: an animated title, stat, timeline, quote, section break, kinetic type or 3D | `decks:deck-motion`, its motion-templates reference first |
+| Add a live 3D scene, a physics simulation, particles or a shader background, or find out why one is blank | `decks:deck-motion`, then `decks:deck-scenes` |
 | Add or edit a chart, table, map or Ink visualization | `decks:visualization`, then `decks:deck-data` before writing any figure |
 | Change what a chart compares, highlights or shows on each click | `decks:visualization` ("Change the comparison, not the chart") |
 | Add numbers, refresh evidence or fact-check | `decks:deck-data` |

@@ -17,6 +17,7 @@ skills:
   - decks:writing-slides
   - decks:deck-design
   - decks:deck-motion
+  - decks:deck-scenes
   - decks:visualization
   - decks:deck-data
   - decks:working-with-decks
@@ -59,7 +60,8 @@ The plugin's skills define the conventions; this file describes your job and con
    team and icon grids, a command line, a close).
    When you plan the arc, pick the three to six slides where the talk turns and give each
    one, following the deck-motion motion-templates reference; write custom motion only when
-   no template fits.
+   no template fits. A slide whose canvas keeps drawing (a 3D scene, a simulation, a shader)
+   follows `decks:deck-scenes`.
 6. Read `decks:deck-data` for provenance. Every figure traces to `data-sources.md`
    and a `data/*.ts` module. Never invent a figure; source it, omit it, or mark
    user-provided figures `FLAG: author-reported`.

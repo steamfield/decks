@@ -36,7 +36,7 @@ both, with no project or terminal needed.
 
 The same directory is a Codex plugin: `plugin.json` at its root is the portable manifest,
 and the repo's `.agents/plugins/marketplace.json` lists it as `decks@steamfield`. It carries
-the seven skills only; the agent and hooks stay Claude Code's, and the manifest sets an empty
+the eight skills only; the agent and hooks stay Claude Code's, and the manifest sets an empty
 hook list so Codex doesn't load `hooks/hooks.json`.
 
 ```sh
@@ -48,8 +48,8 @@ A project that ran `decks init` already has these skills in `.agents/skills/`; u
 the other there, or Codex loads each skill twice. `codex plugin marketplace upgrade steamfield`
 picks up a new release.
 
-The plugin contains seven skills (`building-a-deck`, `writing-slides`, `deck-design`,
-`deck-motion`, `visualization`, `deck-data`, `working-with-decks`), the `deck-author`
+The plugin contains eight skills (`building-a-deck`, `writing-slides`, `deck-design`,
+`deck-motion`, `deck-scenes`, `visualization`, `deck-data`, `working-with-decks`), the `deck-author`
 agent, and hooks that check prose before writes and remind agents of slide-writing
 rules. Hooks use the project's installed package. In projects without
 `@steamfield/decks`, they exit silently.

@@ -93,7 +93,7 @@ function instructions(root: string) {
   return [
     "Decks makes animated, data-driven slide decks as MDX slides and React components.",
     `Every deck is a folder in ${root}.`,
-    "Call decks_guide before writing a deck, and again with a topic (writing-slides, deck-data, deck-design, deck-motion, visualization, building-a-deck) when you reach that part.",
+    "Call decks_guide before writing a deck, and again with a topic (writing-slides, deck-data, deck-design, deck-motion, deck-scenes, visualization, building-a-deck) when you reach that part.",
     "After changing slides, run check_deck and fix what it reports, then review_slide each slide you changed and report any click it names as unverified, then preview_deck so the user sees the result.",
   ].join("\n");
 }

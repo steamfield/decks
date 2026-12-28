@@ -23,6 +23,7 @@
 - `decks shot --live` takes a picture of a slide with its canvas running and says whether it is `live`, `still` or `blank`. It works on any renderer, because it hides everything but the canvas and looks at what is left.
 - `decks film --seconds 5` films a scene for a set time. Plain `film` stops when the slide settles, so it missed a scene that goes on after that.
 - `decks stress <deck> <slide>` runs a slide's scene hidden, on a slow network, on the CPU, without WebGL, with its context lost and at other window sizes, and says where it goes blank.
+- The `deck-scenes` skill covers a live 3D scene, simulation or shader from the first mock to the last check, with a short Blender script for a path-traced picture to match and a script that times frames.
 - `docs/guide/motion.md` lists what a canvas that keeps drawing has to handle.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
 

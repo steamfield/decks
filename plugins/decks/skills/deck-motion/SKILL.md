@@ -49,6 +49,9 @@ and film the two neighbouring slides you expect to be hardest before the rest.
 - When the subject suggests its own movement, [write it](references/motion-graphics.md).
   Start from geometry, a copied template, a gsap timeline, Web Animations or
   your own engine. You can also write the whole slide change with `defineTransition`.
+- For a canvas that keeps drawing by itself, such as a 3D scene or a physics
+  simulation, load `decks:deck-scenes`. For a 3D figure that moves only on a
+  click, use `Scene3D` from the kit.
 - Across slides, start with the default `carry`. Keep the same object in
   view with `Morph`. Film the boundary before adding another entrance, and
   look at whether both headlines stay readable while they pass.

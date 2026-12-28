@@ -44,6 +44,7 @@ The agent loads each skill when it needs it:
 | `writing-slides` | Slide prose |
 | `deck-data` | Any figure on a slide |
 | `deck-motion` | Builds and transitions |
+| `deck-scenes` | A slide with a live 3D scene, simulation or shader |
 | `deck-design`, `visualization` | Layout and charts |
 
 ## Commands
