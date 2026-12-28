@@ -4,7 +4,8 @@
  *
  *   node frame-times.mjs http://localhost:3030/#/4 [presses] [width] [height]
  *
- * Under 16.7 ms holds 60 frames a second. Leave room: a projector and a screen share cost some.
+ * Under 16.7 ms holds 60 frames a second. Leave room, because a second screen and a screen share cost
+ * some. Close other programs first: whatever else uses the GPU counts too.
  */
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -33,29 +34,25 @@ console.log(
   }),
 );
 
-/** Two seconds of frames, sorted by how long each took. */
-const frames = () =>
+/**
+ * The average over two seconds. Without the limit the browser queues several frames and then waits
+ * for the GPU, so one frame's own time says nothing.
+ */
+const average = () =>
   page.evaluate(
     () =>
       new Promise((done) => {
-        const times = [];
-        const start = performance.now();
-        let last = start;
+        let frames = 0;
+        let start;
         requestAnimationFrame(function frame(now) {
-          times.push(now - last);
-          last = now;
-          if (now - start < 2000) requestAnimationFrame(frame);
-          else done(times.sort((a, b) => a - b));
+          start ??= now;
+          if (now - start >= 2000) return done((now - start) / frames);
+          frames++;
+          requestAnimationFrame(frame);
         });
       }),
   );
-const report = async (name) => {
-  const times = await frames();
-  const share = (part) => times[Math.floor((times.length - 1) * part)].toFixed(1);
-  console.log(
-    `${name}  median ${share(0.5)} ms  slowest 5% over ${share(0.95)} ms  longest ${share(1)} ms`,
-  );
-};
+const report = async (name) => console.log(`${name}: ${(await average()).toFixed(1)} ms a frame`);
 
 await page.waitForTimeout(3000); // the scene opens and settles on a size
 await report("at rest");
