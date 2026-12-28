@@ -201,6 +201,7 @@ Inline while they run: `docs/guide/cli.md`, `agents.md`, "Custom motion" in `mot
 Demo: `bun run decks dev <the physics deck>`
 Depends on: phase 2
 Scaffold: e661339626d68cdc3f68f086bf10be38343b1312
+Tag: live-canvas-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
