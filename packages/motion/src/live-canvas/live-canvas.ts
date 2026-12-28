@@ -16,8 +16,9 @@ export interface LiveScene {
   /** Called just before `draw` when the size has changed. `ratio` is drawn pixels per canvas unit. */
   resize(size: { width: number; height: number; ratio: number }): void;
   /**
-   * Draws a frame, or returns false when there is nothing to draw yet. `seconds` counts only the
-   * time the scene has been on screen, and `step` is how much of it is new: 0.1 at most.
+   * Draws a frame, or returns false when there is nothing to draw yet, which counts only until the
+   * scene's first picture. `seconds` counts only the time the scene has been on screen, and `step`
+   * is how much of it is new: 0.1 at most.
    */
   draw(seconds: number, step: number): boolean;
 }
