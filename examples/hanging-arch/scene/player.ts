@@ -52,8 +52,8 @@ const STATES = {
   "5.0": { view: VIEWS.close, curve: "chain", run: "sway", cord: true },
 } satisfies Record<string, State>;
 
-export type StateName = keyof typeof STATES;
-export const ORDER = Object.keys(STATES) as StateName[];
+type StateName = keyof typeof STATES;
+const ORDER = Object.keys(STATES) as StateName[];
 
 const DROPPED = -6.4; // the frame is under the floor
 const ALOFT = 3.4; // the weight waits above the picture
@@ -122,16 +122,21 @@ function turnedOver(amount: number): Pose[] {
   });
 }
 
+/**
+ * Builds the arch on the supplied canvas and prepares the simulation for its first click.
+ * @throws {Error} When WebGL or the physics engine cannot start.
+ */
 export async function openPlayer(canvas: HTMLCanvasElement) {
-  await RAPIER.init();
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: "high-performance",
   });
+  await RAPIER.init();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const { scene, solid, stone: stoneMaterial, red, brass, sun, frames } = buildLook();
+  sun.shadow.mapSize.set(4096, 4096);
   const camera = new THREE.PerspectiveCamera();
 
   const blocks = CURVES.chain.map((stone, i) => {
@@ -295,7 +300,16 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     };
   }
 
-  function go(name: StateName) {
+  function atRest(name: StateName) {
+    shown = shownAt(name, "end");
+    const state: State = STATES[name];
+    if (state.run === "sway") begin("sway");
+  }
+
+  /** @throws {Error} When the deck asks for a slide or click the arch doesn't have. */
+  function show(key: string) {
+    const name = ORDER.find((state) => state === key);
+    if (!name) throw new Error(`Unknown arch state "${key}".`);
     const [before, after] = [now ? ORDER.indexOf(now) : Number.NaN, ORDER.indexOf(name)];
     const step = after - before;
     if (step === 0) return;
@@ -329,10 +343,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
         sameSlide ? SECONDS.click : SECONDS.slideBack,
         state.run === "sway" ? begins : undefined,
       );
-    else {
-      shown = shownAt(name, "end");
-      if (state.run === "sway") begins?.();
-    }
+    else atRest(name);
   }
 
   function advance(seconds: number) {
@@ -470,28 +481,29 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
+  let width = 0;
+  let height = 0;
   return {
-    go,
-    advance,
+    show,
     /** Something a click or an arrival set going hasn't finished. The cord on the last slide never does. */
     moving: () => move !== null || (run !== null && run.name !== "sway"),
-    /** Draws a slide of `width` by `height` slide pixels into `across` by `down` real ones. */
-    draw(width: number, height: number, across: number, down: number, shadow: number) {
-      if (sun.shadow.mapSize.x !== shadow) {
-        sun.shadow.mapSize.set(shadow, shadow);
-        sun.shadow.map?.dispose();
-        sun.shadow.map = null;
-      }
-      place(width, height);
-      if (canvas.width !== across || canvas.height !== down) renderer.setSize(across, down, false);
-      renderer.render(scene, camera);
-    },
-    /** The state at rest, for a still. */
-    pose(name: StateName) {
+    start(seen: boolean) {
+      if (!seen || !now) return;
       stop();
-      now = name;
       sunTime = 0;
-      shown = shownAt(name, "end");
+      atRest(now);
+    },
+    resize(size: { width: number; height: number; ratio: number }) {
+      width = size.width;
+      height = size.height;
+      renderer.setSize(Math.round(width * size.ratio), Math.round(height * size.ratio), false);
+    },
+    draw(_seconds: number, step: number) {
+      if (!now) return false;
+      advance(step);
+      place(width, height);
+      renderer.render(scene, camera);
+      return true;
     },
     close() {
       stop();
@@ -509,5 +521,3 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     },
   };
 }
-
-export type Player = Awaited<ReturnType<typeof openPlayer>>;

@@ -58,12 +58,17 @@ the tube stage's beam bloom. The hero's soft-light grain sits over it.
   toward the range over another 60.
 - Left out: the game, mouse steering, pointer relighting, turbo, and the
   tracking faults.
-- It loads on demand (`three` and `postprocessing`, a separate chunk) while the
-  slide is active and is released when it is not.
-- The SVG picture in the same component is the finished fallback: reduced
-  motion, no WebGL2, the presenter view, the overview and export show it. If
-  the live scene has not drawn within three seconds, the still picture takes
-  over for good. The two are never shown together.
+- It loads on demand (`three` and `postprocessing`, a separate chunk) when the
+  cover or the closing slide is first shown. The two slides share one canvas
+  (`scene/live-night-drive.ts`), and the scene stays open for the rest of the talk.
+- Each of the two slides has its sunrise once, on the first visit. On later
+  visits the sun is up.
+- The SVG picture (`NightDriveStill`) is the finished fallback: reduced motion,
+  the presenter view, the overview and export show it. It also comes up when
+  the live scene has not drawn within three seconds, and the scene fades in over
+  it, with the sun up, once it can draw. Without WebGL2, on a machine that is too
+  slow, or after a lost graphics context, both slides keep the still until the
+  page is reloaded.
 - Headless Chromium (the `shot` and `snap` screenshots) renders the scene in
   software and does not draw the grid lines. Check the grid in a real browser.
 

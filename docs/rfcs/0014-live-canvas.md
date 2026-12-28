@@ -392,8 +392,10 @@ A slide sees `late` and `failed` as `still`.
 
 The canvas is never closed. The room works this way today. The night drive frees its context when its
 slide is left, so moving it costs graphics memory for the rest of the talk. An earlier draft closed the
-canvas after 30 seconds unused, and that rule caused most of the ordering problems the review found. We
-measure the night drive's memory in phase 3 and add closing if it is over 256 MB, which is a guess.
+canvas after 30 seconds unused, and that rule caused most of the ordering problems the review found. Our
+limit was 256 MB, which is a guess. The night drive keeps 90 to 155 MB more than before: on slide 3 after
+leaving the cover, Chromium's GPU process holds 609 to 667 MB, and it held 512 to 518 MB when the scene
+was freed (a Mac, 2026-12-27). So there is no closing.
 
 The size is that of the `ref` element, times `useSlideScale()`, times `devicePixelRatio`, up to 2560 ×
 1440 pixels in total. The room limits its width today, which is the same thing at 16:9. The size is

@@ -74,6 +74,14 @@
 }
 :global(.od-slide.is-story) .sf-night:global(.is-live) .sf-night-canvas {
   opacity: var(--sf-on);
+  /* A slide that arrives with the scene already running still fades it in. */
+  @starting-style {
+    opacity: var(--sf-zero);
+  }
+}
+/* The scene fades in over the still it takes over from, so the still stays up underneath. */
+:global(.od-slide.is-story) .sf-night:global(.is-live) .sf-night-picture {
+  transition: opacity 0s 650ms;
 }
 :global(.od-slide.is-story) .sf-night:global(.is-live)::after {
   content: "";
