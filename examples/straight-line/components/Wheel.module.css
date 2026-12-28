@@ -1,0 +1,49 @@
+.plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+}
+.words {
+  padding-left: 100px;
+}
+.words h1 {
+  margin: 0;
+  font-size: calc(107px * var(--deck-text-scale, 1));
+  font-weight: var(--headline-weight);
+  line-height: 1;
+  letter-spacing: -0.058em;
+  text-wrap: balance;
+}
+.words p {
+  margin: 48px 0 0;
+  font-size: calc(43px * var(--deck-text-scale, 1));
+  letter-spacing: -0.025em;
+  line-height: 1.23;
+  text-wrap: pretty;
+  color: var(--od-text-secondary);
+}
+.plate small {
+  position: absolute;
+  left: 100px;
+  bottom: 66px;
+  font-size: calc(25px * var(--deck-text-scale, 1));
+  font-weight: var(--label-weight);
+  color: var(--od-text-secondary);
+}
+.dial {
+  position: relative;
+  justify-self: center;
+  width: min(56cqw, 96cqh);
+  aspect-ratio: 1;
+}
+.dial > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dial img[data-shown="false"] {
+  visibility: hidden;
+}

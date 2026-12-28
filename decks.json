@@ -66,5 +66,8 @@
   },
   "theme-sample": {
     "dir": "examples/theme-sample"
+  },
+  "straight-line": {
+    "dir": "examples/straight-line"
   }
 }
