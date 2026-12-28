@@ -4,6 +4,6 @@
   background: #000;
   color: #fff;
   font:
-    480 calc(40px * var(--deck-text-scale, 1)) / 1.35 "Mona Sans Variable",
+    480 calc(44px * var(--deck-text-scale, 1)) / 1.35 "Mona Sans Variable",
     sans-serif;
 }

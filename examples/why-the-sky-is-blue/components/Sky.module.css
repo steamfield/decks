@@ -51,6 +51,20 @@
 .left {
   width: 1020px;
 }
+.wide {
+  width: 1340px;
+}
+.low {
+  top: auto;
+  bottom: 92px;
+}
+.close {
+  width: 1500px;
+}
+.close h1 {
+  font-size: calc(136px * var(--deck-text-scale, 1));
+  line-height: 0.98;
+}
 .cover h1 {
   font-size: calc(184px * var(--deck-text-scale, 1));
   line-height: 0.94;
@@ -58,7 +72,7 @@
 }
 .strips {
   position: absolute;
-  inset: auto 0 330px;
+  inset: auto 0 500px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
