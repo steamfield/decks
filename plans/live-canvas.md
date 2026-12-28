@@ -336,8 +336,8 @@ Depends on: phase 5
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/why-the-sky-is-blue/ | the guide and the skill | | inline | running | deliver/live-canvas-6a | the deck ships, with a list of what got in my way |
-| b | M | examples/qa-astra/ | the guide and the skill | | astra | running | deliver/live-canvas-6b | the deck ships, with a list of what got in its way |
+| a | M | examples/why-the-sky-is-blue/, decks.json, bun.lock, README.md, AGENTS.md, docs/guide/motion.md | the guide and the skill | | inline | running | deliver/live-canvas-6a | the deck ships, with a list of what got in my way |
+| b | M | examples/straight-line/ | the guide and the skill | | astra | running | deliver/live-canvas-6b | the deck ships, with a list of what got in its way |
 
 Each deck is renamed for its subject once it has one. A third agent, Astra, then does QA on the tools as a user, on all the decks with a scene, and reports. Its findings and both lists are triaged like review findings and fixed before the final review.
 
@@ -367,6 +367,7 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, the room's trial port (RFC item 8) runs on the host, on `deliver/live-canvas-room-trial`, which isn't merged. 377 lines of the deck go and 78 come. No second option was needed. `stress` answers as before the port, its 11 browser tests pass, and `film --seconds` matches to the pixel once both clocks start at the same moment. Plain films differ by up to 12 of 255, as two runs of today's deck do on this machine.
 - 2026-12-27, changed after the trials: `draw(seconds, step)`, because the arch and the sky took the step from the total and both had to cap it. The host is 403 lines with that, and nothing else is planned for it. Guide: `show` usually comes before `start`; a neighbour is `opening` too; get the graphics context before loading. Not changed: a scene isn't told when it leaves the screen, since no scene has anything costly to stop.
 - 2026-12-27, phase 4 review (Opus): five findings, all held. The guide's `Orbit` told the shared scene only the click, so every slide after the first showed the first one's picture; its settle probe called a method its scene didn't have; the guide now says that `false` from `draw` counts only until the first picture. A test for a canvas `createLiveCanvas` didn't make, seen failing without the check. The sentence about the sky deck moved to lane 6/a.
+- 2026-12-27, lane 6/b (Astra): `examples/straight-line`, five slides on a 2D canvas, built from the guide without reading the framework. It chose the picture by slide number, so I gave the views names. Its list: (1) `stress` takes a click at a time, about a minute each, and says nothing until the end; I looped it too. (2) A 2D scene can write its stills as SVG from the same paths: now in the skill. (3) `live` said nothing about a wasted portrait layout or a jump between slides; the sheets and the film did: now in the skill. (4) `visibility: hidden` on a still takes its alt text away: the skill now says `opacity: 0`, as the guide does. (5) `inspect --motion` exits 1 for a caption that changes at once beside a canvas that moves. 1 and 5 wait for the QA report.
 
 ## Follow-ups
 

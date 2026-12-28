@@ -18,9 +18,11 @@ Load a large library inside the effect that needs it (`await import("three")`), 
 
 ## The still
 
-Make one picture for each state from the scene itself, so the two match. A WebGL canvas is cleared after each frame, so read it in the same task you drew it in: `draw(); canvas.toBlob(save)`. Keep the still in the page from the start, or it begins to load when the scene fails and leaves a gap. Hide it (`visibility: hidden`) once the canvas has drawn, and show it again when the scene stops: `stress` calls a slide `still` when a picture appears in place of the canvas, and can only say `check` about one that was there all along.
+Make one picture for each state from the scene itself, so the two match. A WebGL canvas is cleared after each frame, so read it in the same task you drew it in: `draw(); canvas.toBlob(save)`. Keep the still in the page from the start, or it begins to load when the scene fails and leaves a gap. Hide it with `opacity: 0` once the canvas has drawn (`visibility: hidden` takes its alt text away from a screen reader), and show it again when the scene stops: `stress` calls a slide `still` when a picture appears in place of the canvas, and can only say `check` about one that was there all along.
 
 Nine clicks need nine stills, and they change whenever the scene does, so write a script for them. In `decks dev`, put a function on `window` that draws a state at its end into a canvas of its own and returns `toDataURL("image/webp")`. The script opens the page with `?motion=instant`, calls it for every state and writes the files after the last one, because the dev server reloads the page when a still changes. Draw them 2560 × 1440 if the scene reaches past the slide's edges in a wide or tall window.
+
+A 2D scene made of paths needs no script. Write the paths as data, draw them with `Path2D` on the canvas, and put the same ones in an SVG for the still. `examples/straight-line` in the Decks repository does this.
 
 Show the still when any of these happens, and write one `console.warn` with the cause:
 
@@ -53,6 +55,7 @@ Measure how long frames take. When most are over about 24 ms, draw fewer pixels.
 ## Clicks
 
 - Read the click from `useSlide()` and make each click a state the scene can be put into directly. Someone may open the deck there, reload there, or arrive from the next slide.
+- A scene that several slides share goes on from where it was when the slide changes. Film the change of slide (`decks film --all`), because `stress` doesn't notice a jump there.
 - Pressing forward plays the change. Anything else (Back, a jump, a reload) may cut to the end state, or start the state again.
 - A press during a change continues from what is on screen.
 - Pressing to a click and opening the deck there are two paths through your code, and they have to end in the same picture. `stress` compares them.
