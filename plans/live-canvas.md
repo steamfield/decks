@@ -332,6 +332,7 @@ The room's trial port (RFC item 8) came first and is in the Log. The guide secti
 
 ### Phase 6: QA by the agents it is for
 
+Tag: live-canvas-phase-6
 Demo: the two new decks, and Astra's report
 Depends on: phase 5
 
@@ -385,6 +386,7 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-28, gate on `7338f112`, with `prod` back: 18 of 20. Six stress tests ran long enough on `prod` for the test scene's square to leave its canvas, so the square now starts again. `prod` also showed that Chrome's own GPU notes were reported as the page's warnings, and that a canvas that is empty for a moment was called gone or covered. The other failure is `e2e/code.spec.ts`, which this branch doesn't touch.
 - 2026-12-28, gate on `0d9ca264`: 20 of 20, with every host. On one core of `prod`, `live-canvas.spec.ts` (5) and `building-for-agents.spec.ts` (9) pass.
 - 2026-12-28, fix review (Opus, on `0d9ca264`): 22 of 23 findings fixed, and three regressions in what `shot --live` answers. All fixed: a canvas that is removed before it asks for a context counts as the scene, a replacement counts if it joined the page after the scene did, and whether a canvas is covered is found by painting it two colours in turn, which nothing that moves can imitate. No further review, as the profile says.
+- 2026-12-28, gate on `180f4afe`: all 20 parts pass. Fourteen passed together; the other six had waited out the lock on `prod`, held by another run, and passed afterwards on the same commit.
 
 ## Follow-ups
 
