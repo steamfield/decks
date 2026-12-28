@@ -69,5 +69,8 @@
   },
   "sky": {
     "dir": "examples/why-the-sky-is-blue"
+  },
+  "straight-line": {
+    "dir": "examples/straight-line"
   }
 }

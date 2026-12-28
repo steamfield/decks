@@ -1,0 +1,10 @@
+{
+  "surfaces": { "canvas": "#fff2cf", "surface": "#fff9e9" },
+  "text": { "primary": "#112b70", "secondary": "#334c82" },
+  "accents": {
+    "blue": "#1d419d",
+    "blue-soft": "#a2c9ef",
+    "rose": "#d73510",
+    "amber": "#ffbe34"
+  }
+}

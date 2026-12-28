@@ -1,0 +1,8 @@
+@import "@steamfield/decks/kit/styles.css";
+
+[data-deck-slide] {
+  --headline-weight: 750;
+  background: var(--od-canvas);
+  color: var(--od-text);
+  font-family: var(--od-font-sans);
+}

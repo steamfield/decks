@@ -1,0 +1,65 @@
+.plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+}
+.words {
+  padding-left: 100px;
+}
+.words h1 {
+  margin: 0;
+  font-size: calc(107px * var(--deck-text-scale, 1));
+  font-weight: var(--headline-weight);
+  line-height: 1;
+  letter-spacing: -0.058em;
+  text-wrap: balance;
+}
+.words p {
+  margin: 48px 0 0;
+  font-size: calc(43px * var(--deck-text-scale, 1));
+  letter-spacing: -0.025em;
+  line-height: 1.23;
+  text-wrap: pretty;
+  color: var(--od-text-secondary);
+}
+.dial {
+  position: relative;
+  justify-self: center;
+  width: min(56cqw, 96cqh);
+  aspect-ratio: 1;
+}
+.dial > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dial img[data-shown="false"] {
+  visibility: hidden;
+}
+
+@container (aspect-ratio < 1) {
+  .plate {
+    grid-template-columns: 100%;
+    align-content: center;
+    row-gap: 120px;
+  }
+
+  .words {
+    padding: 0 110px;
+  }
+
+  .words h1 {
+    font-size: calc(min(8cqw, 5cqh) * var(--deck-text-scale, 1));
+  }
+
+  .words p {
+    font-size: calc(min(4cqw, 2.4cqh) * var(--deck-text-scale, 1));
+  }
+
+  .dial {
+    width: min(92cqw, 58cqh);
+  }
+}
