@@ -19,13 +19,17 @@ export function useLiveCanvas<S extends LiveScene>(canvas: LiveCanvas<S>): LiveC
   const { isActive, isLeaving, renderContext } = useSlide();
   const scale = useSlideScale();
   const moving = useMotionMode() === "live" && renderContext === "slide";
-  const hasCanvas = moving && isActive && !isLeaving;
+  const isCurrent = isActive && !isLeaving;
+  const hasCanvas = isCurrent && moving;
   const { status, scene } = useSyncExternalStore(host.subscribe, host.progress);
   const [element, ref] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
-    if (!moving) host.standIn();
-  }, [host, moving]);
+    if (isCurrent) return () => host.forgetStill();
+  }, [host, isCurrent]);
+  useLayoutEffect(() => {
+    if (isCurrent && !moving) host.standIn();
+  }, [host, isCurrent, moving]);
   useLayoutEffect(() => {
     if (hasCanvas) host.scale = scale;
   }, [host, hasCanvas, scale]);

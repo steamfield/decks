@@ -141,6 +141,34 @@ export function giveElementsSize(width: number, height: number) {
   return size;
 }
 
+/**
+ * Gives the deck a window to scale its 1920 x 1080 slides to, through the observer jsdom lacks.
+ * Returns a function that resizes it.
+ */
+export function giveWindowSize(width: number, height: number) {
+  let contentRect = { width, height };
+  const observers = new Set<() => void>();
+  class WindowObserver {
+    private readonly report: () => void;
+    constructor(callback: (entries: { contentRect: typeof contentRect }[]) => void) {
+      this.report = () => callback([{ contentRect }]);
+    }
+    observe() {
+      observers.add(this.report);
+      this.report();
+    }
+    disconnect() {
+      observers.delete(this.report);
+    }
+  }
+  fake(globalThis, "ResizeObserver", () => WindowObserver);
+  return (wider: number, taller: number) =>
+    act(async () => {
+      contentRect = { width: wider, height: taller };
+      for (const report of observers) report();
+    });
+}
+
 /** Hides the window or shows it, the way the browser tells the page. */
 export async function setWindowHidden(hidden: boolean) {
   fake(document, "hidden", () => hidden);

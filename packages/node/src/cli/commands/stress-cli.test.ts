@@ -7,16 +7,17 @@ import { fixture, skipBrowserTests } from "../../dev/server.test-support";
 import { runDecks } from "../cli-run.test-support";
 
 /**
- * Throws in a phone's window, and never answers again once its context is lost. Its square moves,
- * and it draws with `clear` alone, as the shared scenes do.
+ * Throws in a phone's window, never answers again once its context is lost, and draws fewer pixels
+ * when its window was hidden at first. Its square moves, and it draws with `clear` alone, as the
+ * shared scenes do.
  */
 const fragile = `import { Loose } from "./Scenes";
+const startedHidden = document.hidden;
 function draw(gl, seconds) {
   if (innerWidth === 390) throw new Error("No room for the square");
   if (!seconds) {
     gl.canvas.addEventListener("webglcontextlost", () => { for (;;); });
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    if (info && /SwiftShader/.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+    if (startedHidden) {
       gl.canvas.width = 640;
       gl.canvas.height = 360;
     }
@@ -117,8 +118,6 @@ it.skipIf(skipBrowserTests)(
         "---\nclicks: 1\n---\n<Artwork />\n\n<Fragile />\n\n<Step at={1}>Now</Step>",
     });
     const sheet = join(dir, "sheets/fragile.png");
-    // Linux already renders the normal run in software. On a Mac it starts on Metal.
-    const reduction = process.platform === "darwin" ? ", drawing 640x360" : "";
     const args = ["stress", ".", "2", "1", "--out", "sheets/fragile.png"];
     const { code, stdout, stderr } = await runDecks(dir, args);
     expect({ code, stderr, stdout: withoutRates(stdout) }).toEqual({
@@ -127,10 +126,10 @@ it.skipIf(skipBrowserTests)(
       stdout: `slide 2 click 1  normal                     live   N fps
 slide 2 click 1  after a press              live   N fps
 slide 2 click 1  after quick presses        live   N fps
-slide 2 click 1  hidden, then shown         live   N fps
+slide 2 click 1  hidden, then shown         live   N fps, drawing 640x360
 slide 2 click 1  slow load, still loading   live   N fps
 slide 2 click 1  slow load, loaded          live   N fps
-slide 2 click 1  on the CPU                 live   N fps${reduction}
+slide 2 click 1  on the CPU                 live   N fps
 slide 2 click 1  no WebGL                   check  the canvas draws nothing; look at the sheet
 slide 2 click 1  context lost               blank  The page has not answered for 20 s. Something on the slide never finishes, such as a loop in a frame or a physics step.
 slide 2 click 1  1920x1080, at once         live   N fps

@@ -301,6 +301,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     if (step === 0) return;
     const sameSlide = now?.[0] === name[0];
     // The frame's fall belongs to the click before, so a second press starts from what is on screen.
+    const interrupted = move !== null;
     stop();
     now = name;
     const state: State = STATES[name];
@@ -311,7 +312,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
     else if (step === 1) {
       const start = shownAt(name, "start");
       if (sameSlide) {
-        // Usually already there. After a quick second press the stones hurry into place first.
+        // Usually already there. After a quick second press the stones and the camera hurry into place first.
         const off = Math.max(
           ...start.stones.map(([x, y], i) => {
             const [nowX, nowY] = nth(shown.stones, i);
@@ -319,7 +320,7 @@ export async function openPlayer(canvas: HTMLCanvasElement) {
           }),
         );
         if (name === "4.2") glide({ ...start, frame: DROPPED }, SECONDS.weight, begins);
-        else if (off < 0.03) begins?.();
+        else if (off < 0.03 && !interrupted) begins?.();
         else glide(start, SECONDS.click, begins);
       } else glide(start, SECONDS.slide, begins);
     } else if (step === -1)

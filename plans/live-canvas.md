@@ -201,6 +201,7 @@ Inline while they run: `docs/guide/cli.md`, `agents.md`, "Custom motion" in `mot
 Demo: `bun run decks dev <the physics deck>`
 Depends on: phase 2
 Scaffold: e661339626d68cdc3f68f086bf10be38343b1312
+Tag: live-canvas-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -241,8 +242,8 @@ Scaffold: ba49badd77d21e453f2e7b826e3a5a2d038541c1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | running | deliver/live-canvas-4a | every row of the RFC's host table has a test |
-| b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | pending | | what jsdom can't show has a browser test |
+| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | merged | deliver/live-canvas-4a | every row of the RFC's host table has a test |
+| b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | running | deliver/live-canvas-4b | what jsdom can't show has a browser test |
 
 It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c shares no file with it, so it runs beside phase 3. Lane a has `review: lane`, because it is a public API. Lane b starts when lane a has landed. I add the exports to `packages/motion/src/index.ts`.
 
@@ -271,6 +272,22 @@ It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c sh
 - Mutations the tests must catch: the still's timer stopping when `open` resolves; `start(true)` called before the still has faded in; the canvas visible before the first frame; the timer running while the window is hidden; `scene` given to a neighbour; the probe letting go when the still comes up; a trial that didn't help being kept.
 - Out of scope: closing a canvas, opening again after a failure, a second option, anything in a deck, the docs, exports (they are in `index.ts` already).
 - Done when: `rr rd-test packages/motion/src/live-canvas` passes, with typecheck and lint. Then put the host under the physics deck in your worktree without committing it, enough to see slides 1 and 2 run, and run `bun run decks stress arch 2` on this Mac: no `blank`. Report what felt wrong about the interface while you did that, since this is the only moment it is cheap to change.
+
+#### Lane 4/b brief: what jsdom can't show about the host
+
+- Goal: `e2e/live-canvas.spec.ts`, a browser test of a fixture deck in `e2e/fixtures/live-canvas/` whose slides share one canvas through `useLiveCanvas`. Its server comes from `deckServer`, laid out like `e2e/fixtures/live-change/`.
+- The fixture: a module with one `createLiveCanvas`, whose scene draws with `clear` and `scissor` alone so it is fast without a GPU, and draws something whose shape can be measured, such as a square in the middle of the picture on a coloured ground, never in one of the page's own colours. A component in the shape of the RFC's `Room.tsx`: the still is an `<img>`, in the page from the start, hidden while the canvas is live or opening, faded in within `duration.slow` when `state` is `still`. The still is another colour than the scene, so a pixel says which of the two is up. Three slides: two with the canvas, one without. `transition: "cut"`.
+- Test cases, each on what a person would see, in pixels where the claim is about paint:
+  - The square is square, and in the middle, at 1280x720, at 1024x768 and at 390x844, and after a change from one to another while the scene runs. Allow 2 px.
+  - No frame without a picture when the size changes. Record it in the page: every animation frame after the resize, read the pixel in the middle of the composited page, not of the canvas alone. If that can't be read in the page, use a screencast or say what you used. The near miss that shows the test works: a scene that clears when it is resized and draws a frame later fails it (try it, don't commit it).
+  - The still has loaded before it shows: with the scene never drawing, at the first moment the still is visible its image is `complete` with a natural width. The image's response is held back in the test for less than `stillAfter`.
+  - Going from the first slide with the canvas to the second and back keeps the one canvas element, and shows no frame of either still.
+  - A lost context puts the still up, and the page has no canvas afterwards. The next slide with the canvas shows its still too.
+- Rules: AGENTS.md "Testing", `.claude/rules/testing.md` and the skill `ce:writing-tests` if you have it. Nothing may depend on the machine's speed. Never sleep: record in the page, then assert after `settled()` or a sentinel.
+- Mutations the tests must catch: `scene.resize` called with the width and height swapped; `resize` applied a frame before `draw` rather than in the same tick; the still mounted only when `state` is `still`; the canvas made again for each slide.
+- A fault you find in the host is a finding: say what happens and leave the host alone.
+- Out of scope: anything `packages/motion/src/live-canvas/*.test.tsx` already covers, the real decks, docs.
+- Done when: `rr rd-e2e -- live-canvas.spec.ts --repeat-each=5` passes, and once more on one core with `rr run --host prod "taskset -c 0 bun run test:e2e live-canvas.spec.ts"`. Typecheck and lint pass.
 
 ### Phase 5: decks on the host
 
@@ -315,6 +332,8 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, what its findings change. Tools: `stress` presses to the click, prints a smaller canvas, and says to look at every picture (lane 3/c). Skill: hide the still once the canvas is live, so that `stress` can say `still`; stay busy until the scene opens or fails; film an arrival with plain `film`; run the simulation before writing the headline; a gap between bodies that start in contact; two thresholds for a slow machine; a script for the stills. Host: `settled()` waits until the scene opens or fails, not until the still comes up. Nothing: `useSlide` giving the direction, `"type": "module"` in `decks new`, `stress --all` (a shell loop does it). `reference.py` already converts the lens shift, so only a comment.
 - 2026-12-27, gate on `ba49badd` (phase 2, the arch deck, the host's stubs): 20 of 20 parts passed. Looked at a film of all nine clicks of the arch deck after its floor moved: nothing sinks, and the arrivals join up.
 - 2026-12-27, lane 6/a started early on `deliver/live-canvas-6a`: `examples/why-the-sky-is-blue`, seven slides, with its scene, stills, words and sources done and its canvas waiting for the host.
+- 2026-12-27, lane 3/c landed. A press that leaves the slide unlike its normal run is `check`: 11.4% of the slide on the arch with its fault put back, 0 to 0.4% on seven healthy clicks. Gate on `c0cdc61f`: 20 of 20 parts.
+- 2026-12-27, phase 3 review (Opus): six findings, all hold. Fixed now: two quick presses into the arch's slide 4 left the camera between two views; `stress` didn't wait for a scene that opens late after a press; a scene that drifts for as long as it is up was called different, so a moving scene is watched for 12 s before it is; and the CLI test's smaller canvas now shows on every system. Left to 5/b, because the host replaces that code: the arch's retry after a resize, and its old frame over the still when motion is reduced mid-talk. Not changed: `stress` presses back and forth over one step, so it misses a fault that needs two steps in a row, like the arch's. To decide in phase 6.
 
 ## Follow-ups
 

@@ -379,10 +379,10 @@ A slide sees `late` and `failed` as `still`.
 | `stillAfter` passes with nothing drawn, whether or not `open` has resolved | The still comes up. `settled()` goes on waiting for the scene. `start(true)` is called before the next `draw`, once the still has faded in |
 | The canvas isn't `live` | It is in the page with `visibility: hidden`, so an empty canvas never covers the still |
 | The window is hidden while it opens | The timer stops until the window is visible |
-| The view is the overview, presenter or print, or motion is instant | `still`. An open canvas stops drawing. Going live again calls `start(true)`. |
+| The view is the overview, presenter or print, or motion is instant | `still`. An open canvas stops drawing. Going live again on the same slide calls `start(true)`. |
 | A neighbour is mounted off screen | `opening`, or `still` once the canvas has failed, and never `scene` |
 | Opening fails, a frame throws, or the context is lost | `still` until the page reloads. The canvas is taken out of the page, with one console warning: "The live room is not available, so slides show stills." and the cause. |
-| Frames are slow | Draws fewer pixels in steps of 0.75, down to 1280 × 720 in total. A step that doesn't help is undone. |
+| Frames are slow | Draws fewer pixels in steps of 0.75 of each side, down to 1280 × 720 in total. A step that doesn't help is undone. |
 | Frames take over 125 ms, at the smallest size or where a smaller size doesn't help | The same as a failure |
 | The next slide uses the same canvas | Moves it there. The scene keeps running. |
 | Two slides are active, during a live transition | The arriving slide has it and the leaving one shows its still. A deck that shares a canvas between slides sets `transition: "cut"`. |

@@ -20,6 +20,9 @@ export interface Reference {
 }
 
 const NOISE_MS = 1000;
+/** How long a moving scene is watched, and how often, before it is called different. */
+const DRIFT_LOOKS = 6;
+const DRIFT_MS = 2000;
 
 /** What a picture shows, and the picture. */
 export interface Look extends Answer {
@@ -54,8 +57,20 @@ export async function lookAt(
   if (due === "emptied") return { ...look, ...emptiedAnswer(look) };
   if (due !== "pressed") return look;
   const difference = await slide.pixels.changedSlide(normal.picture, look.picture);
-  const answer = pressedAnswer(look, difference, normal.noise);
+  let answer = pressedAnswer(look, difference, normal.noise);
+  if (answer.answer === "check" && normal.moving)
+    answer = pressedAnswer(look, difference, await drift(slide, look.picture));
   return answer.answer === "live" ? look : { ...answer, picture: look.picture };
+}
+
+/** The most of a slide that changes by itself in the time it takes to reach it with keys. */
+async function drift({ page, pixels }: OpenSlide, from: Buffer): Promise<number> {
+  let most = 0;
+  for (let look = 0; look < DRIFT_LOOKS; look++) {
+    await sleep(DRIFT_MS);
+    most = Math.max(most, await pixels.changedSlide(from, await answered(page.screenshot())));
+  }
+  return most;
 }
 
 async function measure(
