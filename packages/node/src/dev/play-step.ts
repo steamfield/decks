@@ -103,7 +103,11 @@ async function prepare(page: Page, position: string, clock: StepClock, advanced:
   await catchUp(page);
 }
 
-async function press(page: Page, name: string, { from, to }: Step) {
+/**
+ * Presses the key for a step and returns the transition it started.
+ * @throws {DeckError} When the key reaches another position.
+ */
+export async function press(page: Page, name: string, { from, to }: Step) {
   const forward = to.slide > from.slide || (to.slide === from.slide && to.click > from.click);
   const key = forward ? "ArrowRight" : "ArrowLeft";
   await page.keyboard.press(key);
