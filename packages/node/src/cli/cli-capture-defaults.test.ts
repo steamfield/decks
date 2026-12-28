@@ -37,6 +37,16 @@ describe.skipIf(skipBrowserTests)("capture defaults", () => {
   });
 });
 
+it.skipIf(skipBrowserTests)("names an output path that shot can't write to", async () => {
+  const { dir } = await fixture(onTestFinished, { "sheets/readme.txt": "in the way" });
+  const out = "sheets/readme.txt/one.png";
+  const { code, stdout, stderr } = await runDecks(dir, ["shot", ".", "1", "--out", out]);
+  expect({ code, stdout }).toEqual({ code: 1, stdout: "" });
+  expect(stderr).toMatch(
+    /^decks shot: Cannot use "sheets\/readme\.txt.*Check the path and its permissions\.\n$/,
+  );
+});
+
 it("rejects a nonnumeric shot width with the offending value", async () => {
   const { dir } = await fixture(onTestFinished);
   const result = await runDecks(dir, ["shot", ".", "1", "--width", "abc"]);

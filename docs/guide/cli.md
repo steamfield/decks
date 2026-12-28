@@ -141,11 +141,13 @@ The stills show only the start and end of the step. To check the motion between 
 
 Plain `film` stops when the slide settles. A scene that keeps drawing goes on after that, so film it for a set time instead, from 1 to 30 seconds. The frames are evenly spaced and labelled with their time.
 
-Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before. With a click, it opens the slide one click earlier, lets the scene run for two seconds, presses the key and films from there.
+Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before: for that, use plain `decks film <deck> <slide> 0`. With a click, it opens the slide one click earlier, lets the scene run for two seconds, presses the key and films from there.
 
 `--frames`, `--out`, `--width` and `--height` work as usual. `--all`, `--back` and `--video` can't be combined with it. If the canvas hasn't drawn after 10 seconds, the command says so and exits 1.
 
 The page's clock moves only when film moves it, so the same scene gives the same frames, as long as everything in it follows that clock. A scene that uses `Math.random` without a seed won't repeat, and a worker keeps its own time. CSS animations that loop forever look frozen here too.
+
+A scene that repeats can also look frozen. Ten frames in ten seconds of a pendulum that swings once a second all catch it at the same point. Before you call a scene still, film it again with another `--frames` or `--seconds`.
 
 ## `decks stress <deck> [slide] [click] [--all] [--out stress.png]`
 
@@ -232,7 +234,7 @@ slide 4 click 2: 700 ms, 3 moved
 | `overlap` | Two pieces of text overlap while both can be read. |
 | `together` | Three or more elements start on the same frame. |
 | `jump` | An element covers more than a third of its path in one frame. |
-| `same-time` | The states before and after the click are set at the same moment, so the change cannot animate. |
+| `same-time` | The states before and after the click are set at the same moment, so the change cannot animate. Not reported on a slide with a canvas, which may be what moved. |
 
 A finding is not always a fault, since a slide may need a long step. Film the step (`decks film <deck> 4 2`) and judge it by eye. A canvas is listed as `drawn surface, motion not measured`, because inspect cannot tell what moved inside it. If a step cannot be traced, the report says so in its place, the rest still run, and the command exits 1.
 

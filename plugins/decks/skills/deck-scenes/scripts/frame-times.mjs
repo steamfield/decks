@@ -5,7 +5,8 @@
  *   node frame-times.mjs http://localhost:3030/#/4 [presses] [width] [height]
  *
  * Under 16.7 ms holds 60 frames a second. Leave room, because a second screen and a screen share cost
- * some. Close other programs first: whatever else uses the GPU counts too.
+ * some. Close other programs first: whatever else uses the GPU counts too. It stops if the slide shows
+ * a still, because a still's frames cost nothing.
  */
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -16,6 +17,8 @@ const decks = createRequire(
 );
 const { chromium } = decks("playwright-core");
 const [url, presses = 0, width = 1920, height = 1080] = process.argv.slice(2);
+if (/[?&]motion=instant/.test(url))
+  throw new Error(`${url} turns motion off, so it shows stills. Leave out motion=instant.`);
 
 const browser = await chromium.launch({
   args: [
@@ -59,6 +62,15 @@ const report = async (name) => console.log(`${name}: ${(await average()).toFixed
 
 await page.evaluate("window.__deck.settled()");
 await page.waitForTimeout(3000); // the scene may still be choosing a size
+const running = await page.evaluate(() =>
+  [...document.querySelectorAll("canvas")].some((canvas) =>
+    canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+  ),
+);
+if (!running) {
+  await browser.close();
+  throw new Error(`${url} has no canvas to time. Check that decks shot --live says live.`);
+}
 await report("at rest");
 for (let press = 1; press <= +presses; press++) {
   await page.keyboard.press("ArrowRight");

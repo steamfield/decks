@@ -18,7 +18,7 @@
 - `decks inspect` checks four slides at a time. A deck of 85 slides takes about a third as long.
 - New `data` tokens for charts: `mark-width`, `mark-cap`, `mark-radius` and `line-weight`.
 - `decks inspect` notes text with too little contrast against what is behind it, measured from pictures of the slide. Notes don't change the exit code.
-- `decks build`, and every command that builds first, names the package or file when a deck imports one it can't find. It used to call that a bug in Decks.
+- `decks build`, and every command that builds first, names the package or file when a deck imports one it can't find, and the line of a syntax error in any of the deck's modules. An output path that can't be written is named too. All of these used to be called bugs in Decks.
 - The `building-a-deck` skill ends with an audience review, where a fresh agent reads the deck as someone in the room.
 - `decks shot --live` takes a picture of a slide with its canvas running and says whether it is `live`, `still` or `blank`. It works on any renderer, because it hides everything but the canvas and looks at what is left.
 - `decks film --seconds 5` films a scene for a set time. Plain `film` stops when the slide settles, so it missed a scene that goes on after that.

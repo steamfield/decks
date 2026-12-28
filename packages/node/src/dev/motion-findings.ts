@@ -128,7 +128,9 @@ export function motionFindings(trace: StepTrace): MotionFinding[] {
   findings.push(...collisions(trace));
   // A morphing click swaps the page at once and lets the browser's snapshots do the moving.
   const snapshot = trace.transition === "snapshot";
-  if (click && !snapshot && moving.length && moving.every((t) => t.stop === 0)) {
+  // A canvas may have moved with the click, and inspect can't see that it did.
+  const measured = !trace.surfaces.length;
+  if (click && !snapshot && measured && moving.length && moving.every((t) => t.stop === 0)) {
     findings.push({
       kind: "same-time",
       start: 0,

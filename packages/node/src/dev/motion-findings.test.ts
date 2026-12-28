@@ -79,6 +79,11 @@ it("distinguishes an immediate pose change from a slide cut", () => {
   expect(kinds({ tracks: [bar], to: { slide: 2, click: 0 } })).toEqual([]);
   expect(kinds({ tracks: [bar], transition: "snapshot" })).toEqual([]);
 });
+it("leaves a caption that changes at once beside a canvas alone", () => {
+  const caption = { ...track(1, 0), stop: 0, path: [pose(-1, 0), { ...pose(0, 0), text: "Next" }] };
+  expect(kinds({ tracks: [caption] })).toEqual(["same-time"]);
+  expect(kinds({ tracks: [caption], surfaces: ["canvas"] })).toEqual([]);
+});
 
 it("groups simultaneous line collisions and leaves settled title styling out of the opening", () => {
   const overlaps = [

@@ -145,6 +145,43 @@ export function missingImport(error: unknown): DeckError | undefined {
   return undefined;
 }
 
+/**
+ * The author's mistake behind a failed build that could not parse one of their modules. Undefined for
+ * any other failure, and for a module of an installed package.
+ */
+export function syntaxError(error: unknown): DeckError | undefined {
+  for (const child of hasErrors(error) ? error.errors : [error]) {
+    if (!(child instanceof Error)) continue;
+    // The file and the position are only in the text: "[plugin] What is wrong", then a drawing of the line.
+    const [, problem, file, line, column] =
+      stripVTControlCharacters(child.message).match(
+        /^\[builtin:vite-transform\] (.+)\n\s*╭─\[ (.+):(\d+):(\d+) \]/,
+      ) ?? [];
+    if (!problem || !file || /[\\/]node_modules[\\/]/.test(file)) continue;
+    return new DeckError(
+      `${problem}${/[.!?]$/.test(problem) ? "" : "."} Check the syntax.`,
+      file,
+      { line: Number(line), column: Number(column) },
+      { cause: error },
+    );
+  }
+  return undefined;
+}
+
+/** What the system said about a file or folder it would not read or write, such as a wrong --out. */
+export function fileError(error: unknown): DeckError | undefined {
+  if (!(error instanceof Error) || !("code" in error) || !("path" in error)) return undefined;
+  if (typeof error.code !== "string" || typeof error.path !== "string") return undefined;
+  if (!["EACCES", "EEXIST", "EISDIR", "ENOSPC", "ENOTDIR", "EPERM", "EROFS"].includes(error.code))
+    return undefined;
+  return new DeckError(
+    `Cannot use ${JSON.stringify(displayPath(error.path))}: ${error.message}. Check the path and its permissions.`,
+    undefined,
+    undefined,
+    { cause: error },
+  );
+}
+
 function hasErrors(error: unknown): error is { errors: unknown[] } {
   return (
     typeof error === "object" && error !== null && "errors" in error && Array.isArray(error.errors)

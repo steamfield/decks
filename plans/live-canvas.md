@@ -295,6 +295,7 @@ It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c sh
 Demo: `bun run decks dev agents`, cover to close and back
 Depends on: phase 4
 Scaffold: 75c17fab7e5d048288fdd90ce0a492b13b15ec90
+Tag: live-canvas-phase-5
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -336,8 +337,10 @@ Depends on: phase 5
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/why-the-sky-is-blue/, decks.json, bun.lock, README.md, AGENTS.md, docs/guide/motion.md | the guide and the skill | | inline | running | deliver/live-canvas-6a | the deck ships, with a list of what got in my way |
-| b | M | examples/straight-line/ | the guide and the skill | | astra | running | deliver/live-canvas-6b | the deck ships, with a list of what got in its way |
+| a | M | examples/why-the-sky-is-blue/, decks.json, bun.lock, README.md, AGENTS.md, docs/guide/motion.md | the guide and the skill | | inline | merged | deliver/live-canvas-6a | the deck ships, with a list of what got in my way |
+| b | M | examples/straight-line/ | the guide and the skill | | astra | merged | deliver/live-canvas-6b | the deck ships, with a list of what got in its way |
+| c | L | packages/node/src/cli/commands/film-deck.test.ts, packages/node/src/cli/commands/film-fallback.test.ts, packages/node/src/cli/commands/film-seconds-cli.test.ts, packages/node/src/cli/commands/film-video.test.ts, packages/node/src/cli/commands/film.test.ts, packages/node/src/cli/commands/film.ts, packages/node/src/cli/commands/shot-live.test.ts, packages/node/src/cli/commands/shot.ts, packages/node/src/cli/commands/stress-cli.test.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/dev/browser.test.ts, packages/node/src/dev/browser.ts, packages/node/src/dev/film-seconds.test.ts, packages/node/src/dev/film-seconds.ts, packages/node/src/dev/live-shot.ts, packages/node/src/dev/pixels.ts, packages/node/src/dev/scene-decks.test-support.ts, packages/node/src/dev/scene-state.ts, packages/node/src/dev/scene.test.ts, packages/node/src/dev/scene.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-look.ts, packages/node/src/dev/stress-plan.ts, packages/node/src/dev/stress-press.test.ts, packages/node/src/dev/stress.test-support.ts, packages/node/src/dev/stress.test.ts, packages/node/src/dev/stress.ts | the QA report | the seven rules of its brief | astra | running | deliver/live-canvas-7a | its brief |
+| d | S | packages/node/src/dev/motion-findings.ts, packages/node/src/dev/motion-findings.test.ts, packages/node/src/dev/errors.ts, packages/node/src/dev/errors-messages.test.ts, packages/node/src/dev/server.ts, packages/node/src/cli/cli-command.ts, packages/node/src/cli/cli-capture-defaults.test.ts, docs/, plugins/, CHANGELOG.md | the QA report | one for each error message, one for the caption | inline | merged | deliver/live-canvas | the report's 4, 7, 8, 10 and the caption |
 
 Each deck is renamed for its subject once it has one. A third agent, Astra, then does QA on the tools as a user, on all the decks with a scene, and reports. Its findings and both lists are triaged like review findings and fixed before the final review.
 
@@ -374,6 +377,8 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, gate on `24b5b519`: 19 of 20. `plugin-binding.test.ts` ("a separate WebSocket port...") lost a race: it asks for a free port and opens it later, and something else on the mini took it in between. This branch doesn't touch it.
 - 2026-12-27, phase 5 review (Opus): three findings. Two rules of the night drive had no test (back to lane 5/a). A slide first reached through the overview has no sunrise, because the scene takes over from the still there: accepted, and written in `DESIGN.md` and the RFC. The arch used `3.1` for the scene and `3-1` for the still, and names from the deleted stage: now one `view`, and `createArch` in `arch-scene.ts`.
 - 2026-12-27, from both example decks: `stress` prints each line as it comes, does every click of a slide when none is named, and the deck with `--all`, into a folder. It is `film`'s grammar.
+- 2026-12-27, QA report (Astra, on `6955790a`): it would use the host, `shot --live`, `film --seconds` and `stress` for its next deck, and wouldn't trust a passing `stress` without the sheets. Ten findings. To lane c: (1) a scene that throws loses its canvas, so `stress --all` passed over it and exited 0; (2) the host's own warning never reaches the reader, and `film --seconds` passed with ten stills; (3) a wrong picture after a press hides behind a large moving part; (5) a covered canvas counts as live; (6) a canvas that ignores a resize goes unnoticed; and from my list, quick presses over two clicks. To lane d: (4) a syntax error and an output path that can't be written were called bugs in Decks; (7) ten frames in ten seconds of a two-second swing look frozen; (8) `frame-times.mjs` times a slide without a scene; (10) click 0 with `--seconds`; and the caption that changes at once beside a canvas that moves, which both decks' agents met. (9) was a merge marker of mine in the guide. Not taken: pairing live and still pictures for every click, because the sheets show it.
+- 2026-12-27, phase 5: gate 20 of 20 on `95c2b578`, tagged. The sky deck's `stress --all` came out clean on every slide.
 
 ## Follow-ups
 

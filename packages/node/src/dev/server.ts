@@ -20,7 +20,7 @@ import { startRemoteServer } from "../remote/remote-server";
 import { liveTerm } from "../term/plugin";
 import { launchBrowser, openBuiltDeck, waitForCapture } from "./browser";
 import type { ResolvedDeck } from "./config";
-import { DeckError, displayPath, missingImport } from "./errors";
+import { DeckError, displayPath, missingImport, syntaxError } from "./errors";
 import { createDeckPlugins, reactDecks } from "./plugins";
 import { PUBLIC_SPECIFIERS } from "./specifiers";
 
@@ -177,7 +177,7 @@ export async function build(
       rolldownOptions: { input: resolve(deck.dir, "index.html") },
     },
   }).catch((cause: unknown) => {
-    throw missingImport(cause) ?? cause;
+    throw missingImport(cause) ?? syntaxError(cause) ?? cause;
   });
   if (options.ogImage !== false) {
     try {

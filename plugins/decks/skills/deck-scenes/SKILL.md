@@ -42,7 +42,7 @@ decks shot <deck> <slide> [click] --live        # the scene, and whether it is l
 decks film <deck> <slide> [click] --seconds 5   # frames over time, evenly spaced
 ```
 
-Put the picture next to the reference and write down every difference you see before you change anything. Then fix the largest. [looking.md](references/looking.md) lists what to look for and the shader mistakes that cause it. Film each click, and at least 5 seconds of the scene doing nothing. `--seconds` opens click 0 directly, so film an arrival from the slide before with plain `decks film <deck> <slide> 0`.
+Put the picture next to the reference and write down every difference you see before you change anything. Then fix the largest. [looking.md](references/looking.md) lists what to look for and the shader mistakes that cause it. Film each click, and at least 5 seconds of the scene doing nothing. `--seconds` opens click 0 directly, so film an arrival from the slide before with plain `decks film <deck> <slide> 0`. If every frame looks the same, film again with another `--frames`: a swing can line up with the frames and look frozen.
 
 ## 6. Break it
 
