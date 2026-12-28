@@ -5,7 +5,7 @@
  * a page pixel is about 4 mm; depth runs from the wall (0) to the viewer. Light is linear. The holes
  * are a drawing (`uHoles`), and that one drawing decides what is seen through the wall, what lands on
  * the floor and where the haze lights up. Words painted across a hole are flush with the wall's face
- * and keep light out of the room, so there is a second drawing without them (`uPassing`).
+ * and keep light out of the room: a second drawing, `uPassing`, is the holes less those words.
  */
 import { PAGE, REGION } from "../scene";
 
