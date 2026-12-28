@@ -109,8 +109,11 @@ tasks:
     run: bun run test --shard=7/8
   rd-check-unit-8:
     run: bun run test --shard=8/8
+  # The WebGL decks' specs come first by name. Without a GPU, prod draws them on the CPU, and with
+  # six workers doing that at once this shard took 25 minutes there and failed (2 on a Mac).
   rd-check-e2e-1:
     run: bun run test:e2e --shard=1/10 --workers=33%
+    hosts: [m4-mini, m1-mini, mbp]
   rd-check-e2e-2:
     run: bun run test:e2e --shard=2/10 --workers=33%
   rd-check-e2e-3:
