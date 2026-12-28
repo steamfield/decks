@@ -105,6 +105,20 @@ export const Striped = () => (
   }} />
 );
 
+/** Asks for a file on its click and for another a while later, and shows a bar for each. */
+export function Orders() {
+  const { clicks } = useSlide();
+  const [bars, setBars] = useState(0);
+  useEffect(() => {
+    if (!clicks) return;
+    let later;
+    const order = () => fetch("model.txt").then(() => setBars((count) => count + 1));
+    order().then(() => { later = setTimeout(order, 300); });
+    return () => clearTimeout(later);
+  }, [clicks]);
+  return <div style={{ position: "absolute", left: 0, bottom: 0, height: 80, width: bars * 50 + "%", background: "teal" }} />;
+}
+
 /** Its code can't be loaded. */
 export function Missing() {
   useEffect(() => { void import(/* @vite-ignore */ "./gone.js"); }, []);
@@ -211,6 +225,7 @@ const slides = {
   "2d": "<Flat />",
   loads: "<Loose file='model.txt' />",
   busy: "---\nclicks: 1\n---\n<Loose busy />\n\n<Step at={1}>One click in</Step>",
+  "loads on a click": "---\nclicks: 1\n---\n<Loose />\n\n<Orders />",
   imports: "<Imports />",
   "chart and late": "<Chart />\n\n<Imports file='model.txt' />",
   "imports nothing": "<Missing />",

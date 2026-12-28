@@ -59,6 +59,30 @@ ${join(dir, "stress.png")}
 );
 
 it.skipIf(skipBrowserTests)(
+  "reports a deck that does not start without WebGL, and goes on",
+  { timeout: 180_000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, {
+      ...sceneDeck(["loose on white"]),
+      "layers/above.tsx": `if (!document.createElement("canvas").getContext("webgl"))
+  throw new Error("This deck needs WebGL");
+export default () => null;`,
+    });
+    const { code, stdout, stderr } = await runDecks(dir, ["stress", ".", "1"]);
+    expect({ code, stderr }).toEqual({
+      code: 1,
+      stderr: `decks stress: Blank: no WebGL; context lost. Sheet: ${join(dir, "stress.png")}.\n`,
+    });
+    const lines = stdout.split("\n");
+    const failed = lines.findIndex((line) => line.includes("no WebGL"));
+    expect(lines[failed]).toBe(
+      "slide 1  no WebGL                   blank  the deck did not start: This deck needs WebGL",
+    );
+    expect(lines.slice(failed + 1).filter((line) => line.startsWith("slide 1"))).toHaveLength(7);
+  },
+);
+
+it.skipIf(skipBrowserTests)(
   "goes on after a page that hangs or throws, writes the sheet, and then fails naming the pictures",
   { timeout: 240_000 },
   async () => {

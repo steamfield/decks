@@ -126,6 +126,33 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
     },
   );
 
+  it("films a click that loads files the same on a slow network", async () => {
+    const times = [0, 250, 1000];
+    const quick = await film("loads on a click", times, 1);
+    const slow = await film("loads on a click", times, 1, async (page) => {
+      await page.route("**/model.txt", async (route) => {
+        for (let i = 0; i < 12; i++) await catchUp(page);
+        await route.fallback();
+      });
+    });
+    expect(slow).toEqual(quick);
+    // How far the teal bar at the bottom reaches: half the slide for each file.
+    const bar = quick.map((frame) => {
+      const { data, width, height } = PNG.sync.read(frame);
+      const row = [...data.subarray(width * (height - 10) * 4, width * (height - 9) * 4)];
+      return row.filter((red, i) => i % 4 === 0 && red < 64).length / width;
+    });
+    expect(bar).toEqual([0.5, 0.5, 1]);
+  });
+
+  it("names a file that is still loading after 30 seconds", { timeout: 120_000 }, async () => {
+    await expect(
+      film("loads", [0], 0, async (page) => {
+        await page.route("**/model.txt", () => {});
+      }),
+    ).rejects.toThrow(/^Still loading http:\/\/\S+\/model\.txt after 30 s\.$/);
+  });
+
   it("names the live shot command when the canvas stays black", { timeout: 120_000 }, async () => {
     const slide = slideWith("black");
     await expect(film("black", [0])).rejects.toThrow(

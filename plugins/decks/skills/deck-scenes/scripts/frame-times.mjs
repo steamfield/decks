@@ -7,10 +7,13 @@
  * Under 16.7 ms holds 60 frames a second. Leave room, because a second screen and a screen share cost
  * some. Close other programs first: whatever else uses the GPU counts too.
  */
+import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-const decks = createRequire(join(process.cwd(), "node_modules/@steamfield/decks/package.json"));
+const decks = createRequire(
+  realpathSync(join(process.cwd(), "node_modules/@steamfield/decks/package.json")),
+);
 const { chromium } = decks("playwright-core");
 const [url, presses = 0, width = 1920, height = 1080] = process.argv.slice(2);
 

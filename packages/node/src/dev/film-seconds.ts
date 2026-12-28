@@ -1,6 +1,6 @@
 /** Films a running scene on one continuous page clock, starting at its first picture or a key press. */
 import { writeFile } from "node:fs/promises";
-import type { Page, Request } from "playwright-core";
+import type { Page, Request, Route } from "playwright-core";
 import { launchBrowser, openBuiltPage } from "./browser";
 import { contactSheet } from "./contact-sheet";
 import { DeckError } from "./errors";
@@ -62,13 +62,29 @@ export async function filmSeconds(
   }
 }
 
+/** The scripts, fetches and models a page asks for. */
+interface Requests {
+  /** Undefined when none is on its way. */
+  arrival(): Promise<void> | undefined;
+  /** Moves page time, and keeps back what is asked for meanwhile until time stands still again. */
+  runFor(ms: number): Promise<void>;
+}
+
+const LOADS = ["script", "fetch", "xhr"];
+
 /** Tracks each request from its start, including scripts requested during navigation. */
-function watchRequests(page: Page, fail: (error: DeckError) => void) {
+async function watchRequests(page: Page, fail: (error: DeckError) => void): Promise<Requests> {
+  const held: Route[] = [];
+  let running = false;
+  await page.route("**/*", async (route) => {
+    if (running && LOADS.includes(route.request().resourceType())) held.push(route);
+    else await route.continue();
+  });
   const pending = new Map<Request, ReturnType<typeof setTimeout>>();
   let idle: Promise<void> | undefined;
   let resume: (() => void) | undefined;
   page.on("request", (request) => {
-    if (!["script", "fetch", "xhr"].includes(request.resourceType())) return;
+    if (!LOADS.includes(request.resourceType())) return;
     if (!pending.size)
       idle = new Promise<void>((resolve) => {
         resume = resolve;
@@ -90,7 +106,24 @@ function watchRequests(page: Page, fail: (error: DeckError) => void) {
     for (const timer of pending.values()) clearTimeout(timer);
     resume?.();
   });
-  return () => (pending.size ? idle : undefined);
+  return {
+    arrival: () => (pending.size ? idle : undefined),
+    async runFor(ms) {
+      running = true;
+      await answered(page.clock.runFor(ms));
+      running = false;
+      await Promise.all(held.splice(0).map((route) => route.continue()));
+    },
+  };
+}
+
+/** Lets everything that comes in real time arrive, while page time stands still. */
+async function caughtUp(page: Page, requests: Requests) {
+  await answered(catchUp(page));
+  for (let next = requests.arrival(); next; next = requests.arrival()) {
+    await next;
+    await answered(catchUp(page));
+  }
 }
 
 function failure(dir: string, message: string, cause?: Error) {
@@ -114,13 +147,13 @@ export async function captureScene(
   const failed = new Promise<never>((_, reject) => {
     fail = reject;
   });
-  let loading: ReturnType<typeof watchRequests>;
+  let requests: Requests;
   async function record() {
     const { page, close } = await open(async (page) => {
       progress.page = page;
       // Let the request timer name a stalled script before navigation itself times out.
       page.setDefaultNavigationTimeout(0);
-      loading = watchRequests(page, fail);
+      requests = await watchRequests(page, fail);
       page.on("pageerror", (error) => fail(failure(dir, error.message, error)));
       page.on("console", (message) => {
         if (message.type() === "error") fail(failure(dir, message.text()));
@@ -131,8 +164,8 @@ export async function captureScene(
     try {
       const clock = await answered(stepClock(page, step.to.slide));
       try {
-        await firstDrawing(page, clock, pixels, dir, step.to.slide, progress, loading);
-        return await framesAt(page, clock, dir, step, times, progress);
+        await firstDrawing(page, clock, pixels, dir, step.to.slide, progress, requests);
+        return await framesAt(page, clock, dir, step, times, progress, requests);
       } finally {
         await clock.dispose();
       }
@@ -155,23 +188,18 @@ async function firstDrawing(
   dir: string,
   slide: number,
   progress: Progress,
-  loading: () => Promise<void> | undefined,
+  requests: Requests,
 ) {
   // The paused clock can start partway through a frame. Keep Date (gsap) and
   // performance (animation frames) on the same millisecond from the first tick.
   const offset = Math.round(await answered(page.evaluate<number>("performance.now()")));
   const end = offset + PATIENCE;
   for (;;) {
-    await answered(catchUp(page));
-    const request = loading();
-    if (request) {
-      await request;
-      continue;
-    }
+    await caughtUp(page, requests);
     await answered(clock.seek(progress.time));
     const scene = await sceneState(page, pixels);
     if (scene.crash) throw failure(dir, scene.crash);
-    if (loading()) continue;
+    if (requests.arrival()) continue;
     if (scene.drawing === "picture") return;
     if (progress.time >= end) {
       if (!scene.kind && !scene.asked)
@@ -187,7 +215,7 @@ async function firstDrawing(
       progress.time = offset;
     }
     const ms = Math.min(FRAME - (progress.time % FRAME), end - progress.time);
-    await answered(page.clock.runFor(ms));
+    await requests.runFor(ms);
     progress.time += ms;
     progress.moved?.();
   }
@@ -199,13 +227,14 @@ async function advance(
   progress: Progress,
   target: number,
   dir: string,
+  requests: Requests,
 ) {
   do {
     const ms = Math.min(CHUNK, target - progress.time);
-    if (ms) await answered(page.clock.runFor(ms));
+    if (ms) await requests.runFor(ms);
     progress.time += ms;
     progress.moved?.();
-    await answered(catchUp(page));
+    await caughtUp(page, requests);
     await answered(clock.seek(progress.time));
     const { crash } = await findScene(page);
     if (crash) throw failure(dir, crash);
@@ -219,17 +248,18 @@ async function framesAt(
   step: Step,
   times: number[],
   progress: Progress,
+  requests: Requests,
 ) {
   const { slide, click } = step.to;
   if (click) {
-    await advance(page, clock, progress, progress.time + BEFORE_CLICK, dir);
+    await advance(page, clock, progress, progress.time + BEFORE_CLICK, dir, requests);
     await answered(press(page, `slide ${slide} click ${click}`, step));
   }
   progress.pass = "capture";
   const start = progress.time;
   const frames: Buffer[] = [];
   for (const time of times) {
-    await advance(page, clock, progress, start + time, dir);
+    await advance(page, clock, progress, start + time, dir, requests);
     frames.push(await answered(page.screenshot()));
   }
   return frames;

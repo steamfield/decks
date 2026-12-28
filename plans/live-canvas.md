@@ -120,6 +120,7 @@ Test cases, each against a built fixture deck:
 Demo: `bun run decks film ax 19 1 --seconds 5` and `bun run decks stress ax 19`
 Depends on: phase 1
 Scaffold: 906bcbbf12984f5cda56798994163f024b94ea0e
+Tag: live-canvas-phase-2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -202,7 +203,7 @@ Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | plugins/decks/skills/deck-scenes/ | RFC section 3 | | inline | pending | | the Blender and timing scripts run |
+| a | M | plugins/decks/skills/deck-scenes/ | RFC section 3 | | inline | merged | | the Blender and timing scripts run |
 | b | M | examples/physics/ | only the packed package and the skill | | opus | running | | RFC item 6; the findings are written into the RFC |
 
 Lane b runs in an empty folder outside the repo, after lane a, and gets no pointer to the room, the night drive or the RFC. I copy the deck in and register it.
@@ -256,6 +257,7 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, lane 2/b landed. Accepted: a failed page's remaining pictures are `skipped`; the credit counts as mounted, because `imports` shows nothing else until its code arrives; lines print before the sheet is written; `careful in words` is live while loading, since it loads nothing. On the Mac both real decks exit 0 and match the RFC's table, except that the night drive runs at 7 frames a second on the CPU.
 - 2026-12-27, my changes after 2/b: `stress.ts` split (`stress-look.ts` measures one picture); an empty slide is `blank` even where it differs from the normal run; the credit no longer keeps an empty slide from counting as empty, in `shot --live` too; and a canvas that is empty just after a resize says so. The night drive's sheet showed that on two sizes while its lines said `live`.
 - 2026-12-27, phase 2 gate on `ca722dec`: 19 of 20 parts passed. The first browser shard failed on `prod` after 25 minutes, as it did on the baseline, and passed 87 of 87 on `m4-mini`. It holds the specs of both WebGL decks, and `prod` has no GPU. `.rr.yaml` now keeps that shard on the Macs.
+- 2026-12-27, phase 2 review (Opus): four findings, all accepted. `film --seconds` let page time run while a click's fetch was on its way; requests made while the clock moves now wait for it to stop, so a slow network gives the same frames. No tests for the 30 s request limit or a deck that doesn't start; added. The timing script failed under pnpm. The guide and the skill claimed `stress` checks more than it does. Rejected one part: a test for a crashed browser tab, because the only way to crash one from a page is to use up its memory on a shared host.
 
 ## Follow-ups
 

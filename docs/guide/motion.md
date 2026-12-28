@@ -845,7 +845,7 @@ A 3D scene, a simulation or a shader background has more to handle, because it c
 - Back. A simulation can't run backwards, so restart it from a saved state on each click, or play back a recorded run.
 - Leaving. Stop the loop when the slide isn't active, and either free the context or keep the scene for the next slide that uses it. A browser allows about sixteen contexts on a page.
 
-`decks shot --live`, `decks film --seconds` and `decks stress` show you all of this except the last two. They work on any canvas. See the [CLI reference](cli.md).
+`decks stress` shows you the scene without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
 
 ## gsap plugins
 
