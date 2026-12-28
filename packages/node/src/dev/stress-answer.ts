@@ -3,6 +3,7 @@
  * asked first, and only a canvas without a picture makes the slide around it matter.
  */
 import type { Drawing } from "./pixels";
+import type { Scene } from "./scene";
 import type { SceneState } from "./scene-state";
 
 export interface Answer {
@@ -60,4 +61,20 @@ export function slideAnswer({ drawing, covered, unlikeNormal, noise, isFlat }: S
   if (isFlat) return blank("nothing is on the slide");
   if (unlikeNormal > noise) return { answer: "still" };
   return { answer: "check", detail: "the canvas draws nothing; look at the sheet" };
+}
+
+const PRESS_MARGIN = 0.01;
+
+/** A visible difference from opening the slide is worth checking, even if the canvas drew. */
+export function pressedAnswer(answer: Answer, difference: number, noise: number): Answer {
+  if (answer.answer === "blank" || answer.answer === "still") return answer;
+  if (difference <= noise + PRESS_MARGIN) return answer;
+  return { answer: "check", detail: "doesn't look as it does when opened at this click" };
+}
+
+/** Reports fewer drawing pixels at the same window size. */
+export function drawingNote(buffer: Scene["buffer"], normal: Scene["buffer"]): string | undefined {
+  if (!buffer || !normal || buffer.width * buffer.height >= normal.width * normal.height)
+    return undefined;
+  return `drawing ${buffer.width}x${buffer.height}`;
 }

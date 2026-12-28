@@ -200,12 +200,13 @@ Inline while they run: `docs/guide/cli.md`, `agents.md`, "Custom motion" in `mot
 
 Demo: `bun run decks dev <the physics deck>`
 Depends on: phase 2
+Scaffold: e661339626d68cdc3f68f086bf10be38343b1312
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | plugins/decks/skills/deck-scenes/ | RFC section 3 | | inline | merged | | the Blender and timing scripts run |
 | b | M | examples/hanging-arch/ | only the packed package and the skill | | opus | merged | | RFC item 6; the findings are written into the RFC |
-| c | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-look.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/dev/stress-press.test.ts, packages/node/src/dev/pixels.ts, packages/node/src/dev/scene.ts, packages/node/src/dev/scene-decks.test-support.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | the brief below | | astra | running | deliver/live-canvas-3c | `stress` names the fault that every command passed on the arch deck |
+| c | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-look.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/dev/stress-press.test.ts, packages/node/src/dev/pixels.ts, packages/node/src/dev/scene.ts, packages/node/src/dev/scene-decks.test-support.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | the brief below | | astra | merged | deliver/live-canvas-3c | `stress` names the fault that every command passed on the arch deck |
 
 Lane b runs in an empty folder outside the repo, after lane a, and gets no pointer to the room, the night drive or the RFC. I copy the deck in and register it. Lane c was added after lane b's report.
 
@@ -236,6 +237,7 @@ Lane b runs in an empty folder outside the repo, after lane a, and gets no point
 
 Demo: a fixture deck on the host, stressed with no `blank`
 Depends on: phase 2
+Scaffold: ba49badd77d21e453f2e7b826e3a5a2d038541c1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -311,6 +313,8 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 
 - 2026-12-27, the physics deck (3/b) is in `examples/hanging-arch`, alias `arch`: "What holds an arch up?", five slides, Rapier and three.js. My changes when I brought it in: the floor is 0.3 m lower and three cameras moved, because the hanging chain sank into the floor on slides 3 and 5, which neither its agent nor a command had noticed; index checks for this repo's stricter TypeScript; its four physics scripts became `scripts/check-physics.ts`, which gives the same results as the deck's sources except that the crown rises 13 cm, not 11.
 - 2026-12-27, what its findings change. Tools: `stress` presses to the click, prints a smaller canvas, and says to look at every picture (lane 3/c). Skill: hide the still once the canvas is live, so that `stress` can say `still`; stay busy until the scene opens or fails; film an arrival with plain `film`; run the simulation before writing the headline; a gap between bodies that start in contact; two thresholds for a slow machine; a script for the stills. Host: `settled()` waits until the scene opens or fails, not until the still comes up. Nothing: `useSlide` giving the direction, `"type": "module"` in `decks new`, `stress --all` (a shell loop does it). `reference.py` already converts the lens shift, so only a comment.
+- 2026-12-27, gate on `ba49badd` (phase 2, the arch deck, the host's stubs): 20 of 20 parts passed. Looked at a film of all nine clicks of the arch deck after its floor moved: nothing sinks, and the arrivals join up.
+- 2026-12-27, lane 6/a started early on `deliver/live-canvas-6a`: `examples/why-the-sky-is-blue`, seven slides, with its scene, stills, words and sources done and its canvas waiting for the host.
 
 ## Follow-ups
 

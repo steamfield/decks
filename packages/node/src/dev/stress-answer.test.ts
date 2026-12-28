@@ -1,9 +1,12 @@
+/** What the measurements mean for one picture of a stressed slide. */
 import { describe, expect, it } from "vitest";
 import {
   type Answer,
   canvasAnswer,
+  drawingNote,
   emptiedAnswer,
   movementNote,
+  pressedAnswer,
   type SlideLook,
   slideAnswer,
 } from "./stress-answer";
@@ -108,4 +111,32 @@ describe("the answer for a slide whose canvas draws no picture", () => {
   ])("%s", (_, look, answer) => {
     expect(slideAnswer({ ...artwork, ...look })).toEqual(answer);
   });
+});
+
+describe("the picture after pressing", () => {
+  const live = { answer: "live" } as const;
+  const check = { answer: "check", detail: "doesn't look as it does when opened at this click" };
+  it.each<[string, Answer, number, object]>([
+    ["ignores as much motion as in the normal run", live, 0.2, live],
+    ["allows one percentage point more", live, 0.21, live],
+    ["asks for a check beyond the margin", live, 0.211, check],
+    ["keeps a still", { answer: "still" }, 0.9, { answer: "still" }],
+    [
+      "keeps the reason for a blank",
+      { answer: "blank", detail: crash },
+      0.9,
+      { answer: "blank", detail: crash },
+    ],
+  ])("%s", (_, answer, difference, expected) => {
+    expect(pressedAnswer(answer, difference, 0.2)).toEqual(expected);
+  });
+});
+
+it("reports a smaller drawing buffer only when both sizes are known", () => {
+  const normal = { width: 1280, height: 720 };
+  const half = { width: 640, height: 360 };
+  expect(drawingNote(half, normal)).toBe("drawing 640x360");
+  expect(drawingNote(normal, normal)).toBeUndefined();
+  expect(drawingNote(half, undefined)).toBeUndefined();
+  expect(drawingNote(undefined, normal)).toBeUndefined();
 });

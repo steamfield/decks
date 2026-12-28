@@ -1,3 +1,4 @@
+/** The report and sheet that decks stress gives the caller, including when a page fails. */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
@@ -12,12 +13,24 @@ import { runDecks } from "../cli-run.test-support";
 const fragile = `import { Loose } from "./Scenes";
 function draw(gl, seconds) {
   if (innerWidth === 390) throw new Error("No room for the square");
-  if (!seconds) gl.canvas.addEventListener("webglcontextlost", () => { for (;;); });
+  if (!seconds) {
+    gl.canvas.addEventListener("webglcontextlost", () => { for (;;); });
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    if (info && /SwiftShader/.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+      gl.canvas.width = 640;
+      gl.canvas.height = 360;
+    }
+  }
+  if (innerWidth === 1920 && gl.canvas.width !== 480) {
+    gl.canvas.width = 480;
+    gl.canvas.height = 270;
+  }
   gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
-  gl.scissor(20 + 60 * seconds, 300, 80, 80);
+  const scale = gl.canvas.width / 1280;
+  gl.scissor((20 + 60 * seconds) * scale, 300 * scale, 80 * scale, 80 * scale);
   gl.clearColor(1, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
@@ -26,7 +39,10 @@ export const Fragile = () => <Loose draw={draw} />;`;
 /** Frame rates belong to the machine, so they are taken out of the lines. */
 const withoutRates = (stdout: string) => stdout.replace(/[\d.]+ fps/g, "N fps");
 
-const pngWidth = async (path: string) => (await readFile(path)).readUInt32BE(16);
+const sheetSize = async (path: string) => {
+  const png = await readFile(path);
+  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+};
 
 it.skipIf(skipBrowserTests)(
   "prints a line for each picture and the sheet it wrote",
@@ -37,24 +53,27 @@ it.skipIf(skipBrowserTests)(
     expect({ code, stderr, stdout: withoutRates(stdout) }).toEqual({
       code: 0,
       stderr: "",
-      stdout: `slide 1  normal                     live   N fps
-slide 1  hidden, then shown         live   N fps
-slide 1  slow load, still loading   live   N fps
-slide 1  slow load, loaded          live   N fps
-slide 1  on the CPU                 live   N fps
+      stdout: `slide 1  normal                     live     N fps
+slide 1  after a press              skipped  nothing comes before the first slide
+slide 1  after quick presses        skipped  nothing comes before the first slide
+slide 1  hidden, then shown         live     N fps
+slide 1  slow load, still loading   live     N fps
+slide 1  slow load, loaded          live     N fps
+slide 1  on the CPU                 live     N fps
 slide 1  no WebGL                   still
          console error: The renderer could not start.
 slide 1  context lost               still
-slide 1  1920x1080, at once         live   N fps
-slide 1  1920x1080                  live   N fps
-slide 1  1024x768, at once          live   N fps
-slide 1  1024x768                   live   N fps
-slide 1  390x844, at once           live   N fps
-slide 1  390x844                    live   N fps
+slide 1  1920x1080, at once         live     N fps
+slide 1  1920x1080                  live     N fps
+slide 1  1024x768, at once          live     N fps
+slide 1  1024x768                   live     N fps
+slide 1  390x844, at once           live     N fps
+slide 1  390x844                    live     N fps
+Look at every picture. "live" only means that the canvas drew something.
 ${join(dir, "stress.png")}
 `,
     });
-    expect(await pngWidth(join(dir, "stress.png"))).toBe(1920);
+    expect(await sheetSize(join(dir, "stress.png"))).toEqual([1920, 1920]);
   },
 );
 
@@ -63,22 +82,27 @@ it.skipIf(skipBrowserTests)(
   { timeout: 180_000 },
   async () => {
     const { dir } = await fixture(onTestFinished, {
-      ...sceneDeck(["loose on white"]),
+      ...sceneDeck(["no canvas", "loose on white"]),
+      "slides/01-first.mdx": "---\nclicks: 2\n---\n# Two clicks before the square",
       "layers/above.tsx": `if (!document.createElement("canvas").getContext("webgl"))
   throw new Error("This deck needs WebGL");
 export default () => null;`,
     });
-    const { code, stdout, stderr } = await runDecks(dir, ["stress", ".", "1"]);
+    const { code, stdout, stderr } = await runDecks(dir, ["stress", ".", "2"]);
     expect({ code, stderr }).toEqual({
       code: 1,
       stderr: `decks stress: Blank: no WebGL; context lost. Sheet: ${join(dir, "stress.png")}.\n`,
     });
-    const lines = stdout.split("\n");
+    const lines = withoutRates(stdout).split("\n");
+    expect(lines.slice(1, 3)).toEqual([
+      "slide 2  after a press              live   N fps",
+      "slide 2  after quick presses        live   N fps",
+    ]);
     const failed = lines.findIndex((line) => line.includes("no WebGL"));
     expect(lines[failed]).toBe(
-      "slide 1  no WebGL                   blank  the deck did not start: This deck needs WebGL",
+      "slide 2  no WebGL                   blank  the deck did not start: This deck needs WebGL",
     );
-    expect(lines.slice(failed + 1).filter((line) => line.startsWith("slide 1"))).toHaveLength(7);
+    expect(lines.slice(failed + 1).filter((line) => line.startsWith("slide 2"))).toHaveLength(7);
   },
 );
 
@@ -93,16 +117,20 @@ it.skipIf(skipBrowserTests)(
         "---\nclicks: 1\n---\n<Artwork />\n\n<Fragile />\n\n<Step at={1}>Now</Step>",
     });
     const sheet = join(dir, "sheets/fragile.png");
+    // Linux already renders the normal run in software. On a Mac it starts on Metal.
+    const reduction = process.platform === "darwin" ? ", drawing 640x360" : "";
     const args = ["stress", ".", "2", "1", "--out", "sheets/fragile.png"];
     const { code, stdout, stderr } = await runDecks(dir, args);
     expect({ code, stderr, stdout: withoutRates(stdout) }).toEqual({
       code: 1,
       stderr: `decks stress: Blank: context lost. Errors nothing caught: 390x844, at once. Sheet: ${sheet}.\n`,
       stdout: `slide 2 click 1  normal                     live   N fps
+slide 2 click 1  after a press              live   N fps
+slide 2 click 1  after quick presses        live   N fps
 slide 2 click 1  hidden, then shown         live   N fps
 slide 2 click 1  slow load, still loading   live   N fps
 slide 2 click 1  slow load, loaded          live   N fps
-slide 2 click 1  on the CPU                 live   N fps
+slide 2 click 1  on the CPU                 live   N fps${reduction}
 slide 2 click 1  no WebGL                   check  the canvas draws nothing; look at the sheet
 slide 2 click 1  context lost               blank  The page has not answered for 20 s. Something on the slide never finishes, such as a loop in a frame or a physics step.
 slide 2 click 1  1920x1080, at once         live   N fps
@@ -113,10 +141,11 @@ slide 2 click 1  390x844, at once           live   N fps, not moving
                  uncaught error: No room for the square
 slide 2 click 1  390x844                    live   N fps, not moving
 check on the sheet: no WebGL
+Look at every picture. "live" only means that the canvas drew something.
 ${sheet}
 `,
     });
-    expect(await pngWidth(sheet)).toBe(1920);
+    expect(await sheetSize(sheet)).toEqual([1920, 1920]);
   },
 );
 

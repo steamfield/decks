@@ -1,13 +1,21 @@
+/** Runs the fixture scenes through the whole stress report. */
 import { describe, expect, inject, it } from "vitest";
-import { type SceneName, slideWith } from "./scene-decks.test-support";
+import { type SceneName, sceneClicks, slideWith } from "./scene-decks.test-support";
 import { skipBrowserTests } from "./server.test-support";
 import { type StressLine, stressSlide } from "./stress";
 
 const stressScene = (name: SceneName) =>
-  stressSlide(inject("captureDecks").scenes, slideWith(name), 0);
+  stressSlide(
+    inject("captureDecks").scenes,
+    slideWith(name),
+    name === "loose on white" ? 1 : 0,
+    sceneClicks,
+  );
 
 const allLive = {
   normal: "live",
+  "after a press": "live",
+  "after quick presses": "live",
   "hidden, then shown": "live",
   "slow load, still loading": "live",
   "slow load, loaded": "live",

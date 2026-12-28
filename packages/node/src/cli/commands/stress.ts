@@ -53,11 +53,17 @@ export const stress = defineCommand({
       await writing(out, () => mkdir(dirname(out), { recursive: true }));
       built = await mkdtemp(join(tmpdir(), "decks-stress-"));
       await build(deck, { outDir: built, base: "./", ogImage: false });
-      const lines = await stressSlide(built, slide, click);
+      const lines = await stressSlide(
+        built,
+        slide,
+        click,
+        slides.map((s) => s.meta.clicks),
+      );
       const label = click ? `slide ${slide} click ${click}` : `slide ${slide}`;
       for (const text of reportLines(label, lines)) console.log(text);
       const sheet = await drawSheet(browser, lines);
       await writing(out, () => writeFile(out, sheet));
+      console.log('Look at every picture. "live" only means that the canvas drew something.');
       console.log(out);
       throwFailures(lines, out);
     } finally {
