@@ -3,6 +3,9 @@ import { createPacer } from "./pacer";
 
 const MOST = 2560 * 1440;
 const FEWEST = 1280 * 720;
+/** The share of the pixels left at 0.75 of each side, and at 0.75 of that. */
+const ONE_STEP = 0.5625;
+const TWO_STEPS = 0.31640625;
 
 /** A pacer on a screen of `available` pixels, and what it said was hopeless. */
 function watch(available: number) {
@@ -49,14 +52,14 @@ it.each([
     ],
     MOST,
   ],
-  ["two slow samples in a row try a smaller picture", [[2, 22]], MOST * 0.75],
+  ["two slow samples in a row try a smaller picture", [[2, 22]], MOST * ONE_STEP],
   [
     "a smaller picture that helps is kept",
     [
       [2, 30],
       [10, 20],
     ],
-    MOST * 0.75,
+    MOST * ONE_STEP,
   ],
   [
     "one that doesn't help is undone, and no other is tried",
@@ -72,7 +75,7 @@ it.each([
       [2, 60],
       [2, 40],
     ],
-    MOST * 0.75 ** 2,
+    MOST * TWO_STEPS,
   ],
 ])("%s", (_name, played, drawn) => {
   const { samples, drawn: pixels, hopeless } = watch(MOST);
@@ -118,5 +121,5 @@ it("measures again when a larger window makes more pixels available", () => {
   expect(drawn()).toBe(MOST / 2);
   enlarge(MOST);
   samples(2, 30);
-  expect(drawn()).toBe(MOST * 0.75);
+  expect(drawn()).toBe(MOST * ONE_STEP);
 });

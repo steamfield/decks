@@ -7,6 +7,7 @@ import {
   awaited,
   fake,
   giveElementsSize,
+  giveWindowSize,
   mountSlides,
   play,
   recordedScene,
@@ -188,6 +189,25 @@ it("tells the scene its size before a draw, and only when it has changed", async
   ]);
 });
 
+it("counts the scale of the slide in the pixels it draws", async () => {
+  giveElementsSize(800, 600);
+  const resizeWindow = giveWindowSize(960, 540);
+  const scene = recordedScene();
+  await mountSlides([scene.canvas]);
+  await scene.open();
+  await play(100);
+  await resizeWindow(1440, 810);
+  await play(100);
+  expect(scene.calls).toEqual([
+    "open",
+    "start(false)",
+    "resize 800x600 at 0.5",
+    "draw",
+    "resize 800x600 at 0.75",
+    "draw",
+  ]);
+});
+
 it.each([
   ["wide", 5120, 2880],
   ["tall", 2880, 5120],
@@ -224,7 +244,7 @@ it("draws fewer pixels when frames are slow, and undoes that when it doesn't hel
     "start(false)",
     "resize 2560x1440 at 1",
     "draw",
-    `resize 2560x1440 at ${Math.sqrt(0.75)}`,
+    "resize 2560x1440 at 0.75",
     "draw",
     "resize 2560x1440 at 1",
     "draw",
@@ -235,7 +255,7 @@ it("draws fewer pixels when frames are slow, and undoes that when it doesn't hel
 it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])("refuses a stillAfter of %s", (stillAfter) => {
   const { scene } = recordedScene();
   expect(() => createLiveCanvas({ name: "The room", stillAfter, open: () => scene })).toThrow(
-    `stillAfter of "The room" is ${stillAfter}: use a number of seconds, 0 or more.`,
+    `stillAfter of "The room" is ${stillAfter}: use 0 or more seconds.`,
   );
 });
 

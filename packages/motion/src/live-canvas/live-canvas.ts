@@ -46,13 +46,8 @@ export interface LiveCanvas<S extends LiveScene> {
 export function createLiveCanvas<S extends LiveScene>(
   options: LiveCanvasOptions<S>,
 ): LiveCanvas<S> {
-  const { name, stillAfter = 1.2 } = options;
-  if (!Number.isFinite(stillAfter) || stillAfter < 0)
-    throw new Error(
-      `stillAfter of "${name}" is ${String(stillAfter)}: use a number of seconds, 0 or more.`,
-    );
-  const host = new CanvasHost(options, stillAfter * 1000);
-  registerSettleProbe(host.isAwaited, name);
+  const host = new CanvasHost(options);
+  registerSettleProbe(host.isAwaited, options.name);
   return host;
 }
 
@@ -98,10 +93,13 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   private seconds = 0;
   private resuming = true;
 
-  constructor(options: LiveCanvasOptions<S>, stillAfterMs: number) {
-    this.name = options.name;
+  constructor(options: LiveCanvasOptions<S>) {
+    const { name, stillAfter = 1.2 } = options;
+    if (!Number.isFinite(stillAfter) || stillAfter < 0)
+      throw new Error(`stillAfter of "${name}" is ${stillAfter}: use 0 or more seconds.`);
+    this.name = name;
     this.options = options;
-    this.stillAfterMs = stillAfterMs;
+    this.stillAfterMs = stillAfter * 1000;
   }
 
   /** Calls `listener` whenever `progress` changes, until the returned function is called. */
@@ -138,17 +136,21 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     this.stop();
     // It stays in the page for an `open` that reads its styles, and takes no room there.
     if (this.canvas) this.canvas.style.display = "none";
-    this.waited = 0;
-    if (this.now.status === "late") this.update({ ...this.now, status: "opening" });
   }
 
-  /** Says that slides show their stills for now, so the scene has to take over from one. */
+  /** The active slide shows its still for now, so the scene has to take over from it. */
   standIn(): void {
     if (this.element) return;
     this.update({ ...this.now, status: "late" });
     this.started = false;
     // Outside live motion a still is there at once.
     this.waited = FADE_MS;
+  }
+
+  /** The slide is no longer the active one, and the next one starts with nothing on it. */
+  forgetStill(): void {
+    this.waited = 0;
+    if (this.now.status === "late") this.update({ ...this.now, status: "opening" });
   }
 
   private createCanvas(): HTMLCanvasElement {
@@ -215,10 +217,8 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
 
   /** Counts the time without the scene, and brings the still up when it has been too long. */
   private wait(watched: number): void {
-    const { status } = this.now;
-    if (status !== "opening" && status !== "late") return;
     this.waited += watched;
-    if (status === "late" || this.waited < this.stillAfterMs) return;
+    if (this.now.status !== "opening" || this.waited < this.stillAfterMs) return;
     this.waited = 0;
     this.started = false;
     this.update({ ...this.now, status: "late" });

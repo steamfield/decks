@@ -3,8 +3,8 @@
 /** More than this is not visibly sharper once a projector is done with it. */
 const MOST_PIXELS = 2560 * 1440;
 const FEWEST_PIXELS = 1280 * 720;
-/** What is left of the pixels when a smaller picture is tried. */
-const STEP = 0.75;
+/** What is left of the pixels when a smaller picture is tried: 0.75 of each side. */
+const STEP = 0.75 ** 2;
 /** Milliseconds a frame may take before a smaller picture is worth trying. */
 const SLOW_MS = 21;
 /** Above this a still is better than a slideshow. */

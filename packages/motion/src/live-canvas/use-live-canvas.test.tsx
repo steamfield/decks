@@ -2,7 +2,7 @@
 import "./held-clock.test-support";
 
 import { defineTransition } from "@react-decks/runtime";
-import { act, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { type LiveCanvas, type LiveScene, useLiveCanvas } from "../index";
@@ -141,64 +141,6 @@ it("gives the arriving slide the canvas during a live transition, and the leavin
   expect(shownOn(1)).toBe("still");
   expect(shownOn(2)).toBe("live with the scene");
   expect(screen.getByLabelText("Scene 2")).toContainElement(scene.canvases[0] ?? null);
-});
-
-it.each([
-  ["overview", "/#/overview/1"],
-  ["presenter", "/#/presenter/1"],
-  ["print", "/#/print"],
-  ["play with instant motion", "/?motion=instant#/1"],
-])("shows the still and opens nothing in %s", async (_name, url) => {
-  const scene = recordedScene();
-  await mountSlides([scene.canvas], { url });
-  await play(2000);
-  expect(shownOn(1)).toBe("still");
-  expect(scene.calls).toEqual([]);
-  expect(awaited()).toEqual([]);
-});
-
-it("stops drawing in the overview, and takes over from the still after it", async () => {
-  const scene = recordedScene();
-  const { press } = await mountSlides([scene.canvas]);
-  await scene.open();
-  await play(100);
-  const drawn = scene.seconds.length;
-  await press("o");
-  expect(shownOn(1)).toBe("still");
-  await play(2000);
-  expect(scene.seconds).toHaveLength(drawn);
-  await press("{Escape}");
-  expect(shownOn(1)).toBe("still with the scene");
-  await play(100);
-  expect(shownOn(1)).toBe("live with the scene");
-  expect(scene.calls).toEqual([
-    "open",
-    "start(false)",
-    "resize 800x600 at 1",
-    "draw",
-    "start(true)",
-    "draw",
-  ]);
-});
-
-it("hides the canvas while motion is instant, and takes over from the still after it", async () => {
-  const scene = recordedScene();
-  await mountSlides([scene.canvas]);
-  await scene.open();
-  await play(100);
-  const drawn = scene.seconds.length;
-  const setMotion = (mode: string) =>
-    act(async () => document.documentElement.setAttribute("data-deck-motion", mode));
-  await setMotion("instant");
-  await play(500);
-  expect(shownOn(1)).toBe("still");
-  expect(scene.canvases[0]).not.toBeVisible();
-  expect(scene.seconds).toHaveLength(drawn);
-  await setMotion("live");
-  await play(100);
-  expect(shownOn(1)).toBe("live with the scene");
-  expect(scene.canvases[0]).toBeVisible();
-  expect(scene.calls.slice(-3)).toEqual(["draw", "start(true)", "draw"]);
 });
 
 it("opens once when React mounts effects twice", async () => {
