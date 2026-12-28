@@ -202,6 +202,36 @@ export const Lost = () => (
   <Loose draw={(gl) => gl.getExtension("WEBGL_lose_context")?.loseContext()} />
 );
 
+/** A bar that may get stuck on the way to its second click. */
+export function Bar({ stuck, interrupted }) {
+  const { clicks } = useSlide();
+  const canvas = useRef(null);
+  const previous = useRef(clicks);
+  const arrivals = useRef(0);
+  useEffect(() => {
+    const context = canvas.current.getContext("2d");
+    const arriving = clicks === 2 && previous.current !== clicks;
+    previous.current = clicks;
+    if (arriving) arrivals.current++;
+    const stops = arriving && (stuck || (interrupted && arrivals.current === 3));
+    const paint = (progress) => {
+      context.fillStyle = "white";
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.fillStyle = "teal";
+      context.fillRect(0, 0, 200 + progress * 800, HEIGHT);
+    };
+    if (!arriving || stops) return paint(clicks === 2 && !stops ? 1 : 0);
+    let done = false;
+    const release = registerSettleProbe(() => !done, "bar moving");
+    const stop = loop((seconds) => {
+      done = seconds >= 1;
+      paint(Math.min(seconds, 1));
+    });
+    return () => { stop(); release(); };
+  }, [clicks]);
+  return <Canvas ref={canvas} />;
+}
+
 export function Throws() {
   useEffect(() => { document.createElement("canvas").getContext("webgl"); }, []);
   throw new Error("No model to draw");
@@ -209,7 +239,7 @@ export function Throws() {
 `;
 
 const slides = {
-  "loose on white": "<Loose />",
+  "loose on white": "---\nclicks: 1\n---\n<Loose />",
   "loose on artwork": "<Artwork />\n\n<Loose />",
   careful: "<Careful file='model.txt' />",
   "takes its canvas away": "<Careful removes />",
@@ -237,8 +267,16 @@ const slides = {
   lost: "<Lost />",
   throws: "<Throws />",
   "no canvas": "# Only words",
+  stuck: "---\nclicks: 2\n---\n<Bar stuck />",
+  arrives: "---\nclicks: 2\n---\n<Bar />",
+  interrupted: "---\nclicks: 2\n---\n<Bar interrupted />",
   fades: "<div className='fades'>\n\n# Fades\n\n<Artwork />\n\n<Loose />\n\n</div>",
 } as const;
+
+/** Click counts in deck order, as supplied by the CLI. */
+export const sceneClicks = Object.values(slides).map((slide) =>
+  Number(slide.match(/^clicks: (\d+)/m)?.[1] ?? 0),
+);
 
 export type SceneName = keyof typeof slides;
 

@@ -3,8 +3,11 @@
  * is something to look at. Measuring the slide is left to `stress.ts`.
  */
 import { setTimeout as sleep } from "node:timers/promises";
+import { parseLocation } from "@react-decks/core";
 import type { Page, Route } from "playwright-core";
+import { DeckError } from "./errors";
 import type { PixelReader } from "./pixels";
+import { type Step, startOf } from "./play-step";
 import { answered, findScene, loseContexts, type SceneKind, sceneShot, watchScene } from "./scene";
 import { settle, waitForScene } from "./scene-state";
 
@@ -19,9 +22,11 @@ export interface OpenSlide {
  * Said when a picture is due: take it now, or skip it because the condition had no effect. `emptied`
  * is a picture too, of a canvas that was seen empty in the first frame after the window changed size.
  */
-export type Due = "picture" | "emptied" | { readonly skipped: string };
+export type Due = "pressed" | "picture" | "emptied" | { readonly skipped: string };
 
+/** How to open a page and when to inspect it. */
 export interface Condition {
+  readonly start?: string | undefined;
   /** The name of each picture, in the order they fall due. */
   readonly pictures: readonly string[];
   readonly renderer: "gpu" | "cpu";
@@ -48,8 +53,8 @@ const never = () => undefined;
 const drawn = ({ page, pixels, kind }: OpenSlide) => waitForScene(page, pixels, kind);
 
 /** Waits until whatever took the scene's place has faded in. A slide may stay busy for good. */
-export async function atRest(page: Page): Promise<void> {
-  await Promise.all([settle(page, SETTLE_MS), sleep(FADE_MS)]);
+export async function atRest(page: Page, limit = SETTLE_MS): Promise<void> {
+  await Promise.all([settle(page, limit), sleep(FADE_MS)]);
 }
 
 /**
@@ -81,6 +86,45 @@ const HIDEABLE = `if (window === top) {
   };
   addEventListener("load", () => setTimeout(() => __deckHide(false), ${HIDDEN_WHILE_OPENING_MS}));
 }`;
+
+const PRESS_SETTLE_MS = 12_000;
+const QUICK_MS = 200;
+
+/** @throws {DeckError} When the keys leave the deck at another position. */
+async function pressTo(page: Page, { to }: Step, keys: string[]) {
+  for (const [index, key] of keys.entries()) {
+    if (index) await sleep(QUICK_MS);
+    await answered(page.keyboard.press(key));
+  }
+  await atRest(page, PRESS_SETTLE_MS);
+  const url = new URL(await answered(page.evaluate<string>("location.href")));
+  const arrived = parseLocation(url.hash, url.search);
+  if (arrived.slide !== to.slide || arrived.click !== to.click)
+    throw new DeckError(
+      `Expected slide ${to.slide} click ${to.click}, but the keys reached slide ${arrived.slide} click ${arrived.click}.`,
+    );
+}
+
+function pressing(step: Step | undefined): Condition {
+  return {
+    pictures: ["after a press", "after quick presses"],
+    renderer: "gpu",
+    start: step && startOf(step),
+    skips: () => (step ? undefined : "nothing comes before the first slide"),
+    prepare: (page) => watchScene(page),
+    async *play({ page, pixels }) {
+      if (!step) return;
+      await answered(page.waitForFunction(MOUNTED));
+      const scene = await findScene(page);
+      if (scene.kind || scene.asked) await waitForScene(page, pixels);
+      await atRest(page, PRESS_SETTLE_MS);
+      await pressTo(page, step, ["ArrowRight"]);
+      yield "pressed";
+      await pressTo(page, step, ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]);
+      yield "pressed";
+    },
+  };
+}
 
 const hiddenThenShown: Condition = {
   pictures: ["hidden, then shown"],
@@ -249,7 +293,8 @@ const resized: Condition = {
 };
 
 /** Every condition but the normal run, in the order they are reported. New for each slide. */
-export const stressConditions = (): readonly Condition[] => [
+export const stressConditions = (step: Step | undefined): readonly Condition[] => [
+  pressing(step),
   hiddenThenShown,
   slowLoad(),
   onTheCpu,

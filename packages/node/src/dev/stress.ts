@@ -6,13 +6,20 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { type Browser, errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview } from "./browser";
 import { DeckError } from "./errors";
+import { filmPlan } from "./film-plan";
 import { liveShot } from "./live-shot";
 import { openPixelReader, type PixelReader } from "./pixels";
-import { findScene, type SceneKind, watchScene } from "./scene";
+import { answered, findScene, type SceneKind, watchScene } from "./scene";
 import { waitForScene } from "./scene-state";
-import { type Answer, emptiedAnswer } from "./stress-answer";
+import type { Answer } from "./stress-answer";
 import { atRest, type Condition, stressConditions } from "./stress-conditions";
-import { type Look, lookAt, measureMotion, type Reference, takeReference } from "./stress-look";
+import {
+  lookAt,
+  measureMotion,
+  type NormalPicture,
+  type Reference,
+  takeReference,
+} from "./stress-look";
 
 /** One picture of the slide under one condition, and what it shows. */
 export interface StressLine {
@@ -45,8 +52,8 @@ interface Run {
 
 interface NormalRun {
   readonly line: StressLine;
+  readonly baseline: NormalPicture;
   readonly kind: SceneKind | undefined;
-  readonly moving: boolean;
   /** By window size, such as "1280x720". Another size is added when a picture needs it. */
   readonly references: Map<string, Reference>;
 }
@@ -60,13 +67,19 @@ const CLOSE_MS = 5000;
  * for every picture. A page that fails is a `blank` line, and the rest still run.
  *
  * @param built - The folder of a deck built with the base `./`.
- * @throws {DeckError} When the scene isn't live in the normal run, or Chromium is missing.
+ * @param clicks - Last click of each slide in deck order.
+ * @throws {DeckError} When the step is unreachable, the normal scene fails, or Chromium is missing.
  */
 export async function stressSlide(
   built: string,
   slide: number,
   click: number,
+  clicks: number[],
 ): Promise<StressLine[]> {
+  const step =
+    slide === 1 && !click
+      ? undefined
+      : filmPlan(clicks, slide, click, false, false, false).jobs[0]?.step;
   const server = await startPreview(built, "./");
   try {
     const browser = await launchBrowser();
@@ -75,7 +88,7 @@ export async function stressSlide(
       const run = { browser, server, pixels, slide, path: `#/${slide}?clicks=${click}` };
       const normal = await runNormally(run);
       const lines = [normal.line];
-      for (const condition of stressConditions())
+      for (const condition of stressConditions(step))
         lines.push(...(await runCondition(run, normal, condition)));
       return lines;
     } finally {
@@ -93,14 +106,15 @@ async function runNormally(run: Run): Promise<NormalRun> {
     opened = await openPreviewPage(run.browser, run.server, run.path, NORMAL_SIZE, watchScene);
     const { page } = opened;
     const picture = await livePicture(run, opened);
-    const { kind } = await findScene(page);
+    const { kind, buffer } = await findScene(page);
     const shown = { page, pixels: run.pixels, kind };
     const motion = await measureMotion(shown);
+    const noise = await run.pixels.changedSlide(picture, await answered(page.screenshot()));
     const reference = await takeReference(shown);
     return {
       line: { condition: "normal", answer: "live", ...motion, picture, ...takeErrors(opened) },
       kind,
-      moving: motion.moving,
+      baseline: { picture, noise, buffer, moving: motion.moving, viewport: NORMAL_SIZE },
       references: new Map([[sizeOf(page), reference]]),
     };
   } catch (cause) {
@@ -150,17 +164,21 @@ async function runCondition(
   const nextName = () => pictures[lines.length] ?? "";
   let opened: OpenPage | undefined;
   try {
-    opened = await openPreviewPage(browser, run.server, run.path, NORMAL_SIZE, condition.prepare);
+    opened = await openPreviewPage(
+      browser,
+      run.server,
+      condition.start ?? run.path,
+      NORMAL_SIZE,
+      condition.prepare,
+    );
     const { page } = opened;
     const shown = { page, pixels: run.pixels, kind: normal.kind };
     const asking = opened;
     for await (const due of condition.play(shown)) {
-      let line: Look | ReturnType<typeof skipped>;
-      if (typeof due === "object") line = skipped(due.skipped);
-      else {
-        const look = await lookAt(shown, normal.moving, () => referenceFor(run, normal, asking));
-        line = due === "emptied" ? { ...look, ...emptiedAnswer(look) } : look;
-      }
+      const line =
+        typeof due === "object"
+          ? skipped(due.skipped)
+          : await lookAt(shown, due, normal.baseline, () => referenceFor(run, normal, asking));
       lines.push({ condition: nextName(), ...line, ...takeErrors(opened) });
     }
   } catch (cause) {
