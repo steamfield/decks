@@ -115,6 +115,14 @@ it.each([
   );
 });
 
+it("gives back the pixels a trial took when the window grows in the middle of it", () => {
+  const { samples, enlarge, drawn } = watch(MOST / 2);
+  samples(2, 30);
+  expect(drawn()).toBe((MOST / 2) * ONE_STEP);
+  enlarge(MOST);
+  expect(drawn()).toBe(MOST);
+});
+
 it("measures again when a larger window makes more pixels available", () => {
   const { samples, enlarge, drawn } = watch(MOST / 2);
   samples(3, 30);

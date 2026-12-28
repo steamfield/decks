@@ -37,8 +37,8 @@ export const AIR: Record<"earth" | "mars", Air> = {
     ozone: [0.00065, 0.00188, 0.000085],
     soil: [0.06, 0.09, 0.05],
   },
-  // The dust is set by eye to Curiosity's photographs. Only its direction is measured: it swallows blue,
-  // and what blue it scatters goes nearly straight on.
+  // The dust is set by eye to Curiosity's photographs. It swallows blue, and what blue it scatters goes
+  // nearly straight on.
   mars: {
     ground: 3389.5,
     top: 3489.5,

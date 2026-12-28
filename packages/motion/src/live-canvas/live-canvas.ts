@@ -23,20 +23,26 @@ export interface LiveScene {
   draw(seconds: number, step: number): boolean;
 }
 
+/** What `createLiveCanvas` needs to run a scene. */
 export interface LiveCanvasOptions<S extends LiveScene> {
   /** Names the scene in warnings and in what a capture waits for, such as "The live room". */
   readonly name: string;
-  /** Opens the scene on a canvas that is already in the page. Called once. */
+  /**
+   * Opens the scene on a canvas that is already in the page. Called once. Read the canvas's styles
+   * before the first `await`: a slide that is left while the scene loads can take it out of the page.
+   */
   open(canvas: HTMLCanvasElement): S | Promise<S>;
   /** Seconds a slide may stay without a picture before its still comes up. 1.2 unless set. */
   readonly stillAfter?: number;
 }
 
+/** Marks what `createLiveCanvas` made, for the type checker only. */
+declare const sceneOf: unique symbol;
+
 /** A canvas for `useLiveCanvas`. Create it once, in a module, and use it on any number of slides. */
 export interface LiveCanvas<S extends LiveScene> {
   readonly name: string;
-  /** Only for the type of the scene. */
-  readonly scene?: S;
+  readonly [sceneOf]: S;
 }
 
 /**
@@ -75,6 +81,7 @@ const LONGEST_STEP = 0.1;
 /** Runs one canvas. All its time comes from gsap's ticker, so a capture can step it. */
 class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   readonly name: string;
+  declare readonly [sceneOf]: S;
   /** Screen pixels per slide pixel, on the slide that has the canvas. */
   scale = 1;
   private readonly options: LiveCanvasOptions<S>;
@@ -91,6 +98,10 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   private size = { width: 0, height: 0, ratio: 0 };
   /** The scene's `start` was called, and no still has come up since. */
   private started = false;
+  /** The scene has drawn its first picture. */
+  private drew = false;
+  /** Components on the active slide that use the canvas. */
+  private callers = 0;
   /** Milliseconds the slide has had no picture, or has had its still while `late`. */
   private waited = 0;
   private seconds = 0;
@@ -137,7 +148,7 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   leave(element: HTMLElement): void {
     if (this.element !== element) return;
     this.stop();
-    // It stays in the page for an `open` that reads its styles, and takes no room there.
+    // Hidden and not removed, so an `open` that is still running keeps a canvas in the page for now.
     if (this.canvas) this.canvas.style.display = "none";
   }
 
@@ -150,10 +161,22 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     this.waited = FADE_MS;
   }
 
+  /** A component on the active slide uses the canvas, until the returned function is called. */
+  use(): () => void {
+    this.callers++;
+    return () => {
+      this.callers--;
+      if (!this.callers) this.forgetStill();
+    };
+  }
+
   /** The slide is no longer the active one, and the next one starts with nothing on it. */
-  forgetStill(): void {
+  private forgetStill(): void {
     this.waited = 0;
-    if (this.now.status === "late") this.update({ ...this.now, status: "opening" });
+    if (this.now.status !== "late") return;
+    // A scene that has drawn goes on where it was, as it does after any other slide.
+    this.started = this.drew;
+    this.update({ ...this.now, status: this.drew ? "live" : "opening" });
   }
 
   private createCanvas(): HTMLCanvasElement {
@@ -207,7 +230,9 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
       this.started = true;
     }
     this.resizeScene(scene, element.clientWidth, element.clientHeight);
-    if (scene.draw(this.seconds, step)) this.update({ ...this.now, status: "live" });
+    if (!scene.draw(this.seconds, step)) return;
+    this.drew = true;
+    this.update({ ...this.now, status: "live" });
   }
 
   private resizeScene(scene: S, width: number, height: number): void {

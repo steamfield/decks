@@ -204,7 +204,37 @@ it("lets go of a canvas that an edited module has replaced", async () => {
   expect(after.canvases[0]).toBeVisible();
 });
 
+/** A slide that calls the hook twice. The button takes the second caller away, as a click can. */
+function CaptionedSlide({ canvas }: { canvas: LiveCanvas<LiveScene> }) {
+  const [captioned, setCaptioned] = useState(true);
+  const { state, ref } = useLiveCanvas(canvas);
+  return (
+    <>
+      <p>{`The scene is ${state}`}</p>
+      {captioned && <Caption canvas={canvas} />}
+      <button type="button" onClick={() => setCaptioned(false)}>
+        Drop the caption
+      </button>
+      <div ref={ref} />
+    </>
+  );
+}
+
+function Caption({ canvas }: { canvas: LiveCanvas<LiveScene> }) {
+  return <p>{`The caption is ${useLiveCanvas(canvas).state}`}</p>;
+}
+
+it("keeps the still up when one of the slide's two callers goes", async () => {
+  const scene = recordedScene();
+  const { user } = await setupMotion(() => <CaptionedSlide canvas={scene.canvas} />);
+  await play(1300);
+  expect(screen.getByText("The caption is still")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Drop the caption" }));
+  expect(screen.getByText("The scene is still")).toBeVisible();
+});
+
 function ForeignSlide() {
+  // @ts-expect-error -- only createLiveCanvas makes a LiveCanvas
   return <p>{useLiveCanvas({ name: "The room" }).state}</p>;
 }
 

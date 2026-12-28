@@ -2,6 +2,7 @@ import { createLiveCanvas, duration } from "@steamfield/decks/motion";
 import { inset, radius, turn } from "../data/wheel";
 import { drawing, startAngle, type View } from "./drawing";
 
+/** The wheel in its ring, rolling once around every nine seconds. */
 export const wheel = createLiveCanvas({
   name: "Rolling wheel",
   async open(canvas) {
@@ -18,7 +19,9 @@ export const wheel = createLiveCanvas({
         target = pin;
       },
       start(seen: boolean) {
-        if (seen) distance = target;
+        if (!seen) return;
+        distance = target;
+        angle = startAngle;
       },
       moving: () => distance !== target,
       resize({ width, height, ratio }: { width: number; height: number; ratio: number }) {

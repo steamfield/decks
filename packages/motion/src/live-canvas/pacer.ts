@@ -15,6 +15,7 @@ const HELPED = 0.85;
 const SAMPLE_FRAMES = 40;
 const SAMPLE_MS = 1500;
 
+/** Counts a canvas's frames and says how many pixels it should draw. */
 export interface Pacer {
   /** Counts one frame, `elapsed` milliseconds after the one before. */
   frame(elapsed: number): void;
@@ -22,7 +23,11 @@ export interface Pacer {
   pixels(available: number): number;
 }
 
-/** @param onHopeless - Called once, when even the smallest picture is too slow to watch. */
+/**
+ * Starts at the most pixels, and tries fewer once two samples in a row are slow.
+ *
+ * @param onHopeless - Called once, when even the smallest picture is too slow to watch.
+ */
 export function createPacer(onHopeless: (cause: Error) => void): Pacer {
   let limit = MOST_PIXELS;
   let drawn = MOST_PIXELS;

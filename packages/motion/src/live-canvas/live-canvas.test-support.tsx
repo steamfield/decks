@@ -127,7 +127,7 @@ export async function mountSlides(
   });
   await screen.findAllByRole("heading");
   const user = userEvent.setup();
-  return { press: (keys: string) => user.keyboard(keys) };
+  return { user, press: (keys: string) => user.keyboard(keys) };
 }
 
 /** What `settled()` is waiting for. */

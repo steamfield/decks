@@ -4,6 +4,7 @@ import { type RefCallback, useLayoutEffect, useState, useSyncExternalStore } fro
 import { useMotionMode } from "../use-motion-mode";
 import { hostOf, type LiveCanvas, type LiveScene } from "./live-canvas";
 
+/** What a slide shows for a live canvas. */
 export interface LiveCanvasOnSlide<S extends LiveScene> {
   /** `live` when the canvas shows the scene, `still` when the slide has to show its own picture. */
   readonly state: "opening" | "live" | "still";
@@ -13,7 +14,11 @@ export interface LiveCanvasOnSlide<S extends LiveScene> {
   readonly ref: RefCallback<HTMLElement>;
 }
 
-/** Shares `canvas` with the slide this is called on. The active slide in the play view has it. */
+/**
+ * Shares `canvas` with the slide this is called on. The active slide in the play view has it.
+ *
+ * @throws {Error} When the canvas wasn't made by `createLiveCanvas`.
+ */
 export function useLiveCanvas<S extends LiveScene>(canvas: LiveCanvas<S>): LiveCanvasOnSlide<S> {
   const host = hostOf(canvas);
   const { isActive, isLeaving, renderContext } = useSlide();
@@ -25,7 +30,7 @@ export function useLiveCanvas<S extends LiveScene>(canvas: LiveCanvas<S>): LiveC
   const [element, ref] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
-    if (isCurrent) return () => host.forgetStill();
+    if (isCurrent) return host.use();
   }, [host, isCurrent]);
   useLayoutEffect(() => {
     if (isCurrent && !moving) host.standIn();

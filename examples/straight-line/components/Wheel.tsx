@@ -14,6 +14,7 @@ interface WheelProps {
   captions?: string[];
 }
 
+/** A slide: its title and a caption on the left, the rolling wheel or its still on the right. */
 export function Wheel({ view, description, captions }: WheelProps) {
   const { clicks, frontmatter } = useSlide();
   const { state, scene, ref } = useLiveCanvas(wheel);

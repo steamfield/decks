@@ -13,12 +13,16 @@ aren't painted and aren't photographs.
 | Red, green and blue wavelengths | 0.68, 0.55, 0.44 micrometres | Verified | Bruneton |
 | Height by which air thins out by e | 8 km | Verified | Bruneton |
 | Radius of the Earth, and where the air ends | 6,360 and 6,420 km | Verified | Bruneton |
+| Ozone, in a layer around 25 km up | 0.00065, 0.00188, 0.000085 per km swallowed for red, green and blue | Verified | Hillaire's code, `SkyAtmosphereCommon.cpp` |
 | Haze near the sea | 0.0009 per km, 1.2 km deep | Set by us, a clear day | `scene/air.ts` |
 | Light scattered more than once | One table per planet | Method | S. Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020 |
 | Dust on Mars | Amount, color and direction | Set by eye to Curiosity's photograph | `scene/air.ts` |
+| Gas on Mars, and where its air ends | 0.00002, 0.00005, 0.00012 per km, 100 km | Set by us, too thin to see beside the dust | `scene/air.ts` |
+| Ground, hills and water | Colors | Set by eye | `scene/air.ts`, `scene/shaders.ts` |
 | Mars: radius, height by which air thins out | 3,389.5 km, 11 km | Verified | NASA Mars fact sheet |
 
 Bruneton: https://ebruneton.github.io/precomputed_atmospheric_scattering/atmosphere/demo/demo.cc.html
+Hillaire's code: https://github.com/sebh/UnrealEngineSkyAtmosphere/blob/master/Application/SkyAtmosphereCommon.cpp
 
 ## Slide 2 (02-no-air): Without air, noon is black
 
@@ -34,7 +38,7 @@ called an exosphere", https://science.nasa.gov/moon/facts/. That its daytime sky
 | Why not violet (notes) | Less of it arrives, and our eyes are less sensitive to it | Verified | https://math.ucr.edu/home/baez/physics/General/BlueSky/blue_sky.html "our eyes are less sensitive to violet" |
 
 Definition: the ratio holds for these two wavelengths. A redder red or a bluer blue gives another number.
-The three strips are tinted alike, so their brightness on screen can be compared.
+The three tints have the same luminance and the sun stands above the picture, in the middle, so the strips' brightness on screen can be compared.
 
 ## Slide 4 (04-sunset): At sunset, light crosses 38 times as much air
 

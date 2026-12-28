@@ -867,7 +867,7 @@ export const orbit = createLiveCanvas({
 });
 ```
 
-`open` runs the first time an active slide uses the canvas, and returns your scene. If the scene also has models or textures to load, get the graphics context before you wait for them, so a machine without WebGL shows the still at once. The scene has three methods that are called for you, and any others that your slides need:
+`open` runs the first time an active slide uses the canvas, and returns your scene. If the scene also has models or textures to load, get the graphics context before you wait for them, so a machine without WebGL shows the still at once. Read the canvas's styles, such as theme colors, before the first `await` too: leaving the slide while the scene loads can take the canvas out of the page. The scene has three methods that are called for you, and any others that your slides need:
 
 ```ts
 // scene/orbit-scene.ts

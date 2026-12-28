@@ -68,7 +68,7 @@ npx -p @steamfield/decks decks check
 | Find a step that stalls, jumps, overlaps or runs long | `decks inspect <deck> --motion` |
 | See how a step moves | `decks film <deck> <slide> [click]`, which writes the frames as one PNG, or an mp4 with `--video` |
 | See a 3D scene or simulation running | `decks shot <deck> <slide> --live`, then `decks film <deck> <slide> --seconds 5` for frames over time |
-| Find out how a scene fails on other machines | `decks stress <deck> <slide>`, which writes one sheet and a line per condition |
+| Find out how a scene fails on other machines | `decks stress <deck> <slide> [click]`, which writes a sheet for each click and a line for each condition. `--all` does the whole deck |
 | Catch AI-sounding prose | `decks lint <deck>` |
 | Produce the finished talk | `decks build <deck>` for a website, `decks export <deck>` for a PDF |
 

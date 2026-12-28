@@ -1,7 +1,7 @@
 /** Slides outside live motion show their stills, and what the canvas does once they are back. */
 import "./held-clock.test-support";
 
-import { act } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import {
   awaited,
@@ -100,6 +100,35 @@ it("forgets the still of a slide that was left while motion was instant", async 
   await play(100);
   expect(shownOn(1)).toBe("live with the scene");
   expect(scene.calls).toEqual(["open", "start(false)", "resize 800x600 at 1", "draw"]);
+});
+
+it("goes on without a new start after its still was up on a slide that was then left", async () => {
+  const scene = recordedScene();
+  const { press } = await mountSlides([scene.canvas, null]);
+  await scene.open();
+  await play(100);
+  await setMotion("instant");
+  await press("{ArrowDown}");
+  await setMotion("live");
+  await play(2000);
+  await press("{ArrowUp}");
+  expect(shownOn(1)).toBe("live with the scene");
+  await play(100);
+  expect(scene.calls).toEqual(["open", "start(false)", "resize 800x600 at 1", "draw"]);
+});
+
+it("takes over from the still on a slide picked in the overview", async () => {
+  const scene = recordedScene();
+  const { press, user } = await mountSlides([scene.canvas, null]);
+  await scene.open();
+  await play(100);
+  await press("{ArrowDown}");
+  await press("o");
+  await user.click(screen.getByRole("button", { name: "Slide 1: Slide 1" }));
+  expect(shownOn(1)).toBe("still with the scene");
+  await play(1000);
+  expect(shownOn(1)).toBe("live with the scene");
+  expect(scene.calls.slice(-3)).toEqual(["draw", "start(true)", "draw"]);
 });
 
 it("hides the canvas while motion is instant, and takes over from the still after it", async () => {

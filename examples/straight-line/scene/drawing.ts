@@ -25,6 +25,10 @@ type Transform = [number, number, number];
 /** What the wheel shows besides itself. Each slide has its own. */
 export type View = "line" | "orbit" | "heights" | "ellipse" | "diameters";
 
+/**
+ * The shapes to paint, back to front, with the ring's middle at 0, 0. An empty `fill` or `stroke` paints
+ * none, and `transform` is x, y and a turn. The live wheel and the still both draw this list.
+ */
 export function drawing(view: View, angle: number, distance: number) {
   const { x, y, px, py } = position(angle, distance);
   const paths: { d: string; fill: string; stroke: string; width: number; transform: Transform }[] =
@@ -82,4 +86,5 @@ export function drawing(view: View, angle: number, distance: number) {
   return paths;
 }
 
+/** Where the wheel stands in every still, and where it starts to roll. */
 export const startAngle = -0.91;

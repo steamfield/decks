@@ -1,6 +1,7 @@
 import { turn } from "../data/wheel";
 import { drawing, startAngle, type View } from "./drawing";
 
+/** The picture `wheel` starts from, as an SVG. `distance` is from the hub to the pin. */
 export function still(view: View, distance: number) {
   const paths = drawing(view, startAngle, distance).map(
     ({ d, fill, stroke, width, transform: [x, y, a] }) =>

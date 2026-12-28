@@ -29,15 +29,17 @@ const sea: View = {
   air: 1,
   apart: 0,
 };
+/** High enough to be out of the picture, so it favors no part of the sky. */
+const high: View = { ...sea, sun: 60, aside: 0 };
 const mars: View = { ...sea, planet: "mars", height: 0.02, up: 11, exposure: 6 };
 
 const VIEWS = {
   "1-0": { ...sea, sun: 15, aside: 23, exposure: 11 },
   "2-0": sea,
   "2-1": { ...sea, air: 0 },
-  "3-0": { ...sea, apart: 1, exposure: 7 },
-  "3-1": sea,
-  "4-0": { ...sea, sun: 60, aside: 0, exposure: 9 },
+  "3-0": { ...high, apart: 1 },
+  "3-1": high,
+  "4-0": { ...high, exposure: 9 },
   "4-1": { ...sea, sun: 0, aside: 0, up: 11, exposure: 18 },
   "5-0": { ...sea, sun: -20.6, aside: 3, height: 400, up: -20.5, field: 13, exposure: 14 },
   "6-0": { ...mars, sun: 38, aside: 80 },
@@ -48,7 +50,7 @@ const VIEWS = {
 export type State = keyof typeof VIEWS;
 export const STATES = Object.keys(VIEWS).filter(isState);
 
-/** Whether the talk has this slide and click, written as `4.1`. */
+/** Whether the talk has this slide and click, written as `4-1`. */
 export function isState(name: string): name is State {
   return name in VIEWS;
 }

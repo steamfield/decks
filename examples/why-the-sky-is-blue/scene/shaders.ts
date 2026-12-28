@@ -280,10 +280,10 @@ void main() {
   float peak = max(light.r, max(light.g, light.b));
   vec3 hue = light / max(peak, 1e-5) * (1.0 - exp(-peak));
   vec3 shown = mix(1.0 - exp(-light), hue, 0.8);
-  // Each kind of light alone, tinted alike, so that the three can be compared by brightness.
+  // Each kind of light alone, in a tint of the same luminance (0.50), so that the three can be compared by brightness.
   int third = int(at.x * 3.0);
   float one = third == 0 ? shown.r : third == 1 ? shown.g : shown.b;
-  vec3 tint = third == 0 ? vec3(1.0, 0.32, 0.26) : third == 1 ? vec3(0.42, 1.0, 0.5) : vec3(0.36, 0.62, 1.0);
+  vec3 tint = third == 0 ? vec3(1.0, 0.37, 0.32) : third == 1 ? vec3(0.26, 0.585, 0.32) : vec3(0.18, 0.55, 1.0);
   shown = mix(shown, one * tint, apart) * (1.0 - dark);
   shown = mix(12.92 * shown, 1.055 * pow(max(shown, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, shown));
   color = vec4(shown + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
