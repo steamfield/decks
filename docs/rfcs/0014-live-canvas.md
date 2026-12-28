@@ -1,7 +1,6 @@
 # RFC 0014: Tools for agents that build live 3D slides
 
-Status: Done for 1.7, 2026-12-28, except item 10 (the room of `examples/agent-experience` moves to the host
-after 2027-03-05). Build plan: `plans/done/live-canvas.md`. Two devil's
+Status: Done for 1.7, 2026-12-28. Build plan: `plans/done/live-canvas.md`. Two devil's
 advocate reviews (Gemini Neon and Codex Astra) found the first version of this text not ready. It was
 revised to answer them, and a third review (Opus) read the build plan against the code.
 
@@ -382,7 +381,9 @@ A slide sees `late` and `failed` as `still`.
 | The canvas isn't `live` | It is in the page with `visibility: hidden`, so an empty canvas never covers the still |
 | The window is hidden while it opens | The timer stops until the window is visible |
 | The view is the overview, presenter or print, or motion is instant | `still`. An open canvas stops drawing. Going live again on the same slide calls `start(true)`, and so does going live on a slide picked in the overview. |
-| A neighbour is mounted off screen | `opening`, or `still` once the canvas has failed, and never `scene` |
+| The next slide uses the same canvas before the scene has drawn | The timer runs on, and once the still has come up on one slide the next one's is up at once |
+| The scene opens after `stillAfter`, on a slide without the canvas | The next slide with the canvas starts as if the scene had been on time |
+| A neighbour is mounted off screen | `opening`, or `still` while the scene is late or once the canvas has failed, and never `scene` |
 | Opening fails, a frame throws, or the context is lost | `still` until the page reloads. The canvas is taken out of the page, with one console warning: "The live room is not available, so slides show stills." and the cause. |
 | Frames are slow | Draws fewer pixels in steps of 0.75 of each side, down to 1280 × 720 in total. A step that doesn't help is undone. |
 | Frames take over 125 ms, at the smallest size or where a smaller size doesn't help | The same as a failure |
@@ -406,7 +407,8 @@ night drive's covers the whole window and can hang over its edges.
 `settled()` waits until the canvas is live or has failed, through `registerSettleProbe`, as long as the
 active slide wants it. The first draft stopped waiting when the still came up. The physics deck did that,
 and `decks film` then pressed the key for a scene that hadn't loaded. Drawing runs on
-`gsap.ticker`, so `decks film` steps it like everything else.
+`gsap.ticker`, so `decks film` steps it like everything else. In a deck played in a frame, `settled()` stops
+waiting once the still is up: the site's player covers the deck and holds its keys until then.
 
 The code goes in `packages/motion/src/live-canvas/`. It needs gsap, the slide hooks and the settle
 probe, which `motion` already has. The room's deck doesn't import the kit, and the kit's index pulls in
@@ -485,8 +487,8 @@ Phase 1 changes no deck, and ships as a minor release on its own.
    and another has the slide left before the first draw. What jsdom can't show is tested in a browser: the
    picture isn't stretched, no frame is black when the size changes, and the still has loaded before it's
    shown. Done when each row of the host's table and each of those has a test.
-8. All three decks are ported on a branch to test the interface. The room's port is only a trial and isn't
-   merged. Done when they run. Stop and rethink if any of them needs a second option, or if the host passes
+8. All three decks are ported on a branch to test the interface. The room's port is only a trial, and merges
+   with item 10. Done when they run. Stop and rethink if any of them needs a second option, or if the host passes
    400 lines.
 9. The night drive and the physics deck merge with the host. Three things change for the night drive: a
    failure on the cover also puts the closing slide on its still, a scene that loads late takes over from
@@ -496,11 +498,15 @@ Phase 1 changes no deck, and ships as a minor release on its own.
    spec passes, new tests go cover, closing slide, cover, closing slide and fail the cover first, `stress`
    has no `blank`, both slides have been compared with today's by eye, and the memory after leaving the
    cover is written down here.
-10. The room merges after March 5, 2027. It already does everything in the table, so moving it before the
-    talk would add risk and no benefit. Done when `live-room.ts` holds only the call above and its fonts,
+10. The room moves to the host, as its pilot. This text first held it until after the talk on March 5, 2027.
+    Riley moved it forward on December 28, 2026, because there is time to find what goes wrong. Done when `live-room.ts` holds only the call above and its fonts,
     `pacer.ts` is gone, its browser tests pass unchanged, and `film --seconds` at the same times gives the
     same pictures before and after, for the opening and for ten moves. Today two runs match exactly, so any
-    difference has to be explained.
+    difference has to be explained. The opening and twelve moves match to within one level of 255, with the
+    old room's clock started at its first frame, as the host's is. The pilot found that the host
+    did worse than the old room while a scene is slow to load: each key left the next slide dark for another
+    1.2 seconds, and the site's player waited for the room and not for its still. Both are fixed in the host.
+    One browser test changed: it checked `settled()` with a room that never loads, and now does so in a frame.
 11. A section in the guide, linked from "Custom motion", marked as new and likely to change. Done when an
     agent given only the guide builds a scene on the host whose `stress` has no `blank`.
 
@@ -598,7 +604,7 @@ The two reviews of this version agreed with that order. Four of their suggestion
 A devil's advocate review of the first draft settled these points about the host. Don't reopen them
 without new evidence.
 
-- The room merges after the talk.
+- The room merges after the talk. (Reopened by Riley on December 28, 2026: it is the host's pilot. Item 10.)
 - The canvas is never closed. An earlier rule that closed it after 30 seconds could dispose a scene
   another slide was waiting for, and could leave one open for good.
 - `scene` reaches only the slide that holds the canvas. Otherwise hidden neighbours tell the room to show

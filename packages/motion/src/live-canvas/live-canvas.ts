@@ -100,12 +100,12 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
   private started = false;
   /** The scene has drawn its first picture. */
   private drew = false;
-  /** The still came up because the scene took too long. */
-  private slow = false;
   /** Components on the active slide that use the canvas. */
   private callers = 0;
-  /** Milliseconds the slide has had no picture, or has had its still while `late`. */
-  private waited = 0;
+  /** Milliseconds that slides have had the canvas without the scene's first picture. */
+  private undrawn = 0;
+  /** Milliseconds the slide has had its still, while `late`. */
+  private faded = 0;
   private seconds = 0;
   private resuming = true;
 
@@ -128,8 +128,14 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
 
   readonly progress = (): CanvasProgress<S> => this.now;
 
-  /** True while a slide has the canvas and the scene isn't on it yet. */
-  readonly isAwaited = (): boolean => this.element !== undefined && this.now.status !== "live";
+  /**
+   * True while a slide has the canvas and the scene isn't on it yet. A page that plays the deck in
+   * a frame covers it and holds its keys until then, so there the still is enough.
+   */
+  readonly isAwaited = (): boolean => {
+    if (!this.element || this.now.status === "live") return false;
+    return this.now.status !== "late" || window.parent === window;
+  };
 
   /** Gives the canvas to a slide, inside `element`. The first slide to ask has the scene opened. */
   take(element: HTMLElement): void {
@@ -160,7 +166,7 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     this.update({ ...this.now, status: "late" });
     this.started = false;
     // Outside live motion a still is there at once.
-    this.waited = FADE_MS;
+    this.faded = FADE_MS;
   }
 
   /** A component on the active slide uses the canvas, until the returned function is called. */
@@ -172,12 +178,12 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     };
   }
 
-  /** The slide is no longer the active one, and the next one starts with nothing on it. */
+  /** The slide is no longer the active one, so what comes next depends on the scene. */
   private forgetStill(): void {
-    this.waited = 0;
+    this.faded = 0;
     if (this.now.status !== "late") return;
-    // A scene that is slow to load is slow for the next slide too, so its still is up at once.
-    if (this.slow && !this.drew) return;
+    // A scene that is late for one slide is late for the next, whose still is then up at once.
+    if (!this.drew && this.undrawn >= this.stillAfterMs) return;
     // A scene that has drawn goes on where it was, as it does after any other slide.
     this.started = this.drew;
     this.update({ ...this.now, status: this.drew ? "live" : "opening" });
@@ -196,6 +202,9 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     try {
       const scene = await this.options.open(canvas);
       this.update({ ...this.now, scene });
+      // With no slide on screen that uses it, there is no still for the scene to take over from.
+      if (!this.callers && this.now.status === "late")
+        this.update({ ...this.now, status: "opening" });
     } catch (cause) {
       this.fail(cause);
     }
@@ -222,7 +231,7 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
     const { scene, status } = this.now;
     if (!scene || !element?.clientWidth || !element.clientHeight) return;
     // The scene takes over at full light, so it would jump from a still that is halfway up.
-    if (status === "late" && this.waited < FADE_MS) return;
+    if (status === "late" && this.faded < FADE_MS) return;
     let step = 0;
     if (status === "live" && watched > 0) {
       this.pacer.frame(watched);
@@ -251,11 +260,12 @@ class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
 
   /** Counts the time without the scene, and brings the still up when it has been too long. */
   private wait(watched: number): void {
-    this.waited += watched;
-    if (this.now.status !== "opening" || this.waited < this.stillAfterMs) return;
-    this.waited = 0;
+    this.faded += watched;
+    if (this.drew) return;
+    this.undrawn += watched;
+    if (this.now.status !== "opening" || this.undrawn < this.stillAfterMs) return;
+    this.faded = 0;
     this.started = false;
-    this.slow = true;
     this.update({ ...this.now, status: "late" });
   }
 

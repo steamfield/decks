@@ -137,15 +137,25 @@ test("a slide whose room is slow to open shows its still and its words", async (
   await expect(page.locator("canvas")).toBeVisible();
 });
 
-test("the deck is not settled while its first slide is still dark", async ({ page }) => {
+test("a framed deck is settled once its first slide is lit, before a slow room opens", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning") warnings.push(message.text());
+  });
   await page.route(/surfaces\/wall\.avif$/, () => {});
-  await page.goto(`${server.url}#/2`);
+  await page.goto(`${server.url}?motion=instant#/1`);
+  await page.setContent(`<iframe src="${server.url}#/2" width="1280" height="720"></iframe>`);
+  const slide = page.frameLocator("iframe").locator("[data-deck-active]");
   // Read in the same turn as `settled()` resolves: a moment later the still is up either way.
-  const opacity = await headline(page).evaluate(async (heading) => {
+  const opacity = await slide.getByRole("heading", { level: 1 }).evaluate(async (heading) => {
     await window.__deck?.settled();
     return getComputedStyle(heading).opacity;
   });
   expect(opacity).toBe("1");
+  // The room gives up on its pictures after ten seconds. That it hasn't yet is what this is about.
+  expect(warnings.filter((text) => text.startsWith("The live room"))).toEqual([]);
 });
 
 test("the overview and the presenter's window show stills", async ({ page }) => {

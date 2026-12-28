@@ -28,7 +28,8 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
   });
   /** The time of the last frame, for a pointer that moves between two. */
   let drawnAt = 0;
-  const lean = { x: 0, y: 0, toX: 0, toY: 0, until: 0 };
+  const upright = { x: 0, y: 0, toX: 0, toY: 0, until: 0 };
+  const lean = { ...upright };
 
   /** The sun and the viewer are never quite still, and the view leans toward a moving pointer. */
   function drift(now: Pose, time: number): Pose {
@@ -66,8 +67,11 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
 
   return {
     start(seen) {
+      if (!seen) return;
       // The slide has already said what to show, and that began a move.
-      if (seen) moves.land();
+      moves.land();
+      // The pointer that picked this slide in the overview moved over the tiles, not the room.
+      Object.assign(lean, upright);
     },
     resize({ width, height, ratio }) {
       canvas.width = Math.round(width * ratio);

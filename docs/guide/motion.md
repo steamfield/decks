@@ -960,16 +960,16 @@ export function Orbit({ describe }: { describe: string[] }) {
 
 The hook returns:
 
-- `state`: `live` when the canvas shows the scene, `still` when the slide has to show its picture, and `opening` before either. A neighbouring slide that is mounted off screen is `opening` too. Keep the still in the page all the time, hidden unless `state` is `still`, so it has loaded when it's needed. It has to be fully up within `duration.slow`, because the scene may take over after that.
+- `state`: `live` when the canvas shows the scene, `still` when the slide has to show its picture, and `opening` before either. A neighbouring slide that is mounted off screen is `opening` too, or `still` while the scene is late. Keep the still in the page all the time, hidden unless `state` is `still`, so it has loaded when it's needed. It has to be fully up within `duration.slow`, because the scene may take over after that.
 - `scene`: what `open` returned, only on the slide that has the canvas. It can be there before `state` is `live`.
 - `ref`: goes on the element the canvas fills. Give that element a size.
 
 A few things to know:
 
-- The still comes up when the scene hasn't drawn its first picture after 1.2 seconds. Set `stillAfter` to another number of seconds if the scene is worth waiting for. A scene that arrives later still takes over.
+- The still comes up when the scene hasn't drawn its first picture after 1.2 seconds. Set `stillAfter` to another number of seconds if the scene is worth waiting for. A scene that arrives later still takes over. If you press on before it does, the next slide with the canvas shows its still at once. The 1.2 seconds run on when you change slides.
 - If the scene can't open, throws while drawing, loses its context or is too slow at any size, its slides show stills until the page is reloaded, and the console says why.
 - The canvas moves to the next slide that uses it and the scene goes on running, so a camera can travel from slide to slide. Give those slides `transition: cut`, because a transition would show the slide that is leaving with its still. The scene stays open when you leave it, and keeps its graphics memory.
-- `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as `Orbit` does above.
+- `settled()` waits until the scene is live or has failed. In a deck that another page plays in a frame, it waits only until the still is up. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as `Orbit` does above.
 
 Drawing the stills and testing the slides is still up to you. [`examples/why-the-sky-is-blue`](https://github.com/steamfield/decks/tree/main/examples/why-the-sky-is-blue) is a complete deck built this way, in plain WebGL, with a script that draws its stills. Run `decks stress <deck> --all`, which goes through every click with a canvas.
 

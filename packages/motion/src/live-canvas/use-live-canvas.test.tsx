@@ -30,37 +30,6 @@ it("gives a neighbour neither the scene nor a still", async () => {
   expect(shownOn(2)).toBe("opening");
 });
 
-it("shows the next slide's still at once while a slow scene is loading", async () => {
-  const scene = recordedScene();
-  const { press } = await mountSlides([scene.canvas, scene.canvas]);
-  await play(1300);
-  // Before the key too, so the picture has loaded by then.
-  expect(shownOn(2)).toBe("still");
-  await press("{ArrowDown}");
-  expect(shownOn(2)).toBe("still");
-
-  await scene.open();
-  await play(100);
-  expect(shownOn(2)).toBe("still with the scene");
-  await play(1000);
-  expect(shownOn(2)).toBe("live with the scene");
-  expect(scene.calls).toEqual(["open", "start(true)", "resize 800x600 at 1", "draw"]);
-});
-
-it("takes over from the still on the way back to a slow scene that opened meanwhile", async () => {
-  const scene = recordedScene();
-  const { press } = await mountSlides([scene.canvas, null]);
-  await play(1300);
-  await press("{ArrowDown}");
-  await scene.open();
-  await play(1000);
-  await press("{ArrowUp}");
-  expect(shownOn(1)).toBe("still with the scene");
-  await play(1000);
-  expect(shownOn(1)).toBe("live with the scene");
-  expect(scene.calls).toEqual(["open", "start(true)", "resize 800x600 at 1", "draw"]);
-});
-
 it("moves the canvas to the next slide that uses it, with the scene running", async () => {
   const scene = recordedScene();
   const { press } = await mountSlides([scene.canvas, scene.canvas]);
@@ -129,18 +98,6 @@ it("doesn't start again on the way back to a scene that was left before its firs
   await play(100);
   expect(shownOn(1)).toBe("live with the scene");
   expect(scene.calls).toEqual(["open", "start(false)", "resize 800x600 at 1", "draw"]);
-});
-
-it("waits the whole time again on the way back to a slide left in the dark", async () => {
-  const scene = recordedScene();
-  const { press } = await mountSlides([scene.canvas, null]);
-  await play(1000);
-  await press("{ArrowDown}{ArrowUp}");
-  expect(shownOn(1)).toBe("opening");
-  await play(1100);
-  expect(shownOn(1)).toBe("opening");
-  await play(200);
-  expect(shownOn(1)).toBe("still");
 });
 
 it("gives the arriving slide the canvas during a live transition, and the leaving one its still", async () => {

@@ -94,6 +94,26 @@ describe("a key pressed during a move", () => {
   });
 });
 
+describe("landing, when the room takes over from a still", () => {
+  it("goes straight to the state waiting its turn", () => {
+    show("two");
+    step(0.2);
+    show("three");
+    moves.land();
+    step(2);
+    expect(seen).toEqual(["one to two", "three"]);
+  });
+
+  it("ends a move that was turned back where it was going", () => {
+    show("two");
+    step(0.5);
+    show("one");
+    moves.land();
+    step(2);
+    expect(seen).toEqual(["one to two", "one"]);
+  });
+});
+
 describe("a state measured again", () => {
   it("is shown at once, in place of the move to it", () => {
     show("two");

@@ -17,13 +17,12 @@ Agents that build a live 3D or physics slide can see it running (`decks shot --l
 
 In scope:
 
-- RFC phases 1 to 3, except item 10.
+- RFC phases 1 to 3. Item 10, the room onto the host, was out until Riley asked for it on 2026-12-28 as the host's pilot.
 - From Riley, 2026-12-27: a QA phase at the end. Two more example decks ship, one built by me and one by Codex Astra, both with the new tools and the skill. A separate Astra agent does QA on the tools and reports back.
 - Lanes are split about evenly between Opus builders and Codex Astra (`gpt-6.3-astra`, high effort).
 
 Out of scope:
 
-- Item 10, merging the room onto the host. The RFC holds it until after 2027-03-05. The trial port runs on a branch and isn't merged.
 - Everything under "Out" in the RFC's Scope.
 - Releasing. The host's release also waits for a Windows laptop (RFC open question 2). CHANGELOG entries are written.
 
@@ -387,10 +386,11 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-28, gate on `0d9ca264`: 20 of 20, with every host. On one core of `prod`, `live-canvas.spec.ts` (5) and `building-for-agents.spec.ts` (9) pass.
 - 2026-12-28, fix review (Opus, on `0d9ca264`): 22 of 23 findings fixed, and three regressions in what `shot --live` answers. All fixed: a canvas that is removed before it asks for a context counts as the scene, a replacement counts if it joined the page after the scene did, and whether a canvas is covered is found by painting it two colours in turn, which nothing that moves can imitate. No further review, as the profile says.
 - 2026-12-28, gate on `180f4afe`: all 20 parts pass. Fourteen passed together; the other six had waited out the lock on `prod`, held by another run, and passed afterwards on the same commit.
+- 2026-12-28, RFC item 10, asked for by Riley as the host's pilot: the trial port is on this branch. The opening and twelve moves, filmed for 5 to 8 s before and after, match to within one level of 255. Pressing on during a slow load showed the first fault: the next slide stayed dark for 1.2 s, where the old room had its still up in 62 ms.
+- 2026-12-28, review of the port (Opus): seven findings, all taken. The dark wait started again with every key pressed in the first 1.2 s, and after the overview or reduced motion. A scene that opened while another slide was up lost its start (the night drive's closing sunrise). The site's player waited for the room, up to 10 s, where the still used to be enough. The view leaned towards the tile picked in the overview. `land()` and one rule of the host had no test. The new tests failed first, or fail with their rule broken; the lean has none, because the scene needs WebGL.
 
 ## Follow-ups
 
 - `plugin-binding.test.ts` takes a port it doesn't hold.
 
-- RFC item 10: merge the room onto the host after 2027-03-05.
 - RFC open question 2: a Windows laptop before the host is released.
