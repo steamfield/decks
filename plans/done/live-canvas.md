@@ -1,5 +1,6 @@
 # Plan: live-canvas
 
+Status: done, merged to main 2026-12-28.
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.4.0/shared/scripts/plan_graph.py
 Started: 2026-12-27 18:10. Timebox: none. Landing branch: deliver/live-canvas, in `/Users/riley/Projects/decks-live-canvas`.
@@ -9,7 +10,7 @@ Worktree setup: `bun install --frozen-lockfile`.
 Suppressions: `biome-ignore`, `@ts-expect-error`
 Manifests: `decks.json`
 
-The spec is [RFC 0014](../docs/rfcs/0014-live-canvas.md). This plan adds lanes, module boundaries and what Riley asked for on 2026-12-27; where the two differ, this plan wins.
+The spec is [RFC 0014](../../docs/rfcs/0014-live-canvas.md). This plan adds lanes, module boundaries and what Riley asked for on 2026-12-27; where the two differ, this plan wins.
 
 ## Spec
 
