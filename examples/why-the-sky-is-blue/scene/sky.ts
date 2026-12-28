@@ -31,6 +31,8 @@ interface Move {
   readonly from: View;
   readonly to: View;
   readonly seconds: number;
+  /** How dark the picture was when the move began: a key can be pressed on the way to Mars. */
+  readonly dark: number;
   spent: number;
 }
 
@@ -48,6 +50,7 @@ export function openSky(canvas: HTMLCanvasElement) {
   let view = viewOf("1.0");
   let move: Move | undefined;
   let last = 0;
+  let dark = 0;
 
   function tablesFor(planet: View["planet"]) {
     let made = tables[planet];
@@ -60,9 +63,11 @@ export function openSky(canvas: HTMLCanvasElement) {
     return made;
   }
 
-  function paint(shown: View, seconds: number, dark: number) {
+  function paint(shown: View, seconds: number) {
     const [through, again] = tablesFor(shown.planet);
-    const [up, aside] = [radians(shown.sun), radians(shown.aside)];
+    // A tall window shows a narrow part of the picture, so the sun comes in from the side.
+    const narrow = Math.min(1, canvas.width / canvas.height / 1.6);
+    const [up, aside] = [radians(shown.sun), radians(shown.aside * narrow)];
     paintSky({
       ...AIR[shown.planet],
       through,
@@ -82,10 +87,10 @@ export function openSky(canvas: HTMLCanvasElement) {
   }
 
   /** Where a move has got to. Between planets the picture goes dark, and comes back somewhere else. */
-  function during({ from, to, seconds, spent }: Move): [View, number] {
+  function during({ from, to, seconds, spent, dark: before }: Move): [View, number] {
     const t = Math.min(1, spent / seconds);
-    if (from.planet === to.planet) return [between(from, to, ease(t)), 0];
-    return t < 0.5 ? [from, ease(t * 2)] : [to, 1 - ease(t * 2 - 1)];
+    if (from.planet === to.planet) return [between(from, to, ease(t)), before * (1 - ease(t))];
+    return t < 0.5 ? [from, mix(before, 1, ease(t * 2))] : [to, 1 - ease(t * 2 - 1)];
   }
 
   return {
@@ -98,6 +103,7 @@ export function openSky(canvas: HTMLCanvasElement) {
       if (Math.abs(step) !== 1) {
         view = viewOf(next);
         move = undefined;
+        dark = 0;
         return;
       }
       const sameSlide = before?.[0] === next[0];
@@ -109,13 +115,14 @@ export function openSky(canvas: HTMLCanvasElement) {
             : sameSlide
               ? SECONDS.click
               : SECONDS.slide;
-      move = { from: view, to: viewOf(next), seconds, spent: 0 };
+      move = { from: view, to: viewOf(next), seconds, dark, spent: 0 };
     },
     moving: () => move !== undefined,
     /** Degrees the sun stands above the horizon in the picture on screen. */
     sun: () => view.sun,
     start() {
       move = undefined;
+      dark = 0;
       if (state) view = viewOf(state);
     },
     resize({ width, height, ratio }: { width: number; height: number; ratio: number }) {
@@ -124,17 +131,17 @@ export function openSky(canvas: HTMLCanvasElement) {
     },
     draw(seconds: number) {
       if (!state) return false;
-      let dark = 0;
       if (move) {
         move.spent += Math.min(0.1, seconds - last);
         [view, dark] = during(move);
         if (move.spent >= move.seconds) {
           view = move.to;
           move = undefined;
+          dark = 0;
         }
       }
       last = seconds;
-      paint(view, seconds, dark);
+      paint(view, seconds);
       return true;
     },
   };

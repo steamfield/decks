@@ -37,7 +37,7 @@ const VIEWS = {
   "2.1": { ...sea, air: 0 },
   "3.0": { ...sea, apart: 1, exposure: 7 },
   "3.1": sea,
-  "4.0": { ...sea, sun: 60, aside: 0 },
+  "4.0": { ...sea, sun: 60, aside: 0, exposure: 9 },
   "4.1": { ...sea, sun: 0, aside: 0, up: 11, exposure: 18 },
   "5.0": { ...sea, sun: -20.6, aside: 3, height: 400, up: -20.5, field: 13, exposure: 14 },
   "6.0": { ...mars, sun: 38, aside: 80 },
