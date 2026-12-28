@@ -4,6 +4,7 @@ import "./held-clock.test-support";
 import { defineTransition } from "@react-decks/runtime";
 import { screen } from "@testing-library/react";
 import { useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { type LiveCanvas, type LiveScene, useLiveCanvas } from "../index";
 import { setupMotion } from "../motion.test-support";
@@ -201,4 +202,14 @@ it("lets go of a canvas that an edited module has replaced", async () => {
   expect(before.seconds).toHaveLength(drawn);
   expect(before.canvases[0]).not.toBeVisible();
   expect(after.canvases[0]).toBeVisible();
+});
+
+function ForeignSlide() {
+  return <p>{useLiveCanvas({ name: "The room" }).state}</p>;
+}
+
+it("refuses a canvas that createLiveCanvas didn't make", () => {
+  expect(() => renderToStaticMarkup(<ForeignSlide />)).toThrow(
+    '"The room" is not a live canvas: make it with createLiveCanvas().',
+  );
 });
