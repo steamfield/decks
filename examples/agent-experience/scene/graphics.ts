@@ -17,8 +17,7 @@ export interface Graphics {
 }
 
 /** @throws {Error} when this browser has no WebGL2, or cannot draw into pictures brighter than white. */
-export function openGraphics(): Graphics {
-  const canvas = document.createElement("canvas");
+export function openGraphics(canvas: HTMLCanvasElement): Graphics {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,

@@ -124,8 +124,9 @@ describe("the first state", () => {
   });
 
   it("is in full light at once when the audience has been looking at its still", () => {
-    const late = createMoves(quiet, true);
+    const late = createMoves(quiet);
     late.show("one", scene("one"));
+    late.land();
     expect(late.pose()?.light).toEqual(LIGHTS.noon);
   });
 });

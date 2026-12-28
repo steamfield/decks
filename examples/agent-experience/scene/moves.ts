@@ -21,6 +21,8 @@ export interface Painter {
 export interface Moves {
   /** Moves to `scene`. `key` names the state, so going back to the last one mid-move turns round. */
   show(key: string, scene: Scene): void;
+  /** Ends the move under way, and puts the state last asked for on the wall as it is. */
+  land(): void;
   /** Replaces a state's measurements with no move. */
   restate(key: string, scene: Scene): void;
   /** The pose to draw now, or undefined before the first state. Redraws the holes while they move. */
@@ -41,12 +43,8 @@ interface Move {
   turned: boolean;
 }
 
-/**
- * Plays the talk's states on one wall, a move at a time, on gsap's clock.
- *
- * @param seen - The audience is already looking at the first state, so its light does not come up.
- */
-export function createMoves(painter: Painter, seen = false): Moves {
+/** Plays the talk's states on one wall, a move at a time, on gsap's clock. */
+export function createMoves(painter: Painter): Moves {
   let current: State | undefined;
   let move: Move | undefined;
   let next: State | undefined;
@@ -93,7 +91,7 @@ export function createMoves(painter: Painter, seen = false): Moves {
     show(key, scene) {
       const state = { key, scene };
       if (!move) {
-        if (current ? current.key === key : seen) rest(state);
+        if (current?.key === key) rest(state);
         else start(state);
         return;
       }
@@ -117,6 +115,14 @@ export function createMoves(painter: Painter, seen = false): Moves {
       next = state;
       const left = move.turned ? move.progress.t : 1 - move.progress.t;
       run(move, Math.max(1, (left * move.tween.duration()) / HURRY));
+    },
+
+    land() {
+      if (!move) return;
+      const to = next ?? (move.turned ? move.from : move.to) ?? move.to;
+      next = undefined;
+      move.tween.kill();
+      finish(to);
     },
 
     restate(key, scene) {

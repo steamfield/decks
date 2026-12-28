@@ -1,15 +1,8 @@
 /** A slide's root. It measures the parts on the page and lights them, or shows the state's still. */
 import { useSlide } from "@steamfield/decks";
-import { useMotionMode } from "@steamfield/decks/motion";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { liveRoom, openLiveRoom, subscribeLiveRoom } from "../scene/live-room";
+import { useLiveCanvas } from "@steamfield/decks/motion";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { liveRoom } from "../scene/live-room";
 import { measureLines, type PageBox } from "../scene/measure";
 import { plateUrl } from "../scene/plates";
 import { PAGE, type Scene } from "../scene/scene";
@@ -45,19 +38,11 @@ export function Room({
   sunrise?: boolean;
   children: ReactNode;
 }) {
-  const { id, clicks, renderContext, isActive } = useSlide();
-  const live = useSyncExternalStore(subscribeLiveRoom, liveRoom);
-  const moving = useMotionMode() === "live" && renderContext === "slide";
-  const lit = moving && isActive && live.status !== "failed";
-  const room = lit && live.status === "open" ? live.room : undefined;
+  const { id, clicks, isActive } = useSlide();
+  const { state, scene: room, ref: screen } = useLiveCanvas(liveRoom);
   const [parts] = useState(() => new Set<() => Part>());
   const page = useRef<HTMLDivElement>(null);
-  const screen = useRef<HTMLDivElement>(null);
   const key = `${id}:${clicks}`;
-
-  useEffect(() => {
-    if (lit) openLiveRoom();
-  }, [lit]);
 
   useLayoutEffect(() => {
     const slide = page.current?.closest("[data-deck-slide]");
@@ -70,10 +55,6 @@ export function Room({
       mounted.delete(slide);
     };
   }, [id, parts, wall, sunrise]);
-
-  useLayoutEffect(() => {
-    if (room && screen.current) return room.attach(screen.current);
-  }, [room]);
 
   // The parts register in their own layout effects, which run before this one.
   useLayoutEffect(() => {
@@ -90,9 +71,8 @@ export function Room({
     return () => resized.disconnect();
   }, [room, key, id, parts, wall, sunrise]);
 
-  const state = room ? "live" : lit && live.status !== "late" ? "opening" : "still";
-  // A hidden neighbour never shows its still while the deck is live.
-  const plate = moving && !isActive ? undefined : plateUrl(id, clicks);
+  // A hidden neighbour is always opening, and doesn't need its still while the room is live.
+  const plate = state === "opening" && !isActive ? undefined : plateUrl(id, clicks);
   return (
     <RoomParts value={parts}>
       <div className={styles.room} data-state={state}>

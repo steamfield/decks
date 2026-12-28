@@ -16,7 +16,7 @@ let shared: { canvas: HTMLCanvasElement; renderer: ReturnType<typeof createRende
 /** @throws {Error} when WebGL2 is unavailable or the browser cannot encode the image. */
 export async function renderPlate(scene: Scene): Promise<Blob> {
   if (!shared) {
-    const graphics = openGraphics();
+    const graphics = openGraphics(document.createElement("canvas"));
     const { canvas } = graphics;
     canvas.width = PLATE.width * PLATE.detail;
     canvas.height = PLATE.height * PLATE.detail;
