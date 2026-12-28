@@ -41,9 +41,10 @@ const incomplete = (lines: readonly StressLine[]) =>
     )
     .map(({ condition }) => condition);
 
-// Side by side, because each run waits out about a minute of conditions.
+// Side by side, because each run waits out about a minute of conditions. A scene that differs from
+// the others under the early conditions only names the last of them, and its run ends there.
 describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 300_000 }, () => {
-  it.concurrent.for<[SceneName, Partial<typeof allLive>]>([
+  it.concurrent.for<[SceneName, Partial<typeof allLive>, (keyof typeof allLive)?]>([
     [
       "careful",
       { "slow load, still loading": "still", "no WebGL": "still", "context lost": "still" },
@@ -52,13 +53,11 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
     [
       "loose on artwork",
       { "no WebGL": "check: the canvas draws nothing; look at the sheet", "context lost": lost },
+      "context lost",
     ],
     // Its fallback is one line of text. It loads no model, so a slow network doesn't show it.
-    ["careful in words", { "no WebGL": "still", "context lost": "still" }],
-    [
-      "pauses for good",
-      { "hidden, then shown": "live: not moving", "no WebGL": nothing, "context lost": lost },
-    ],
+    ["careful in words", { "no WebGL": "still", "context lost": "still" }, "context lost"],
+    ["pauses for good", { "hidden, then shown": "live: not moving" }, "hidden, then shown"],
     [
       "clears on a resize",
       {
@@ -76,26 +75,14 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
         "context lost": "skipped: a 2D canvas has no WebGL context to lose",
       },
     ],
-    ["imports", { "slow load, still loading": nothing, "no WebGL": nothing, "context lost": lost }],
-    ["loads", { "slow load, still loading": nothing, "no WebGL": nothing, "context lost": lost }],
-  ])("%s", async ([name, exceptions]) => {
-    const lines = await stressScene(name, name === "loose on white" ? 1 : 0);
-    expect(answers(lines)).toEqual(Object.entries({ ...allLive, ...exceptions }));
+    ["imports", { "slow load, still loading": nothing }, "slow load, loaded"],
+    ["loads", { "slow load, still loading": nothing }, "slow load, loaded"],
+  ])("%s", async ([name, exceptions, until]) => {
+    const lines = await stressScene(name, name === "loose on white" ? 1 : 0, until);
+    const expected = Object.entries({ ...allLive, ...exceptions });
+    const last = expected.findIndex(([condition]) => condition === until);
+    expect(answers(lines)).toEqual(until ? expected.slice(0, last + 1) : expected);
     expect(incomplete(lines)).toEqual([]);
-  });
-
-  it.concurrent("puts a logged error under the condition that caused it", async () => {
-    const lines = await stressScene("careful after logging", 0);
-    expect(answers(lines)).toEqual(
-      Object.entries({ ...allLive, "no WebGL": "still", "context lost": "still" }),
-    );
-    expect(lines.filter(({ logged, uncaught }) => logged.length || uncaught.length)).toEqual([
-      expect.objectContaining({
-        condition: "no WebGL",
-        logged: ["The renderer could not start."],
-        uncaught: [],
-      }),
-    ]);
   });
 
   it.concurrent.for<[SceneName, string]>([

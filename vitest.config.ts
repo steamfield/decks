@@ -9,6 +9,9 @@ const captures = [
   "packages/node/src/dev/film-seconds.test.ts",
   "packages/node/src/dev/stress-press.test.ts",
   "packages/node/src/dev/stress.test.ts",
+  "packages/node/src/cli/commands/film-seconds-cli.test.ts",
+  "packages/node/src/cli/commands/shot-live.test.ts",
+  "packages/node/src/cli/commands/stress-cli.test.ts",
 ];
 const registry = "tests/recipes-reference.test.ts";
 const cli = {
@@ -51,10 +54,15 @@ export default defineConfig({
       {
         resolve: { conditions: ["@steamfield/decks/source"] },
         test: {
+          ...cli,
           name: "capture",
           include: captures,
           globalSetup: ["./tests/capture.global-setup.ts"],
-          execArgv: ["--conditions=@steamfield/decks/source"],
+          // Each test keeps browsers drawing in real time. On CI's four cores that starved the
+          // component tests beside it, and too many at once starve each other.
+          sequence: { groupOrder: 2 },
+          maxWorkers: 2,
+          maxConcurrency: 3,
         },
       },
       {

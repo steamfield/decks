@@ -31,7 +31,7 @@ function draw(gl, seconds) {
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
   const scale = gl.canvas.width / 1280;
-  gl.scissor((20 + 60 * seconds) * scale, 300 * scale, 80 * scale, 80 * scale);
+  gl.scissor((20 + ((60 * seconds) % 1180)) * scale, 300 * scale, 80 * scale, 80 * scale);
   gl.clearColor(1, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
