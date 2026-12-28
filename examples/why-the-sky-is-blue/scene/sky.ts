@@ -47,7 +47,7 @@ export function openSky(canvas: HTMLCanvasElement) {
     mars: undefined as [Target, Target] | undefined,
   };
   let state: State | undefined;
-  let view = viewOf("1.0");
+  let view = viewOf("1-0");
   let move: Move | undefined;
   let dark = 0;
 
@@ -94,7 +94,7 @@ export function openSky(canvas: HTMLCanvasElement) {
 
   return {
     /** Goes to a slide's state: at once the first time, and by moving there after that. */
-    go(next: State) {
+    show(next: State) {
       if (next === state) return;
       const steps = state ? STATES.indexOf(next) - STATES.indexOf(state) : 0;
       const before = state;
@@ -109,7 +109,7 @@ export function openSky(canvas: HTMLCanvasElement) {
       const seconds =
         steps < 0
           ? SECONDS.back
-          : next === "4.1"
+          : next === "4-1"
             ? SECONDS.sunset
             : sameSlide
               ? SECONDS.click

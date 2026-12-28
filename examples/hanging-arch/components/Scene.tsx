@@ -14,7 +14,8 @@ const STILLS = import.meta.glob<string>("../stills/*.webp", {
 export function Scene({ describe, children }: { describe: string[]; children: ReactNode }) {
   const { no, clicks, isActive } = useSlide();
   const { state, scene, ref } = useLiveCanvas(arch);
-  useLayoutEffect(() => scene?.show(`${no}.${clicks}`), [scene, no, clicks]);
+  const view = `${no}-${clicks}`;
+  useLayoutEffect(() => scene?.show(view), [scene, view]);
   useEffect(() => {
     if (scene) return registerSettleProbe(scene.moving, "the arch");
   }, [scene]);
@@ -35,7 +36,7 @@ export function Scene({ describe, children }: { describe: string[]; children: Re
       <img
         className="set-still"
         data-shown={state === "still"}
-        src={STILLS[`../stills/${no}-${clicks}.webp`]}
+        src={STILLS[`../stills/${view}.webp`]}
         alt={describe[clicks]}
       />
       <div className="set-live" ref={ref} aria-hidden="true" />

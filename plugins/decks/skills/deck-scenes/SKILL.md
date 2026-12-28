@@ -47,7 +47,7 @@ Put the picture next to the reference and write down every difference you see be
 ## 6. Break it
 
 ```bash
-decks stress <deck> <slide> [click]    # every slide with a scene
+decks stress <deck> --all    # every click with a scene, about a minute each
 decks film <deck> --all
 decks inspect <deck> --every-click
 ```

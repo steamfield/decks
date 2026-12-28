@@ -32,17 +32,17 @@ const sea: View = {
 const mars: View = { ...sea, planet: "mars", height: 0.02, up: 11, exposure: 6 };
 
 const VIEWS = {
-  "1.0": { ...sea, sun: 15, aside: 23, exposure: 11 },
-  "2.0": sea,
-  "2.1": { ...sea, air: 0 },
-  "3.0": { ...sea, apart: 1, exposure: 7 },
-  "3.1": sea,
-  "4.0": { ...sea, sun: 60, aside: 0, exposure: 9 },
-  "4.1": { ...sea, sun: 0, aside: 0, up: 11, exposure: 18 },
-  "5.0": { ...sea, sun: -20.6, aside: 3, height: 400, up: -20.5, field: 13, exposure: 14 },
-  "6.0": { ...mars, sun: 38, aside: 80 },
-  "6.1": { ...mars, sun: 4, aside: 12, exposure: 11 },
-  "7.0": { ...sea, sun: 52, aside: 40 },
+  "1-0": { ...sea, sun: 15, aside: 23, exposure: 11 },
+  "2-0": sea,
+  "2-1": { ...sea, air: 0 },
+  "3-0": { ...sea, apart: 1, exposure: 7 },
+  "3-1": sea,
+  "4-0": { ...sea, sun: 60, aside: 0, exposure: 9 },
+  "4-1": { ...sea, sun: 0, aside: 0, up: 11, exposure: 18 },
+  "5-0": { ...sea, sun: -20.6, aside: 3, height: 400, up: -20.5, field: 13, exposure: 14 },
+  "6-0": { ...mars, sun: 38, aside: 80 },
+  "6-1": { ...mars, sun: 4, aside: 12, exposure: 11 },
+  "7-0": { ...sea, sun: 52, aside: 40 },
 } satisfies Record<string, View>;
 
 export type State = keyof typeof VIEWS;

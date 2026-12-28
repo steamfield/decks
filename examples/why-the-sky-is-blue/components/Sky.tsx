@@ -17,7 +17,7 @@ const sky = createLiveCanvas({ name: "The sky", open: openSky });
 
 function useSkyState() {
   const { no, clicks } = useSlide();
-  const state = `${no}.${clicks}`;
+  const state = `${no}-${clicks}`;
   if (!isState(state)) throw new Error(`The sky has no view for slide ${no} at click ${clicks}.`);
   return state;
 }
@@ -27,7 +27,7 @@ export function Sky({ describe, children }: { describe: string[]; children: Reac
   const view = useSkyState();
   const { state, scene, ref } = useLiveCanvas(sky);
 
-  useLayoutEffect(() => scene?.go(view), [scene, view]);
+  useLayoutEffect(() => scene?.show(view), [scene, view]);
   useEffect(() => {
     if (scene) return registerSettleProbe(scene.moving, "the sky");
   }, [scene]);
@@ -37,7 +37,7 @@ export function Sky({ describe, children }: { describe: string[]; children: Reac
       <img
         className={styles.still}
         data-shown={state === "still"}
-        src={STILLS[`../stills/${view.replace(".", "-")}.webp`]}
+        src={STILLS[`../stills/${view}.webp`]}
         alt={describe[clicks]}
       />
       <div className={styles.live} ref={ref} aria-hidden="true" />

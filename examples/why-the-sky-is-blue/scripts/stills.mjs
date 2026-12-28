@@ -2,7 +2,7 @@
  * Draws the still for every slide and click from the scene itself, into stills/. Start the deck first with
  * `bun run decks dev sky`, then:
  *
- *   node examples/why-the-sky-is-blue/scripts/stills.mjs [http://localhost:3178] [4.1 ...]
+ *   node examples/why-the-sky-is-blue/scripts/stills.mjs [http://localhost:3178] [4-1 ...]
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -25,14 +25,14 @@ try {
     const sky = openSky(canvas);
     sky.resize({ width: 2560, height: 1440, ratio: 1 });
     return STATES.filter((state) => !only.length || only.includes(state)).map((state) => {
-      sky.go(state);
+      sky.show(state);
       sky.start();
       sky.draw(0, 0);
       return [state, canvas.toDataURL("image/webp", 0.86)];
     });
   }, only);
   for (const [state, data] of drawn) {
-    const file = new URL(`${state.replace(".", "-")}.webp`, folder);
+    const file = new URL(`${state}.webp`, folder);
     await writeFile(file, Buffer.from(data.split(",")[1], "base64"));
     console.log(file.pathname);
   }
