@@ -1,0 +1,23 @@
+---
+title: At sunset, light crosses 38 times as much air.
+clicks: 1
+---
+
+import { airAtSunset } from "../data/sky";
+
+<Sky describe={["The sea under a high sun. The light crosses little more air than from straight overhead.", "The sun on the horizon in an orange sky. Its light crosses 38 times as much air as from overhead."]}>
+  <Words at={0} place="left">
+    <h1>A high sun shines through very little air.</h1>
+  </Words>
+  <Words at={1} place="left">
+    <h1>At sunset, light crosses {airAtSunset} times as much air.</h1>
+    <p>The blue is scattered away before it gets here.</p>
+  </Words>
+  <AirInTheWay />
+</Sky>
+
+<Notes>
+If the air is blue, why is a sunset red? The bar at the bottom is how much air the sunlight comes through. One means the sun is straight overhead. This one is a little lower than that.
+
+[click] Watch the bar as the sun goes down. It hardly moves for most of the way, and then it runs. On the horizon, the light has come through 38 times as much air. Blue gets knocked out of the beam on the way, over someone else's head, where it's still afternoon. What reaches us is what was left: orange and red.
+</Notes>

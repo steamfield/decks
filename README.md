@@ -21,7 +21,7 @@ Decks was a Slidev addon (`slidev-addon-decks`) until 1.0; the git tag `slidev-f
 | --- | --- |
 | `packages/{core,runtime,motion,node,kit}` | The framework, as private workspaces with enforced boundaries |
 | `packages/decks` | The published package, bundling the five |
-| `examples/` | Decks: `building-for-agents`, `opendata-pitch`, `aisd-showcase`, `texas-2026`, `agent-experience` (a talk in one WebGL room, lit by the hour), `hanging-arch` (stones that fall in a physics simulation), `theme-sample` (one slide of each kind, for trying a theme), and small fixtures |
+| `examples/` | Decks: `building-for-agents`, `opendata-pitch`, `aisd-showcase`, `texas-2026`, `agent-experience` (a talk in one WebGL room, lit by the hour), `hanging-arch` (stones that fall in a physics simulation), `why-the-sky-is-blue` (one sky in plain WebGL, seen from the ground, orbit and Mars), `theme-sample` (one slide of each kind, for trying a theme), and small fixtures |
 | `plugins/decks` | The Claude Code plugin (skills, agent, hooks); the marketplace is `.claude-plugin/marketplace.json` |
 | `site/` | decks.steamfield.io |
 | `docs/` | The guide, the architecture, RFCs and the delegation log |

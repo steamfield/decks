@@ -205,6 +205,15 @@
         "react-dom": "19.3.1",
       },
     },
+    "examples/why-the-sky-is-blue": {
+      "name": "@steamfield/example-why-the-sky-is-blue",
+      "dependencies": {
+        "@fontsource-variable/mona-sans": "6.0.1",
+        "@steamfield/decks": "workspace:*",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+    },
     "packages/core": {
       "name": "@react-decks/core",
     },
@@ -499,6 +508,8 @@
 
     "@fontsource-variable/martian-mono": ["@fontsource-variable/martian-mono@6.0.0", "", {}, "sha512-7ceLF9LUp3h1gBft7Ic2mD59zzB/k6sDSg/5+0yY8Z0oZdAisJeZAqGcdOdfwK3sLw8YAFHgoFyNPROQMR54fA=="],
 
+    "@fontsource-variable/mona-sans": ["@fontsource-variable/mona-sans@6.0.1", "", {}, "sha512-hYYj+Dg5VX/gN7OEiTF6c8zpXCpZwbE3GyNQmvFQLCklv4TkeqW7G29jyZ1vS9cE8f39Ff1Wt5U4RhCCerQkug=="],
+
     "@fontsource-variable/orbitron": ["@fontsource-variable/orbitron@5.3.0", "", {}, "sha512-KwW0YX1DJNqF0v86W1hZonuauypCFaltGdpB6qwCeu5bUyHoFpeZ84aAjChZSRF7RWZFithg/il0nMwYxJgqDA=="],
 
     "@fontsource-variable/public-sans": ["@fontsource-variable/public-sans@5.3.0", "", {}, "sha512-AVfkmAt50BMXWpOO21FAntiJFKGX6xTc2dSL8dxtDteONe9IuRXJWGbs0EbG955vAMCq23ENeuopuW87cGWDSQ=="],
@@ -772,6 +783,8 @@
     "@steamfield/example-theme-sample": ["@steamfield/example-theme-sample@workspace:examples/theme-sample"],
 
     "@steamfield/example-tides-slide": ["@steamfield/example-tides-slide@workspace:examples/tides-slide"],
+
+    "@steamfield/example-why-the-sky-is-blue": ["@steamfield/example-why-the-sky-is-blue@workspace:examples/why-the-sky-is-blue"],
 
     "@testing-library/dom": ["@testing-library/dom@10.4.2", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q=="],
 

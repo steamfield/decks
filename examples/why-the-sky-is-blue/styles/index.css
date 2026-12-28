@@ -1,0 +1,9 @@
+@import "@fontsource-variable/mona-sans/standard.css";
+
+[data-deck-slide] {
+  background: #000;
+  color: #fff;
+  font:
+    480 calc(44px * var(--deck-text-scale, 1)) / 1.35 "Mona Sans Variable",
+    sans-serif;
+}
