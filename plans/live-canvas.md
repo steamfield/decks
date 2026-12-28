@@ -371,8 +371,13 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, `prod` stopped logging anyone in (it accepts the connection and hangs), so the gate runs on the minis and the laptop from a copy of `.rr.yaml` without it. The one-core WebGL runs wait for it.
 - 2026-12-27, lane 5/b (Astra): `stage.ts` is gone, 224 lines out and 90 in. The shadow map stays at 4096, since `ratio` also falls with the window. `stress` clean on nine clicks. Gate on `696329ab`: 20 of 20.
 - 2026-12-27, lane 5/a (Opus): the night drive is on the host. Leaving the cover keeps 90 to 155 MB more, under the limit; the figures are in the RFC. The scene has `endSunrise` beside `restart`, because the host doesn't call `start` on a return visit. "On the CPU" the closing slide now gives up for its still, at over 125 ms a frame. "After quick presses" stays `check`: the sun is up on a return visit, as before.
+- 2026-12-27, gate on `24b5b519`: 19 of 20. `plugin-binding.test.ts` ("a separate WebSocket port...") lost a race: it asks for a free port and opens it later, and something else on the mini took it in between. This branch doesn't touch it.
+- 2026-12-27, phase 5 review (Opus): three findings. Two rules of the night drive had no test (back to lane 5/a). A slide first reached through the overview has no sunrise, because the scene takes over from the still there: accepted, and written in `DESIGN.md` and the RFC. The arch used `3.1` for the scene and `3-1` for the still, and names from the deleted stage: now one `view`, and `createArch` in `arch-scene.ts`.
+- 2026-12-27, from both example decks: `stress` prints each line as it comes, does every click of a slide when none is named, and the deck with `--all`, into a folder. It is `film`'s grammar.
 
 ## Follow-ups
+
+- `plugin-binding.test.ts` takes a port it doesn't hold.
 
 - RFC item 10: merge the room onto the host after 2027-03-05.
 - RFC open question 2: a Windows laptop before the host is released.

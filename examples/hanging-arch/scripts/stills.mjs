@@ -8,7 +8,7 @@ import { writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const [url = "http://localhost:3177"] = process.argv.slice(2);
-const states = ["1.0", "2.0", "2.1", "3.0", "3.1", "4.0", "4.1", "4.2", "5.0"];
+const states = ["1-0", "2-0", "2-1", "3-0", "3-1", "4-0", "4-1", "4-2", "5-0"];
 
 const browser = await chromium.launch({
   args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal"],
@@ -23,7 +23,7 @@ try {
   for (const state of states)
     drawn.set(state, await page.evaluate(`window.archStill("${state}", 2560, 1440, 1)`));
   for (const [state, data] of drawn) {
-    const file = new URL(`../stills/${state.replace(".", "-")}.webp`, import.meta.url);
+    const file = new URL(`../stills/${state}.webp`, import.meta.url);
     await writeFile(file, Buffer.from(data.split(",")[1], "base64"));
     console.log(file.pathname);
   }

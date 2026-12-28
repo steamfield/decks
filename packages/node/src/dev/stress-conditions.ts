@@ -296,7 +296,7 @@ const resized: Condition = {
   },
 };
 
-/** Every condition but the normal run, in the order they are reported. New for each slide. */
+/** Every condition but the normal run, in the order they are reported. New for each click. */
 export const stressConditions = (step: Step | undefined): readonly Condition[] => [
   pressing(step),
   hiddenThenShown,
