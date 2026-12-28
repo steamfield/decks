@@ -1,0 +1,27 @@
+---
+title: A thin half circle folds when the frame goes.
+clicks: 1
+---
+
+import { leastThickness, ourThickness } from "../data/arch";
+
+<Scene describe={[
+  "Twenty-one loose stones form a half circle on a red wooden frame.",
+  "The frame is gone and the stones lie in a heap on the floor below the brackets.",
+]}>
+  <Words at={0} place="left">
+    <h1>Builders start with a wooden frame.</h1>
+    <p>Until the last stone is in, the frame carries the arch.</p>
+  </Words>
+  <Words at={1} place="left">
+    <h1>A thin half circle folds when the frame goes.</h1>
+    <p>These stones are {ourThickness}% as thick as the radius. A half circle needs about {leastThickness}%.</p>
+    <small>Source: Rizzi, Rusconi and Cocchetti, 2014</small>
+  </Words>
+</Scene>
+
+<Notes>
+You can't build an arch one stone at a time in mid-air. Builders put up a wooden frame first and lay the stones over it. This one is a half circle, the shape most of us would draw.
+
+[click] I take the frame away. Watch the sides go out while the top comes down. The stones push on each other along a line, and in a half circle that line wants to leave the stone near the haunches. There a joint opens and the row folds. Thicker stones would keep the line inside. The least that works on paper is about 11 percent of the radius, and ours are 8. The simulation agrees with the paper: at 11 percent these stones still fold, and at 11.5 they stand.
+</Notes>

@@ -19,6 +19,9 @@
   "ax": {
     "dir": "examples/agent-experience"
   },
+  "arch": {
+    "dir": "examples/hanging-arch"
+  },
   "tides-slide": {
     "dir": "examples/tides-slide"
   },

@@ -1,0 +1,17 @@
+{
+  "name": "@steamfield/example-hanging-arch",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource-variable/bricolage-grotesque": "6.0.1",
+    "@fontsource/gloock": "6.0.0",
+    "@steamfield/decks": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.185.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.185.0"
+  }
+}

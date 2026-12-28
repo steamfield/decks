@@ -204,9 +204,33 @@ Depends on: phase 2
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | plugins/decks/skills/deck-scenes/ | RFC section 3 | | inline | merged | | the Blender and timing scripts run |
-| b | M | examples/physics/ | only the packed package and the skill | | opus | running | | RFC item 6; the findings are written into the RFC |
+| b | M | examples/hanging-arch/ | only the packed package and the skill | | opus | merged | | RFC item 6; the findings are written into the RFC |
+| c | M | packages/node/src/dev/stress.ts, packages/node/src/dev/stress-conditions.ts, packages/node/src/dev/stress-look.ts, packages/node/src/dev/stress-answer.ts, packages/node/src/dev/stress-answer.test.ts, packages/node/src/dev/stress.test.ts, packages/node/src/dev/stress-press.test.ts, packages/node/src/dev/pixels.ts, packages/node/src/dev/scene.ts, packages/node/src/dev/scene-decks.test-support.ts, packages/node/src/cli/commands/stress.ts, packages/node/src/cli/commands/stress-cli.test.ts | the brief below | | astra | running | deliver/live-canvas-3c | `stress` names the fault that every command passed on the arch deck |
 
-Lane b runs in an empty folder outside the repo, after lane a, and gets no pointer to the room, the night drive or the RFC. I copy the deck in and register it.
+Lane b runs in an empty folder outside the repo, after lane a, and gets no pointer to the room, the night drive or the RFC. I copy the deck in and register it. Lane c was added after lane b's report.
+
+#### Lane 3/c brief: `stress` reaches the click by pressing
+
+- Why: the physics deck's worst fault passed every command. Opening slide 4 at click 1 looked right. Pressing to it left the wooden frame stuck halfway down for good, because the loop that moved it stopped once the stones were at rest. Reaching a click by pressing and by opening it are two paths through a scene, and nothing compared them.
+- Goal: `decks stress` also reaches the slide and click by a key press, and by three quick presses, and says when the slide doesn't end up looking as it does when it is opened there. It also says when a scene draws fewer pixels than normal to keep up.
+- New condition, after `normal` and before `hidden, then shown`, with two pictures on one page, `after a press` and `after quick presses`:
+  - The page opens one step before the asked position: the same slide a click earlier, or for click 0 the last click of the slide before. Take the step from the code `film` plans its steps with, so a hidden slide is treated the same way. For slide 1 click 0 both pictures are `skipped`, `nothing comes before the first slide`.
+  - Wait for the scene to draw if the slide it opens on has one (it may have none, and that isn't a failure: don't wait 10 s for a canvas that was never asked for), then rest, then press ArrowRight. Rest here waits for `settled()` for up to 12 s, since a simulation may run for 6 s, and at least 1 s. First picture.
+  - Then ArrowLeft, 200 ms, ArrowRight, 200 ms, ArrowLeft, 200 ms, ArrowRight, rest. Second picture. The page must end at the asked position: check the hash, as `press` in `play-step.ts` does.
+- Comparison: the picture of the whole slide against the normal run's whole slide at rest. A scene that never stops moving, film grain, a drifting sun: none of these may count. Shrink both pictures to about 160 x 90 and take the share of those pixels in which a colour channel is off by more than 40 of 255. Put it in `PixelReader` beside `changed`. The normal run's own share, between two pictures at least a second apart, is the noise. The answer is `check`, `doesn't look as it does when opened at this click`, when the share is above the noise by more than a margin you calibrate on the real decks below. Start with 1%. It never fails the command: a scene may be meant to differ. `blank` and `still` answers stay as they are, and win.
+- The drawn size: a `live` line whose canvas has fewer pixels than the normal run's canvas at the same window size adds it, as in `41 fps, drawing 941x529`. `findScene` can report the drawing buffer's size (`canvas.width` and `height`) for the scene's largest canvas. Leave it out for a canvas in a worker. At other window sizes there is no normal run to compare with, so say nothing there.
+- After the lines, always print `Look at every picture. "live" only means that the canvas drew something.` before the sheet's path. The list of `check` pictures stays above it.
+- Interface: `stressSlide` gains what it needs to know about the step before, from `cli/commands/stress.ts`, which has the slides. Conditions keep the shape they have, extended as little as possible.
+- Test cases:
+  - A fixture slide whose scene ends somewhere else when it is pressed to than when it is opened there: `check` with the new words on both pictures. Its near miss, a scene that moves for a second after the press and ends where opening it does, is `live` on both, as is one that is right after a slow press and wrong after quick ones, on the first picture only.
+  - `careful`, `loose on white` and the other rows of `stress.test.ts` get the two new conditions. `loose on white` starts its square again each time it opens, so it is a moving scene that mustn't be called different: if it is, the noise measure is wrong.
+  - Slide 1 click 0 skips both. Click 0 of a later slide presses from the slide before, whose last click may not be 0.
+  - A scene that halves its canvas on the CPU prints its size. One that doesn't, prints none.
+  - The printed lines and sheet in `stress-cli.test.ts`.
+- Mutations the tests must catch: comparing with the page's own first picture instead of the normal run's; pressing from click 0 instead of the click before; dropping the noise from the comparison; leaving out the last ArrowRight.
+- Calibration, on this Mac (it has a GPU): run `bun run decks stress` on `arch 4 1`, `arch 2 1`, `arch 3`, `ax 19`, `ax 19 1`, `ax 5` and `agents 1`. None may say `doesn't look as it does`. Then put the fault back without committing it: in `examples/hanging-arch/scene/player.ts`, change `if (run.sim.rested && (run.name === "sway" || shown.frame <= DROPPED))` to `if (run.sim.rested)`, and `arch 4 1` must say it. Report the shares you measured for all of them.
+- Out of scope: `--all`, a mark for stills in the page, any new option, the docs (I write them), other conditions.
+- Done when: `rr rd-test packages/node/src/dev/stress.test.ts packages/node/src/dev/stress-press.test.ts packages/node/src/dev/stress-answer.test.ts packages/node/src/dev/scene.test.ts packages/node/src/cli/commands/stress-cli.test.ts packages/node/src/cli/commands/shot-live.test.ts` passes, with typecheck and lint, and the calibration holds. If a file goes over 250 lines, say so; `stress.test.ts` may be split into `stress-press.test.ts`.
 
 ### Phase 4: the host
 
@@ -228,7 +252,7 @@ Depends on: phase 4
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | examples/building-for-agents/, e2e/building-for-agents.spec.ts | the host, RFC item 9 | | opus | pending | | RFC item 9 |
-| b | M | examples/physics/ | the host | | astra | pending | | the deck is on the host and `stress` has no `blank` |
+| b | M | examples/hanging-arch/ | the host | | astra | pending | | the deck is on the host and `stress` has no `blank` |
 
 First, before either lane, the room is ported on a branch as a trial (RFC item 8). Inline while they run: the guide section (item 11).
 
@@ -258,6 +282,9 @@ Each deck is renamed for its subject once it has one. A third agent, Astra, then
 - 2026-12-27, my changes after 2/b: `stress.ts` split (`stress-look.ts` measures one picture); an empty slide is `blank` even where it differs from the normal run; the credit no longer keeps an empty slide from counting as empty, in `shot --live` too; and a canvas that is empty just after a resize says so. The night drive's sheet showed that on two sizes while its lines said `live`.
 - 2026-12-27, phase 2 gate on `ca722dec`: 19 of 20 parts passed. The first browser shard failed on `prod` after 25 minutes, as it did on the baseline, and passed 87 of 87 on `m4-mini`. It holds the specs of both WebGL decks, and `prod` has no GPU. `.rr.yaml` now keeps that shard on the Macs.
 - 2026-12-27, phase 2 review (Opus): four findings, all accepted. `film --seconds` let page time run while a click's fetch was on its way; requests made while the clock moves now wait for it to stop, so a slow network gives the same frames. No tests for the 30 s request limit or a deck that doesn't start; added. The timing script failed under pnpm. The guide and the skill claimed `stress` checks more than it does. Rejected one part: a test for a crashed browser tab, because the only way to crash one from a page is to use up its memory on a shared host.
+
+- 2026-12-27, the physics deck (3/b) is in `examples/hanging-arch`, alias `arch`: "What holds an arch up?", five slides, Rapier and three.js. My changes when I brought it in: the floor is 0.3 m lower and three cameras moved, because the hanging chain sank into the floor on slides 3 and 5, which neither its agent nor a command had noticed; index checks for this repo's stricter TypeScript; its four physics scripts became `scripts/check-physics.ts`, which gives the same results as the deck's sources except that the crown rises 13 cm, not 11.
+- 2026-12-27, what its findings change. Tools: `stress` presses to the click, prints a smaller canvas, and says to look at every picture (lane 3/c). Skill: hide the still once the canvas is live, so that `stress` can say `still`; stay busy until the scene opens or fails; film an arrival with plain `film`; run the simulation before writing the headline; a gap between bodies that start in contact; two thresholds for a slow machine; a script for the stills. Host: `settled()` waits until the scene opens or fails, not until the still comes up. Nothing: `useSlide` giving the direction, `"type": "module"` in `decks new`, `stress --all` (a shell loop does it). `reference.py` already converts the lens shift, so only a comment.
 
 ## Follow-ups
 
