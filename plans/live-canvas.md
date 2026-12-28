@@ -242,7 +242,7 @@ Scaffold: ba49badd77d21e453f2e7b826e3a5a2d038541c1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | running | deliver/live-canvas-4a | every row of the RFC's host table has a test |
+| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | merged | deliver/live-canvas-4a | every row of the RFC's host table has a test |
 | b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | pending | | what jsdom can't show has a browser test |
 
 It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c shares no file with it, so it runs beside phase 3. Lane a has `review: lane`, because it is a public API. Lane b starts when lane a has landed. I add the exports to `packages/motion/src/index.ts`.

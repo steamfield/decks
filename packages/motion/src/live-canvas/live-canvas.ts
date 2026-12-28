@@ -2,6 +2,9 @@
  * One canvas for a scene that draws every frame. The slides that use it share it: the host opens the
  * scene once, runs its frames, and says when a slide has to show its still instead.
  */
+import { registerSettleProbe } from "@react-decks/runtime";
+import { duration, gsap } from "../tokens";
+import { createPacer } from "./pacer";
 
 /** What `open` returns. The host calls these three, and the deck calls whatever else the scene has. */
 export interface LiveScene {
@@ -41,7 +44,206 @@ export interface LiveCanvas<S extends LiveScene> {
  * @throws {Error} When `stillAfter` isn't a number of seconds, 0 or more.
  */
 export function createLiveCanvas<S extends LiveScene>(
-  _options: LiveCanvasOptions<S>,
+  options: LiveCanvasOptions<S>,
 ): LiveCanvas<S> {
-  throw new Error("not implemented");
+  const host = new CanvasHost(options);
+  registerSettleProbe(host.isAwaited, options.name);
+  return host;
+}
+
+/**
+ * The host behind a canvas a deck was given.
+ *
+ * @throws {Error} When the canvas wasn't made by `createLiveCanvas`.
+ */
+export function hostOf<S extends LiveScene>(canvas: LiveCanvas<S>): CanvasHost<S> {
+  if (canvas instanceof CanvasHost) return canvas;
+  throw new Error(`"${canvas.name}" is not a live canvas: make it with createLiveCanvas().`);
+}
+
+/** How far a canvas is. A slide shows its still while it is `late`, and for good once it `failed`. */
+export interface CanvasProgress<S extends LiveScene> {
+  readonly status: "opening" | "live" | "late" | "failed";
+  readonly scene: S | undefined;
+}
+
+const FADE_MS = duration.slow * 1000;
+
+/** Runs one canvas. All its time comes from gsap's ticker, so a capture can step it. */
+class CanvasHost<S extends LiveScene> implements LiveCanvas<S> {
+  readonly name: string;
+  /** Screen pixels per slide pixel, on the slide that has the canvas. */
+  scale = 1;
+  private readonly options: LiveCanvasOptions<S>;
+  private readonly stillAfterMs: number;
+  private readonly listeners = new Set<() => void>();
+  // Thrown from the frame that was too slow, so it ends like any other frame that fails.
+  private readonly pacer = createPacer((cause) => {
+    throw cause;
+  });
+  private now: CanvasProgress<S> = { status: "opening", scene: undefined };
+  private canvas: HTMLCanvasElement | undefined;
+  /** Where the canvas is, while a slide has it. */
+  private element: HTMLElement | undefined;
+  private size = { width: 0, height: 0, ratio: 0 };
+  /** The scene's `start` was called, and no still has come up since. */
+  private started = false;
+  /** Milliseconds the slide has had no picture, or has had its still while `late`. */
+  private waited = 0;
+  private seconds = 0;
+  private resuming = true;
+
+  constructor(options: LiveCanvasOptions<S>) {
+    const { name, stillAfter = 1.2 } = options;
+    if (!Number.isFinite(stillAfter) || stillAfter < 0)
+      throw new Error(`stillAfter of "${name}" is ${stillAfter}: use 0 or more seconds.`);
+    this.name = name;
+    this.options = options;
+    this.stillAfterMs = stillAfter * 1000;
+  }
+
+  /** Calls `listener` whenever `progress` changes, until the returned function is called. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  readonly progress = (): CanvasProgress<S> => this.now;
+
+  /** True while a slide has the canvas and the scene isn't on it yet. */
+  readonly isAwaited = (): boolean => this.element !== undefined && this.now.status !== "live";
+
+  /** Gives the canvas to a slide, inside `element`. The first slide to ask has the scene opened. */
+  take(element: HTMLElement): void {
+    if (this.now.status === "failed") return;
+    this.element = element;
+    const unopened = !this.canvas;
+    this.canvas ??= this.createCanvas();
+    this.canvas.style.display = "block";
+    element.append(this.canvas);
+    this.resume();
+    document.addEventListener("visibilitychange", this.resume);
+    gsap.ticker.add(this.frame);
+    // Last, because a scene that fails at once has to find everything in place to take down.
+    if (unopened) void this.openScene(this.canvas);
+  }
+
+  /** Takes the canvas back from the slide that has it in `element`. The scene stays open. */
+  leave(element: HTMLElement): void {
+    if (this.element !== element) return;
+    this.stop();
+    // It stays in the page for an `open` that reads its styles, and takes no room there.
+    if (this.canvas) this.canvas.style.display = "none";
+  }
+
+  /** The active slide shows its still for now, so the scene has to take over from it. */
+  standIn(): void {
+    if (this.element) return;
+    this.update({ ...this.now, status: "late" });
+    this.started = false;
+    // Outside live motion a still is there at once.
+    this.waited = FADE_MS;
+  }
+
+  /** The slide is no longer the active one, and the next one starts with nothing on it. */
+  forgetStill(): void {
+    this.waited = 0;
+    if (this.now.status === "late") this.update({ ...this.now, status: "opening" });
+  }
+
+  private createCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas.style, { width: "100%", height: "100%", visibility: "hidden" });
+    canvas.addEventListener("webglcontextlost", () => {
+      this.fail(new Error("The graphics context was lost."));
+    });
+    return canvas;
+  }
+
+  private async openScene(canvas: HTMLCanvasElement): Promise<void> {
+    try {
+      const scene = await this.options.open(canvas);
+      this.update({ ...this.now, scene });
+    } catch (cause) {
+      this.fail(cause);
+    }
+  }
+
+  /** The time up to the next frame doesn't count: the slide or the window wasn't on screen. */
+  private readonly resume = (): void => {
+    this.resuming = true;
+  };
+
+  private readonly frame = (_time: number, elapsed: number): void => {
+    const watched = this.resuming ? 0 : elapsed;
+    this.resuming = false;
+    try {
+      this.draw(watched);
+    } catch (cause) {
+      this.fail(cause);
+    }
+    this.wait(watched);
+  };
+
+  private draw(watched: number): void {
+    const { element } = this;
+    const { scene, status } = this.now;
+    if (!scene || !element?.clientWidth || !element.clientHeight) return;
+    // The scene takes over at full light, so it would jump from a still that is halfway up.
+    if (status === "late" && this.waited < FADE_MS) return;
+    if (status === "live" && watched > 0) {
+      this.pacer.frame(watched);
+      this.seconds += watched / 1000;
+    }
+    if (!this.started) {
+      scene.start(status === "late");
+      this.started = true;
+    }
+    this.resizeScene(scene, element.clientWidth, element.clientHeight);
+    if (scene.draw(this.seconds)) this.update({ ...this.now, status: "live" });
+  }
+
+  private resizeScene(scene: S, width: number, height: number): void {
+    const sharpest = this.scale * window.devicePixelRatio;
+    const available = width * height * sharpest ** 2;
+    const ratio = sharpest * Math.sqrt(this.pacer.pixels(available) / available);
+    const { size } = this;
+    if (size.width === width && size.height === height && size.ratio === ratio) return;
+    this.size = { width, height, ratio };
+    scene.resize(this.size);
+  }
+
+  /** Counts the time without the scene, and brings the still up when it has been too long. */
+  private wait(watched: number): void {
+    this.waited += watched;
+    if (this.now.status !== "opening" || this.waited < this.stillAfterMs) return;
+    this.waited = 0;
+    this.started = false;
+    this.update({ ...this.now, status: "late" });
+  }
+
+  private fail(cause: unknown): void {
+    if (this.now.status === "failed") return;
+    this.stop();
+    this.canvas?.remove();
+    this.update({ status: "failed", scene: undefined });
+    console.warn(`${this.name} is not available, so slides show stills.`, cause);
+  }
+
+  private stop(): void {
+    this.element = undefined;
+    gsap.ticker.remove(this.frame);
+    document.removeEventListener("visibilitychange", this.resume);
+  }
+
+  private update(next: CanvasProgress<S>): void {
+    const { status, scene } = this.now;
+    if (status === "failed" || (status === next.status && scene === next.scene)) return;
+    this.now = next;
+    // Left to inherit once live, so a slide that hides itself still hides its canvas.
+    if (this.canvas) this.canvas.style.visibility = next.status === "live" ? "" : "hidden";
+    for (const listener of [...this.listeners]) listener();
+  }
 }
