@@ -1,0 +1,11 @@
+{
+  "name": "@steamfield/example-why-the-sky-is-blue",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "6.0.1",
+    "@steamfield/decks": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

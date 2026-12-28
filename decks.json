@@ -66,5 +66,8 @@
   },
   "theme-sample": {
     "dir": "examples/theme-sample"
+  },
+  "sky": {
+    "dir": "examples/why-the-sky-is-blue"
   }
 }
