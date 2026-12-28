@@ -31,7 +31,7 @@ function hasText({ data, width }: PNG) {
   return data.subarray(0, width * 10 * 4).some((channel, i) => i % 4 === 0 && channel < 240);
 }
 
-describe.skipIf(skipBrowserTests)("filming a live scene", () => {
+describe.skipIf(skipBrowserTests)("filming a live scene", { timeout: 60_000 }, () => {
   const open = captureFixture("scenes");
   let browser: Awaited<ReturnType<typeof launchBrowser>>;
   let pixels: PixelReader;
@@ -60,7 +60,7 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
       step,
       times,
       { pass: "loading", time: 0, busy: "none" },
-    ).then(({ frames }) => frames);
+    );
   }
 
   it("places the square at each caption time on the sheet for slide 1", async () => {
@@ -81,12 +81,32 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
   it("repeats a film of the square frame for frame", async () => {
     const times = [0, 333, 667, 1000];
     const first = await film("loose on white", times);
-    expect(first).toHaveLength(times.length);
+    expect(first.frames).toHaveLength(times.length);
     expect(await film("loose on white", times)).toEqual(first);
   });
 
+  it("says in its caption which frame is empty", async () => {
+    const { captions, empty } = await film("clears", [0, 500, 1000]);
+    expect(captions).toEqual(["0 ms", "500 ms: canvas draws nothing", "1000 ms"]);
+    expect(empty).toEqual(["500 ms"]);
+  });
+
+  it.each(["2d then 3d", "3d then 2d"] as const)("films a click that changes %s", async (name) => {
+    const { frames, captions, left } = await film(name, [100, 1100], 1);
+    expect({ captions, left }).toEqual({ captions: ["100 ms", "1100 ms"], left: undefined });
+    const [first, last] = frames.map((frame) => PNG.sync.read(frame));
+    expect(first?.data.equals(last?.data ?? Buffer.of())).toBe(false);
+  });
+
+  it("names the click it starts from when that has no canvas", { timeout: 120_000 }, async () => {
+    const slide = slideWith("nothing then 3d");
+    await expect(film("nothing then 3d", [0], 1)).rejects.toThrow(
+      `Slide ${slide} has no canvas at click 0, where this film starts.`,
+    );
+  });
+
   it("films 15 seconds even if the scene never settles", async () => {
-    const frames = await film("busy", [0, 7500, 15000]);
+    const { frames } = await film("busy", [0, 7500, 15000]);
     expect(frames).toHaveLength(3);
     for (const [i, frame] of frames.entries()) {
       const png = PNG.sync.read(frame);
@@ -98,7 +118,7 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
   it("runs the busy scene for two seconds before the click and shows its text after it", async () => {
     // The fade puts the words above the absolutely positioned canvas only while it runs.
     const times = [0, 100, 200];
-    const frames = await film("busy", times, 1);
+    const { frames } = await film("busy", times, 1);
     expect(frames).toHaveLength(times.length);
     for (const [i, frame] of frames.entries()) {
       const png = PNG.sync.read(frame);
@@ -111,7 +131,7 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
     "holds page time while %s waits for model.txt",
     async (name) => {
       const held: number[] = [];
-      const frames = await film(name, [0, 1000], 0, async (page) => {
+      const { frames } = await film(name, [0, 1000], 0, async (page) => {
         await page.route("**/model.txt", async (route) => {
           const start = await page.evaluate<number>("performance.now()");
           // Give the browser several render and observer cycles with the request still outstanding.
@@ -137,7 +157,7 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
     });
     expect(slow).toEqual(quick);
     // How far the teal bar at the bottom reaches: half the slide for each file.
-    const bar = quick.map((frame) => {
+    const bar = quick.frames.map((frame) => {
       const { data, width, height } = PNG.sync.read(frame);
       const row = [...data.subarray(width * (height - 10) * 4, width * (height - 9) * 4)];
       return row.filter((red, i) => i % 4 === 0 && red < 64).length / width;

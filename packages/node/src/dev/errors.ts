@@ -152,10 +152,11 @@ export function missingImport(error: unknown): DeckError | undefined {
 export function syntaxError(error: unknown): DeckError | undefined {
   for (const child of hasErrors(error) ? error.errors : [error]) {
     if (!(child instanceof Error)) continue;
-    // The file and the position are only in the text: "[plugin] What is wrong", then a drawing of the line.
+    // The file and the position are only in the text: "[who] What is wrong", then a drawing of the line.
+    // Vite reads TypeScript and JSX, and Rolldown plain JavaScript.
     const [, problem, file, line, column] =
       stripVTControlCharacters(child.message).match(
-        /^\[builtin:vite-transform\] (.+)\n\s*╭─\[ (.+):(\d+):(\d+) \]/,
+        /^\[(?:builtin:vite-transform|PARSE_ERROR)\] (.+)\n\s*╭─\[ (.+):(\d+):(\d+) \]/,
       ) ?? [];
     if (!problem || !file || /[\\/]node_modules[\\/]/.test(file)) continue;
     return new DeckError(

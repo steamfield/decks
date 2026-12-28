@@ -15,6 +15,7 @@ describe.skipIf(skipBrowserTests)("reaching a click by pressing", { timeout: 300
     ["interrupted", 2, live, different],
     ["late", 0, live, live],
     ["drifts", 2, live, live],
+    ["beside a loop", 2, live, live],
   ])(
     "compares both arrivals with the opened slide for the %s scene",
     async ([name, click, first, quick]) => {

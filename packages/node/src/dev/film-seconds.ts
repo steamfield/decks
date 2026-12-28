@@ -35,7 +35,7 @@ export async function filmSeconds(
       const pixels = await answered(openPixelReader(browser));
       const times = frameTimes(seconds * 1000, count);
       const step = { from: { slide, click: Math.max(0, click - 1) }, to: { slide, click } };
-      const { frames, captions, empty, left, report } = await captureScene(
+      const { frames, captions, empty, left, crash, report } = await captureScene(
         (prepare) => openBuiltPage(browser, built, "./", startOf(step), viewport, prepare),
         pixels,
         dir,
@@ -46,6 +46,10 @@ export async function filmSeconds(
       progress.pass = "sheet";
       progress.page = await browser.newPage({ viewport });
       await writeFile(out, await answered(contactSheet(progress.page, frames, captions)));
+      if (crash)
+        throw new DeckError(
+          `${crash.message.replace(/\.$/, "")}. That was by ${crash.time} ms. Sheet: ${out}.`,
+        );
       if (left !== undefined)
         throw new DeckError(
           `Slide ${slide}: the canvas left the slide by ${left} ms. Sheet: ${out}.${report}`,
@@ -169,19 +173,12 @@ export async function captureScene(
       if (opened.uncaught.length) throw failure(dir, pageMessages(opened));
       const clock = await answered(stepClock(page, step.to.slide));
       try {
-        const kind = await firstDrawing(
-          opened,
-          clock,
-          pixels,
-          dir,
-          step.to.slide,
-          progress,
-          requests,
-        );
+        await firstDrawing(opened, clock, pixels, dir, step, progress, requests);
+        // Looked up anew for each frame, because the click may bring another kind of canvas.
         const result = await framesAt(page, clock, dir, step, times, progress, requests, () =>
-          sceneState(page, pixels, kind),
+          sceneState(page, pixels),
         );
-        if (result.left === undefined && opened.errors.length)
+        if (result.left === undefined && !result.crash && opened.errors.length)
           throw failure(dir, pageMessages(opened, true));
         return { ...result, report: pageReport(opened) };
       } finally {
@@ -204,11 +201,12 @@ async function firstDrawing(
   clock: StepClock,
   pixels: PixelReader,
   dir: string,
-  slide: number,
+  { from, to }: Step,
   progress: Progress,
   requests: Requests,
 ) {
   const { page } = opened;
+  const { slide } = to;
   // The paused clock can start partway through a frame. Keep Date (gsap) and
   // performance (animation frames) on the same millisecond from the first tick.
   const offset = Math.round(await answered(page.evaluate<number>("performance.now()")));
@@ -218,16 +216,16 @@ async function firstDrawing(
     await answered(clock.seek(progress.time));
     const scene = await sceneState(page, pixels);
     if (scene.crash) throw failure(dir, scene.crash + pageReport(opened));
-    if (scene.left)
-      throw new DeckError(
-        `Slide ${slide}: the canvas left the slide before it drew a picture.${pageReport(opened)}`,
-      );
     if (requests.arrival()) continue;
-    if (scene.drawing === "picture") return scene.kind;
+    if (scene.drawing === "picture") return;
     if (progress.time >= end) {
+      if (scene.left)
+        throw new DeckError(
+          `Slide ${slide}: the canvas left the slide before it drew a picture.${pageReport(opened)}`,
+        );
       if (!scene.kind && !scene.asked)
         throw new DeckError(
-          `Slide ${slide} has no canvas. Use film without --seconds to film its motion.${pageReport(opened)}`,
+          `Slide ${slide} has no canvas${to.click ? ` at click ${from.click}, where this film starts` : ""}. Use film without --seconds to film its motion.${pageReport(opened)}`,
         );
       throw new DeckError(
         `Slide ${slide} drew nothing on its canvas in 10 s of loading. Look at it with decks shot ${dir} ${slide} --live.${pageReport(opened)}`,
@@ -249,7 +247,6 @@ async function advance(
   clock: StepClock,
   progress: Progress,
   target: number,
-  dir: string,
   requests: Requests,
 ) {
   do {
@@ -259,8 +256,6 @@ async function advance(
     progress.moved?.();
     await caughtUp(page, requests);
     await answered(clock.seek(progress.time));
-    const { crash } = await findScene(page);
-    if (crash) throw failure(dir, crash);
   } while (progress.time < target);
 }
 
@@ -276,7 +271,9 @@ async function framesAt(
 ) {
   const { slide, click } = step.to;
   if (click) {
-    await advance(page, clock, progress, progress.time + BEFORE_CLICK, dir, requests);
+    await advance(page, clock, progress, progress.time + BEFORE_CLICK, requests);
+    const { crash } = await findScene(page);
+    if (crash) throw failure(dir, crash);
     await answered(press(page, `slide ${slide} click ${click}`, step));
   }
   progress.pass = "capture";
@@ -285,14 +282,16 @@ async function framesAt(
   const captions: string[] = [];
   const empty: string[] = [];
   let left: number | undefined;
+  let crash: { message: string; time: number } | undefined;
   for (const time of times) {
-    await advance(page, clock, progress, start + time, dir, requests);
+    await advance(page, clock, progress, start + time, requests);
     frames.push(await answered(page.screenshot()));
     const scene = await look();
     const label = `${time} ms`;
-    if (scene.left) left ??= time;
+    if (scene.crash) crash ??= { message: scene.crash, time };
+    else if (scene.left) left ??= time;
     else if (scene.drawing === "nothing") empty.push(label);
     captions.push(scene.drawing === "nothing" ? `${label}: canvas draws nothing` : label);
   }
-  return { frames, captions, empty, left };
+  return { frames, captions, empty, left, crash };
 }

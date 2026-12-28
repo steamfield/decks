@@ -2,7 +2,7 @@
 import type { Page } from "playwright-core";
 import type { PixelReader } from "./pixels";
 import { answered, findScene, sceneShot } from "./scene";
-import { type SceneState, waitForScene } from "./scene-state";
+import { type SceneState, sceneState, waitForScene } from "./scene-state";
 
 export interface LiveShot {
   readonly picture: Buffer;
@@ -20,7 +20,7 @@ export async function liveShot(page: Page, pixels: PixelReader): Promise<LiveSho
   const state = await waitForScene(page, pixels);
   // Bracket the picture with two views of the background so moving edges don't count.
   const hidden =
-    state.drawing === "picture" && !state.lost && !state.crash
+    state.drawing === "picture" && !state.lost && !state.crash && !state.left
       ? await sceneShot(page, "rest", state.kind)
       : undefined;
   const picture = await answered(page.screenshot());
@@ -28,7 +28,9 @@ export async function liveShot(page: Page, pixels: PixelReader): Promise<LiveSho
     const again = await sceneShot(page, "rest", state.kind);
     if ((await findScene(page)).left)
       return { picture, ...(await answer(page, pixels, { ...state, left: true })) };
-    if (!(await pixels.visible(picture, hidden, again, state.boxes)))
+    const isSeen = await pixels.visible(picture, hidden, again, state.boxes);
+    // A scene that has cleared its canvas for a moment looks covered too.
+    if (!isSeen && (await sceneState(page, pixels, state.kind)).drawing === "picture")
       return { picture, answer: "blank", reason: "has something covering the whole canvas" };
   }
   return { picture, ...(await answer(page, pixels, state)) };
@@ -40,8 +42,9 @@ async function answer(
   state: SceneState,
 ): Promise<Omit<LiveShot, "picture">> {
   if (state.crash) return { answer: "blank", reason: `threw an error: ${state.crash}` };
+  // Naming the 3D kind hides none of the slide's other canvases: a chart is still something to see.
   if (state.left)
-    return (await pixels.isFlat(await sceneShot(page, "bare")))
+    return (await pixels.isFlat(await sceneShot(page, "bare", "webgl")))
       ? { answer: "blank", reason: "is blank because the canvas left the slide" }
       : { answer: "still", reason: "shows a still because the canvas left the slide" };
   if (state.lost) return { answer: "blank", reason: "shows a canvas whose WebGL context is lost" };

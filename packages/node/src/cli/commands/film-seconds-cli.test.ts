@@ -94,6 +94,21 @@ it.skipIf(skipBrowserTests)(
 );
 
 it.skipIf(skipBrowserTests)(
+  "writes the sheet before failing on a slide that breaks while it is filmed",
+  { timeout: 90_000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, sceneDeck(["breaks"]));
+    const out = join(dir, "film.png");
+    expect(await runDecks(dir, ["film", ".", "1", "--seconds", "2", "--frames", "5"])).toEqual({
+      code: 1,
+      stdout: "",
+      stderr: `decks film: Slide 01-first (slides/01-first.mdx) failed to render: The model is gone. That was by 500 ms. Sheet: ${out}.\n`,
+    });
+    expect(PNG.sync.read(await readFile(out)).width).toBe(1280);
+  },
+);
+
+it.skipIf(skipBrowserTests)(
   "notes only empty frames, leaving a flat frame alone",
   { timeout: 90_000 },
   async () => {

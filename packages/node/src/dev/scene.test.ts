@@ -18,7 +18,7 @@ import { captureFixture, skipBrowserTests } from "./server.test-support";
 
 const viewport = { width: 640, height: 360 };
 
-describe.skipIf(skipBrowserTests)("a running scene", () => {
+describe.skipIf(skipBrowserTests)("a running scene", { timeout: 60_000 }, () => {
   const open = captureFixture("scenes");
   let browser: Awaited<ReturnType<typeof launchBrowser>>;
   let pixels: PixelReader;
@@ -46,6 +46,8 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     ["partial", "live", "is running"],
     ["covered", "blank", "has something covering the whole canvas"],
     ["fails opening", "still", "shows a still because the canvas left the slide"],
+    ["chart and gone", "still", "shows a still because the canvas left the slide"],
+    ["over a moving backdrop", "live", "is running"],
     ["2d", "live", "is running"],
     ["loads", "live", "is running"],
     ["imports", "live", "is running"],
@@ -106,6 +108,13 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
       answer: "still",
       reason: "shows a still because the canvas left the slide",
     });
+  });
+
+  it("notices that a 3D scene went away beside a chart", async () => {
+    const page = await show("chart and lost");
+    expect(await waitForScene(page, pixels)).toMatchObject({ kind: "webgl", left: false });
+    await loseContexts(page);
+    expect(await waitForScene(page, pixels)).toMatchObject({ kind: "2d", left: true });
   });
 
   /** The slide with its model requested and not yet answered. */

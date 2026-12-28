@@ -59,7 +59,7 @@ export async function lookAt(
   const compare = async () =>
     pressedAnswer(look, await slide.pixels.changedSlide(normal.pictures, pressed));
   let answer = await compare();
-  if (answer.answer === "check" && normal.moving) {
+  if (answer.answer === "check" && (await changesByItself(slide.pixels, normal))) {
     // A single match rules out that pixel. Only a difference that survives needs a longer look.
     const watchNormal = normal.pictures.length === 2;
     for (let i = 0; i < DRIFT_LOOKS; i++) {
@@ -70,6 +70,12 @@ export async function lookAt(
     answer = await compare();
   }
   return answer.answer === "live" ? look : { ...answer, picture: look.picture };
+}
+
+/** Whether the scene or anything beside it moves while nobody presses a key. */
+async function changesByItself(pixels: OpenSlide["pixels"], { moving, pictures }: NormalPicture) {
+  const [first, second] = pictures;
+  return moving || (first && second && (await pixels.changed(first, second)) > 0);
 }
 
 async function measure(

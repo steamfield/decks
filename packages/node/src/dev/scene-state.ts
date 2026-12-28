@@ -46,12 +46,14 @@ export async function waitForScene(
       if (drawn(state)) return state;
     }
     const left = end - performance.now();
-    if (state.crash || state.left || left <= 0) return state;
+    // One that left may have been a placeholder, or on its way back after a quick press.
+    if (state.crash || left <= 0) return state;
     await sleep(Math.min(BETWEEN_LOOKS, left));
   }
 }
 
-const drawn = ({ drawing, lost, crash }: SceneState) => drawing === "picture" && !lost && !crash;
+const drawn = ({ drawing, lost, crash, left }: SceneState) =>
+  drawing === "picture" && !lost && !crash && !left;
 
 /** Waits for the deck to settle, for at most `ms`. A slide may be busy for as long as it is up. */
 export async function settle(page: Page, ms: number): Promise<void> {

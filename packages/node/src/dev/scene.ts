@@ -23,7 +23,7 @@ export interface Scene {
   readonly boxes: readonly Box[];
   /** Drawing size of the largest canvas, unless it draws in a worker. */
   readonly buffer: { width: number; height: number; area: number } | undefined;
-  /** A canvas was removed from the active slide and none took its place. */
+  /** The scene's canvas was removed from the active slide and none took its place. A chart beside it doesn't. */
   readonly left: boolean;
   /** A canvas is showing and its WebGL context is lost. */
   readonly lost: boolean;
@@ -65,15 +65,31 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
 
     // A scene may fail before it even asks for a context. A canvas made off the page to
     // measure text never leaves a slide, and a canvas on the previous slide doesn't count.
-    const removed = new WeakSet();
+    const removed = new WeakMap(); // the last 3D and the last 2D canvas each slide lost, and when
+    const joined = new WeakMap(); // when each canvas was put on the page, counted in changes
+    let changes = 0;
+    const is3d = (canvas) => (kinds.get(canvas) ?? "2d") !== "2d";
+    const canvasesIn = (nodes) => [...nodes].flatMap((node) =>
+      node instanceof HTMLCanvasElement ? [node] : [...(node.querySelectorAll?.("canvas") ?? [])]);
     new MutationObserver((records) => {
-      for (const { target, removedNodes } of records) {
-        if (!removedNodes.length) continue;
+      for (const { target, removedNodes, addedNodes } of records) {
+        changes++;
         const slide = target.closest?.("[data-deck-active]");
-        if (slide && [...removedNodes].some(node => node instanceof HTMLCanvasElement || node.querySelector?.("canvas")))
-          removed.add(slide);
+        if (slide) for (const canvas of canvasesIn(removedNodes))
+          removed.set(slide, { ...removed.get(slide), [is3d(canvas) ? "in3d" : "in2d"]: changes });
+        for (const canvas of canvasesIn(addedNodes)) joined.set(canvas, changes);
       }
     }).observe(document, { childList: true, subtree: true });
+    /**
+     * Whether a slide lost its scene. A 2D canvas that was there all along doesn't replace a 3D one, and
+     * a canvas that has yet to ask for a context does.
+     */
+    function hasLeft(slide) {
+      const { in3d, in2d } = removed.get(slide) ?? {};
+      const here = slide ? canvasesIn([slide]) : [];
+      if (in3d) return !here.some((canvas) => is3d(canvas) || joined.get(canvas) >= in3d);
+      return in2d !== undefined && !here.length;
+    }
 
     const ranks = ["webgl", "webgpu", "worker", "2d"];
     const canvases = (only) => {
@@ -141,7 +157,7 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
         const crash = document.querySelector("[data-deck-active] > p")?.textContent;
         return {
           kind,
-          left: !found.length && removed.has(document.querySelector("[data-deck-active]")),
+          left: hasLeft(document.querySelector("[data-deck-active]")),
           buffer: largest && kinds.get(largest) !== "worker"
             ? { width: largest.width, height: largest.height, area: rect.width * rect.height } : undefined,
           boxes: found.map(visibleBox).filter(({ width, height }) => width > 0 && height > 0),

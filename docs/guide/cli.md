@@ -93,7 +93,7 @@ A plain `shot` turns motion off, so a slide with a 3D scene or a simulation is s
 
 | Answer | Meaning | Exit |
 | --- | --- | --- |
-| `live` | The canvas is drawing a picture | 0 |
+| `live` | The canvas is drawing a picture | 0, or 1 if the page logged an error |
 | `still` | The canvas draws nothing or has left the slide, so the picture shows only what is around it | 1 |
 | `blank` | The canvas draws a single colour, has lost its graphics context, or draws nothing on an empty slide. Or something covers all of it, or the slide threw an error | 1 |
 
@@ -141,11 +141,11 @@ The stills show only the start and end of the step. To check the motion between 
 
 Plain `film` stops when the slide settles. A scene that keeps drawing goes on after that, so film it for a set time instead, from 1 to 30 seconds. The frames are evenly spaced and labelled with their time.
 
-Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before: for that, use plain `decks film <deck> <slide> 0`. With a click, it opens the slide one click earlier, lets the scene run for two seconds, presses the key and films from there.
+Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before: for that, use plain `decks film <deck> <slide> 0`. With a click, it opens the slide one click earlier, which needs a canvas too, lets the scene run for two seconds, presses the key and films from there.
 
 `--frames`, `--out`, `--width` and `--height` work as usual. `--all`, `--back` and `--video` can't be combined with it. If the canvas hasn't drawn after 10 seconds, the command says so and exits 1.
 
-A frame where the canvas draws nothing says so in its caption, and the command lists those times and exits 0, since a scene may clear on purpose. If the canvas leaves the slide while it is filmed, as it does when the scene throws an error, the sheet is still written. The command says when, prints the page's warnings and errors, and exits 1.
+A frame where the canvas draws nothing says so in its caption, and the command lists those times and exits 0, since a scene may clear on purpose. If the canvas leaves the slide or the slide itself fails while it is filmed, the sheet is still written, and the command says when it happened and why, and exits 1.
 
 The page's clock moves only when film moves it, so the same scene gives the same frames, as long as everything in it follows that clock. A scene that uses `Math.random` without a seed won't repeat, and a worker keeps its own time. CSS animations that loop forever look frozen here too.
 

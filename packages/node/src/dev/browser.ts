@@ -121,7 +121,9 @@ export async function openPreviewPage(
     });
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
-      if (message.type() === "warning") warnings.push(message.text());
+      // Chrome's own notes on how the scene uses the GPU come and go, and say nothing of the slide.
+      if (message.type() === "warning" && !message.text().includes("GL Driver Message"))
+        warnings.push(message.text());
     });
     await beforeLoad?.(page);
     // An exception before mount means window.__deck never appears; fail with it, not a timeout.

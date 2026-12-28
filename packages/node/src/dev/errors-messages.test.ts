@@ -160,16 +160,19 @@ it("gives a component syntax error's position and a remedy", async () => {
   });
 });
 
-it("gives the position of a syntax error in a module that a component imports", async () => {
-  const { dir } = await fixture(onTestFinished, {
-    "components/Arch.tsx":
-      'import { stones } from "../scene/arch"; export const Arch = () => stones;',
-    "scene/arch.ts": "export const span = 4;\nexport const stones = ;\n",
-  });
-  const result = await runDecks(dir, ["build", "."]);
-  expect(result.code).toBe(1);
-  expectReport(result.stderr, { start: "scene/arch.ts:2:23: ", end: ". Check the syntax." });
-});
+it.each(["ts", "js"])(
+  "gives the position of a syntax error in an imported .%s module",
+  async (type) => {
+    const { dir } = await fixture(onTestFinished, {
+      "components/Arch.tsx":
+        'import { stones } from "../scene/arch"; export const Arch = () => stones;',
+      [`scene/arch.${type}`]: "export const span = 4;\nexport const stones = ;\n",
+    });
+    const result = await runDecks(dir, ["build", "."]);
+    expect(result.code).toBe(1);
+    expectReport(result.stderr, { start: `scene/arch.${type}:2:23: `, end: ". Check the syntax." });
+  },
+);
 
 it.each<[string, Record<string, string>, string]>([
   [

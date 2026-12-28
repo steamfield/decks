@@ -13,13 +13,16 @@ import { useEffect, useRef, useState } from "react";
 const WIDTH = 1280;
 const HEIGHT = 720;
 
+/** How far the square is after so long. It starts again before it leaves the canvas, after 19 seconds. */
+const squareAt = (seconds) => ${SQUARE.start} + (${SQUARE.speed} * seconds) % (WIDTH - ${SQUARE.start + SQUARE.size});
+
 /** A red square crossing a white canvas: where it is depends on nothing but the time. */
 function drawSquare(gl, seconds) {
   gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
-  gl.scissor(${SQUARE.start} + ${SQUARE.speed} * seconds, HEIGHT - ${SQUARE.top} - ${SQUARE.size}, ${SQUARE.size}, ${SQUARE.size});
+  gl.scissor(squareAt(seconds), HEIGHT - ${SQUARE.top} - ${SQUARE.size}, ${SQUARE.size}, ${SQUARE.size});
   gl.clearColor(1, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
@@ -53,7 +56,7 @@ export const Artwork = () => (
 );
 
 /** Handles no failure at all. */
-export function Loose({ draw = drawSquare, file, busy, pausesForGood, clears, complains, style }) {
+export function Loose({ draw = drawSquare, file, busy, pausesForGood, clears, complains, warns, style }) {
   const canvas = useRef(null);
   const live = useLive();
   useEffect(() => {
@@ -63,6 +66,7 @@ export function Loose({ draw = drawSquare, file, busy, pausesForGood, clears, co
     let stop = () => {};
     let gone = false;
     if (complains) console.error("A texture is missing.");
+    if (warns) console.warn("A texture was scaled down.");
     const start = () => { if (!gone) stop = loop((seconds) => draw(gl, seconds)); };
     if (file) fetch(file).then((response) => response.text()).then(start);
     else start();
@@ -199,7 +203,7 @@ export function Flat() {
       context.fillStyle = "white";
       context.fillRect(0, 0, WIDTH, HEIGHT);
       context.fillStyle = "red";
-      context.fillRect(${SQUARE.start} + ${SQUARE.speed} * seconds, ${SQUARE.top}, ${SQUARE.size}, ${SQUARE.size});
+      context.fillRect(squareAt(seconds), ${SQUARE.top}, ${SQUARE.size}, ${SQUARE.size});
     });
   }, [live]);
   return <Canvas ref={canvas} />;
@@ -254,6 +258,31 @@ export function WrongLine() {
     <Drifting />
     {initial.current !== clicks && <div style={{ ...full, top: 300, height: 7, background: "red" }} />}
   </>;
+}
+
+/** Draws half the canvas and leaves the rest clear. */
+export const Half = () => (
+  <Loose draw={(gl) => {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, WIDTH / 2, HEIGHT);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }} />
+);
+
+/** A canvas of another kind for each click. */
+export function Swaps({ kinds }) {
+  const { clicks } = useSlide();
+  return { "2d": <Flat />, webgl: <Loose />, none: null }[kinds[clicks]];
+}
+
+/** Fails to render a while after it drew. */
+export function Breaks() {
+  const live = useLive();
+  const [broken, setBroken] = useState(false);
+  useEffect(() => (live ? loop((seconds) => seconds > 0.25 && setBroken(true)) : undefined), [live]);
+  if (broken) throw new Error("The model is gone");
+  return <Flat />;
 }
 
 /** A chart on a small 2D canvas, drawn once. */
@@ -328,8 +357,8 @@ const slides = {
   imports: "<Imports />",
   "chart and late": "<Chart />\n\n<Imports file='model.txt' />",
   "imports nothing": "<Missing />",
-  complains: "The deploy failed to start.\n\n<Loose complains />",
   "black with a border": "<Black style={{ border: '8px solid teal', background: 'orange' }} />",
+  complains: "The deploy failed to start.\n\n<Loose complains />",
   "in a pill":
     "<div style={{ position: 'absolute', left: 100, top: 300, width: 1000, height: 160, borderRadius: 9999, overflow: 'hidden' }}><Striped /></div>",
   "chart and black": "<Black />\n\n<Chart />",
@@ -349,6 +378,15 @@ const slides = {
   partial:
     "<Striped />\n\n<div style={{ position: 'absolute', inset: '0 50% 0 0', background: 'blue' }} />",
   "wrong line": "---\nclicks: 2\n---\n<WrongLine />",
+  "chart and gone": "<Chart />\n\n<Careful fails removes />",
+  "chart and lost": "<Chart />\n\n<Careful removes words />",
+  "over a moving backdrop": "<div className='turns' />\n\n<Half />",
+  "beside a loop": "---\nclicks: 2\n---\n<Striped />\n\n<div className='loops' />",
+  warns: "<Loose warns />",
+  "2d then 3d": "---\nclicks: 1\n---\n<Swaps kinds={['2d', 'webgl']} />",
+  "3d then 2d": "---\nclicks: 1\n---\n<Swaps kinds={['webgl', '2d']} />",
+  "nothing then 3d": "---\nclicks: 1\n---\n<Swaps kinds={['none', 'webgl']} />",
+  breaks: "<Breaks />",
   fades: "<div className='fades'>\n\n# Fades\n\n<Artwork />\n\n<Loose />\n\n</div>",
 } as const;
 
@@ -378,6 +416,13 @@ export function sceneDeck(names: readonly SceneName[] = Object.keys(slides) as S
     "components/Scenes.tsx": scenes,
     "late/late-scene.tsx":
       'import { Loose } from "../components/Scenes"; export const LateScene = (props) => <Loose {...props} />;',
-    "styles/index.css": "body { background: white } .fades * { transition: all 1s linear }",
+    "styles/index.css": `body { background: white }
+      .fades * { transition: all 1s linear }
+      .turns { position: absolute; inset: -100%; animation: turn 4s linear infinite;
+        background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red) }
+      @keyframes turn { to { rotate: 1turn } }
+      .loops { position: absolute; top: 200px; width: 100px; height: 200px; background: black;
+        animation: cross 7s linear infinite }
+      @keyframes cross { to { translate: 1100px 0 } }`,
   };
 }

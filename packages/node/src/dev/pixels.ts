@@ -11,7 +11,10 @@ export interface PixelReader {
   drawing(shot: Buffer, boxes: readonly Box[]): Promise<Drawing>;
   /** Whether a picture is one colour from edge to edge. */
   isFlat(shot: Buffer): Promise<boolean>;
-  /** Does hiding the canvas change any area that stays put with the canvas hidden? */
+  /**
+   * Whether hiding the canvas changes the slide. Yes too when so much moves behind the canvas that
+   * the pictures can't tell.
+   */
   visible(shot: Buffer, hidden: Buffer, again: Buffer, boxes: readonly Box[]): Promise<boolean>;
   /** The share of pixels, 0 to 1, that differ between two pictures of the same size. */
   changed(before: Buffer, after: Buffer): Promise<number>;
@@ -25,6 +28,8 @@ const SAME = 6;
 const SLIDE_THRESHOLD = 40;
 /** Fewer pixels than this of another colour are not a picture. */
 const SPECKS = 12;
+/** The share of a canvas that may be moving behind it before nothing can be said of what shows. */
+const UNSURE = 0.1;
 
 /**
  * Opens the page the pictures are read in.
@@ -83,15 +88,18 @@ export async function openPixelReader(browser: Browser): Promise<PixelReader> {
       ),
     visible: (shot, hidden, again, boxes) =>
       ask<boolean>(
-        `let count = 0;
-         for (const box of boxes)
+        `let count = 0, unsure = 0, area = 0;
+         for (const box of boxes) {
+           area += box.width * box.height;
            for (let y = box.y; y < box.y + box.height; y++)
              for (let x = box.x; x < box.x + box.width; x++) {
                const i = (y * a.width + x) * 4;
-               if (!differs(b.data, i, c.data, i) && differs(a.data, i, b.data, i) &&
-                   differs(a.data, i, c.data, i) && ++count > ${SPECKS}) return true;
+               if (!differs(a.data, i, b.data, i) || !differs(a.data, i, c.data, i)) continue;
+               if (differs(b.data, i, c.data, i)) unsure++;
+               else if (++count > ${SPECKS}) return true;
              }
-         return false;`,
+         }
+         return unsure > area * ${UNSURE};`,
         [shot, hidden, again],
         boxes,
       ),
