@@ -238,12 +238,12 @@ Lane b runs in an empty folder outside the repo, after lane a, and gets no point
 
 Demo: a fixture deck on the host, stressed with no `blank`
 Depends on: phase 2
-Scaffold: ba49badd77d21e453f2e7b826e3a5a2d038541c1
+Scaffold: 3de1eac211b850298d8e7ba936567c3d56c825be
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | merged | deliver/live-canvas-4a | every row of the RFC's host table has a test |
-| b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | running | deliver/live-canvas-4b | what jsdom can't show has a browser test |
+| b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | merged | deliver/live-canvas-4b | what jsdom can't show has a browser test |
 
 It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c shares no file with it, so it runs beside phase 3. Lane a has `review: lane`, because it is a public API. Lane b starts when lane a has landed. I add the exports to `packages/motion/src/index.ts`.
 
