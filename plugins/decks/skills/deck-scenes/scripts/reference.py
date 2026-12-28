@@ -82,6 +82,7 @@ sky.inputs["Strength"].default_value = SKY_STRENGTH
 # The slide's plane (depth 0) fills the frame exactly, wherever the camera stands.
 lens = bpy.data.cameras.new("camera")
 lens.sensor_width, lens.lens = 36, 36 * CAMERA["distance"] / WIDTH
+# Blender counts both shifts in widths of the picture, the vertical one too.
 lens.shift_x = (WIDTH / 2 - CAMERA["x"]) / WIDTH
 lens.shift_y = (CAMERA["y"] - HEIGHT / 2) / WIDTH
 lens.clip_end = 1000

@@ -21,6 +21,8 @@ Write down three things now, for every slide and click with a scene:
 - What Back does. A simulation can't run backwards. Restart it from a saved state on each click, or record a run and play it back. Both give the same picture every time a click is reached.
 - What someone sees who opens the slide directly at its last click.
 
+If a headline says what a simulation will do, run the simulation first, without drawing it, and write the headline from what happened. Physics has its own opinion about which stone brings an arch down.
+
 ## 3. Get a picture to match
 
 For a realistic look, render one slide in a path tracer and match the scene to that picture. Tuning a shader by eye takes longer and ends up further off. [scripts/reference.py](scripts/reference.py) is a short Blender script to adapt; [reference.md](references/reference.md) says how to run it. It downloads about 650 MB and needs Python 3.11, so ask the user first. For any other look, the approved mock is the picture to match.
@@ -40,7 +42,7 @@ decks shot <deck> <slide> [click] --live        # the scene, and whether it is l
 decks film <deck> <slide> [click] --seconds 5   # frames over time, evenly spaced
 ```
 
-Put the picture next to the reference and write down every difference you see before you change anything. Then fix the largest. [looking.md](references/looking.md) lists what to look for and the shader mistakes that cause it. Film each click, the arrival, and at least 5 seconds of the scene doing nothing.
+Put the picture next to the reference and write down every difference you see before you change anything. Then fix the largest. [looking.md](references/looking.md) lists what to look for and the shader mistakes that cause it. Film each click, and at least 5 seconds of the scene doing nothing. `--seconds` opens click 0 directly, so film an arrival from the slide before with plain `decks film <deck> <slide> 0`.
 
 ## 6. Break it
 
@@ -50,8 +52,8 @@ decks film <deck> --all
 decks inspect <deck> --every-click
 ```
 
-`stress` opens the slide hidden, on a slow network, on the CPU, without WebGL, with its context lost and at other window sizes. Fix every `blank`. Look at the sheet for every `check`, and then at the rest, since `live` only means that the canvas drew something. The installed `docs/cli.md` says what each answer means and what `stress` misses.
+`stress` presses to the click as well as opening it there, and opens the slide hidden, on a slow network, on the CPU, without WebGL, with its context lost and at other window sizes. Fix every `blank`. Look at the sheet for every `check`, and then at every other picture: `live` only means that the canvas drew something, not that nothing is cut off, sunk into the floor or missing in a corner. The installed `docs/cli.md` says what each answer means and what `stress` misses.
 
-Then go through the deck in `decks dev`: press quickly, go back halfway through a move, leave the slide and return, reload on the last click, and resize the window. If the talk will be given from another machine, time the frames there with [scripts/frame-times.mjs](scripts/frame-times.mjs).
+Then go through the deck in `decks dev`: go back halfway through a move, leave the slide and return, reload on the last click, and resize the window. If the talk will be given from another machine, time the frames there with [scripts/frame-times.mjs](scripts/frame-times.mjs).
 
 Tell the user which of these you ran, on what machine, and what you couldn't check.

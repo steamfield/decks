@@ -3,7 +3,7 @@
 Put the frame next to the reference at full size, and cover half of each. Write the differences down as a list first.
 
 - Light. Do shadows leave from the point where things touch the ground, and do they all point the same way? Is the darkest part as dark as in the reference? A scene lit too evenly is the usual difference.
-- Contact. Do objects sit on the surface, or float or sink a little?
+- Contact. Do objects sit on the surface, or float or sink a little? Does a floor or wall cut through something that should hang free?
 - Edges. Are they jagged or shimmering in `film --seconds`? Do edges facing the light catch it?
 - Scale. Does the texture's grain fit the size of the object? The same grain on a wall and a pebble looks like a toy.
 - Colour. Compare the brightest and the most saturated spots. Tone curves change hue: a filmic curve turns bright orange yellow.

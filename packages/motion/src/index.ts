@@ -15,6 +15,13 @@ export { afterTransition, arrivedByBack } from "./after-transition";
 export { Camera, type CameraStop } from "./camera";
 export { CodeBlock } from "./code-block";
 export { CountUp } from "./count-up";
+export {
+  createLiveCanvas,
+  type LiveCanvas,
+  type LiveCanvasOptions,
+  type LiveScene,
+} from "./live-canvas/live-canvas";
+export { type LiveCanvasOnSlide, useLiveCanvas } from "./live-canvas/use-live-canvas";
 export { MagicMove } from "./magic-move";
 export { Mark, type MarkKind } from "./mark";
 export { Mermaid, type MermaidProps } from "./mermaid/mermaid";

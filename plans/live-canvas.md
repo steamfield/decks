@@ -235,14 +235,40 @@ Lane b runs in an empty folder outside the repo, after lane a, and gets no point
 ### Phase 4: the host
 
 Demo: a fixture deck on the host, stressed with no `blank`
-Depends on: phase 3
+Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts | | opus | pending | | every row of the RFC's host table has a test |
+| a | M | packages/motion/src/live-canvas/ | RFC section 4, examples/agent-experience/scene/live-room.ts, examples/agent-experience/scene/pacer.ts, examples/hanging-arch/scene/stage.ts | | opus | running | deliver/live-canvas-4a | every row of the RFC's host table has a test |
 | b | S | e2e/live-canvas.spec.ts, e2e/fixtures/live-canvas/ | RFC item 7, the host's contract | | astra | pending | | what jsdom can't show has a browser test |
 
-Lane a has `review: lane`, because it is a public API. Lane b starts when lane a has landed. I add the exports to `packages/motion/src/index.ts`.
+It needed phase 3 for the physics deck's findings. Those are in, and lane 3/c shares no file with it, so it runs beside phase 3. Lane a has `review: lane`, because it is a public API. Lane b starts when lane a has landed. I add the exports to `packages/motion/src/index.ts`.
+
+#### Lane 4/a brief: the canvas host
+
+- Goal: `createLiveCanvas` and `useLiveCanvas` from `@steamfield/decks/motion`. A deck gives the host a function that opens its scene. The host opens the canvas, says when to show the still, chooses how many pixels to draw, runs the frames, and gives up cleanly. RFC 0014 section 4 is the spec, all of it: the interface, the table "What the host does", and the paragraphs after the table. The code comments in the stubs repeat the interface.
+- Files: `pacer.ts` (pure: frame times in, how many pixels to draw out, and when it is hopeless), `live-canvas.ts` (one canvas: its element, opening, the timer for the still, the frame loop, failure, and which slide has it), `use-live-canvas.ts` (the hook: turns a slide's place in the deck into what it asks of the canvas). Aim for about 300 lines in the three together. At 400, stop and report.
+- The room's `live-room.ts` and `pacer.ts` are what this generalizes, and they work: keep the pacer's rules (two slow samples in a row, a trial that doesn't help is undone, one long gap ignored and two counted, starting over when more pixels are available), with these numbers from the RFC: a step of 0.75, from 2560 x 1440 pixels in total down to 1280 x 720 in total, slow over 21 ms, hopeless over 125 ms. Pixels in total means that a tall or wide canvas gets the same area. The physics deck's `stage.ts` is a third version of the same thing, for comparison.
+- Cases the RFC doesn't spell out:
+  - The canvas is `display: block`, 100% of the `ref` element in both directions, and `visibility: hidden` until live. Its element is made by the host, once, before `open` is called, and is in the page by then.
+  - An element with no size: nothing is drawn and nothing fails.
+  - The slide leaves before `open` resolves: the scene is kept, nothing is drawn, the timer for the still stops, and `settled()` isn't held. Coming back goes on from there. The still's timer starts again for a slide that arrives with nothing on it.
+  - The slide leaves and comes back with the scene open: drawing goes on, `start` isn't called, `seconds` hasn't moved in between, and the canvas is live at once if it was.
+  - `open` returns its scene without a promise, or throws without one.
+  - `resize` is called before the first `draw`, after a change of size and never otherwise, in the same tick as the draw after it.
+  - `start(true)` waits for the still to have faded in, `duration.slow` after it came up.
+  - A context lost while the slide is somewhere else is still a failure, with one warning.
+  - `getContext` is the deck's to call, so the host listens for `webglcontextlost` on the canvas and works for any renderer.
+  - React's StrictMode mounts effects twice; that mustn't open twice.
+  - Two canvases on different slides don't share anything.
+- `settled()` waits until the canvas is live or has failed while the active slide wants it, and not after. One probe per canvas, labelled with its name.
+- Time comes from `gsap.ticker`, whose callbacks get `(time, elapsed)`, because `decks film` and the tests in this package drive that clock.
+- Error model: a failure is one `console.warn`, `<name> is not available, so slides show stills.` and the cause, then `still` until the page reloads. An error thrown by `open`, `start`, `resize` or `draw` counts. The host never throws into React.
+- Invalid inputs: `stillAfter` that isn't a finite number of 0 or more throws when the canvas is created, naming the value and `name`.
+- Test cases: one test for each row of the RFC's table and each case above, in jsdom with the package's `setupMotion` and `tick`, fake timers, and a scene that writes down its calls. Rows about the slide's place in the deck are driven by navigation, not by calling the module. Give the elements a size through a small fake of `clientWidth` and `clientHeight` that is restored after the test, since jsdom has no layout. Two more from the RFC: `open` resolves at once and `draw` returns false past `stillAfter`; the slide is left before the first draw. `pacer.test.ts` is a table of frame times and answers. What needs a real browser (no stretched picture, no empty frame on a resize, the still loaded before it shows) is lane b's.
+- Mutations the tests must catch: the still's timer stopping when `open` resolves; `start(true)` called before the still has faded in; the canvas visible before the first frame; the timer running while the window is hidden; `scene` given to a neighbour; the probe letting go when the still comes up; a trial that didn't help being kept.
+- Out of scope: closing a canvas, opening again after a failure, a second option, anything in a deck, the docs, exports (they are in `index.ts` already).
+- Done when: `rr rd-test packages/motion/src/live-canvas` passes, with typecheck and lint. Then put the host under the physics deck in your worktree without committing it, enough to see slides 1 and 2 run, and run `bun run decks stress arch 2` on this Mac: no `blank`. Report what felt wrong about the interface while you did that, since this is the only moment it is cheap to change.
 
 ### Phase 5: decks on the host
 

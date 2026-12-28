@@ -16,7 +16,9 @@ Load a large library inside the effect that needs it (`await import("three")`), 
 
 ## The still
 
-Make one picture for each state from the scene itself, so the two match. A WebGL canvas is cleared after each frame, so read it in the same task you drew it in: `draw(); canvas.toBlob(save)`. Keep the still in the page under the canvas or load it before you show the canvas. A picture that starts loading when the scene fails leaves a gap.
+Make one picture for each state from the scene itself, so the two match. A WebGL canvas is cleared after each frame, so read it in the same task you drew it in: `draw(); canvas.toBlob(save)`. Keep the still in the page from the start, or it begins to load when the scene fails and leaves a gap. Hide it (`visibility: hidden`) once the canvas has drawn, and show it again when the scene stops: `stress` calls a slide `still` when a picture appears in place of the canvas, and can only say `check` about one that was there all along.
+
+Nine clicks need nine stills, and they change whenever the scene does, so write a script for them. In `decks dev`, put a function on `window` that draws a state at its end into a canvas of its own and returns `toDataURL("image/webp")`. The script opens the page with `?motion=instant`, calls it for every state and writes the files after the last one, because the dev server reloads the page when a still changes. Draw them 2560 × 1440 if the scene reaches past the slide's edges in a wide or tall window.
 
 Show the still when any of these happens, and write one `console.warn` with the cause:
 
@@ -31,6 +33,8 @@ If the canvas and the still trade places by fading, give both the same position 
 ## Time
 
 - Drive everything from the time `requestAnimationFrame` passes in. Step a physics engine by a fixed amount (1/60 s) as often as that time asks for, with a limit of a few steps per frame, or it runs at double speed on a 120 Hz screen and falls behind forever on a slow one.
+- Take the number of steps from the simulation and not from the picture. A run that ends when the bodies are at rest also ends whatever else that loop was moving.
+- Leave a hair of space between bodies that start in contact. Cut to touch exactly, they overlap by a rounding error and the engine throws them apart.
 - Give randomness a seed. Then two films match, the still matches the scene, and Back returns to the same picture.
 - A hidden window gets no frames. Don't count that time as slow loading, and don't try to catch up on it when the frames come back.
 
@@ -42,18 +46,19 @@ Setting `canvas.width` clears the canvas. Set it just before you draw, in the sa
 
 ## Slow machines
 
-Measure how long frames take. When most are over about 24 ms, draw fewer pixels, and when the smallest acceptable size is still too slow, show the still. Count very long frames too: a laptop drawing on the CPU may take 2 seconds for each. Try again after the window changes size. Fewer pixels don't help a simulation that is slow on the CPU, so give that one fewer bodies.
+Measure how long frames take. When most are over about 24 ms, draw fewer pixels. Give up for the still at a much slower limit, somewhere from 45 to 125 ms at the smallest acceptable size: a scene at 20 frames a second is better than a picture of it. Count very long frames too: a laptop drawing on the CPU may take 2 seconds for each. Try again after the window changes size. Fewer pixels don't help a simulation that is slow on the CPU, so give that one fewer bodies.
 
 ## Clicks
 
 - Read the click from `useSlide()` and make each click a state the scene can be put into directly. Someone may open the deck there, reload there, or arrive from the next slide.
 - Pressing forward plays the change. Anything else (Back, a jump, a reload) may cut to the end state, or start the state again.
 - A press during a change continues from what is on screen.
+- Pressing to a click and opening the deck there are two paths through your code, and they have to end in the same picture. `stress` compares them.
 - Put the scene's words in HTML over the canvas. The still, the overview, print and screen readers then have them too. Give the canvas `aria-hidden` and describe the picture once in text.
 
 ## `settled()`
 
-`film`, `shot`, `export` and `inspect` wait for the deck to settle. Register a probe with `registerSettleProbe` that is busy until the first frame or the still is up, and during a change that follows a click. Don't leave it busy while the scene idles, because then the slide never settles.
+`film`, `shot`, `export` and `inspect` wait for the deck to settle. Register a probe with `registerSettleProbe` that is busy until the scene has drawn or failed, and during a change that follows a click. Being ready as soon as the still is up isn't enough: `film` then presses the key while the scene is still loading, and its two passes differ. Don't leave it busy while the scene idles, because then the slide never settles.
 
 ## Leaving and coming back
 

@@ -209,6 +209,8 @@ looks like this:
 
 ```text
 slide 19  normal                     live   60 fps
+slide 19  after a press              live   60 fps
+slide 19  after quick presses        live   60 fps
 slide 19  hidden, then shown         live   60 fps
 slide 19  slow load, still loading   still
 slide 19  slow load, loaded          live   60 fps
@@ -221,6 +223,7 @@ slide 19  1920x1080                  live   60 fps
 | Condition | How | Pictures |
 | --- | --- | --- |
 | Normal | Nothing changed | One |
+| Pressed | The slide is opened a step earlier and reached with the arrow key | One after a press, one after Back and forward again without waiting. Both are compared with the normal run (added after the physics deck) |
 | Hidden, then shown | The page reports itself hidden and gets no animation frames for 5 s, then both come back | One, after it is shown |
 | Slow load | Scripts, fetches and models the page asks for after the deck has started are held. Images aren't, so a still can load | One after 4 s with everything held, one after letting go |
 | On the CPU | Chromium's software renderer | One |
@@ -373,7 +376,7 @@ A slide sees `late` and `failed` as `still`.
 | --- | --- |
 | The active slide uses the canvas, in play view, with live motion | Opens it once and keeps it until the page closes |
 | `open` resolves before `stillAfter` | Calls `start(false)`. The timer runs on until `draw` first returns true |
-| `stillAfter` passes with nothing drawn, whether or not `open` has resolved | The still comes up and `settled()` stops waiting. `start(true)` is called before the next `draw`, once the still has faded in |
+| `stillAfter` passes with nothing drawn, whether or not `open` has resolved | The still comes up. `settled()` goes on waiting for the scene. `start(true)` is called before the next `draw`, once the still has faded in |
 | The canvas isn't `live` | It is in the page with `visibility: hidden`, so an empty canvas never covers the still |
 | The window is hidden while it opens | The timer stops until the window is visible |
 | The view is the overview, presenter or print, or motion is instant | `still`. An open canvas stops drawing. Going live again calls `start(true)`. |
@@ -396,7 +399,9 @@ The size is that of the `ref` element, times `useSlideScale()`, times `devicePix
 compared every frame and applied just before drawing. The element can be larger than the slide: the
 night drive's covers the whole window and can hang over its edges.
 
-`settled()` waits while the canvas is `opening`, through `registerSettleProbe`. Drawing runs on
+`settled()` waits until the canvas is live or has failed, through `registerSettleProbe`, as long as the
+active slide wants it. The first draft stopped waiting when the still came up. The physics deck did that,
+and `decks film` then pressed the key for a scene that hadn't loaded. Drawing runs on
 `gsap.ticker`, so `decks film` steps it like everything else.
 
 The code goes in `packages/motion/src/live-canvas/`. It needs gsap, the slide hooks and the settle
@@ -494,6 +499,35 @@ Phase 1 changes no deck, and ships as a minor release on its own.
     difference has to be explained.
 11. A section in the guide, linked from "Custom motion", marked as new and likely to change. Done when an
     agent given only the guide builds a scene on the host whose `stress` has no `blank`.
+
+### What the physics deck showed
+
+The deck is `examples/hanging-arch` (alias `arch`): five slides on why an arch stands, with 21 loose stones
+in Rapier, drawn by three.js. An agent built it from the packed package and the skill alone. `stress` has no
+`blank` on any of its nine clicks. On December 27 it was compared with what this RFC expected:
+
+- Scripts it still wrote: one that draws the still for each click from the scene, one that presses keys the
+  way a nervous speaker does, one that compares a click reached by pressing with the same click opened
+  directly, and a check of the physics without a browser. The second and third are now part of `stress`. The
+  first is a recipe in the skill, and the last belongs to the talk.
+- Its worst fault passed every command. Opening slide 4 at click 1 looked right. Pressing to it left the
+  wooden frame stuck halfway down, because the loop that moved it stopped once the stones were at rest.
+  `stress` now goes there both ways and says when they differ.
+- One fault neither the agent nor a command noticed: the hanging chain sank into the floor on two slides. It
+  was plain in `shot --live`. The skill's list of what to look for now has it, and `stress` ends by asking
+  for a look at every picture.
+- `stress` could only say `check` for its stills, 27 times, because they sat behind the canvas from the
+  start, as the skill advised. The skill now says to hide the still while the canvas is live. The host's
+  interface already works that way.
+- Back never runs the physics. It glides from what is on screen to the earlier click's end pose in 0.3 s.
+  Pressing forward always starts the run from the same pose, in fixed steps of 1/240 s, so every visit looks
+  the same.
+- About 255 lines hold the canvas, against 890 for the stones, the look and the physics. Nothing in the 255
+  is about arches.
+- three.js draws into a canvas it is given and Rapier has none, so the host can serve this deck.
+- For the host, one change: `settled()` waits for the scene and not for the still. The deck didn't need
+  `start` to restart anything, because it tells its scene which state to play.
+- For nobody: `useSlide()` telling a component whether it was reached by Back, and a `stress --all`.
 
 ## Scope
 

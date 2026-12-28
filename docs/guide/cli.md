@@ -153,10 +153,12 @@ Runs a slide's scene under conditions your machine doesn't have, and shows what 
 
 ```text
 slide 19  normal                     live   60 fps
+slide 19  after a press              live   60 fps
+slide 19  after quick presses        live   60 fps
 slide 19  hidden, then shown         live   60 fps
 slide 19  slow load, still loading   still
 slide 19  slow load, loaded          live   60 fps
-slide 19  on the CPU                 live   2 fps
+slide 19  on the CPU                 live   2 fps, drawing 640x360
 slide 19  no WebGL                   still
 slide 19  context lost               blank  the canvas is on the slide with a lost context
 slide 19  1920x1080                  live   60 fps
@@ -164,6 +166,7 @@ slide 19  1920x1080                  live   60 fps
 
 | Condition | What it stands for |
 | --- | --- |
+| After a press, after quick presses | The way the audience gets there. The slide is opened a step earlier and the key is pressed once, then Back and forward again without waiting |
 | Hidden, then shown | A window that opens behind another one, and a tab you leave and come back to. The page is hidden for 5 s while it opens, and once more after the scene is running |
 | Slow load | A bad network. Scripts, fetches and models the slide asks for are held for 4 s. Images aren't, so a still can load |
 | On the CPU | A laptop without a usable graphics card |
@@ -173,10 +176,10 @@ slide 19  1920x1080                  live   60 fps
 
 | Answer | Meaning | Exit |
 | --- | --- | --- |
-| `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here | 0 |
+| `live` | The canvas draws a picture. The frame rate is beside it, with `not moving` if the scene moves normally and has stopped here, and with the canvas's size if the scene draws fewer pixels here to keep up | 0 |
 | `still` | The canvas draws nothing, and the slide shows something it doesn't show in the normal run | 0 |
 | `blank` | The canvas is showing a lost context or a single colour, or nothing is left on the slide. Or the slide threw an error | 1 |
-| `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Or the canvas was empty in the first picture after the window changed size, which the audience sees as a flash. Look at the sheet | 0 |
+| `check` | The canvas draws nothing and nothing new appeared, but there is something else on the slide. It may be a picture that was behind the canvas all along, or a missing scene. Or the canvas was empty in the first picture after the window changed size, which the audience sees as a flash. Or the slide ended up looking different when it was reached by a press than when it is opened at that click. Look at the sheet | 0 |
 | `skipped` | The condition couldn't be applied, and the reason is beside it. A 2D canvas has no WebGL context to lose | 0 |
 
 An error on the page that nothing caught also exits 1. Errors written to the console are printed and don't fail the command, because three.js writes one when WebGL is missing even if your slide handles that well. A low frame rate doesn't fail it either, but a `live` at 2 frames a second is worth fixing. If the scene doesn't run in the normal run, there's nothing to compare with, and the command says so.

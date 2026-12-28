@@ -7,6 +7,7 @@ const captures = [
   "packages/node/src/dev/layout-findings.test.ts",
   "packages/node/src/dev/scene.test.ts",
   "packages/node/src/dev/film-seconds.test.ts",
+  "packages/node/src/dev/stress-press.test.ts",
   "packages/node/src/dev/stress.test.ts",
 ];
 const registry = "tests/recipes-reference.test.ts";

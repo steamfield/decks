@@ -834,18 +834,19 @@ You don't have to use the components on this page. If you write your own motion,
 A 3D scene, a simulation or a shader background has more to handle, because it can fail on a machine that isn't yours. Decide what each of these shows before you write the scene:
 
 - Where it runs. Draw only on the active slide, in the `slide` context, with live motion. Everywhere else (the overview, the presenter's window, print, a neighbouring slide) show a still picture.
-- A still for every click. It's what the PDF, the overview and every failure below will show.
+- A still for every click. It's what the PDF, the overview and every failure below will show. Keep it in the page, hidden while the canvas is live, so it has loaded by the time it's needed.
 - No WebGL, and a scene that throws while it opens. Show the still.
 - A lost context. Listen for `webglcontextlost`, take the canvas off the slide and show the still.
 - A slow load. Show the still after a second or so, and decide whether the scene may take over once it arrives.
 - A window that is hidden while the scene opens. It gets no animation frames, so don't count that time as a failure to load.
 - A machine that is too slow. Draw fewer pixels, and give way to the still when even that is too slow.
 - Size. Draw at the canvas's size on screen, which is its layout size times `useSlideScale()` times `devicePixelRatio`, and put a limit on it. Setting a canvas's size clears it, so do that just before you draw.
-- Settling. Register a [settle probe](#window__decksettled) that is busy until the first frame or the still is up, and not after.
+- Settling. Register a [settle probe](#window__decksettled) that is busy until the scene has drawn or failed, and not after.
 - Back. A simulation can't run backwards, so restart it from a saved state on each click, or play back a recorded run.
+- Two ways in. Pressing to a click and opening the deck there have to end in the same picture.
 - Leaving. Stop the loop when the slide isn't active, and either free the context or keep the scene for the next slide that uses it. A browser allows about sixteen contexts on a page.
 
-`decks stress` shows you the scene without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
+`decks stress` shows you the scene reached by a press and by opening it there, without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
 
 ## gsap plugins
 
