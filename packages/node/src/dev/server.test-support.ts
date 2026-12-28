@@ -11,7 +11,7 @@ import { launchBrowser, openPreviewPage, startPreview } from "./browser";
 declare module "vitest" {
   export interface ProvidedContext {
     builtPackage: string;
-    captureDecks: { film: string; layout: string };
+    captureDecks: { film: string; layout: string; scenes: string };
   }
 }
 
@@ -215,7 +215,7 @@ export async function renderSlide(
 }
 
 /** Serve the prebuilt deck once per suite. Each measurement opens a fresh context on the read-only preview. */
-export function captureFixture(deck: "film" | "layout") {
+export function captureFixture(deck: "film" | "layout" | "scenes") {
   let browser: Awaited<ReturnType<typeof launchBrowser>>;
   let preview: Awaited<ReturnType<typeof startPreview>>;
   const cleanups: (() => Promise<void>)[] = [];

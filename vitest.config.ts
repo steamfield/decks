@@ -5,6 +5,9 @@ const captures = [
   "packages/node/src/dev/film-capture.test.ts",
   "packages/node/src/dev/step-clock.test.ts",
   "packages/node/src/dev/layout-findings.test.ts",
+  "packages/node/src/dev/scene.test.ts",
+  "packages/node/src/dev/film-seconds.test.ts",
+  "packages/node/src/dev/stress.test.ts",
 ];
 const registry = "tests/recipes-reference.test.ts";
 const cli = {

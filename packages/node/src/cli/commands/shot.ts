@@ -1,9 +1,13 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { defineCommand } from "citty";
-import { launchBrowser, openBuiltDeck } from "../../dev/browser";
+import type { Browser } from "playwright-core";
+import { launchBrowser, openBuiltDeck, openBuiltPage } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
+import { liveShot } from "../../dev/live-shot";
+import { openPixelReader } from "../../dev/pixels";
+import { watchScene } from "../../dev/scene";
 import { build } from "../../dev/server";
 import { scanSlides } from "../../mdx/slides";
 import { commandPositionals, wholeNumber } from "../command-args";
@@ -18,12 +22,14 @@ export const shot = defineCommand({
     out: { type: "string", description: "PNG path" },
     width: { type: "string", default: "1920", description: "PNG width" },
     height: { type: "string", default: "1080", description: "PNG height" },
+    live: { type: "boolean", description: "Wait for the slide's canvas and shoot it running" },
   },
   setup({ rawArgs }) {
     const positionals = commandPositionals(rawArgs, {
       out: { type: "string" },
       width: { type: "string" },
       height: { type: "string" },
+      live: { type: "boolean" },
     });
     if (positionals.length > 3)
       throw new DeckError(
@@ -47,15 +53,17 @@ export const shot = defineCommand({
     try {
       outDir = await mkdtemp(join(tmpdir(), "decks-shot-"));
       await build(deck, { outDir, base: "./", ogImage: false });
-      const capture = await openBuiltDeck(
-        browser,
-        outDir,
-        "./",
-        `?motion=instant#/${slide}?clicks=${clicks}`,
-        { width, height },
-      );
+      await mkdir(dirname(out), { recursive: true });
+      const hash = `#/${slide}?clicks=${clicks}`;
+      if (args.live) {
+        await shootLive(browser, outDir, hash, { width, height }, slide, out);
+        return;
+      }
+      const capture = await openBuiltDeck(browser, outDir, "./", `?motion=instant${hash}`, {
+        width,
+        height,
+      });
       try {
-        await mkdir(dirname(out), { recursive: true });
         await capture.page.screenshot({ path: out, type: "png" });
         console.log(out);
       } finally {
@@ -67,3 +75,29 @@ export const shot = defineCommand({
     }
   },
 });
+
+/**
+ * Writes the picture whatever it shows, then fails unless the scene is running in it: a still made
+ * from the same scene looks right in a picture.
+ */
+async function shootLive(
+  browser: Browser,
+  built: string,
+  hash: string,
+  viewport: { width: number; height: number },
+  slide: number,
+  out: string,
+) {
+  const pixels = await openPixelReader(browser);
+  const capture = await openBuiltPage(browser, built, "./", hash, viewport, watchScene);
+  try {
+    const { picture, answer, reason } = await liveShot(capture.page, pixels, slide);
+    await writeFile(out, picture);
+    const errors = capture.errors.length ? ` The page reported: ${capture.errors.join("; ")}` : "";
+    if (answer !== "live" || errors)
+      throw new DeckError(`${answer}: slide ${slide} ${reason}. Picture: ${out}.${errors}`);
+    console.log(`${answer} ${out}`);
+  } finally {
+    await capture.close();
+  }
+}

@@ -214,17 +214,26 @@ it.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
   },
 );
 
-it.each(["new", "check", "lint", "hook", "export", "shot", "film", "inspect", "init", "mcp"])(
-  "prints %s usage without running the command",
-  async (command) => {
-    const { dir } = await fixture(onTestFinished);
-    expect(await runDecks(dir, [command, "--help"])).toEqual({
-      code: 0,
-      stdout: expect.stringContaining(`USAGE decks ${command}`),
-      stderr: "",
-    });
-  },
-);
+it.each([
+  "new",
+  "check",
+  "lint",
+  "hook",
+  "export",
+  "shot",
+  "film",
+  "stress",
+  "inspect",
+  "init",
+  "mcp",
+])("prints %s usage without running the command", async (command) => {
+  const { dir } = await fixture(onTestFinished);
+  expect(await runDecks(dir, [command, "--help"])).toEqual({
+    code: 0,
+    stdout: expect.stringContaining(`USAGE decks ${command}`),
+    stderr: "",
+  });
+});
 
 it("shows help without scaffolding a trailing alias", async () => {
   const { dir } = await fixture(onTestFinished);

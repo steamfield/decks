@@ -14,6 +14,7 @@ import { lint } from "./commands/lint";
 import { mcp } from "./commands/mcp";
 import { newDeck } from "./commands/new";
 import { shot } from "./commands/shot";
+import { stress } from "./commands/stress";
 import { readRegistry, resolveDeck } from "./registry";
 
 const deckArg = {
@@ -86,6 +87,7 @@ const tools = {
   export: exportDeck,
   shot,
   film,
+  stress,
   inspect,
   init,
   mcp,

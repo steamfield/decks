@@ -48,7 +48,7 @@ it.skipIf(skipBrowserTests)(
       png.data.set([red, 0, 0, 255]);
       return PNG.sync.write(png);
     });
-    await contactSheet(page, frames, [0, 25, 50, 75, 100], 3);
+    await contactSheet(page, frames, ["0 ms", "25 ms", "50 ms", "75 ms", "100 ms"], 3);
     expect(
       await page
         .getByRole("figure")

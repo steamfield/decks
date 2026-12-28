@@ -21,7 +21,9 @@ it.skipIf(skipBrowserTests)(
       }
       return PNG.sync.write(png);
     });
-    const sheet = PNG.sync.read(await contactSheet(page, frames, [0, 100, 200, 300]));
+    const sheet = PNG.sync.read(
+      await contactSheet(page, frames, ["0 ms", "100 ms", "200 ms", "300 ms"]),
+    );
     // Vitest's expect.poll re-reads the live page, as a Playwright locator assertion would.
     await expect.poll(() => page.getByRole("figure").count()).toBe(4);
     for (const label of ["0 ms", "100 ms", "200 ms", "300 ms"])

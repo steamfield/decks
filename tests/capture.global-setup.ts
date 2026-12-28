@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import type { TestProject } from "vitest/node";
 import { filmDeck, layoutDeck } from "../packages/node/src/dev/capture-decks.test-support";
+import { sceneDeck } from "../packages/node/src/dev/scene-decks.test-support";
 import { fixture, skipBrowserTests } from "../packages/node/src/dev/server.test-support";
 import { build, loadDeck } from "../packages/node/src/index";
 
-/** Finish both production builds before the capture suites start launching browsers. */
+/** Finish the production builds before the capture suites start launching browsers. */
 export default async function setup(project: TestProject) {
   if (skipBrowserTests) return;
   const cleanups: (() => Promise<void>)[] = [];
@@ -18,7 +19,8 @@ export default async function setup(project: TestProject) {
   try {
     const film = await prepare(filmDeck());
     const layout = await prepare(layoutDeck);
-    project.provide("captureDecks", { film, layout });
+    const scenes = await prepare(sceneDeck());
+    project.provide("captureDecks", { film, layout, scenes });
   } catch (cause) {
     await cleanup();
     throw cause;

@@ -106,7 +106,8 @@ async function writeFilm(
     const page = await browser.newPage({ viewport });
     progress.page = page;
     try {
-      await writeFile(job.path, await contactSheet(page, frames, times, count));
+      const captions = times.map((time) => `${time} ms`);
+      await writeFile(job.path, await contactSheet(page, frames, captions, count));
     } finally {
       await page.close();
     }

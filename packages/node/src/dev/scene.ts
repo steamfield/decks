@@ -1,0 +1,187 @@
+/**
+ * Finds the canvas a slide draws its scene on, and shows it on its own. It works on any canvas,
+ * because it asks the browser and never the scene.
+ */
+import type { Page } from "playwright-core";
+
+/** What a scene draws with. `worker` is a canvas handed to a worker, whose context is out of reach. */
+export type SceneKind = "webgl" | "webgpu" | "worker" | "2d";
+
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The active slide's scene as it is now. */
+export interface Scene {
+  /** Undefined while no canvas on the slide has a context. */
+  readonly kind: SceneKind | undefined;
+  /** The part of each canvas that shows, inside any rounded or clipping parent, in window pixels. */
+  readonly boxes: readonly Box[];
+  /** A canvas is showing and its WebGL context is lost. */
+  readonly lost: boolean;
+  /** WebGL or WebGPU was asked for, on this slide's canvas or on one that never reached the page. */
+  readonly asked: boolean;
+  /** The message the deck shows in place of a slide that threw while rendering. */
+  readonly crash: string | undefined;
+}
+
+/** What stands behind the canvas while it is shown alone. No scene is likely to clear to it. */
+export const BACKDROP = [255, 0, 254] as const;
+
+/**
+ * Remembers what each canvas draws with. Call it before navigation. With `gpu` false the page is
+ * refused WebGL and WebGPU, and what asked for them is remembered all the same.
+ */
+export async function watchScene(page: Page, gpu = true): Promise<void> {
+  await page.addInitScript(`if (window === top) {
+    const kinds = new Map(); // each canvas that asked for a context, and the kind it asked for
+    const contexts = []; // every WebGL context the page has made
+    const kindOf = (type) =>
+      /webgl/.test(type) ? "webgl" : type === "webgpu" ? "webgpu" : type === "2d" ? "2d" : undefined;
+    for (const { prototype } of [HTMLCanvasElement, OffscreenCanvas]) {
+      const getContext = prototype.getContext;
+      prototype.getContext = function (type, ...rest) {
+        const kind = kindOf(String(type));
+        const refused = ${!gpu} && (kind === "webgl" || kind === "webgpu");
+        const context = refused ? null : getContext.call(this, type, ...rest);
+        if (kind && (context || !kinds.has(this))) kinds.set(this, kind);
+        if (kind === "webgl" && context && !contexts.includes(context)) contexts.push(context);
+        return context;
+      };
+    }
+    const transfer = HTMLCanvasElement.prototype.transferControlToOffscreen;
+    HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
+      kinds.set(this, "worker");
+      return transfer.call(this);
+    };
+
+    const ranks = ["webgl", "webgpu", "worker", "2d"];
+    const canvases = (only) => {
+      const found = [...document.querySelectorAll("[data-deck-active] canvas")].filter((canvas) => kinds.has(canvas));
+      const kind = only ?? ranks.find((rank) => found.some((canvas) => kinds.get(canvas) === rank));
+      const gpu = kind !== "2d";
+      return { kind, found: found.filter((canvas) => (kinds.get(canvas) !== "2d") === gpu) };
+    };
+    const shown = (canvas) => canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    let sheet;
+
+    /** What an element's rounded corners leave of its box: the largest rectangle inside them. */
+    function inside(element) {
+      const { left, top, right, bottom, width } = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const radius = Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((corner) => {
+        const value = parseFloat(style["border" + corner + "Radius"]) || 0;
+        const size = style["border" + corner + "Radius"].includes("%") ? element.offsetWidth / 100 : 1;
+        return value * size;
+      }));
+      const scale = element.offsetWidth ? width / element.offsetWidth : 1;
+      // 1 - cos 45°: how far a corner's arc reaches in along each side.
+      const inset = Math.min(radius * scale, width / 2) * 0.3;
+      return { left: left + inset, top: top + inset, right: right - inset, bottom: bottom - inset };
+    }
+    function visibleBox(canvas) {
+      let box = inside(canvas);
+      for (let parent = canvas.parentElement; parent; parent = parent.parentElement) {
+        if (getComputedStyle(parent).overflow === "visible") continue;
+        const clip = inside(parent);
+        box = {
+          left: Math.max(box.left, clip.left), top: Math.max(box.top, clip.top),
+          right: Math.min(box.right, clip.right), bottom: Math.min(box.bottom, clip.bottom),
+        };
+      }
+      // The outermost pixel of an edge may be blended with what is behind it.
+      const x = Math.max(0, Math.ceil(box.left) + 1);
+      const y = Math.max(0, Math.ceil(box.top) + 1);
+      return {
+        x, y,
+        width: Math.min(innerWidth, Math.floor(box.right) - 1) - x,
+        height: Math.min(innerHeight, Math.floor(box.bottom) - 1) - y,
+      };
+    }
+
+    window.__deckScene = {
+      async lose() {
+        const losing = contexts.filter((gl) => !gl.isContextLost()).map((gl) => ({ gl, by: gl.getExtension("WEBGL_lose_context") }));
+        const able = losing.filter(({ by }) => by);
+        await Promise.all(able.map(({ gl, by }) => new Promise((done) => {
+          gl.canvas.addEventListener("webglcontextlost", done, { once: true });
+          by.loseContext();
+        })));
+        return able.length;
+      },
+      look(only) {
+        const { kind, found } = canvases(only);
+        const lost = new Set(contexts.filter((gl) => gl.isContextLost()).map((gl) => gl.canvas));
+        const crash = document.querySelector("[data-deck-active] > p")?.textContent;
+        return {
+          kind,
+          boxes: found.map(visibleBox).filter(({ width, height }) => width > 0 && height > 0),
+          lost: found.some((canvas) => lost.has(canvas) && shown(canvas)),
+          asked: [...kinds].some(([canvas, kind]) =>
+            kind !== "2d" && (!canvas.isConnected || canvas.closest("[data-deck-active]"))),
+          crash: crash?.includes(" failed to ") ? crash : undefined,
+        };
+      },
+      /** Shows the scene alone, everything but the scene, or the page as it is. */
+      show(part, only) {
+        // A deck may fade every property. Without a duration nothing fades, and the duration goes
+        // back only once the page looks as it did.
+        const still = "transition-duration: 0s !important; transition-delay: 0s !important;";
+        if (part === "all") {
+          if (!sheet) return;
+          sheet.textContent = "*, *::before, *::after { " + still + " }";
+          for (const canvas of document.querySelectorAll("canvas[data-decks-scene]"))
+            canvas.removeAttribute("data-decks-scene");
+          getComputedStyle(document.documentElement).visibility;
+          document.documentElement.getBoundingClientRect();
+          sheet.remove();
+          sheet = undefined;
+          return;
+        }
+        for (const canvas of canvases(only).found)
+          canvas.setAttribute("data-decks-scene", getComputedStyle(canvas).visibility);
+        sheet = document.createElement("style");
+        sheet.textContent = part === "scene"
+          ? "*:not([data-decks-scene]), *::before, *::after { visibility: hidden !important; " + still + " }" +
+            "canvas[data-decks-scene] { " + still + " }" +
+            "canvas[data-decks-scene=visible] { visibility: visible !important; }" +
+            "html { background: rgb(${BACKDROP.join(",")}) !important; }"
+          : "canvas[data-decks-scene] { visibility: hidden !important; " + still + " }";
+        document.documentElement.append(sheet);
+      },
+    };
+  }`);
+}
+
+/** The scene on the active slide. `kind` counts only canvases of that kind, as an earlier look found. */
+export function findScene(page: Page, kind?: SceneKind): Promise<Scene> {
+  return page.evaluate<Scene>(`window.__deckScene.look(${JSON.stringify(kind)})`);
+}
+
+/**
+ * Takes a picture of the scene alone on the backdrop, or of the slide without it, and leaves the
+ * page as it was.
+ */
+export async function sceneShot(
+  page: Page,
+  part: "scene" | "rest",
+  kind?: SceneKind,
+): Promise<Buffer> {
+  await page.evaluate(`window.__deckScene.show("${part}", ${JSON.stringify(kind)})`);
+  try {
+    return await page.screenshot();
+  } finally {
+    await page.evaluate('window.__deckScene.show("all")');
+  }
+}
+
+/**
+ * Takes away every WebGL context the page has made, and waits until each canvas has been told.
+ * Returns how many there were to take.
+ */
+export function loseContexts(page: Page): Promise<number> {
+  return page.evaluate<number>("window.__deckScene.lose()");
+}

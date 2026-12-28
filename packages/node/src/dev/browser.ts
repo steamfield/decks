@@ -10,14 +10,16 @@ export class MissingChromiumError extends DeckError {
   }
 }
 
-export async function launchBrowser(): Promise<Browser> {
+/** @param renderer - `cpu` draws WebGL in software, as on a machine without a graphics card. */
+export async function launchBrowser(renderer: "gpu" | "cpu" = "gpu"): Promise<Browser> {
   try {
     // A compositor-thread animation keeps ticking on real time after the page pauses and seeks
     // it, so a capture could paint a frame the page never had (seen on Linux runners).
     const args = ["--disable-threaded-animation"];
     // Headless Chromium draws WebGL on the CPU unless it is told to use the Mac's GPU, and a
     // full-slide scene then takes most of a film's time.
-    if (process.platform === "darwin") args.push("--use-angle=metal");
+    if (renderer === "cpu") args.push("--use-angle=swiftshader", "--enable-unsafe-swiftshader");
+    else if (process.platform === "darwin") args.push("--use-angle=metal");
     return await chromium.launch({ args });
   } catch (cause) {
     if (cause instanceof Error && cause.message.includes("Executable doesn't exist"))
@@ -80,7 +82,7 @@ export async function startPreview(outDir: string, base: string) {
 /**
  * Opens `path` on a running preview. The page is loaded but not waited on; `beforeLoad` runs
  * before navigation (to install a clock, say). `errors` collects page errors and console errors
- * as they happen. `close()` closes the page; the preview stays up for the next one.
+ * as they happen, and `uncaught` the page errors alone. `close()` closes the page; the preview stays up for the next one.
  */
 export async function openPreviewPage(
   browser: Browser,
@@ -92,6 +94,7 @@ export async function openPreviewPage(
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
     const errors: string[] = [];
+    const uncaught: string[] = [];
     if (/^https?:\/\//.test(base)) {
       const assets = new URL(base);
       const local = new URL(url);
@@ -111,7 +114,10 @@ export async function openPreviewPage(
         }
       });
     }
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => {
+      errors.push(error.message);
+      uncaught.push(error.message);
+    });
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
@@ -131,7 +137,7 @@ export async function openPreviewPage(
     const ready = page.waitForFunction("window.__deck !== undefined");
     ready.catch(() => {});
     await Promise.race([ready, startupError]);
-    return { page, errors, close: () => page.close() };
+    return { page, errors, uncaught, close: () => page.close() };
   } catch (cause) {
     await page.close();
     throw cause;
