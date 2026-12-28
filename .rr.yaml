@@ -1,19 +1,20 @@
 version: 1
 
-# Remote test runs for the framework. Every agent (Claude Code or a Codex run) runs Vitest,
-# Playwright and the gate through these tasks, so parallel runs queue on host locks instead of
-# starving one machine; .codex/hooks.json blocks the direct commands. `rr <task> --repeat N`
-# spreads N runs across the hosts, which is how intermittent failures are hunted.
+# Remote test runs for the framework and the site. Every agent (Claude Code or a Codex run) runs
+# Vitest, Playwright and the gate through these tasks, so parallel runs queue on host locks instead
+# of starving one machine. `rr hook` (.claude/settings.json, .codex/hooks.json) refuses the commands
+# under `replaces` and names the task. `rr <task> --repeat N` spreads N runs across the hosts, which
+# is how intermittent failures are hunted.
 # The gate, rd-check, is split over every host at once. The laptop (mbp) takes a share of it, and
-# its shards run in the checkout itself, so don't edit files while it runs. A single task goes to
-# the first host it can lock, in this order, and never to the laptop. The darwin screenshot
-# baselines are only compared on a Mac: `rr rd-e2e --host m4-mini -- <spec>`.
+# its shards run in the checkout itself, so don't edit files while it runs. The other test tasks
+# never go to the laptop; a run that isn't split takes the first host it can lock, in this order. The
+# darwin screenshot baselines are only compared on a Mac: `rr rd-e2e --host m4-mini -- <spec>`.
 hosts: [prod, m4-mini, m1-mini, mbp]
 
 require: [bun, node]
 
 # With every host busy, keep waiting for one instead of failing with LOCK_HELD after the
-# default minute: a gate holds a host for about ten minutes.
+# default minute: a part of the gate can hold a host for a few minutes.
 lock:
   wait_timeout: 15m
 
@@ -25,6 +26,8 @@ defaults:
     ROLLDOWN_WORKER_THREADS: "2"
   setup:
     - bun install --frozen-lockfile
+    # The browser tests and the Vitest capture tests need it. A quarter second when it's there.
+    - bun run playwright install chromium
 
 sync:
   # Setting exclude replaces rr's defaults, so they are repeated here. The test
@@ -52,88 +55,81 @@ tasks:
   rd-test:
     description: react-decks unit and integration tests (Vitest). Pass a path after the task name, flags after --.
     run: bun run test
+    shards: 8
     hosts: [prod, m4-mini, m1-mini]
+    replaces: [vitest run, bun run test, bun test]
 
+  # Not split when it runs whole: a shard with the WebGL decks could land on prod (see
+  # rd-check-webgl). The gate has the split version.
   rd-e2e:
     description: react-decks browser tests (Playwright, Chromium). Pass a spec file or flags after --.
-    run: bun run playwright install chromium && bun run test:e2e {args}
+    run: bun run test:e2e
     hosts: [prod, m4-mini, m1-mini]
+    replaces: [playwright test, bun run test:e2e]
 
-  # `bun run check` in shards. Each host takes the next one when it is free, so there are more
-  # shards than hosts, and the browser shards, the longest, go first. Memory sets the number of
-  # workers: one that bundles a deck holds about 2 GB, and prod slows the test user down at 14 GB.
-  # Playwright gets a third of the cores, and Vitest the four workers of its config.
+  # The site has its own packages, so its tasks install them, and some tests load the built
+  # package. Paths are relative to site/.
+  site-test:
+    description: The site's unit and component tests (Vitest). Pass a path in site/, flags after --.
+    run: bun run --cwd packages/decks build && cd site && bun install --frozen-lockfile && bunx --no-install vitest run {args}
+    hosts: [prod, m4-mini, m1-mini]
+    replaces:
+      - { command: vitest run, in: site }
+      - { command: bun run test, in: site }
+      - { command: bun test, in: site }
+      - { command: make test, in: site }
+      - make -C site test
+
+  # The tests open the example decks in site/public/d/, which a fresh checkout doesn't have, and
+  # the built site. dist/ isn't synced, so the site is built every time.
+  site-e2e:
+    description: The site's browser tests (Playwright), against a fresh build. Pass a spec in site/, flags after --.
+    run: >-
+      cd site && bun install --frozen-lockfile
+      && { [ -d public/d/agent-hero ] || node scripts/demo.mjs --build; }
+      && bunx --no-install astro build
+      && bunx --no-install playwright test {args}
+    hosts: [prod, m4-mini, m1-mini]
+    replaces:
+      - { command: playwright test, in: site }
+      - { command: bun run e2e, in: site }
+      - { command: make e2e, in: site }
+      - make -C site e2e
+
+  # `bun run check` in parts. Memory sets the number of workers: one that bundles a deck holds
+  # about 2 GB, and prod slows the test user down at 14 GB. Playwright gets a third of the cores,
+  # and Vitest the four workers of its config.
   rd-check:
     description: The react-decks gate (lint, typecheck, tests, browser tests), split over every host.
-    setup: bun run playwright install chromium
     parallel:
-      - rd-check-e2e-1
-      - rd-check-e2e-2
-      - rd-check-e2e-3
-      - rd-check-e2e-4
-      - rd-check-e2e-5
-      - rd-check-e2e-6
-      - rd-check-e2e-7
-      - rd-check-e2e-8
-      - rd-check-e2e-9
-      - rd-check-e2e-10
-      - rd-check-unit-1
-      - rd-check-unit-2
-      - rd-check-unit-3
-      - rd-check-unit-4
-      - rd-check-unit-5
-      - rd-check-unit-6
-      - rd-check-unit-7
-      - rd-check-unit-8
+      - rd-check-webgl
+      - rd-check-e2e
+      - rd-check-unit
       - rd-check-package
       - rd-check-static
     fail_fast: false
+    replaces: [bun run check]
 
   rd-check-static:
     run: bun run lint && bun run typecheck
   rd-check-package:
     run: bun run test:tarball && bun run test:mcpb
-  rd-check-unit-1:
-    run: bun run test --shard=1/8
-  rd-check-unit-2:
-    run: bun run test --shard=2/8
-  rd-check-unit-3:
-    run: bun run test --shard=3/8
-  rd-check-unit-4:
-    run: bun run test --shard=4/8
-  rd-check-unit-5:
-    run: bun run test --shard=5/8
-  rd-check-unit-6:
-    run: bun run test --shard=6/8
-  rd-check-unit-7:
-    run: bun run test --shard=7/8
-  rd-check-unit-8:
-    run: bun run test --shard=8/8
-  # The WebGL decks' specs come first by name. Without a GPU, prod draws them on the CPU, and with
-  # six workers doing that at once this shard took 25 minutes there and failed (2 on a Mac).
-  rd-check-e2e-1:
-    run: bun run test:e2e --shard=1/10 --workers=33%
+  # rd-test on every host, the laptop included.
+  rd-check-unit:
+    run: bun run test
+    shards: 8
+  # The specs of the two WebGL decks. Without a GPU, prod draws them on the CPU, and with six
+  # workers doing that at once their shard took 25 minutes there and failed (2 on a Mac). The spec
+  # of a new WebGL deck goes in both tasks.
+  rd-check-webgl:
+    run: bun run test:e2e agent-experience.spec building-for-agents.spec --workers=33%
     hosts: [m4-mini, m1-mini, mbp]
-  rd-check-e2e-2:
-    run: bun run test:e2e --shard=2/10 --workers=33%
-  rd-check-e2e-3:
-    run: bun run test:e2e --shard=3/10 --workers=33%
-  rd-check-e2e-4:
-    run: bun run test:e2e --shard=4/10 --workers=33%
-  rd-check-e2e-5:
-    run: bun run test:e2e --shard=5/10 --workers=33%
-  rd-check-e2e-6:
-    run: bun run test:e2e --shard=6/10 --workers=33%
-  rd-check-e2e-7:
-    run: bun run test:e2e --shard=7/10 --workers=33%
-  rd-check-e2e-8:
-    run: bun run test:e2e --shard=8/10 --workers=33%
-  rd-check-e2e-9:
-    run: bun run test:e2e --shard=9/10 --workers=33%
-  rd-check-e2e-10:
-    run: bun run test:e2e --shard=10/10 --workers=33%
+  rd-check-e2e:
+    run: bun run test:e2e --grep-invert "agent-experience.spec|building-for-agents.spec" --workers=33%
+    shards: 9
 
-  # The live rr demo in examples/building-for-agents: one run fanned out over all four hosts.
+  # The live rr demo in examples/building-for-agents: one run fanned out over all four hosts. Its
+  # shards are written out because the talk's notes and recorded output name them, demo-1 to demo-4.
   demo:
     description: The core package tests in four shards, one per host (the live demo in the agents talk).
     parallel: [demo-1, demo-2, demo-3, demo-4]

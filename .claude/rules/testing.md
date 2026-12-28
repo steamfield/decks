@@ -141,8 +141,8 @@ so the count never reaches its target.
 
 ## Diagnosing a flaky test
 
-1. Reproduce: `bun run test:e2e <spec> --repeat-each=30 --workers=8 --retries=0`, or a Vitest
-   file in a loop.
+1. Reproduce: `rr rd-e2e -- <spec> --repeat-each=30 --workers=8 --retries=0`, or a Vitest file with
+   `rr rd-test --repeat 30 <file>`.
 2. Add load: in Chromium, `Emulation.setCPUThrottlingRate` with `rate: 6` through a CDP session.
    A test that fails at 6x encodes timing; fix the test or the missing signal, never the timeout.
 3. Read the trace (`trace: "retain-on-failure"`, `npx playwright show-trace`): compare what the

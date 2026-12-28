@@ -32,6 +32,8 @@ Run these from `site/`. They are the only supported way to build, test, and run 
 | `make deploy-check` | Serve `dist/` through `wrangler dev`; checks headers, canonical URLs, 404 |
 | `stacks verify` | The definition of done (install through serve) |
 
+Agents run the tests through rr, from anywhere in the repo: `rr site-test [path]` and `rr site-e2e [spec]`, with paths in `site/` (root `AGENTS.md`, Commands). The repo's hook refuses `make test`, `make e2e` and the runners directly; `RR_LOCAL=1` in front runs one here.
+
 Each target also has a `bun run <target>` alias in `package.json`. `make demo` needs the parent repo's dependencies (`bun install` at the repo root) and Playwright's Chromium (`make install`). The site pins the same Playwright version as the repo root, so both share one Chromium revision; a site install on a different version would delete the root's browser, which `src/lib/playwright-version.test.ts` prevents. `make demo-build` needs no browser.
 
 ## Architecture map

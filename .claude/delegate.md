@@ -40,16 +40,15 @@ procedure around it.
 - Before pushing main, run `make -C site ci-fresh`: it builds the committed HEAD in a fresh
   clone the way Workers Builds does, so nothing left in this checkout (a built `dist/`, an
   installed package) can make a gate pass that the deploy fails.
-- The rr lock queues gates but nothing else on the machine. Before starting runs that gate,
-  stop any gate of yours they would queue behind, and when a run reports it is waiting on the
-  lock, find the holder (`ps -o command -p <pid>`, `lsof -p <pid> | grep cwd`) before answering.
-  A session you start that runs site tests uses `rr run --local` and never runs
-  `playwright install` outside the repo root or `site/`.
+- The rr lock queues rr runs but nothing else on the machine. A gate lets waiting runs in after
+  each of its parts. When a run reports it is waiting on the lock, look at `rr ps` for the holder
+  and the queue before answering. A session you start runs site tests with `rr site-test` and
+  `rr site-e2e`, and never runs `playwright install` outside the repo root or `site/`.
 - `foreman wait` also returns on a command error inside a run. To wait for a hand-off or a
   question, loop until the run leaves `running`:
   `until [ "$(foreman status <run> --json | jq -r '.digests[0].state')" != running ]; do foreman wait <run> --timeout 60m >/dev/null; done`
 - With three or more runs in parallel, do not put the full gate in their contracts: each gate
-  holds a host for about ten minutes and there are three hosts. Units run the scoped checks;
+  keeps every host busy for about ten minutes. Units run the scoped checks;
   run `rr rd-check` yourself on the integration branch after each merge. Each worktree syncs
   to its own remote directory (`decks@<worktree>`); `rr prune` removes the ones left by
   archived runs. Nothing else may hold the rr lock while a live `rr` demo is being recorded.
@@ -75,10 +74,10 @@ install" ...`.
 
 The repo's Codex hooks (`.codex/hooks.json`) are reviewed and safe to trust: a `PreToolUse` hook
 on `apply_patch` that runs `decks hook lint` from source and denies deck prose with an
-error-level pattern; a `PreToolUse` hook on `Bash` (`scripts/codex-rr-guard.mjs`) that blocks
-running Vitest, Playwright or the gate directly and names the rr task instead; and a
-`UserPromptSubmit` hook that adds the deck-writing reminder. They only read their hook JSON and
-the repo's pattern file.
+error-level pattern; a `PreToolUse` hook on `Bash` (`rr hook`) that blocks running Vitest,
+Playwright or the gate directly and names the rr task instead (`replaces` in `.rr.yaml`); and a
+`UserPromptSubmit` hook that adds the deck-writing reminder. They only read their hook JSON,
+the repo's pattern file and the rr config.
 
 Worktrees under `.claude/worktrees/` inherit the approval given in the main checkout (`codex`,
 then `/hooks`; `foreman doctor` reports it). After `.codex/hooks.json` changes the approval must

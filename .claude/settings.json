@@ -18,6 +18,16 @@
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && NODE_OPTIONS=--conditions=@steamfield/decks/source node_modules/.bin/tsx packages/node/src/cli/cli.ts hook lint || exit 2"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v rr >/dev/null; then rr hook; fi",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

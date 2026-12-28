@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "root=\"$(git rev-parse --show-toplevel 2>/dev/null)\"; g=\"$root/scripts/codex-rr-guard.mjs\"; [ -f \"$g\" ] || exit 0; node \"$g\"",
+            "command": "if command -v rr >/dev/null; then rr hook; fi",
             "timeout": 10
           }
         ]

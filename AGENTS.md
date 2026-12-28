@@ -83,12 +83,14 @@ node scripts/parity.mjs <alias>      # compare a ported deck with its Slidev bas
 bun run release <x.y.z[-rc.N]>       # bump every place the version lives; never commits, tags or pushes
 ```
 
-Agents run tests and the gate as `rr rd-test [path]`, `rr rd-e2e -- [spec]` and `rr rd-check`:
-the same commands on a free host in `.rr.yaml` (`prod`, the Ubuntu box, first), so parallel
-agents queue instead of starving one machine (a Codex hook blocks the direct forms). `rd-check` is
-split over every host at once, the laptop included; add `--stream` to see each part's output. The
-laptop runs its parts in the checkout itself and rr syncs the tree as it stands, so don't edit it
-mid-run.
+Agents run tests and the gate as `rr rd-test [path]`, `rr rd-e2e -- [spec]` and `rr rd-check`, and
+the site's tests as `rr site-test [path]` and `rr site-e2e [spec]` (paths in `site/`): the same
+commands on a free host in `.rr.yaml` (`prod`, the Ubuntu box, first), so parallel agents queue
+instead of starving one machine. A hook (`rr hook`) refuses the direct forms and names the task;
+`RR_LOCAL=1` in front runs one here, for a test that needs this machine, such as the data tests
+that read other repositories. `rd-check`, and `rd-test` without a path, are split over the hosts;
+add `--stream` to see each part's output. The gate uses the laptop too, which runs its parts in the
+checkout itself, and rr syncs the tree as it stands, so don't edit it mid-run.
 
 A `bun.lock` changes only through `bun add`, `bun update` or `bun install`; never edit it, and
 never delete lines to force a re-resolve (that re-resolves unrelated packages). Every
