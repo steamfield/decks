@@ -971,7 +971,7 @@ A few things to know:
 - The canvas moves to the next slide that uses it and the scene goes on running, so a camera can travel from slide to slide. Give those slides `transition: cut`, because a transition would show the slide that is leaving with its still. The scene stays open when you leave it, and keeps its graphics memory.
 - `settled()` waits until the scene is live or has failed. If a click starts a move, register a [settle probe](#window__decksettled) for the move, as `Orbit` does above.
 
-Drawing the stills and testing the slides is still up to you. Run `decks stress` on every slide that uses the canvas.
+Drawing the stills and testing the slides is still up to you. [`examples/why-the-sky-is-blue`](https://github.com/steamfield/decks/tree/main/examples/why-the-sky-is-blue) is a complete deck built this way, in plain WebGL, with a script that draws its stills. Run `decks stress` on every slide that uses the canvas.
 
 ## gsap plugins
 
