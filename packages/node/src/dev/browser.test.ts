@@ -65,7 +65,8 @@ function expectSameFrame(actual: Buffer, expected: Buffer) {
   ).toBeLessThan(0.002);
 }
 
-describe.skipIf(skipBrowserTests)("browser captures", () => {
+// The first also loads Vite, and exports every click: about 20 s on CI.
+describe.skipIf(skipBrowserTests)("browser captures", { timeout: 60_000 }, () => {
   const browserTest = it;
 
   browserTest.each([false, true])(
