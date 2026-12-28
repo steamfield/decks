@@ -137,9 +137,9 @@ slide 2 click 1 measured 300 ms in the first pass and 600 ms in the second pass.
 
 The stills show only the start and end of the step. To check the motion between them, watch it live in `decks dev`.
 
-### `decks film <deck> <slide> [click] --seconds 5`
+### Film a running scene with `--seconds`
 
-Plain `film` stops when the slide settles. A scene that keeps drawing goes on after that, so film it for a set time instead, from 1 to 30 seconds. The frames are evenly spaced and labelled with their time.
+Plain `film` stops when the slide settles. A scene that keeps drawing goes on after that, so film it for a set time instead, from 1 to 30 seconds: `decks film <deck> <slide> [click] --seconds 5`. The frames are evenly spaced and labelled with their time.
 
 Without a click, it opens the slide directly and starts at the first frame the canvas draws. It doesn't film the change from the slide before: for that, use plain `decks film <deck> <slide> 0`. With a click, it opens the slide one click earlier, which needs a canvas too, lets the scene run for two seconds, presses the key and films from there.
 
