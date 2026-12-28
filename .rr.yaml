@@ -9,7 +9,7 @@ version: 1
 # its shards run in the checkout itself, so don't edit files while it runs. The other test tasks
 # never go to the laptop; a run that isn't split takes the first host it can lock, in this order. The
 # darwin screenshot baselines are only compared on a Mac: `rr rd-e2e --host m4-mini -- <spec>`.
-hosts: [prod, m4-mini, m1-mini, mbp]
+hosts: [prod, m4-mini, mbp, m1-mini]
 
 require: [bun, node]
 
@@ -123,7 +123,7 @@ tasks:
   # of a new WebGL deck goes in both tasks.
   rd-check-webgl:
     run: bun run test:e2e agent-experience.spec building-for-agents.spec --workers=33%
-    hosts: [m4-mini, m1-mini, mbp]
+    hosts: [m4-mini, mbp, m1-mini]
   rd-check-e2e:
     run: bun run test:e2e --grep-invert "agent-experience.spec|building-for-agents.spec" --workers=33%
     shards: 9
