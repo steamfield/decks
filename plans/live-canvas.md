@@ -298,7 +298,7 @@ Scaffold: 75c17fab7e5d048288fdd90ce0a492b13b15ec90
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | examples/building-for-agents/, e2e/building-for-agents.spec.ts | the host, RFC item 9 | | opus | running | deliver/live-canvas-5a | RFC item 9 |
+| a | M | examples/building-for-agents/, e2e/building-for-agents.spec.ts | the host, RFC item 9 | | opus | merged | deliver/live-canvas-5a | RFC item 9 |
 | b | M | examples/hanging-arch/ | the host | | astra | merged | deliver/live-canvas-5b | the deck is on the host and `stress` has no `blank` |
 
 The room's trial port (RFC item 8) came first and is in the Log. The guide section (item 11) is written; lane 6/b is the agent who builds a scene from the guide alone.
