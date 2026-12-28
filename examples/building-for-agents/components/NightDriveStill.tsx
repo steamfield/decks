@@ -200,7 +200,7 @@ function useStillMotion(shown: boolean) {
     const tl = entrance.current;
     if (motion === "instant") tl?.progress(1).pause();
     // The live scene may take over this soon after the picture comes up.
-    else if (shown && tl?.isActive())
+    else if (shown && tl && !tl.paused())
       tl.timeScale(Math.max(1, (tl.duration() - tl.time()) / duration.slow));
   }, [motion, shown]);
 

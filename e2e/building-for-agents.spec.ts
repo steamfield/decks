@@ -193,4 +193,46 @@ test.describe("the sunrise", () => {
     await step(700);
     expect(await isSunUp(page)).toBe(true);
   });
+
+  test("the sun is up on the cover when it was left before its scene could open", async ({
+    page,
+  }) => {
+    const releaseSceneCode = await holdSceneCode(page);
+    const { step, sceneLoaded } = await openCover(page);
+    await expect(still(page)).toHaveCSS("opacity", "0");
+    await pressTo(page, "ArrowDown", "2");
+    releaseSceneCode();
+    await sceneLoaded();
+    await pressTo(page, "Home", COVER);
+    await step(100);
+    expect(await isSunUp(page)).toBe(true);
+  });
+
+  test("the still is complete within 0.6 s when the scene fails during its entrance", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      Reflect.set(
+        HTMLCanvasElement.prototype,
+        "getContext",
+        function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+          return kind === "webgl2" ? null : Reflect.apply(getContext, this, [kind, options]);
+        },
+      );
+    });
+    const releaseSceneCode = await holdSceneCode(page);
+    const { step, sceneLoaded } = await openCover(page);
+    const sun = still(page).locator("> g").first();
+    const ridgeLine = still(page).locator("> path[stroke-dasharray]");
+    releaseSceneCode();
+    await sceneLoaded();
+    await expect(still(page)).toHaveCSS("opacity", "1");
+    await expect(sun).not.toHaveCSS("opacity", "1");
+    await expect(ridgeLine).not.toHaveAttribute("stroke-dashoffset", "0");
+    // `duration.slow`, and two frames for the clock's 16 ms steps. The entrance alone takes 2.5 s.
+    await step(600 + 32);
+    await expect(sun).toHaveCSS("opacity", "1");
+    await expect(ridgeLine).toHaveAttribute("stroke-dashoffset", "0");
+  });
 });
