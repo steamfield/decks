@@ -16,6 +16,7 @@ examples/                                 decks: building-for-agents, opendata-p
                                           texas-2026, how-a-key-press-moves (the motion bar),
                                           agent-experience (one WebGL room across the whole talk),
                                           hanging-arch (a physics simulation the clicks set going),
+                                          straight-line (a rolling wheel on a 2D canvas),
                                           theme-sample (one slide of each kind), and
                                           the basic, motion, motion-stress and tides-slide fixtures
 plugins/decks/                            the Claude Code plugin (skills, agent, hooks); marketplace
