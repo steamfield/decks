@@ -12,6 +12,9 @@ import { createCapture } from "./capture";
 import { connect, folderWithDeck } from "./mcp.test-support";
 import { reviewSlide } from "./review";
 
+/** A build, a check and an inspect, each in a CLI child: about three times what they take on CI. */
+const fullReview = 120_000;
+
 const clickMark = [
   'import { useSlide } from "@steamfield/decks";',
   [
@@ -91,6 +94,7 @@ async function reviewAsClient(files: Record<string, string>, onFirstImage: (root
     { name: "review_slide", arguments: { deck: "talk", slide: 2 } },
     undefined,
     {
+      timeout: fullReview, // The client gives up after 60 s by default.
       onprogress: (step) => {
         progress.push(`${step.progress}/${step.total} ${step.message}`);
         if (step.progress === 1) onFirstImage(root);
@@ -146,10 +150,10 @@ async function reviewInProcess(files: Record<string, string>) {
   return { ...described(result), progress };
 }
 
-describe.skipIf(skipBrowserTests)("review_slide", () => {
+// Whichever test runs first also loads Vite, which is most of its time.
+describe.skipIf(skipBrowserTests)("review_slide", { timeout: 60_000 }, () => {
   test("returns an image at arrival and each click, then the findings of the same build, reporting each step", {
-    // A build, a check and an inspect, each in a CLI child, which CI's busy cores slow down.
-    timeout: 120_000,
+    timeout: fullReview,
   }, async () => {
     // The headline is moved back onto the slide once the pictures are being taken.
     const fixed = twoClicks["slides/02-reveal.mdx"].replace("right: -30", "right: 0");
