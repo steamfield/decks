@@ -1,40 +1,40 @@
 import { registerSettleProbe, useSlide } from "@steamfield/decks";
 import { useLiveCanvas } from "@steamfield/decks/motion";
 import { useLayoutEffect } from "react";
-import { inset, radius, ring } from "../data/wheel";
+import { inset, radius } from "../data/wheel";
+import type { View } from "../scene/drawing";
+import { still } from "../scene/still";
 import { wheel } from "../scene/wheel";
-import { still } from "../scripts/still";
 import styles from "./Wheel.module.css";
 
-export function Wheel({ description, caption }: { description: string; caption?: string }) {
-  const { no, clicks, frontmatter } = useSlide();
+interface WheelProps {
+  view: View;
+  description: string;
+  /** One for each click. */
+  captions?: string[];
+}
+
+export function Wheel({ view, description, captions }: WheelProps) {
+  const { clicks, frontmatter } = useSlide();
   const { state, scene, ref } = useLiveCanvas(wheel);
-  const pin = no === 4 && !clicks ? inset : radius;
-  const explanation =
-    no === 4
-      ? clicks
-        ? "At the rim, the ellipse flattens into a straight line."
-        : "Halfway along the spoke, the pin traces an ellipse."
-      : caption;
+  const pin = view === "ellipse" && clicks === 0 ? inset : radius;
+  const caption = captions?.[clicks];
   useLayoutEffect(() => {
     if (!scene) return;
-    scene.show(no, pin);
+    scene.show(view, pin);
     return registerSettleProbe(scene.moving, "Moving the pin");
-  }, [scene, no, pin]);
+  }, [scene, view, pin]);
   return (
     <div className={styles.plate}>
       <div className={styles.words}>
         <h1>{String(frontmatter.title)}</h1>
-        {explanation && <p>{explanation}</p>}
+        {caption && <p>{caption}</p>}
       </div>
-      <small>
-        Rolling model　·　Ring to wheel　{ring / radius}∶{radius / radius}
-      </small>
       <div className={styles.dial} role="img" aria-label={description}>
         <img
           alt=""
           data-shown={state === "still"}
-          src={`data:image/svg+xml,${encodeURIComponent(still(no, pin))}`}
+          src={`data:image/svg+xml,${encodeURIComponent(still(view, pin))}`}
         />
         <div ref={ref} aria-hidden="true" />
       </div>

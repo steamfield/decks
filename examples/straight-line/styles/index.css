@@ -2,7 +2,6 @@
 
 [data-deck-slide] {
   --headline-weight: 750;
-  --label-weight: 550;
   background: var(--od-canvas);
   color: var(--od-text);
   font-family: var(--od-font-sans);

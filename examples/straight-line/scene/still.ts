@@ -1,8 +1,8 @@
 import { turn } from "../data/wheel";
-import { drawing, startAngle } from "../scene/drawing";
+import { drawing, startAngle, type View } from "./drawing";
 
-export function still(slide: number, distance: number) {
-  const paths = drawing(slide, startAngle, distance).map(
+export function still(view: View, distance: number) {
+  const paths = drawing(view, startAngle, distance).map(
     ({ d, fill, stroke, width, transform: [x, y, a] }) =>
       `<path transform="translate(${x} ${y}) rotate(${(a * 360) / turn})" d="${d}" fill="${fill || "none"}" stroke="${stroke || "none"}" stroke-width="${width}"/>`,
   );

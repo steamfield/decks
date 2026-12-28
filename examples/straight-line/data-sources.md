@@ -10,8 +10,8 @@ the adjustment. They are not a record of ink already on the paper.
 
 ## Slide 1 (01-cover)
 
-We chose ring radius R = 440 and wheel radius r = 220. The footer normalizes
-both by r, giving 2 to 1. For a spoke initially pointing right, a rim pin has
+We chose ring radius R = 440 and wheel radius r = 220, so the ring is
+twice the size of the wheel. For a spoke initially pointing right, a rim pin has
 horizontal span 880 and vertical span 0. At either end its horizontal speed
 vanishes and changes sign, since its position is 440 cos(t) for orbit angle t.
 
@@ -50,10 +50,10 @@ drawing units were 0, 8.53e-14, 8.53e-14, 7.11e-14, 6.31e-14, 8.53e-14,
 
 ## Stills
 
-`scripts/still.ts` draws each slide and pin setting as an inline SVG on render.
+`scene/still.ts` draws each slide and pin setting as an inline SVG on render.
 It takes the same paths as the canvas at the opening angle. To save a standalone
 copy of slide 4 at click 0, run this from the repository root.
 
 ```sh
-bun -e 'import {still} from "./examples/straight-line/scripts/still"; import {inset} from "./examples/straight-line/data/wheel"; console.log(still(4,inset))' > .tmp/ellipse.svg
+bun -e 'import {still} from "./examples/straight-line/scene/still"; import {inset} from "./examples/straight-line/data/wheel"; console.log(still("ellipse",inset))' > .tmp/ellipse.svg
 ```

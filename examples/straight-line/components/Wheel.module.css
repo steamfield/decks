@@ -24,14 +24,6 @@
   text-wrap: pretty;
   color: var(--od-text-secondary);
 }
-.plate small {
-  position: absolute;
-  left: 100px;
-  bottom: 66px;
-  font-size: calc(25px * var(--deck-text-scale, 1));
-  font-weight: var(--label-weight);
-  color: var(--od-text-secondary);
-}
 .dial {
   position: relative;
   justify-self: center;
@@ -69,9 +61,5 @@
 
   .dial {
     width: min(92cqw, 58cqh);
-  }
-
-  .plate small {
-    font-size: calc(2.3cqw * var(--deck-text-scale, 1));
   }
 }

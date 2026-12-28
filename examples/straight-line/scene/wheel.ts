@@ -1,20 +1,20 @@
 import { createLiveCanvas, duration } from "@steamfield/decks/motion";
 import { inset, radius, turn } from "../data/wheel";
-import { drawing, startAngle } from "./drawing";
+import { drawing, startAngle, type View } from "./drawing";
 
 export const wheel = createLiveCanvas({
   name: "Rolling wheel",
   async open(canvas) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot open the wheel's 2D canvas");
-    let slide = 0;
+    let view: View | undefined;
     let angle = startAngle;
     let distance = radius;
     let target = radius;
     return {
-      show(next: number, pin: number) {
-        if (slide !== next) distance = pin;
-        slide = next;
+      show(next: View, pin: number) {
+        if (view !== next) distance = pin;
+        view = next;
         target = pin;
       },
       start(seen: boolean) {
@@ -26,7 +26,7 @@ export const wheel = createLiveCanvas({
         canvas.height = Math.round(height * ratio);
       },
       draw(_seconds: number, step: number) {
-        if (!slide) return false;
+        if (!view) return false;
         angle += (step * turn) / 9;
         const speed = (radius - inset) / (target === radius ? duration.long : duration.base);
         distance +=
@@ -40,7 +40,7 @@ export const wheel = createLiveCanvas({
           stroke,
           width,
           transform: [x, y, a],
-        } of drawing(slide, angle, distance)) {
+        } of drawing(view, angle, distance)) {
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(a);
