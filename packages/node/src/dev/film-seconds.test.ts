@@ -60,7 +60,7 @@ describe.skipIf(skipBrowserTests)("filming a live scene", () => {
       step,
       times,
       { pass: "loading", time: 0, busy: "none" },
-    );
+    ).then(({ frames }) => frames);
   }
 
   it("places the square at each caption time on the sheet for slide 1", async () => {

@@ -33,13 +33,12 @@ export interface Look extends Answer {
   readonly picture: Buffer;
 }
 
-/** The whole slide at rest and how much of it changes during the frame count. */
+/** The normal slide stays open through both presses so a moving scene can be watched once. */
 export interface NormalPicture {
-  readonly picture: Buffer;
-  readonly noise: number;
+  readonly page: OpenSlide["page"];
+  readonly pictures: Buffer[];
   readonly moving: boolean;
   readonly buffer: Scene["buffer"];
-  readonly viewport: { width: number; height: number };
 }
 
 /**
@@ -56,21 +55,21 @@ export async function lookAt(
   const look = await measure(slide, normal, normally);
   if (due === "emptied") return { ...look, ...emptiedAnswer(look) };
   if (due !== "pressed") return look;
-  const difference = await slide.pixels.changedSlide(normal.picture, look.picture);
-  let answer = pressedAnswer(look, difference, normal.noise);
-  if (answer.answer === "check" && normal.moving)
-    answer = pressedAnswer(look, difference, await drift(slide, look.picture));
-  return answer.answer === "live" ? look : { ...answer, picture: look.picture };
-}
-
-/** The most of a slide that changes by itself in the time it takes to reach it with keys. */
-async function drift({ page, pixels }: OpenSlide, from: Buffer): Promise<number> {
-  let most = 0;
-  for (let look = 0; look < DRIFT_LOOKS; look++) {
-    await sleep(DRIFT_MS);
-    most = Math.max(most, await pixels.changedSlide(from, await answered(page.screenshot())));
+  const pressed = [look.picture];
+  const compare = async () =>
+    pressedAnswer(look, await slide.pixels.changedSlide(normal.pictures, pressed));
+  let answer = await compare();
+  if (answer.answer === "check" && normal.moving) {
+    // A single match rules out that pixel. Only a difference that survives needs a longer look.
+    const watchNormal = normal.pictures.length === 2;
+    for (let i = 0; i < DRIFT_LOOKS; i++) {
+      await sleep(DRIFT_MS);
+      if (watchNormal) normal.pictures.push(await answered(normal.page.screenshot()));
+      pressed.push(await answered(slide.page.screenshot()));
+    }
+    answer = await compare();
   }
-  return most;
+  return answer.answer === "live" ? look : { ...answer, picture: look.picture };
 }
 
 async function measure(
@@ -84,13 +83,7 @@ async function measure(
   const answer = canvasAnswer({ drawing, lost, crash });
   if (answer?.answer === "live") {
     const motion = await measureMotion(slide);
-    const size = page.viewportSize();
-    const sameSize =
-      size?.width === normal.viewport.width && size.height === normal.viewport.height;
-    const note = [
-      sameSize && drawingNote(buffer, normal.buffer),
-      movementNote(motion.moving, normal.moving),
-    ]
+    const note = [drawingNote(buffer, normal.buffer), movementNote(motion.moving, normal.moving)]
       .filter(Boolean)
       .join(", ");
     return { ...answer, ...motion, ...(note && { detail: note }), picture };

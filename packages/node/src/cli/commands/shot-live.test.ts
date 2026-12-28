@@ -45,3 +45,21 @@ it.skipIf(skipBrowserTests)(
     expect(missing.stderr).toContain("Failed to fetch dynamically imported module");
   },
 );
+
+it.skipIf(skipBrowserTests)(
+  "reports each warning once only when the scene fails",
+  { timeout: 90_000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, sceneDeck(["clears", "fails opening"]));
+    expect(await runDecks(dir, ["shot", ".", "1", "--live", ...size])).toEqual({
+      code: 0,
+      stdout: `live ${join(dir, "slide-1-c0.png")}\n`,
+      stderr: "",
+    });
+    expect(await runDecks(dir, ["shot", ".", "2", "--live", ...size])).toEqual({
+      code: 1,
+      stdout: "",
+      stderr: `decks shot: still: slide 2 shows a still because the canvas left the slide. Picture: ${join(dir, "slide-2-c0.png")}. The page reported: Wheel stopped. Error: No pin\n`,
+    });
+  },
+);

@@ -94,6 +94,7 @@ export async function openPreviewPage(
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
     const errors: string[] = [];
+    const warnings: string[] = [];
     const uncaught: string[] = [];
     if (/^https?:\/\//.test(base)) {
       const assets = new URL(base);
@@ -120,6 +121,7 @@ export async function openPreviewPage(
     });
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
+      if (message.type() === "warning") warnings.push(message.text());
     });
     await beforeLoad?.(page);
     // An exception before mount means window.__deck never appears; fail with it, not a timeout.
@@ -137,11 +139,26 @@ export async function openPreviewPage(
     const ready = page.waitForFunction("window.__deck !== undefined");
     ready.catch(() => {});
     await Promise.race([ready, startupError]);
-    return { page, errors, uncaught, close: () => page.close() };
+    return { page, errors, warnings, uncaught, close: () => page.close() };
   } catch (cause) {
     await page.close();
     throw cause;
   }
+}
+
+/** The first line of each page message, once even if it repeats every frame. */
+export function pageMessages(
+  { errors, warnings }: Awaited<ReturnType<typeof openPreviewPage>>,
+  live = false,
+) {
+  const messages = live ? errors : [...errors, ...warnings];
+  const lines = new Set(messages.map((message) => message.split(/\r?\n/, 1)[0]));
+  return [...lines].join("; ");
+}
+
+export function pageReport(opened: Awaited<ReturnType<typeof openPreviewPage>>, live = false) {
+  const messages = pageMessages(opened, live);
+  return messages ? ` The page reported: ${messages}` : "";
 }
 
 /** A page on its own preview server; `close()` closes both. */

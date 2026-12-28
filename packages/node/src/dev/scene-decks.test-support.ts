@@ -205,6 +205,57 @@ export function Flat() {
   return <Canvas ref={canvas} />;
 }
 
+export function Measure() {
+  useEffect(() => { document.createElement("canvas").getContext("2d").measureText("Title"); }, []);
+  return <p>Title</p>;
+}
+
+export function Vanishes({ immediately }) {
+  const live = useLive();
+  const [gone, setGone] = useState(false);
+  const canvas = useRef(null);
+  useEffect(() => {
+    if (!live || gone) return;
+    function fail() {
+      for (const detail of ["first", "again"])
+        console.warn("Wheel stopped.", new Error("No pin\\n" + detail));
+      setGone(true);
+    }
+    if (immediately) return fail();
+    const ctx = canvas.current.getContext("2d");
+    return loop((seconds) => {
+      ctx.fillRect(0, 0, 100, 100);
+      if (seconds > 0.25) fail();
+    });
+  }, [live, gone]);
+  return gone ? <Artwork /> : <Canvas ref={canvas} />;
+}
+
+export function Clears() {
+  const canvas = useRef(null);
+  const live = useLive();
+  useEffect(() => {
+    if (!live) return;
+    const ctx = canvas.current.getContext("2d");
+    console.warn("A harmless warning");
+    return loop((seconds) => {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      if (seconds < 0.25 || seconds > 1.25) ctx.fillRect(0, 0, 100, 100);
+      else if (seconds > 0.75) ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    });
+  }, [live]);
+  return <Canvas ref={canvas} />;
+}
+
+export function WrongLine() {
+  const { clicks } = useSlide();
+  const initial = useRef(clicks);
+  return <>
+    <Drifting />
+    {initial.current !== clicks && <div style={{ ...full, top: 300, height: 7, background: "red" }} />}
+  </>;
+}
+
 /** A chart on a small 2D canvas, drawn once. */
 export function Chart() {
   const canvas = useRef(null);
@@ -225,13 +276,13 @@ export function Bar({ stuck, interrupted }) {
   const { clicks } = useSlide();
   const canvas = useRef(null);
   const previous = useRef(clicks);
-  const arrivals = useRef(0);
+  const visitedStart = useRef(false);
   useEffect(() => {
     const context = canvas.current.getContext("2d");
     const arriving = clicks === 2 && previous.current !== clicks;
     previous.current = clicks;
-    if (arriving) arrivals.current++;
-    const stops = arriving && (stuck || (interrupted && arrivals.current === 3));
+    if (clicks === 0) visitedStart.current = true;
+    const stops = arriving && (stuck || (interrupted && visitedStart.current));
     const paint = (progress) => {
       context.fillStyle = "white";
       context.fillRect(0, 0, WIDTH, HEIGHT);
@@ -290,6 +341,14 @@ const slides = {
   interrupted: "---\nclicks: 2\n---\n<Bar interrupted />",
   late: "---\nclicks: 2\n---\n<Late />",
   drifts: "---\nclicks: 2\n---\n<Drifting />",
+  measures: "<Measure />",
+  vanishes: "<Vanishes />",
+  "fails opening": "<Vanishes immediately />",
+  clears: "<Clears />",
+  covered: "<Flat />\n\n<Artwork />",
+  partial:
+    "<Striped />\n\n<div style={{ position: 'absolute', inset: '0 50% 0 0', background: 'blue' }} />",
+  "wrong line": "---\nclicks: 2\n---\n<WrongLine />",
   fades: "<div className='fades'>\n\n# Fades\n\n<Artwork />\n\n<Loose />\n\n</div>",
 } as const;
 

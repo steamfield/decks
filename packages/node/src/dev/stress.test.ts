@@ -15,8 +15,8 @@ const allLive = {
   "on the CPU": "live",
   "no WebGL": "live",
   "context lost": "live",
-  "1920x1080, at once": "live",
-  "1920x1080": "live",
+  "1920x1080, at once": "live: drawing 1280x720",
+  "1920x1080": "live: drawing 1280x720",
   "1024x768, at once": "live",
   "1024x768": "live",
   "390x844, at once": "live",
@@ -99,6 +99,7 @@ describe.skipIf(skipBrowserTests)("a scene under every condition", { timeout: 30
   });
 
   it.concurrent.for<[SceneName, string]>([
+    ["covered", "has something covering the whole canvas"],
     [
       "black",
       `The scene on slide ${slideWith("black")} doesn't run on this machine, so there is nothing to compare with. Slide ${slideWith("black")} has a canvas that draws a single colour. Run decks shot with --live to see it.`,

@@ -77,3 +77,31 @@ it.skipIf(skipBrowserTests)(
     });
   },
 );
+
+it.skipIf(skipBrowserTests)(
+  "writes the sheet before failing at the first missing frame",
+  { timeout: 90_000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, sceneDeck(["vanishes"]));
+    const out = join(dir, "film.png");
+    expect(await runDecks(dir, ["film", ".", "1", "--seconds", "2", "--frames", "5"])).toEqual({
+      code: 1,
+      stdout: "",
+      stderr: `decks film: Slide 1: the canvas left the slide by 500 ms. Sheet: ${out}. The page reported: Wheel stopped. Error: No pin\n`,
+    });
+    expect(PNG.sync.read(await readFile(out)).width).toBe(1280);
+  },
+);
+
+it.skipIf(skipBrowserTests)(
+  "notes only empty frames, leaving a flat frame alone",
+  { timeout: 90_000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, sceneDeck(["clears"]));
+    expect(await runDecks(dir, ["film", ".", "1", "--seconds", "2", "--frames", "5"])).toEqual({
+      code: 0,
+      stdout: `note: slide 1: the canvas draws nothing at 500 ms.\n${join(dir, "film.png")}\n`,
+      stderr: "",
+    });
+  },
+);

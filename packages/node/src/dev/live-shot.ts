@@ -1,7 +1,7 @@
 /** One picture of a slide with its scene running, and whether the scene is what the picture shows. */
 import type { Page } from "playwright-core";
 import type { PixelReader } from "./pixels";
-import { answered, sceneShot } from "./scene";
+import { answered, findScene, sceneShot } from "./scene";
 import { type SceneState, waitForScene } from "./scene-state";
 
 export interface LiveShot {
@@ -18,7 +18,20 @@ export interface LiveShot {
  */
 export async function liveShot(page: Page, pixels: PixelReader): Promise<LiveShot> {
   const state = await waitForScene(page, pixels);
-  return { picture: await answered(page.screenshot()), ...(await answer(page, pixels, state)) };
+  // Bracket the picture with two views of the background so moving edges don't count.
+  const hidden =
+    state.drawing === "picture" && !state.lost && !state.crash
+      ? await sceneShot(page, "rest", state.kind)
+      : undefined;
+  const picture = await answered(page.screenshot());
+  if (hidden) {
+    const again = await sceneShot(page, "rest", state.kind);
+    if ((await findScene(page)).left)
+      return { picture, ...(await answer(page, pixels, { ...state, left: true })) };
+    if (!(await pixels.visible(picture, hidden, again, state.boxes)))
+      return { picture, answer: "blank", reason: "has something covering the whole canvas" };
+  }
+  return { picture, ...(await answer(page, pixels, state)) };
 }
 
 async function answer(
@@ -27,6 +40,10 @@ async function answer(
   state: SceneState,
 ): Promise<Omit<LiveShot, "picture">> {
   if (state.crash) return { answer: "blank", reason: `threw an error: ${state.crash}` };
+  if (state.left)
+    return (await pixels.isFlat(await sceneShot(page, "bare")))
+      ? { answer: "blank", reason: "is blank because the canvas left the slide" }
+      : { answer: "still", reason: "shows a still because the canvas left the slide" };
   if (state.lost) return { answer: "blank", reason: "shows a canvas whose WebGL context is lost" };
   if (state.drawing === "picture") return { answer: "live", reason: "is running" };
   if (state.drawing === "flat")
