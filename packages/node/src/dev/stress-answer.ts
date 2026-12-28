@@ -63,18 +63,26 @@ export function slideAnswer({ drawing, covered, unlikeNormal, noise, isFlat }: S
   return { answer: "check", detail: "the canvas draws nothing; look at the sheet" };
 }
 
-const PRESS_MARGIN = 0.01;
+// At 320 by 180 a thin line across part of the slide covers only a few dozen pixels.
+const PRESS_MARGIN = 0.001;
 
 /** A visible difference from opening the slide is worth checking, even if the canvas drew. */
-export function pressedAnswer(answer: Answer, difference: number, noise: number): Answer {
+export function pressedAnswer(answer: Answer, difference: number): Answer {
   if (answer.answer === "blank" || answer.answer === "still") return answer;
-  if (difference <= noise + PRESS_MARGIN) return answer;
+  if (difference <= PRESS_MARGIN) return answer;
   return { answer: "check", detail: "doesn't look as it does when opened at this click" };
 }
 
-/** Reports fewer drawing pixels at the same window size. */
+/** Allow rounding and small changes in the number of drawing pixels per window pixel. */
 export function drawingNote(buffer: Scene["buffer"], normal: Scene["buffer"]): string | undefined {
-  if (!buffer || !normal || buffer.width * buffer.height >= normal.width * normal.height)
+  if (
+    !buffer ||
+    !normal ||
+    !buffer.area ||
+    !normal.area ||
+    (buffer.width * buffer.height) / buffer.area >=
+      (0.9 * normal.width * normal.height) / normal.area
+  )
     return undefined;
   return `drawing ${buffer.width}x${buffer.height}`;
 }

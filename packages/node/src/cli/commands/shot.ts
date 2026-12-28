@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { defineCommand } from "citty";
 import type { Browser } from "playwright-core";
-import { launchBrowser, openBuiltDeck, openBuiltPage } from "../../dev/browser";
+import { launchBrowser, openBuiltDeck, openBuiltPage, pageReport } from "../../dev/browser";
 import { DeckError } from "../../dev/errors";
 import { liveShot } from "../../dev/live-shot";
 import { openPixelReader } from "../../dev/pixels";
@@ -93,7 +93,7 @@ async function shootLive(
   try {
     const { picture, answer, reason } = await liveShot(capture.page, pixels);
     await writeFile(out, picture);
-    const errors = capture.errors.length ? ` The page reported: ${capture.errors.join("; ")}` : "";
+    const errors = pageReport(capture, answer === "live");
     if (answer !== "live" || errors)
       throw new DeckError(
         `${answer ? `${answer}: slide` : "Slide"} ${slide} ${reason}. Picture: ${out}.${errors}`,

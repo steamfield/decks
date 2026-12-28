@@ -9,6 +9,7 @@ const live = { answer: "live" };
 
 describe.skipIf(skipBrowserTests)("reaching a click by pressing", { timeout: 300_000 }, () => {
   it.concurrent.for<[SceneName, number, object, object]>([
+    ["wrong line", 2, different, different],
     ["stuck", 2, different, different],
     ["arrives", 2, live, live],
     ["interrupted", 2, live, different],
@@ -17,7 +18,7 @@ describe.skipIf(skipBrowserTests)("reaching a click by pressing", { timeout: 300
   ])(
     "compares both arrivals with the opened slide for the %s scene",
     async ([name, click, first, quick]) => {
-      const lines = await stressScene(name, click);
+      const lines = await stressScene(name, click, "after quick presses");
       expect(
         lines.slice(1, 3).map(({ condition, answer, detail }) => ({ condition, answer, detail })),
       ).toEqual([

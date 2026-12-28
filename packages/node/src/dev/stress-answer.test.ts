@@ -117,9 +117,9 @@ describe("the picture after pressing", () => {
   const live = { answer: "live" } as const;
   const check = { answer: "check", detail: "doesn't look as it does when opened at this click" };
   it.each<[string, Answer, number, object]>([
-    ["ignores as much motion as in the normal run", live, 0.2, live],
-    ["allows one percentage point more", live, 0.21, live],
-    ["asks for a check beyond the margin", live, 0.211, check],
+    ["ignores motion that has a match", live, 0, live],
+    ["allows a tenth of a percentage point", live, 0.001, live],
+    ["asks for a check beyond the margin", live, 0.0011, check],
     ["keeps a still", { answer: "still" }, 0.9, { answer: "still" }],
     [
       "keeps the reason for a blank",
@@ -128,15 +128,22 @@ describe("the picture after pressing", () => {
       { answer: "blank", detail: crash },
     ],
   ])("%s", (_, answer, difference, expected) => {
-    expect(pressedAnswer(answer, difference, 0.2)).toEqual(expected);
+    expect(pressedAnswer(answer, difference)).toEqual(expected);
   });
 });
 
 it("reports a smaller drawing buffer only when both sizes are known", () => {
-  const normal = { width: 1280, height: 720 };
-  const half = { width: 640, height: 360 };
+  const normal = { width: 1280, height: 720, area: 1280 * 720 };
+  const half = { width: 640, height: 360, area: normal.area };
   expect(drawingNote(half, normal)).toBe("drawing 640x360");
   expect(drawingNote(normal, normal)).toBeUndefined();
   expect(drawingNote(half, undefined)).toBeUndefined();
   expect(drawingNote(undefined, normal)).toBeUndefined();
+});
+
+it("reports a drawing stretched by a resize and allows rounding when it follows the window", () => {
+  const normal = { width: 1280, height: 720, area: 1280 * 720 };
+  const larger = { width: 1920, height: 1080, area: 1920 * 1080 };
+  expect(drawingNote({ ...normal, area: larger.area }, normal)).toBe("drawing 1280x720");
+  expect(drawingNote({ ...larger, width: 1919 }, normal)).toBeUndefined();
 });

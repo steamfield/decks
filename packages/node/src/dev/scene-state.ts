@@ -46,7 +46,7 @@ export async function waitForScene(
       if (drawn(state)) return state;
     }
     const left = end - performance.now();
-    if (state.crash || left <= 0) return state;
+    if (state.crash || state.left || left <= 0) return state;
     await sleep(Math.min(BETWEEN_LOOKS, left));
   }
 }

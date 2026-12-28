@@ -4,7 +4,7 @@
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Browser, errors, type Page } from "playwright-core";
-import { launchBrowser, openPreviewPage, startPreview } from "./browser";
+import { launchBrowser, openPreviewPage, pageReport, startPreview } from "./browser";
 import { DeckError } from "./errors";
 import { filmPlan } from "./film-plan";
 import { liveShot } from "./live-shot";
@@ -51,6 +51,7 @@ interface Run {
 }
 
 interface NormalRun {
+  readonly opened: OpenPage;
   readonly line: StressLine;
   readonly baseline: NormalPicture;
   readonly kind: SceneKind | undefined;
@@ -89,8 +90,10 @@ export async function* stressSlide(
       const run = { browser, server, pixels, slide, path: `#/${slide}?clicks=${click}` };
       const normal = await runNormally(run);
       yield normal.line;
-      for (const condition of stressConditions(step))
-        yield* await runCondition(run, normal, condition);
+      const [presses, ...rest] = stressConditions(step);
+      yield* await runCondition(run, normal, presses);
+      await close(normal.opened);
+      for (const condition of rest) yield* await runCondition(run, normal, condition);
     } finally {
       await browser.close();
     }
@@ -101,28 +104,32 @@ export async function* stressSlide(
 
 /** @throws {DeckError} When there is no scene, or it doesn't run on this machine. */
 async function runNormally(run: Run): Promise<NormalRun> {
-  let opened: OpenPage | undefined;
   try {
-    opened = await openPreviewPage(run.browser, run.server, run.path, NORMAL_SIZE, watchScene);
+    const opened = await openPreviewPage(
+      run.browser,
+      run.server,
+      run.path,
+      NORMAL_SIZE,
+      watchScene,
+    );
     const { page } = opened;
     const picture = await livePicture(run, opened);
     const { kind, buffer } = await findScene(page);
     const shown = { page, pixels: run.pixels, kind };
     const motion = await measureMotion(shown);
-    const noise = await run.pixels.changedSlide(picture, await answered(page.screenshot()));
+    const second = await answered(page.screenshot());
     const reference = await takeReference(shown);
     return {
       line: { condition: "normal", answer: "live", ...motion, picture, ...takeErrors(opened) },
       kind,
-      baseline: { picture, noise, buffer, moving: motion.moving, viewport: NORMAL_SIZE },
+      opened,
+      baseline: { page, pictures: [picture, second], buffer, moving: motion.moving },
       references: new Map([[sizeOf(page), reference]]),
     };
   } catch (cause) {
     if (cause instanceof NothingToStressError) throw cause;
     const why = `The page failed: ${pageFailure(cause)}`;
     throw new NothingToStressError(notRunning(run.slide, why), undefined, undefined, { cause });
-  } finally {
-    if (opened) await close(opened);
   }
 }
 
@@ -143,7 +150,7 @@ async function livePicture({ pixels, slide }: Run, opened: OpenPage): Promise<Bu
     shot = await liveShot(opened.page, pixels);
   }
   if (shot.answer === "live") return shot.picture;
-  const reported = opened.errors.length ? ` The page reported: ${opened.errors.join("; ")}` : "";
+  const reported = pageReport(opened);
   if (!shot.answer)
     throw new NoCanvasError(
       `Slide ${slide} has no canvas, so there is no scene to stress. Use decks shot to look at it.${reported}`,

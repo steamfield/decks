@@ -43,6 +43,9 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     ["loose on white", "live", "is running"],
     ["loose on artwork", "live", "is running"],
     ["careful", "live", "is running"],
+    ["partial", "live", "is running"],
+    ["covered", "blank", "has something covering the whole canvas"],
+    ["fails opening", "still", "shows a still because the canvas left the slide"],
     ["2d", "live", "is running"],
     ["loads", "live", "is running"],
     ["imports", "live", "is running"],
@@ -77,16 +80,20 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     },
   );
 
-  it.concurrent("has no answer for a slide without a canvas", {
-    timeout: 60_000,
-  }, async (context) => {
-    const page = await show("no canvas", context.onTestFinished);
-    expect(await liveShot(page, pixels)).toEqual({
-      picture: expect.any(Buffer),
-      answer: undefined,
-      reason: "has no canvas. Leave out --live to shoot it as it is",
-    });
-  });
+  it.concurrent.for(["no canvas", "measures"] as const)(
+    "has no answer for %s",
+    {
+      timeout: 60_000,
+    },
+    async (name, context) => {
+      const page = await show(name, context.onTestFinished);
+      expect(await liveShot(page, pixels)).toEqual({
+        picture: expect.any(Buffer),
+        answer: undefined,
+        reason: "has no canvas. Leave out --live to shoot it as it is",
+      });
+    },
+  );
 
   it.concurrent("shows the still of a scene that took its canvas away", {
     timeout: 60_000,
@@ -97,7 +104,7 @@ describe.skipIf(skipBrowserTests)("a running scene", () => {
     expect(await liveShot(page, pixels)).toEqual({
       picture: expect.any(Buffer),
       answer: "still",
-      reason: "asked for WebGL and has no canvas, so the picture shows only what is around it",
+      reason: "shows a still because the canvas left the slide",
     });
   });
 

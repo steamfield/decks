@@ -124,7 +124,13 @@ function pressing(step: Step | undefined): Condition {
       await atRest(page, PRESS_SETTLE_MS);
       await pressTo(slide, step, ["ArrowRight"]);
       yield "pressed";
-      await pressTo(slide, step, ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]);
+      await pressTo(
+        slide,
+        step,
+        step.to.click >= 2
+          ? ["ArrowLeft", "ArrowLeft", "ArrowRight", "ArrowRight"]
+          : ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"],
+      );
       yield "pressed";
     },
   };
@@ -297,12 +303,13 @@ const resized: Condition = {
 };
 
 /** Every condition but the normal run, in the order they are reported. New for each click. */
-export const stressConditions = (step: Step | undefined): readonly Condition[] => [
-  pressing(step),
-  hiddenThenShown,
-  slowLoad(),
-  onTheCpu,
-  withoutWebGL,
-  contextLost,
-  resized,
-];
+export const stressConditions = (step: Step | undefined) =>
+  [
+    pressing(step),
+    hiddenThenShown,
+    slowLoad(),
+    onTheCpu,
+    withoutWebGL,
+    contextLost,
+    resized,
+  ] as const;

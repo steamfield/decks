@@ -64,8 +64,8 @@ slide 1  on the CPU                 live     N fps
 slide 1  no WebGL                   still
          console error: The renderer could not start.
 slide 1  context lost               still
-slide 1  1920x1080, at once         live     N fps
-slide 1  1920x1080                  live     N fps
+slide 1  1920x1080, at once         live     N fps, drawing 1280x720
+slide 1  1920x1080                  live     N fps, drawing 1280x720
 slide 1  1024x768, at once          live     N fps
 slide 1  1024x768                   live     N fps
 slide 1  390x844, at once           live     N fps
@@ -132,13 +132,13 @@ slide 2 click 1  slow load, loaded          live     N fps
 slide 2 click 1  on the CPU                 live     N fps
 slide 2 click 1  no WebGL                   check    the canvas draws nothing; look at the sheet
 slide 2 click 1  context lost               blank    The page has not answered for 20 s. Something on the slide never finishes, such as a loop in a frame or a physics step.
-slide 2 click 1  1920x1080, at once         live     N fps
-slide 2 click 1  1920x1080                  live     N fps
-slide 2 click 1  1024x768, at once          live     N fps
-slide 2 click 1  1024x768                   live     N fps
-slide 2 click 1  390x844, at once           live     N fps, not moving
+slide 2 click 1  1920x1080, at once         live     N fps, drawing 480x270
+slide 2 click 1  1920x1080                  live     N fps, drawing 480x270
+slide 2 click 1  1024x768, at once          live     N fps, drawing 480x270
+slide 2 click 1  1024x768                   live     N fps, drawing 480x270
+slide 2 click 1  390x844, at once           live     N fps, drawing 480x270, not moving
                  uncaught error: No room for the square
-slide 2 click 1  390x844                    live     N fps, not moving
+slide 2 click 1  390x844                    live     N fps, drawing 480x270, not moving
 check on the sheet: no WebGL
 ${sheet}
 Look at every picture. "live" only means that the canvas drew something.
@@ -209,3 +209,29 @@ it.skipIf(skipBrowserTests)("refuses a sheet path it can't write to", async () =
   expect({ code, stdout }).toEqual({ code: 1, stdout: "" });
   expect(stderr).toContain(`decks stress: Cannot write the sheet "${join(dir, out)}": `);
 });
+
+it.skipIf(skipBrowserTests)(
+  "fails for each canvas that left its slide and skips a measuring canvas",
+  { timeout: 90_000 },
+  async () => {
+    const { dir } = await fixture(
+      onTestFinished,
+      sceneDeck(["vanishes", "measures", "fails opening"]),
+    );
+    const { code, stdout, stderr } = await runDecks(dir, ["stress", ".", "--all"]);
+    expect({ code, stdout }).toEqual({
+      code: 1,
+      stdout:
+        'slide 2  has no canvas\nLook at every picture. "live" only means that the canvas drew something.\n',
+    });
+    expect(stderr.split("\n")).toEqual(
+      [1, 3]
+        .map((n) =>
+          expect.stringContaining(
+            `Slide ${n} shows a still because the canvas left the slide. Run decks shot with --live to see it. The page reported: Wheel stopped. Error: No pin`,
+          ),
+        )
+        .concat(""),
+    );
+  },
+);

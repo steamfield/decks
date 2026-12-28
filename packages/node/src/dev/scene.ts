@@ -22,7 +22,9 @@ export interface Scene {
   /** The part of each canvas that shows, inside any rounded or clipping parent, in window pixels. */
   readonly boxes: readonly Box[];
   /** Drawing size of the largest canvas, unless it draws in a worker. */
-  readonly buffer: { width: number; height: number } | undefined;
+  readonly buffer: { width: number; height: number; area: number } | undefined;
+  /** A canvas was removed from the active slide and none took its place. */
+  readonly left: boolean;
   /** A canvas is showing and its WebGL context is lost. */
   readonly lost: boolean;
   /** WebGL or WebGPU was asked for, on this slide's canvas or on one that never reached the page. */
@@ -60,6 +62,18 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
       kinds.set(this, "worker");
       return transfer.call(this);
     };
+
+    // A scene may fail before it even asks for a context. A canvas made off the page to
+    // measure text never leaves a slide, and a canvas on the previous slide doesn't count.
+    const removed = new WeakSet();
+    new MutationObserver((records) => {
+      for (const { target, removedNodes } of records) {
+        if (!removedNodes.length) continue;
+        const slide = target.closest?.("[data-deck-active]");
+        if (slide && [...removedNodes].some(node => node instanceof HTMLCanvasElement || node.querySelector?.("canvas")))
+          removed.add(slide);
+      }
+    }).observe(document, { childList: true, subtree: true });
 
     const ranks = ["webgl", "webgpu", "worker", "2d"];
     const canvases = (only) => {
@@ -122,12 +136,14 @@ export async function watchScene(page: Page, gpu = true): Promise<void> {
       look(only) {
         const { kind, found } = canvases(only);
         const largest = found.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        const rect = largest?.getBoundingClientRect();
         const lost = new Set(contexts.filter((gl) => gl.isContextLost()).map((gl) => gl.canvas));
         const crash = document.querySelector("[data-deck-active] > p")?.textContent;
         return {
           kind,
+          left: !found.length && removed.has(document.querySelector("[data-deck-active]")),
           buffer: largest && kinds.get(largest) !== "worker"
-            ? { width: largest.width, height: largest.height } : undefined,
+            ? { width: largest.width, height: largest.height, area: rect.width * rect.height } : undefined,
           boxes: found.map(visibleBox).filter(({ width, height }) => width > 0 && height > 0),
           lost: found.some((canvas) => lost.has(canvas) && shown(canvas)),
           asked: [...kinds].some(([canvas, kind]) =>
