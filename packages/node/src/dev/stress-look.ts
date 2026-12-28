@@ -1,9 +1,17 @@
 /** Looks at a slide under one condition: takes its picture and measures what the answer needs. */
 import { setTimeout as sleep } from "node:timers/promises";
-import { answered, sceneShot } from "./scene";
+import { answered, type Scene, sceneShot } from "./scene";
 import { sceneState } from "./scene-state";
-import { type Answer, canvasAnswer, movementNote, slideAnswer } from "./stress-answer";
-import type { OpenSlide } from "./stress-conditions";
+import {
+  type Answer,
+  canvasAnswer,
+  drawingNote,
+  emptiedAnswer,
+  movementNote,
+  pressedAnswer,
+  slideAnswer,
+} from "./stress-answer";
+import type { Due, OpenSlide } from "./stress-conditions";
 
 /** The normal slide without its canvas at one window size, and how much of it changes by itself. */
 export interface Reference {
@@ -22,24 +30,54 @@ export interface Look extends Answer {
   readonly picture: Buffer;
 }
 
+/** The whole slide at rest and how much of it changes during the frame count. */
+export interface NormalPicture {
+  readonly picture: Buffer;
+  readonly noise: number;
+  readonly moving: boolean;
+  readonly buffer: Scene["buffer"];
+  readonly viewport: { width: number; height: number };
+}
+
 /**
- * Takes the picture, then measures what answers for it.
- *
- * @param movesNormally - Whether the scene moves in the normal run.
+ * Measures a picture and checks for a difference specific to this condition.
  * @param normally - The normal slide at this window size, asked for only when the canvas is empty.
+ * @throws {DeckError} When the page stops answering.
  */
 export async function lookAt(
   slide: OpenSlide,
-  movesNormally: boolean,
+  due: Extract<Due, string>,
+  normal: NormalPicture,
+  normally: () => Promise<Reference>,
+): Promise<Look> {
+  const look = await measure(slide, normal, normally);
+  if (due === "emptied") return { ...look, ...emptiedAnswer(look) };
+  if (due !== "pressed") return look;
+  const difference = await slide.pixels.changedSlide(normal.picture, look.picture);
+  const answer = pressedAnswer(look, difference, normal.noise);
+  return answer.answer === "live" ? look : { ...answer, picture: look.picture };
+}
+
+async function measure(
+  slide: OpenSlide,
+  normal: NormalPicture,
   normally: () => Promise<Reference>,
 ): Promise<Look> {
   const { page, pixels, kind } = slide;
   const picture = await answered(page.screenshot());
-  const { drawing, lost, crash } = await sceneState(page, pixels, kind);
+  const { drawing, lost, crash, buffer } = await sceneState(page, pixels, kind);
   const answer = canvasAnswer({ drawing, lost, crash });
   if (answer?.answer === "live") {
     const motion = await measureMotion(slide);
-    const note = movementNote(motion.moving, movesNormally);
+    const size = page.viewportSize();
+    const sameSize =
+      size?.width === normal.viewport.width && size.height === normal.viewport.height;
+    const note = [
+      sameSize && drawingNote(buffer, normal.buffer),
+      movementNote(motion.moving, normal.moving),
+    ]
+      .filter(Boolean)
+      .join(", ");
     return { ...answer, ...motion, ...(note && { detail: note }), picture };
   }
   if (answer) return { ...answer, picture };
