@@ -62,7 +62,8 @@ the tube stage's beam bloom. The hero's soft-light grain sits over it.
   cover or the closing slide is first shown. The two slides share one canvas
   (`scene/live-night-drive.ts`), and the scene stays open for the rest of the talk.
 - Each of the two slides has its sunrise once, on the first visit. On later
-  visits the sun is up.
+  visits the sun is up. A slide first reached through the overview has the sun up
+  already, because the scene takes over from the still there.
 - The SVG picture (`NightDriveStill`) is the finished fallback: reduced motion,
   the presenter view, the overview and export show it. It also comes up when
   the live scene has not drawn within three seconds, and the scene fades in over
