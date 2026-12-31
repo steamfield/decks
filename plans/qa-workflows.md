@@ -30,7 +30,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | running | deliver/qa-workflows-1a | cues update in place |
-| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | contracts, packages/node/src/dev/browser.ts | | opus | running | deliver/qa-workflows-1b | artifact identity and base checked |
+| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | contracts, packages/node/src/dev/browser.ts | | opus | merged | deliver/qa-workflows-1b | artifact identity and base checked |
 | c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | merged | deliver/qa-workflows-1c | accurate review diagnostics |
 
 #### Lane a brief
@@ -47,7 +47,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 #### Lane b brief
 
 - Goal: #19 and #20. Verify the chosen build before reporting and preview it under its actual base.
-- Interface: inspect --built for layout and motion. Use existing decks:name metadata and alias lookup or equivalent unambiguous evidence. Keep Vite preview signature. Use the existing server.ts build path for any additional metadata, via Vite transformIndexHtml or equivalent. Keep paths private. Distinguish same-basename source directories within a project using a stable non-reversible project-relative path fingerprint, independent of aliases and content. Missing metadata on old builds should give rebuild advice if ambiguous. Do not change the existing decks:name tag.
+- Interface: inspect --built for layout and motion. Use existing decks:name metadata and alias lookup or equivalent unambiguous evidence. Keep Vite preview signature. Use the existing server.ts build path for any additional metadata, via Vite transformIndexHtml or equivalent. Keep paths private. Distinguish same-basename source directories within a project using a stable fingerprint of the canonical source directory, independent of aliases and content. Missing metadata on old builds should give rebuild advice if ambiguous. Do not change the existing decks:name tag.
 - Behavior: correctly open relative and path-prefixed builds. Preserve alias vs directory reuse in either direction and paths with spaces. Do not mutate the supplied directory. Reject a different deck before showing any verdict even for matching slide counts. Keep current no-index diagnostic. No changes to build output guards or destructive operations.
 - Entry points: build and inspect, both modes including MCP's reuse of a private build. Match CLI and registry bases. Preserve builds that route CDN assets locally.
 - Invalid inputs: absent or inconsistent identity needs actionable failure with requested deck, artifact path and rebuild advice. No fetching remote URLs from metadata.
@@ -83,6 +83,8 @@ Inline fixes verified with the published 1.6.0 starter command in a clean direct
 Lane c accepted. Wired image filtering into inspect during manual integration of the shared capture code. Keep error reporting for standalone screenshots, motion, and unrelated diagnostics. A real HTTP 404 and a 200 HTML fallback both appeared with source, slide, click and a retained frame. Hidden images stayed out. Prioritize the failing file above the browser stack. Eleven related tests and the static checks passed.
 
 Build lane review caught duplicate directory names beneath separate registries and separate projects. The same project-relative path can occur in any checkout. Replace project root inference with a fingerprint of the canonical source directory. This trades reuse across separate source checkouts for preventing a false verdict. The output folder itself is still movable and alias and directory spellings still agree. Document both build-only tags and the rebuild rule.
+
+Lane b accepted with the reviewed correction. Confirmed two nested registries named talk returned a false pass before the change. Old builds need a fresh build to establish identity. Vite supplies the resolved base, and the preview serves CDN assets locally.
 
 ## Follow-ups
 

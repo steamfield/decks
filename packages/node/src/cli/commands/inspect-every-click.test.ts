@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { fixture, skipBrowserTests } from "../../dev/server.test-support";
@@ -126,3 +127,58 @@ browserTest("rejects another deck's build before judging layout or motion", asyn
     expect(result.stderr).toContain("decks build target");
   }
 });
+
+it("rejects the build of a deck in another folder of the same name", async () => {
+  const config = 'export default { title: "Talk" };';
+  const { dir } = await fixture(onTestFinished, {
+    "decks.json": JSON.stringify({ spring: { dir: "2026/talk" }, fall: { dir: "2027/talk" } }),
+    "2026/decks.json": JSON.stringify({ talk: { dir: "talk" } }),
+    "2027/decks.json": JSON.stringify({ talk: { dir: "talk" } }),
+    "2026/talk/deck.config.ts": config,
+    "2026/talk/package.json": "{}",
+    "2026/talk/slides/01-first.mdx": "# Spring",
+    "2027/talk/deck.config.ts": config,
+    "2027/talk/package.json": "{}",
+    "2027/talk/slides/01-first.mdx": "# Fall",
+  });
+  await build(await loadDeck(join(dir, "2026/talk")), {
+    outDir: join(dir, "built site"),
+    ogImage: false,
+  });
+  expect(await runDecks(dir, ["inspect", "2027/talk", "--built", "built site"])).toEqual({
+    code: 1,
+    stdout: "",
+    stderr:
+      'decks inspect: --built "built site" is not a build of "2027/talk": it was made from another deck directory, under the name "talk". Pass the right folder, or replace this build with decks build 2027/talk --out "built site".\n',
+  });
+});
+
+it("asks for a rebuild when the build names a deck but not its directory", async () => {
+  const { dir } = await fixture(onTestFinished, {
+    "site/index.html": '<meta name="decks:name" content="talk">',
+    "decks.json": JSON.stringify({ talk: { dir: "." } }),
+  });
+  expect(await runDecks(dir, ["inspect", "talk", "--built", "site"])).toEqual({
+    code: 1,
+    stdout: "",
+    stderr:
+      'decks inspect: Cannot tell whether --built "site" is a build of "talk": the build lacks a source fingerprint or base URL. Build it again with decks build talk --out site.\n',
+  });
+});
+
+browserTest.each(["https://cdn.example.invalid/talk/", "//cdn.example.invalid/talk/"])(
+  "inspects a build whose assets are published at %s from the folder alone",
+  async (base) => {
+    const { dir } = await fixture(onTestFinished);
+    const outDir = join(dir, "built site");
+    await build(await loadDeck(dir), { outDir, base, ogImage: false });
+    const html = await readFile(join(outDir, "index.html"), "utf8");
+    expect(html).toContain(`src="${base}assets/`);
+    expect(await runDecks(dir, ["inspect", ".", "--built", "built site"])).toEqual({
+      code: 0,
+      stdout: "no layout findings in 1 slide\n",
+      stderr: "",
+    });
+    expect(await readFile(join(outDir, "index.html"), "utf8")).toBe(html);
+  },
+);

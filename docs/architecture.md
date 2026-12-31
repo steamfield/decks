@@ -1599,7 +1599,10 @@ The served HTML has `<html>` carrying `config.htmlAttrs`, a `<title>` from `conf
 `<meta name="author">` when set, `<meta name="decks:name" content="<name>">`, in dev only
 `<meta name="decks:entry" content="<absolute deck dir>">` (a built site never contains a
 local path), `<div id="deck-root">`, and a module script for
-the entry. No `index.html` is written into the deck directory, in dev or in build.
+the entry. Builds also record `decks:source`, a hash of the canonical source directory,
+and `decks:base`, the asset base Vite resolved. `inspect --built` uses them to match the
+source deck and serve the artifact. No `index.html` is written into the deck directory,
+in dev or in build.
 
 Slide `.mdx` files compile through `@mdx-js/rollup` with `remark-frontmatter` (frontmatter is
 not rendered) and a remark plugin that removes `<Notes>`. JSX and Fast Refresh come from

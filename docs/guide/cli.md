@@ -204,7 +204,7 @@ Builds the deck and reports text and elements that don't fit: each element whose
 | `--motion` | Report on movement instead of layout. Cannot be combined with `--every-click`, since it already covers every click. |
 | `--json` | With `--motion`, print the report as JSON. |
 | `--slide N` | Inspect only slide N. Works with every other flag. A number past the last slide fails as it does in `decks shot` (`Unknown slide 9. Use 1 through 8.`). |
-| `--built <dir>` | Inspect the folder `decks build` wrote instead of building the deck again. Decks checks which deck the folder belongs to and serves it at the base used for the build. It leaves the folder untouched. Rebuild after editing the deck or if the build lacks identifying information. |
+| `--built <dir>` | Inspect the folder `decks build` wrote instead of building the deck again. Decks checks which deck the folder belongs to and serves it at the base used for the build. It leaves the folder untouched. Rebuild after editing the deck, moving its source directory or switching checkouts. Older builds without this information also need rebuilding. |
 | `--width`, `--height` | The viewport size. Default 1920 by 1080. |
 
 A visible image that fails to load or decode gets a finding with its source. `review_slide` includes that finding with the screenshot.
