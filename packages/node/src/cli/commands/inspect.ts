@@ -179,7 +179,8 @@ async function inspectSlide(
         await waitForCapture(capture.page);
         const findings = await layoutFindings(capture.page, meta.no, hash);
         const contrast = await contrastFindings(capture.page, meta.no);
-        if (capture.errors.length > 0) throw new DeckError(capture.errors.join("; "));
+        const errors = await capture.errorsBesidesImages();
+        if (errors.length > 0) throw new DeckError(errors.join("; "));
         report.unmeasured = Math.max(report.unmeasured, contrast.unmeasured);
         report.faint.set(label, contrast.faint);
         report.findings += findings.length;
@@ -197,7 +198,10 @@ async function inspectSlide(
         if (omitted > 0) report.lines.push(`... and ${omitted} more on ${position}`);
       } catch (cause) {
         const message =
-          capture?.errors.join("; ") || (cause instanceof Error ? cause.message : String(cause));
+          cause instanceof DeckError
+            ? cause.message
+            : capture?.errors.join("; ") ||
+              (cause instanceof Error ? cause.message : String(cause));
         const prefix = `Cannot capture ${preview.outDir}: `;
         const detail = message.startsWith(prefix) ? message.slice(prefix.length) : message;
         const origin = capture?.uncaught.length

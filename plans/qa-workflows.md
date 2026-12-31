@@ -31,7 +31,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | running | deliver/qa-workflows-1a | cues update in place |
 | b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | contracts, packages/node/src/dev/browser.ts | | opus | running | deliver/qa-workflows-1b | artifact identity and base checked |
-| c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | running | deliver/qa-workflows-1c | accurate review diagnostics |
+| c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | merged | deliver/qa-workflows-1c | accurate review diagnostics |
 
 #### Lane a brief
 
@@ -79,6 +79,10 @@ Base 13c3d7c9. The earlier manual review dropped the proposal to expand MCP guid
 Plan critique: moved #22 inline, separated capture errors from image diagnostics and kept standalone shot outside #21. Added the image contract before parallel work. Assigned artifact metadata to the build function and requested a lane review. Guarded presenter lazy loading. Moved the range test to the capture suite to stay below 300 lines. QA also covers the homepage, both collision orders, video under a subpath, prompt references and starter contrast. The project gate runs once at the end, so the final review starts on the integrated changes.
 
 Inline fixes verified with the published 1.6.0 starter command in a clean directory, real package scaffolding, nested video and poster loading, both registry collision directions, the hook, rendered credit contrast and an asynchronous exception from an adjacent slide. Preserve anonymous page errors with a neighbor caveat. The slide boundary reports its own file for React render failures.
+
+Lane c accepted. Wired image filtering into inspect during manual integration of the shared capture code. Keep error reporting for standalone screenshots, motion, and unrelated diagnostics. A real HTTP 404 and a 200 HTML fallback both appeared with source, slide, click and a retained frame. Hidden images stayed out. Prioritize the failing file above the browser stack. Eleven related tests and the static checks passed.
+
+Build lane review caught duplicate directory names beneath separate registries and separate projects. The same project-relative path can occur in any checkout. Replace project root inference with a fingerprint of the canonical source directory. This trades reuse across separate source checkouts for preventing a false verdict. The output folder itself is still movable and alias and directory spellings still agree. Document both build-only tags and the rebuild rule.
 
 ## Follow-ups
 

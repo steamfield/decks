@@ -1,3 +1,5 @@
+/** Finds content a slide loses at its settled click: overflow, cropped text and broken images. */
+
 import type { Page } from "playwright-core";
 import { DeckError } from "./errors";
 
@@ -11,6 +13,12 @@ type LayoutFinding =
       excerpt: string;
     };
 
+/**
+ * The layout findings of the active slide, in document order. An image is reported by the source
+ * its author wrote, or the `srcset` candidate the browser chose, with a long data URL cut short.
+ *
+ * @throws {DeckError} When the deck settled at another hash or the slide is not on the canvas.
+ */
 export async function layoutFindings(
   page: Page,
   slideNo: number,
@@ -37,13 +45,47 @@ export async function layoutFindings(
       return xEnd <= xStart || yEnd <= yStart;
     }
 
+    // With an empty alt the browser collapses a broken image to nothing, unlike one its author
+    // sized to zero, whose computed (not used) size is a length.
+    function isCollapsed(image, dimension) {
+      return image.getBoundingClientRect()[dimension] === 0 &&
+        image.computedStyleMap().get(dimension)?.toString() === "auto";
+    }
+
+    function brokenImageSource(element) {
+      if (!(element instanceof HTMLImageElement) || !element.complete || element.naturalWidth > 0)
+        return "";
+      const written = element.getAttribute("src")?.trim() ?? "";
+      const chosen = element.currentSrc;
+      const source = chosen && chosen !== element.src ? chosen : written;
+      return source.startsWith("data:") && source.length > 60 ? source.slice(0, 59) + "…" : source;
+    }
+
+    function isOnCanvas(image, bounds, visible) {
+      const width = isCollapsed(image, "width") ? 1 : bounds.width;
+      const height = isCollapsed(image, "height") ? 1 : bounds.height;
+      return (
+        Math.min(bounds.left + width, visible.right, frame.right) >
+          Math.max(bounds.left, visible.left, frame.left) &&
+        Math.min(bounds.top + height, visible.bottom, frame.bottom) >
+          Math.max(bounds.top, visible.top, frame.top)
+      );
+    }
+
     // The part of the page clipping ancestors leave visible; content outside it is cropped on purpose.
-    function visit(element, ancestorReported, visible) {
-      if (element.matches('[data-deck-layer="above"], [data-deck-layer="credit"]')) return;
-      if (element.getAttribute("aria-hidden") === "true" && !element.textContent?.trim()) return;
+    function visit(element, ancestorReported, visible, ancestorImagesOnly) {
+      // Decoration may overhang the slide on purpose, but the audience still sees its broken images.
+      const imagesOnly =
+        ancestorImagesOnly ||
+        element.matches('[data-deck-layer="above"], [data-deck-layer="credit"]') ||
+        (element.getAttribute("aria-hidden") === "true" && !element.textContent?.trim());
       const style = getComputedStyle(element);
       const bounds = element.getBoundingClientRect();
+      const brokenSource = brokenImageSource(element);
+      const collapsedImage =
+        brokenSource && (isCollapsed(element, "width") || isCollapsed(element, "height"));
       const tinyClippedBox =
+        !collapsedImage &&
         style.display !== "contents" &&
         bounds.width <= 1 && bounds.height <= 1 &&
         (style.overflowX !== "visible" || style.overflowY !== "visible");
@@ -51,7 +93,10 @@ export async function layoutFindings(
         return;
 
       let reported = ancestorReported;
-      if (element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+      const isVisible = element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      if (isVisible && brokenSource && isOnCanvas(element, bounds, visible))
+        findings.push({ kind: "image", src: brokenSource });
+      if (isVisible && !imagesOnly) {
         let outside;
         const shown = {
           left: Math.max(bounds.left, visible.left),
@@ -111,10 +156,10 @@ export async function layoutFindings(
         top: style.overflowY === "visible" ? visible.top : Math.max(visible.top, bounds.top),
         bottom: style.overflowY === "visible" ? visible.bottom : Math.min(visible.bottom, bounds.bottom),
       };
-      for (const child of element.children) visit(child, reported, inner);
+      for (const child of element.children) visit(child, reported, inner, imagesOnly);
     }
 
-    visit(slide, false, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity });
+    visit(slide, false, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, false);
     return findings;
   })()`);
   if (typeof result === "string") throw new DeckError(result);
