@@ -28,9 +28,17 @@
 - The `deck-scenes` skill covers a live 3D scene, simulation or shader from the first mock to the last check, with a short Blender script for a path-traced picture to match and a script that times frames.
 - `docs/guide/motion.md` lists what a canvas that keeps drawing has to handle.
 - `defaultAccent()` in the kit: the hue a component uses when its author names none.
+- The open presenter picks up speaker note edits without losing the current click or restarting the timer.
+- `decks new` checks for conflicts between aliases and directory names before writing any files.
+- Local `Video` files and posters load when a deck is served under a path such as `/talks/spring/`.
+- `decks inspect --built` serves the folder at its original base and rejects builds from another deck. Rebuild after moving the source directory or switching checkouts.
+- `decks inspect` and `review_slide` name broken images on the visible slide. The review keeps the screenshot. A render error on a neighbouring slide names the file that failed.
+- The Planes starter credit is easier to read on the last violet panel.
+- The writing reminder points to the prose and fact-checking guides installed with the Decks skills.
 
 ### Repo
 
+- The website’s starter command works with Decks 1.6.0. The guide marks the commands that require 1.7.0.
 - `examples/agent-experience` is a 15-minute talk set in one WebGL room that stays up from the first slide to the last. Slides are plain MDX: the room measures their laid-out text and lights it, so the words can still be selected, searched and read aloud. Every state has a rendered still for the PDF, the overview, reduced motion and browsers without WebGL2.
 - The room in `examples/agent-experience` runs on `createLiveCanvas`, with the same pictures as before.
 - In `examples/agent-experience`, words across an opening throw a shadow on the floor, standing letters are plain concrete with no seams or ties, the title is cut through a thinner wall, and a progress bar new to the wall fills as slowly as one that was already there.
