@@ -30,7 +30,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | running | deliver/qa-workflows-1a | cues update in place |
-| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts | contracts, packages/node/src/dev/browser.ts | packages/node/src/cli/commands/inspect-every-click.test.ts | opus | running | deliver/qa-workflows-1b | artifact identity and base checked |
+| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | contracts, packages/node/src/dev/browser.ts | | opus | running | deliver/qa-workflows-1b | artifact identity and base checked |
 | c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | running | deliver/qa-workflows-1c | accurate review diagnostics |
 
 #### Lane a brief

@@ -131,7 +131,7 @@ browserTest("names the neighbour that threw while capturing a healthy slide", as
   );
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("02-body.mdx");
-  expect(result.stderr).toContain("03-end.mdx");
+  expect(result.stderr.split("\n")[0]).toContain("03-end.mdx");
   expect(result.stderr).toContain("Missing closing copy");
 });
 

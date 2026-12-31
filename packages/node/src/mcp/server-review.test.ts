@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { access } from "node:fs/promises";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Browser } from "playwright-core";
@@ -152,16 +153,21 @@ async function reviewInProcess(files: Record<string, string>) {
 
 // Whichever test runs first also loads Vite, which is most of its time.
 describe.skipIf(skipBrowserTests)("review_slide", { timeout: 60_000 }, () => {
-  test("reports a broken visible image and keeps the captured frame", async () => {
+  test("keeps the frame for broken images", async ({ onTestFinished }) => {
+    const server = createServer((_, response) => response.writeHead(404).end());
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    onTestFinished(() => new Promise<void>((done) => server.close(() => done())));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Expected a TCP port");
+    const remote = `http://127.0.0.1:${address.port}/remote.svg`;
     const { isError, content } = await reviewInProcess({
-      "slides/02-map.mdx":
-        '<img src="/missing.svg" alt="Route map" />\n\n<img hidden src="/hidden.svg" alt="Hidden map" />',
+      "slides/02-map.mdx": `<img src="/missing.svg" alt="Route map" />\n\n<img hidden src="/hidden.svg" alt="Hidden map" />\n\n<img src="${remote}" alt="" />`,
     });
     expect(isError).toBe(false);
     expect(content).toEqual([
       "Slide 2, click 0 (arrival):",
       expect.stringMatching(/^PNG /),
-      expect.stringMatching(/^1 problem\.[\s\S]*slide 2 click 0 .*missing\.svg/),
+      expect.stringMatching(/^2 problems\.[\s\S]*slide 2 click 0 .*missing\.svg[\s\S]*remote\.svg/),
     ]);
   });
 
