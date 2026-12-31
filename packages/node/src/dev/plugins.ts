@@ -24,7 +24,7 @@ import { positionMessage } from "../remote/remote-messages";
 import { remotePayload } from "../remote/remote-payload";
 import type { ResolvedDeck } from "./config";
 import { createConfigRestart } from "./config-restart";
-import { deckHtml, entryModule } from "./entry";
+import { deckHtml, entryModule, NOTES_CHANGED } from "./entry";
 import { errorReporting } from "./error-reporting";
 import { compileError, DeckError } from "./errors";
 import { layersModule } from "./layers";
@@ -32,6 +32,9 @@ import { STYLES_FILE, THEME_FILE, themeModule } from "./theme";
 import { manifestModule, notesModule } from "./virtual-modules";
 
 const prefix = "virtual:react-decks/";
+
+/** Longer than the 50 ms in which Vite's file watcher drops a second change to the same file. */
+const MISSED_SAVE_MS = 75;
 
 /** Whether a `vite.server.host` value binds the dev server to loopback only. */
 const isLoopback = (host: string) =>
@@ -70,6 +73,28 @@ export function createDeckPlugins(
       if (cause instanceof DeckError) failures.set(file, cause);
       throw cause;
     }
+  };
+  const saveChecks = new Map<string, ReturnType<typeof setTimeout>>();
+  const stopSaveChecks = () => {
+    for (const timer of saveChecks.values()) clearTimeout(timer);
+    saveChecks.clear();
+  };
+  // Reads the slide once more after the watcher's quiet window, and reports a save it dropped.
+  const checkForMissedSave = (server: ViteDevServer, file: string, seen: string) => {
+    if (closing) return;
+    clearTimeout(saveChecks.get(file));
+    const timer = setTimeout(async () => {
+      // A slide deleted in the meantime has its own unlink event.
+      const source = await readSource(file).catch((error: unknown) => {
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
+          server.config.logger.error(`Cannot recheck ${file}: ${String(error)}`);
+        return seen;
+      });
+      if (saveChecks.get(file) !== timer) return;
+      saveChecks.delete(file);
+      if (source !== seen) server.watcher.emit("change", file);
+    }, MISSED_SAVE_MS);
+    saveChecks.set(file, timer);
   };
   let metadata = new Map<string, string>();
   let componentsCode: string | undefined;
@@ -344,6 +369,7 @@ export function createDeckPlugins(
     },
     closeBundle() {
       clearTimeout(reloadTimer);
+      stopSaveChecks();
       changedModules.clear();
     },
     async hotUpdate(context) {
@@ -400,12 +426,14 @@ export function createDeckPlugins(
         if (parent !== `${deckDir}/slides` || !file.endsWith(".mdx") || context.type !== "update")
           return;
         const key = file.slice(deckDir.length + 1);
+        const source = await readChangedSource(file);
+        checkForMissedSave(context.server, file, source);
         const {
           clicks: total,
           composition,
           fingerprint: next,
         } = readSlide(
-          await readChangedSource(file),
+          source,
           file,
           totals.get(key),
           motionNames,
@@ -425,7 +453,14 @@ export function createDeckPlugins(
         const notes = graph.getModuleById(`\0${prefix}notes`);
         if (notes) graph.invalidateModule(notes);
         const failedLoad = failedLoads.delete(file);
-        if (next === previous && !wasFailed && !failedLoad && !wasScanFailed) return;
+        if (next === previous && !wasFailed && !failedLoad && !wasScanFailed) {
+          this.environment.hot.send({
+            type: "custom",
+            event: NOTES_CHANGED,
+            data: { timestamp: context.timestamp },
+          });
+          return;
+        }
         const manifest = graph.getModuleById(`\0${prefix}manifest`);
         if (manifest) graph.invalidateModule(manifest);
         this.environment.hot.send({ type: "full-reload" });
@@ -489,6 +524,7 @@ export function createDeckPlugins(
       closing = true;
       await configRestart.stop();
       clearTimeout(reloadTimer);
+      stopSaveChecks();
       changedModules.clear();
     },
   };

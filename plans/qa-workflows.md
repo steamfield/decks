@@ -29,7 +29,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | running | deliver/qa-workflows-1a | cues update in place |
+| a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | merged | deliver/qa-workflows-1a | cues update in place |
 | b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts, packages/node/src/cli/commands/inspect-every-click.test.ts | contracts, packages/node/src/dev/browser.ts | | opus | merged | deliver/qa-workflows-1b | artifact identity and base checked |
 | c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | merged | deliver/qa-workflows-1c | accurate review diagnostics |
 
@@ -85,6 +85,8 @@ Lane c accepted. Wired image filtering into inspect during manual integration of
 Build lane review caught duplicate directory names beneath separate registries and separate projects. The same project-relative path can occur in any checkout. Replace project root inference with a fingerprint of the canonical source directory. This trades reuse across separate source checkouts for preventing a false verdict. The output folder itself is still movable and alias and directory spellings still agree. Document both build-only tags and the rebuild rule.
 
 Lane b accepted with the reviewed correction. Confirmed two nested registries named talk returned a false pass before the change. Old builds need a fresh build to establish identity. Vite supplies the resolved base, and the preview serves CDN assets locally.
+
+Lane a accepted. A Vite event with a timestamp refreshes the lazy notes import only for mounted presenters. Self-acceptance loses edits while an import is pending or failed. One delayed reread handles rapid saves hidden by the filesystem watcher, reproduced four times in five before that change. Recheck reads log errors other than a deletion. The editing workflow passed five repetitions on Linux.
 
 ## Follow-ups
 

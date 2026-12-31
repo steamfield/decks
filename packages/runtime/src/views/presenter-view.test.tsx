@@ -190,6 +190,34 @@ it("a rejected notes load shows a useful error while navigation keeps working", 
   expect(window.location.hash).toBe("#/presenter/3");
 });
 
+it("an edit during the first notes load wins, and later edits recover from a failure", async () => {
+  type Notes = Readonly<Record<string, readonly NoteHtml[]>>;
+  const loads: (PromiseWithResolvers<Notes> & { signal: AbortSignal; edit: () => void })[] = [];
+  const loadNotes = (watch?: { signal: AbortSignal; onChange: () => void }) => {
+    if (!watch) throw new Error("The presenter did not watch its notes");
+    const load = Promise.withResolvers<Notes>();
+    loads.push({ ...load, signal: watch.signal, edit: watch.onChange });
+    return load.promise;
+  };
+  const cue = (text: string): Notes => ({ "slide-2": [{ click: 0, html: `<p>${text}</p>` }] });
+  const { unmount } = setup({ ...presenterSource(), loadNotes });
+  const panel = screen.getByRole("region", { name: "Notes" });
+  act(() => loads[0]?.edit());
+  await act(async () => loads[1]?.resolve(cue("Edited")));
+  await act(async () => loads[0]?.resolve(cue("Original")));
+  expect(panel).toHaveTextContent(/^Edited$/);
+  act(() => loads[1]?.edit());
+  expect(panel).toHaveTextContent(/^Edited$/);
+  await act(async () => loads[2]?.reject(new Error("Broken notes")));
+  expect(panel).toHaveTextContent("Notes failed to load: Broken notes. Reload to retry.");
+  act(() => loads[2]?.edit());
+  await act(async () => loads[3]?.resolve({}));
+  expect(panel).toHaveTextContent("No notes for this slide");
+  unmount();
+  // Every load it started has stopped watching, so an edit reaches no closed presenter.
+  expect(loads.map(({ signal }) => signal.aborted)).toEqual([true, true, true, true]);
+});
+
 it("the timer waits for navigation, survives overview, resets stopped, and formats an hour", async () => {
   vi.useFakeTimers();
   onTestFinished(() => {
