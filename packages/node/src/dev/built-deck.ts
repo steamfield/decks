@@ -4,9 +4,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
-import { basename, dirname, join, relative, sep } from "node:path";
+import { join } from "node:path";
 import type { Plugin } from "vite";
 import type { ResolvedDeck } from "./config";
 import { DeckError } from "./errors";
@@ -14,32 +13,10 @@ import { DeckError } from "./errors";
 const sourceMeta = "decks:source";
 const baseMeta = "decks:base";
 
-/** What marks a project's root, strongest first: a deck may have a package.json of its own. */
-const projectMarkers = ["decks.json", ".git", "package.json"];
-
-function projectRoot(deckDir: string): string {
-  for (const marker of projectMarkers) {
-    for (let dir = deckDir; ; dir = dirname(dir)) {
-      if (existsSync(join(dir, marker))) return dir;
-      if (dir === dirname(dir)) break;
-    }
-  }
-  return deckDir;
-}
-
-/**
- * Hashes where the deck sits in its project. The project is found from the deck, not from the
- * working directory, so every command agrees on it and another checkout gives the same hash.
- */
+// Registries in different directories can both name a deck "talk". Resolve symlinks so
+// inspecting by alias or by a different spelling of the same directory still works.
 async function sourceFingerprint(deck: ResolvedDeck): Promise<string> {
-  const dir = await realpath(deck.dir);
-  const path = relative(projectRoot(dir), dir).split(sep).join("/");
-  // A deck that is the whole project has no path inside it, so its folder name stands in. The
-  // slash keeps it apart from a deck in a subfolder of that name.
-  return createHash("sha256")
-    .update(path || `/${basename(dir)}`)
-    .digest("hex")
-    .slice(0, 16);
+  return createHash("sha256").update(await realpath(deck.dir)).digest("hex");
 }
 
 /** Records the deck's fingerprint and the resolved base URL in the built page. */
@@ -91,7 +68,7 @@ export async function builtDeckBase(
   const rebuild = `decks build ${shellWord(requested)} --out ${shellWord(built)}`;
   if (source === undefined || base === undefined)
     throw new DeckError(
-      `Cannot tell whether --built ${JSON.stringify(built)} is a build of ${JSON.stringify(requested)}: it does not record its deck directory, as builds from older versions of Decks do not. Build it again with ${rebuild}.`,
+      `Cannot tell whether --built ${JSON.stringify(built)} is a build of ${JSON.stringify(requested)}: the build lacks a source fingerprint or base URL. Build it again with ${rebuild}.`,
     );
   if (source !== (await sourceFingerprint(deck))) {
     const name = metaContent(html, "decks:name") ?? "unknown";

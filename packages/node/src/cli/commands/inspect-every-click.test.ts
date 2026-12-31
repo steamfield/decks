@@ -132,6 +132,8 @@ it("rejects the build of a deck in another folder of the same name", async () =>
   const config = 'export default { title: "Talk" };';
   const { dir } = await fixture(onTestFinished, {
     "decks.json": JSON.stringify({ spring: { dir: "2026/talk" }, fall: { dir: "2027/talk" } }),
+    "2026/decks.json": JSON.stringify({ talk: { dir: "talk" } }),
+    "2027/decks.json": JSON.stringify({ talk: { dir: "talk" } }),
     "2026/talk/deck.config.ts": config,
     "2026/talk/package.json": "{}",
     "2026/talk/slides/01-first.mdx": "# Spring",
@@ -160,7 +162,7 @@ it("asks for a rebuild when the build names a deck but not its directory", async
     code: 1,
     stdout: "",
     stderr:
-      'decks inspect: Cannot tell whether --built "site" is a build of "talk": it does not record its deck directory, as builds from older versions of Decks do not. Build it again with decks build talk --out site.\n',
+      'decks inspect: Cannot tell whether --built "site" is a build of "talk": the build lacks a source fingerprint or base URL. Build it again with decks build talk --out site.\n',
   });
 });
 
