@@ -7,6 +7,11 @@ export const bugNotice = "This is a bug in react-decks.";
 
 export const displayPath = (file: string) => relative(process.cwd(), file) || ".";
 
+/** Quotes an argument in a suggested command so a shell treats it as one literal word. */
+export function shellWord(value: string): string {
+  return /^[a-zA-Z0-9_./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 /** Author input is reported at the CLI or Vite boundary, never where it is detected. */
 export class DeckError extends Error {
   readonly file: string | undefined;

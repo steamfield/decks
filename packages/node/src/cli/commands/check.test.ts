@@ -78,7 +78,7 @@ it("reports an alias that selects another entry's directory basename", async () 
   const dir = await project({
     ...valid,
     "decks.json": JSON.stringify({
-      q3: { dir: "decks/quarterly" },
+      q3: { dir: "decks/quarterly/." },
       quarterly: { dir: "decks/annual" },
     }),
     "decks/annual/deck.config.ts": 'export default { title: "Annual" };',
@@ -86,7 +86,7 @@ it("reports an alias that selects another entry's directory basename", async () 
   const result = await run(dir);
   expect(result.code).toBe(1);
   expect(result.stderr).toContain(
-    "alias collision: quarterly (decks/annual) matches q3 -> decks/quarterly",
+    "alias collision: quarterly (decks/annual) matches q3 -> decks/quarterly/.",
   );
 });
 

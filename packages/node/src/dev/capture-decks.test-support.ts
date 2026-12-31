@@ -178,7 +178,21 @@ const outside = (pixels: number, side: Finding["side"], selector: string, excerp
 const clipped = (pixels: number, side: Finding["side"], selector: string, excerpt: string) =>
   ({ kind: "clipped", pixels, side, selector, excerpt }) satisfies Finding;
 
+const badData = `data:image/png;base64,${"A".repeat(80)}`;
 const layout: Case[] = [
+  {
+    name: "checks visible decoration and shortens data URLs, ignoring offscreen and cropped images",
+    source: [
+      '<div aria-hidden="true"><img src="/decoration.svg" alt="" width="50" height="50" /></div>',
+      `<img src="${badData}" alt="Inline" />`,
+      '<img aria-hidden="true" src="/away.svg" alt="" style={{position:"absolute", left:2100}} />',
+      '<div style={{overflow:"clip", width:80, height:80}}><img src="/cropped.svg" alt="Cropped" style={{marginLeft:100}} /></div>',
+    ].join("\n\n"),
+    findings: [
+      { kind: "image", src: "/decoration.svg" },
+      { kind: "image", src: `${badData.slice(0, 59)}…` },
+    ],
+  },
   {
     name: "reports a headline that runs past the canvas edge with its overflow in px and side",
     source:

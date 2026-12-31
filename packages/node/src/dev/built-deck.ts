@@ -8,7 +8,7 @@ import { readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import type { ResolvedDeck } from "./config";
-import { DeckError } from "./errors";
+import { DeckError, shellWord } from "./errors";
 
 const sourceMeta = "decks:source";
 const baseMeta = "decks:base";
@@ -49,8 +49,6 @@ function metaContent(html: string, name: string): string | undefined {
     .replaceAll("&gt;", ">")
     .replaceAll("&amp;", "&");
 }
-
-const shellWord = (value: string) => (/\s/.test(value) ? JSON.stringify(value) : value);
 
 /**
  * Checks that the build in `built` was made from `deck` and returns the base to preview it under.

@@ -149,20 +149,20 @@ it("rejects the build of a deck in another folder of the same name", async () =>
     code: 1,
     stdout: "",
     stderr:
-      'decks inspect: --built "built site" is not a build of "2027/talk": it was made from another deck directory, under the name "talk". Pass the right folder, or replace this build with decks build 2027/talk --out "built site".\n',
+      'decks inspect: --built "built site" is not a build of "2027/talk": it was made from another deck directory, under the name "talk". Pass the right folder, or replace this build with decks build 2027/talk --out \'built site\'.\n',
   });
 });
 
 it("asks for a rebuild when the build names a deck but not its directory", async () => {
   const { dir } = await fixture(onTestFinished, {
-    "site/index.html": '<meta name="decks:name" content="talk">',
+    "site&old/index.html": '<meta name="decks:name" content="talk">',
     "decks.json": JSON.stringify({ talk: { dir: "." } }),
   });
-  expect(await runDecks(dir, ["inspect", "talk", "--built", "site"])).toEqual({
+  expect(await runDecks(dir, ["inspect", "talk", "--built", "site&old"])).toEqual({
     code: 1,
     stdout: "",
     stderr:
-      'decks inspect: Cannot tell whether --built "site" is a build of "talk": the build lacks a source fingerprint or base URL. Build it again with decks build talk --out site.\n',
+      'decks inspect: Cannot tell whether --built "site&old" is a build of "talk": the build lacks a source fingerprint or base URL. Build it again with decks build talk --out \'site&old\'.\n',
   });
 });
 

@@ -74,7 +74,7 @@ browserTest(
           "export function Redirect() {",
           "  const { isActive, clicks } = useSlide();",
           "  const { go } = useDeck();",
-          "  useLayoutEffect(() => { if (isActive && clicks === 1) go(2); }, [isActive, clicks, go]);",
+          "  useLayoutEffect(() => { if (isActive && clicks === 1) { console.error('Redirected by slide'); go(2); } }, [isActive, clicks, go]);",
           "  return null;",
           "}",
         ].join("\n"),
@@ -85,7 +85,7 @@ browserTest(
       code: 1,
       stdout: "",
       stderr:
-        "decks inspect: Cannot capture slide 1 click 1 (01-first.mdx): Expected #/1?clicks=1, but the deck settled at #/2.\n",
+        "decks inspect: Cannot capture slide 1 click 1 (01-first.mdx): Expected #/1?clicks=1, but the deck settled at #/2.\nRedirected by slide\n",
     });
   },
 );

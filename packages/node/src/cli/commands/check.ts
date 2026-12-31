@@ -53,7 +53,7 @@ export const check = defineCommand({
     const present = [];
     for (const deck of decks) {
       for (const other of decks) {
-        if (deck.alias !== other.alias && deck.alias === basename(other.dir))
+        if (deck.alias !== other.alias && deck.alias === basename(resolve(other.dir)))
           problems.push(
             `alias collision: ${deck.alias} (${deck.dir}) matches ${other.alias} -> ${other.dir}`,
           );

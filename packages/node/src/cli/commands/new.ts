@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { THEME_NAMES } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { glob } from "tinyglobby";
-import { DeckError, displayPath } from "../../dev/errors";
+import { DeckError, displayPath, shellWord } from "../../dev/errors";
 import { readRegistry } from "../registry";
 
 export const newDeck = defineCommand({
@@ -59,7 +59,7 @@ export const newDeck = defineCommand({
       if (registry.decks.some((deck) => deck.alias === alias))
         throw new DeckError(`Alias "${alias}" is already registered.`);
       const collision = registry.decks.find(
-        (deck) => deck.alias === dir || basename(deck.dir) === alias,
+        (deck) => deck.alias === dir || basename(resolve(deck.dir)) === alias,
       );
       if (collision)
         throw new DeckError(
@@ -104,12 +104,9 @@ export const newDeck = defineCommand({
       }
       contents[alias] = { dir: deckDir };
       await writeFile(registry.path, `${JSON.stringify(contents, null, 2)}\n`);
-      const shellAlias = /^[a-zA-Z0-9_-]+$/.test(alias)
-        ? alias
-        : `'${alias.replaceAll("'", "'\\''")}'`;
       // A local install does not put `decks` on PATH, and npm's own `decks` is another package.
       console.log(
-        `Registered "${alias}" in decks.json.\nNext: npx -p @steamfield/decks decks dev ${shellAlias}`,
+        `Registered "${alias}" in decks.json.\nNext: npx -p @steamfield/decks decks dev ${shellWord(alias)}`,
       );
     } catch (cause) {
       if (!(cause instanceof Error) || !("code" in cause) || typeof cause.code !== "string")

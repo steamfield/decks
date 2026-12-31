@@ -91,7 +91,9 @@ export function Video(props: VideoProps): ReactElement {
 
 // A leading slash names a file in this deck's public folder even on a nested deployment.
 function mediaPath(path: string): string {
-  return path.startsWith("/") && !path.startsWith("//") ? `.${path}` : path;
+  if (!path.startsWith("/") || path.startsWith("//")) return path;
+  // Vite has already prefixed imported media and URLs built from BASE_URL.
+  return path.startsWith(import.meta.env.BASE_URL) ? path : `.${path}`;
 }
 
 function PlayButton({ onPress }: { onPress: () => void }): ReactElement {

@@ -60,7 +60,7 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 #### Lane c brief
 
 - Goal: #21 and #22. Report visible broken images. The orchestrator handles #22 separately.
-- Interface: implement image detection in the existing layout visit. Scaffold owns the layout finding union and rendering branch in inspect.ts, lane c fills detection. Keep the existing slide/click prefix so MCP counts the problem. 
+- Interface: implement image detection in the existing layout visit. Scaffold owns the layout finding union and rendering branch in inspect.ts, lane c fills detection. Keep the existing slide/click prefix so MCP counts the problem.
 - Behavior: a settled visible img with nonempty source and failed decode/load must appear as a finding naming the source. Keep the image in review. Skip empty, hidden, clipped away and offscreen cases. Retain unrelated browser errors. Handle real image network failures as well as decode errors in review and inspection.
 - Entry points: layoutFindings, MCP shootClick and openPreviewPage. Standalone shot stays as is. Preserve page error behavior unrelated to slide rendering.
 - Invalid inputs: missing local image and hidden failed image. Avoid reporting data URLs in full.
@@ -88,5 +88,10 @@ Lane b accepted with the reviewed correction. Confirmed two nested registries na
 
 Lane a accepted. A Vite event with a timestamp refreshes the lazy notes import only for mounted presenters. Self-acceptance loses edits while an import is pending or failed. One delayed reread handles rapid saves hidden by the filesystem watcher, reproduced four times in five before that change. Recheck reads log errors other than a deletion. The editing workflow passed five repetitions on Linux.
 
+Final review accepted three blockers and two small follow-ups. Preserve imported and explicitly prefixed media. Keep underlying browser exceptions alongside capture failures, exercised with a redirect and its console error. Verify cropped, offscreen and decorative images and long data URLs. Quote the rebuild command safely, and compare resolved basenames in both registry operations. Rejected a new factory for delayed save checks because the plugin is the only caller and the project requires two callers before introducing a factory.
+
+Manual exercise included a clean registry scaffold, a packed install and init, both collision directions, both windows with a running timer, a real stdio review before and after adding the file, layout and motion reuse at /talks/spring/, exact error attribution and a nested static site with public media. The HTML file was unchanged after inspection. A pixel sample measured the starter credit at 4.89 to 1.
+
 ## Follow-ups
 
+Check redirected and CORS-blocked images separately. They can still make a click unverified when Chromium reports a different URL from the image source.

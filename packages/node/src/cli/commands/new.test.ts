@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it, onTestFinished } from "vitest";
 import { bugNotice } from "../../dev/errors";
@@ -229,4 +229,12 @@ it.each([
   expect(result.stderr).toContain("decks/talk");
   expect(await readFile(join(dir, "decks.json"), "utf8")).toBe(before);
   expect(await readdir(join(dir, "decks"))).toEqual(["talk"]);
+});
+
+it("reserves the actual directory name for a deck registered at the project root", async () => {
+  const dir = await project({ demo: { dir: "." } });
+  const result = await run(dir, [basename(dir), "other"]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("demo -> .");
+  expect(await readdir(dir)).toEqual(["decks.json"]);
 });

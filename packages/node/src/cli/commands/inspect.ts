@@ -10,7 +10,7 @@ import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
 import { builtDeckBase } from "../../dev/built-deck";
 import { contrastFindings, type FaintText } from "../../dev/contrast-findings";
-import { DeckError } from "../../dev/errors";
+import { DeckError, shellWord } from "../../dev/errors";
 import { type Progress, withDeadline } from "../../dev/film-deadline";
 import { layoutFindings } from "../../dev/layout-findings";
 import { type MotionFinding, motionFindings } from "../../dev/motion-findings";
@@ -174,14 +174,15 @@ async function inspectSlide(
       const position = everyClick ? `slide ${meta.no} click ${click}` : `slide ${meta.no}`;
       const label = `${position} (${basename(meta.file)})`;
       const hash = formatHash({ view: "play", slide: meta.no, click });
+      let errors: string[] | undefined;
       try {
         if (capture) await goToHash(capture.page, hash, meta.no, click);
         else capture = await openPreviewPage(browser, preview, `?motion=instant${hash}`, viewport);
         await waitForCapture(capture.page);
         const findings = await layoutFindings(capture.page, meta.no, hash);
         const contrast = await contrastFindings(capture.page, meta.no);
-        const errors = await capture.errorsBesidesImages();
-        if (errors.length > 0) throw new DeckError(errors.join("; "));
+        errors = await capture.errorsBesidesImages();
+        if (errors[0] !== undefined) throw new DeckError(errors[0]);
         report.unmeasured = Math.max(report.unmeasured, contrast.unmeasured);
         report.faint.set(label, contrast.faint);
         report.findings += findings.length;
@@ -198,11 +199,8 @@ async function inspectSlide(
         const omitted = findings.length - maxFindingsPerSlide;
         if (omitted > 0) report.lines.push(`... and ${omitted} more on ${position}`);
       } catch (cause) {
-        const message =
-          cause instanceof DeckError
-            ? cause.message
-            : capture?.errors.join("; ") ||
-              (cause instanceof Error ? cause.message : String(cause));
+        const thrown = cause instanceof Error ? cause.message : String(cause);
+        const message = [...new Set([thrown, ...(errors ?? capture?.errors ?? [])])].join("\n");
         const prefix = `Cannot capture ${preview.outDir}: `;
         const detail = message.startsWith(prefix) ? message.slice(prefix.length) : message;
         const origin = capture?.uncaught.length
@@ -322,7 +320,7 @@ export const inspect = defineCommand({
     const slides = inspectedSlides(all, args.slide);
     if (args.built !== undefined && !existsSync(join(args.built, "index.html")))
       throw new DeckError(
-        `No built deck in --built "${args.built}": it has no index.html. Make one with decks build ${args.deck} --out ${args.built}.`,
+        `No built deck in --built "${args.built}": it has no index.html. Make one with decks build ${shellWord(args.deck)} --out ${shellWord(args.built)}.`,
       );
     const base = args.built === undefined ? "./" : await builtDeckBase(deck, args.built, args.deck);
     const outDir =
