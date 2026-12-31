@@ -51,6 +51,7 @@ export function createDeckPlugins(
   let current = deck;
   let closing = false;
   let serving = false;
+  let base = "/";
   let reportLogger = deck.config.vite?.customLogger;
   let reporting = errorReporting(reportLogger, deck.dir);
   const failures = new Map<string, DeckError>();
@@ -226,6 +227,7 @@ export function createDeckPlugins(
       );
     },
     configResolved(config) {
+      base = config.base;
       if (!options.remote) return;
       const { host, hmr, ws, port } = config.server;
       let setting: string | undefined;
@@ -488,7 +490,11 @@ export function createDeckPlugins(
         removeNotes,
         ...slideRemarkPlugins(current.config),
         mermaidFences,
-        checkMedia(current.dir, () => motionNames),
+        checkMedia(
+          current.dir,
+          () => motionNames,
+          () => base,
+        ),
         checkComponents(() => componentNames),
       ],
       rehypePlugins: [

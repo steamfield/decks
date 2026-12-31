@@ -23,6 +23,7 @@ Existing internal seams only. Use existing Vite hot updates, React lifecycle cle
 
 ### Phase 1: Build, rehearse and inspect a portable talk
 Scaffold: 51495ac2790571ff37b68d62be9ce46d1a1ed8a4
+Tag: qa-workflows-phase-1
 
 Demo: scaffold a conventional deck, edit the open presenter, inspect the deployed folder and compare MCP's verdict against a broken image.
 Test cases: add, edit and remove presenter cues without a reload or click change. Reject a different build in layout and motion, preserve alias/path reuse and use the build base. Show missing images in review while retaining a picture, ignore hidden images, attribute adjacent failures. Check both collision directions without writes, real hook references, starter contrast, video path under a prefix and stable site guidance.
@@ -91,6 +92,10 @@ Lane a accepted. A Vite event with a timestamp refreshes the lazy notes import o
 Final review accepted three blockers and two small follow-ups. Preserve imported and explicitly prefixed media. Keep underlying browser exceptions alongside capture failures, exercised with a redirect and its console error. Verify cropped, offscreen and decorative images and long data URLs. Quote the rebuild command safely, and compare resolved basenames in both registry operations. Rejected a new factory for delayed save checks because the plugin is the only caller and the project requires two callers before introducing a factory.
 
 Manual exercise included a clean registry scaffold, a packed install and init, both collision directions, both windows with a running timer, a real stdio review before and after adding the file, layout and motion reuse at /talks/spring/, exact error attribution and a nested static site with public media. The HTML file was unchanged after inspection. A pixel sample measured the starter credit at 4.89 to 1.
+
+The fix review confirmed the five changes and identified an overlap between a literal public path and Vite's base. Reproduced with public/talk/clip.mp4 and /talk/. The MDX compiler now disambiguates literal file names without changing imported values. The fresh tarball produced an inspectable build, a cover image and an offline export that decoded the video and poster in Chromium.
+
+The full gate at f366331c passed 20 jobs and 6,130 checks. After the overlapping path correction, static checks, 32 capture, media and export tests, 29 video browser tests, 24 tarball checks and 13 Desktop extension checks passed. Site lint, Astro check, 634 site tests, 122 build checks and both theme-switch browser variants passed.
 
 ## Follow-ups
 

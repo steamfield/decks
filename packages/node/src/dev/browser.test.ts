@@ -265,18 +265,18 @@ it.each([
   expect(command.output().stderr).not.toContain(bugNotice);
 });
 
-it.skipIf(skipBrowserTests)(
-  "plays public and imported videos and resolves their posters under the build base",
-  async () => {
+it.skipIf(skipBrowserTests).each(["", "talk/"])(
+  "plays imported and public videos and posters under /talk/ with public/%s",
+  async (folder) => {
     const { dir } = await fixture(onTestFinished, {
-      "slides/01-first.mdx":
-        '<Video src="/clip.mp4?preview" label="Clip" poster="/poster.svg" muted />',
-      "slides/02-import.mdx":
-        'import clip from "../movie.mp4";\n\n<Video src={clip} poster={import.meta.env.BASE_URL + "poster.svg"} label="Movie" muted />',
-      "public/poster.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>',
+      "slides/01-first.mdx": `<Video src="/${folder}clip.mp4?preview" label="Clip" poster="/${folder}poster.svg" muted />`,
+      "slides/02-import.mdx": `import clip from "../movie.mp4";\n\n<Video src={clip} poster={import.meta.env.BASE_URL + "${folder}poster.svg"} label="Movie" muted />`,
+      [`public/${folder}poster.svg`]:
+        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>',
     });
-    await cp(repoPath("examples/parity/public/clip.mp4"), join(dir, "public/clip.mp4"));
-    await cp(join(dir, "public/clip.mp4"), join(dir, "movie.mp4"));
+    const clip = join(dir, `public/${folder}clip.mp4`);
+    await cp(repoPath("examples/parity/public/clip.mp4"), clip);
+    await cp(clip, join(dir, "movie.mp4"));
     const outDir = join(dir, "site");
     await build(await loadDeck(dir), { outDir, base: "/talk/", ogImage: false });
     const browser = await launchBrowser();
@@ -289,8 +289,8 @@ it.skipIf(skipBrowserTests)(
         return [clip.currentSrc, clip.poster, clip.readyState >= clip.HAVE_CURRENT_DATA];
       })()`);
     const origin = new URL(capture.page.url()).origin;
-    const poster = `${origin}/talk/poster.svg`;
-    expect(await video("Clip")).toEqual([`${origin}/talk/clip.mp4?preview`, poster, true]);
+    const poster = `${origin}/talk/${folder}poster.svg`;
+    expect(await video("Clip")).toEqual([`${origin}/talk/${folder}clip.mp4?preview`, poster, true]);
     await capture.page.goto(new URL("?motion=instant#/2", capture.page.url()).href);
     await waitForCapture(capture.page);
     const movie = expect.stringContaining(`${origin}/talk/assets/movie-`);

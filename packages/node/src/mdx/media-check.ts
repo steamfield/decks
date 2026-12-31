@@ -55,13 +55,19 @@ function literalSrc(node: MediaNode): string | undefined {
  *
  * @param deckDir - The deck's folder, whose `public/` holds its media.
  * @param motionNames - The deck-wide step names, as the click counter resolves them.
+ * @param base - The resolved Vite base when compiling slides for the browser.
  * @throws {DeckError} Naming the slide file, the element's position and the missing path.
  */
-export function checkMedia(deckDir: string, motionNames: () => ReadonlyMap<string, string>) {
+export function checkMedia(
+  deckDir: string,
+  motionNames: () => ReadonlyMap<string, string>,
+  base?: () => string,
+) {
   const publicDir = join(deckDir, "public");
   return () =>
     (tree: SlideTree, file: { path?: string }): void => {
       const names = slideStepNames(tree, motionNames());
+      const prefix = base?.();
       const visit = (node: MediaNode): void => {
         const isElement = node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
         const builtIn =
@@ -74,6 +80,16 @@ export function checkMedia(deckDir: string, motionNames: () => ReadonlyMap<strin
             file.path,
             node.position?.start,
           );
+        // A literal /talk/clip.mp4 under public/ can look exactly like a URL that Vite
+        // already prefixed with /talk/. Only the compiler can distinguish it from an import.
+        if (builtIn && prefix && prefix !== "/" && prefix.startsWith("/")) {
+          for (const attribute of node.attributes ?? []) {
+            if (attribute.name !== "src" && attribute.name !== "poster") continue;
+            const value = attribute.value;
+            if (typeof value === "string" && value.startsWith(prefix) && !value.startsWith("//"))
+              attribute.value = `.${value}`;
+          }
+        }
         for (const child of node.children ?? []) visit(child);
       };
       visit(tree);
