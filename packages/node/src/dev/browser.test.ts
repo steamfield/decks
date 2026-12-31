@@ -282,11 +282,11 @@ it.skipIf(skipBrowserTests)(
     onTestFinished(capture.close);
     const clip = capture.page.getByLabel("Clip", { exact: true });
     expect(
-      await clip.evaluate((element: HTMLVideoElement) => [
+      await clip.evaluate(`element => [
         new URL(element.currentSrc).pathname + new URL(element.currentSrc).search,
         new URL(element.poster).pathname,
         element.readyState >= element.HAVE_CURRENT_DATA,
-      ]),
+      ]`),
     ).toEqual(["/talk/clip.mp4?preview", "/talk/poster.svg", true]);
   },
 );
