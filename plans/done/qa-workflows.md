@@ -2,6 +2,7 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.codex/plugins/cache/claude-essentials/ce/6.4.1/shared/scripts/plan_graph.py
+Status: done. Merged into main on 2026-12-30.
 Started: 2026-12-30. Timebox: none. Landing branch: deliver/qa-workflows.
 Gate: `timeout 3600 rr rd-check --no-phases` (once after review per project) plus site checks. Filtered tests: `timeout 1300 rr rd-test <path> --no-phases` or `timeout 1300 rr rd-e2e --no-phases -- <spec>`. Typecheck: `timeout 1300 rr rd-check-static --no-phases`.
 Runner: rr
