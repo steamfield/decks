@@ -19,6 +19,7 @@ import { buildRemotePage } from "../remote/remote-page";
 import { startRemoteServer } from "../remote/remote-server";
 import { liveTerm } from "../term/plugin";
 import { launchBrowser, openBuiltDeck, waitForCapture } from "./browser";
+import { buildIdentity } from "./built-deck";
 import type { ResolvedDeck } from "./config";
 import { DeckError, displayPath, missingImport, syntaxError } from "./errors";
 import { createDeckPlugins, reactDecks } from "./plugins";
@@ -167,7 +168,11 @@ export async function build(
     // singleFile inlines the scripts, the styles, every asset they import (fonts and images
     // included) and dynamic imports into index.html. Web Workers stay separate files, and
     // public/ is copied as usual: `decks export --html` inlines the public files it references.
-    ...config(deck, [...deckPlugins(deck), ...(options.singleFile ? [viteSingleFile()] : [])]),
+    ...config(deck, [
+      ...deckPlugins(deck),
+      buildIdentity(deck),
+      ...(options.singleFile ? [viteSingleFile()] : []),
+    ]),
     logLevel: "silent",
     customLogger: createLogger("silent"),
     base: options.base ?? deck.config.vite?.base ?? "./",

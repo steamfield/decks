@@ -8,6 +8,7 @@ import { formatHash } from "@react-decks/core";
 import { defineCommand } from "citty";
 import { errors, type Page } from "playwright-core";
 import { launchBrowser, openPreviewPage, startPreview, waitForCapture } from "../../dev/browser";
+import { builtDeckBase } from "../../dev/built-deck";
 import { contrastFindings, type FaintText } from "../../dev/contrast-findings";
 import { DeckError } from "../../dev/errors";
 import { type Progress, withDeadline } from "../../dev/film-deadline";
@@ -311,6 +312,7 @@ export const inspect = defineCommand({
       throw new DeckError(
         `No built deck in --built "${args.built}": it has no index.html. Make one with decks build ${args.deck} --out ${args.built}.`,
       );
+    const base = args.built === undefined ? "./" : await builtDeckBase(deck, args.built, args.deck);
     const outDir =
       args.built === undefined
         ? await mkdtemp(join(tmpdir(), "decks-inspect-"))
@@ -318,9 +320,9 @@ export const inspect = defineCommand({
     let findingsCount = 0;
     let slidesWithFindings = 0;
     try {
-      if (args.built === undefined) await build(deck, { outDir, base: "./", ogImage: false });
+      if (args.built === undefined) await build(deck, { outDir, base, ogImage: false });
       // One preview serves every slide; each slide gets a fresh page.
-      const preview = await startPreview(outDir, "./");
+      const preview = await startPreview(outDir, base);
       try {
         const browser = await launchBrowser();
         try {
