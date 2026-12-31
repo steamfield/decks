@@ -10,13 +10,19 @@ import { PresenterClock } from "./presenter-clock";
 import { PresenterVideo } from "./presenter-video";
 import "./presenter-view.css";
 
+type DeckNotes = Readonly<Record<string, readonly NoteHtml[]>>;
+
+/**
+ * How the presenter calls `loadNotes`. The dev server's loader calls `onChange` when the notes it
+ * returned are out of date, until `signal` aborts. A deck's own loader can ignore the argument.
+ */
+type NotesLoader = (watch: { signal: AbortSignal; onChange: () => void }) => Promise<DeckNotes>;
+
 export function PresenterView(): ReactElement {
   const { source } = useDeckContext();
   const nav = useDeckSelector((state) => state.nav);
   const aspect = useDeckSelector((state) => state.audienceAspect);
-  const [notes, setNotes] = useState<Readonly<Record<string, readonly NoteHtml[]>> | Error | null>(
-    null,
-  );
+  const [notes, setNotes] = useState<DeckNotes | Error | null>(null);
   // The current click's notes go to the top of the panel, so the presenter reads down from
   // there without scrolling: earlier clicks scroll away and the next ones stay below.
   const revealNote = useCallback((element: HTMLDivElement | null) => {
@@ -39,27 +45,30 @@ export function PresenterView(): ReactElement {
   }
   const hasNotes = segments.some((segment) => segment.html.trim() !== "");
   useEffect(() => {
-    let cancelled = false;
-    const load = source.loadNotes;
-    if (load) {
-      load().then(
+    const loader: NotesLoader | undefined = source.loadNotes;
+    if (!loader) return;
+    let request = new AbortController();
+    const load = () => {
+      // Whichever load started last wins, however late an earlier one answers.
+      request.abort();
+      request = new AbortController();
+      const { signal } = request;
+      loader({ signal, onChange: load }).then(
         (result) => {
-          if (!cancelled) setNotes(result);
+          if (!signal.aborted) setNotes(result);
         },
         (cause: unknown) => {
-          if (!cancelled) {
-            const error = new Error(cause instanceof Error ? cause.message : String(cause), {
-              cause,
-            });
-            console.error("Notes failed to load", error);
-            setNotes(error);
-          }
+          if (signal.aborted) return;
+          const error = new Error(cause instanceof Error ? cause.message : String(cause), {
+            cause,
+          });
+          console.error("Notes failed to load", error);
+          setNotes(error);
         },
       );
-    }
-    return () => {
-      cancelled = true;
     };
+    load();
+    return () => request.abort();
   }, [source]);
   return (
     <div className="rd-presenter-view">

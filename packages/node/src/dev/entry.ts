@@ -9,6 +9,29 @@ import { PUBLIC_SPECIFIERS } from "./specifiers";
 export const SHOW_START_FAILURE =
   'document.getElementById("deck-root").textContent = "The deck failed to start: " + error.message;';
 
+/** The hot event that tells an open presenter its notes changed. Its payload is `{ timestamp }`. */
+export const NOTES_CHANGED = "react-decks:notes-changed";
+
+/**
+ * Browser code for the presenter's `loadNotes`. The browser keeps the first copy of a module it
+ * imports, so a load after an edit asks for the notes under the edit's timestamp. The notes module
+ * does not accept its own updates: Vite drops an update for a module that is still loading or
+ * failed to load, and an open presenter would then keep the old notes. A build keeps only the
+ * plain lazy import.
+ */
+const NOTES_LOADER = `let notesTimestamp;
+import.meta.hot?.on("${NOTES_CHANGED}", ({ timestamp }) => { notesTimestamp = timestamp; });
+const loadNotes = async (watch) => {
+  if (import.meta.hot && watch) {
+    import.meta.hot.on("${NOTES_CHANGED}", watch.onChange);
+    watch.signal.addEventListener("abort", () => import.meta.hot.off("${NOTES_CHANGED}", watch.onChange), { once: true });
+  }
+  const { notes } = await (import.meta.hot && notesTimestamp
+    ? import(/* @vite-ignore */ import.meta.env.BASE_URL + "virtual:react-decks/notes?t=" + notesTimestamp)
+    : import("virtual:react-decks/notes"));
+  return notes;
+};`;
+
 /**
  * `remote` is set by `decks dev --remote`; the window then reports to the remote relay. `hasStyles`
  * says whether the deck has a stylesheet to import, for a server that holds on to an earlier one.
@@ -32,6 +55,7 @@ export function entryModule(
   return `${deck.theme ? 'import { theme } from "virtual:react-decks/theme";\n' : ""}${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video } from "${PUBLIC_SPECIFIERS.runtime}";
 import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, RouteMarker, ShapeMorph } from "${PUBLIC_SPECIFIERS.motion}";
 ${math ? `import ${JSON.stringify(math)};\n` : ""}${hasStyles ? 'import "/styles/index.css";' : ""}
+${NOTES_LOADER}
 Promise.all([
   import("virtual:react-decks/manifest"),
   import("virtual:react-decks/components"),
@@ -39,7 +63,7 @@ Promise.all([
 ]).then(([{ manifest, slides, frontmatter }, { components }, { layers }]) => {
 mountDeck({ manifest, slides, frontmatter, layers,${deck.theme ? " theme," : ""}
   components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, RouteMarker, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video, ...components },
-  loadNotes: () => import("virtual:react-decks/notes").then(module => module.notes)
+  loadNotes
 }${options});
 }).catch(error => {
   reportError(error);

@@ -24,7 +24,7 @@ import { positionMessage } from "../remote/remote-messages";
 import { remotePayload } from "../remote/remote-payload";
 import type { ResolvedDeck } from "./config";
 import { createConfigRestart } from "./config-restart";
-import { deckHtml, entryModule } from "./entry";
+import { deckHtml, entryModule, NOTES_CHANGED } from "./entry";
 import { errorReporting } from "./error-reporting";
 import { compileError, DeckError } from "./errors";
 import { layersModule } from "./layers";
@@ -425,7 +425,14 @@ export function createDeckPlugins(
         const notes = graph.getModuleById(`\0${prefix}notes`);
         if (notes) graph.invalidateModule(notes);
         const failedLoad = failedLoads.delete(file);
-        if (next === previous && !wasFailed && !failedLoad && !wasScanFailed) return;
+        if (next === previous && !wasFailed && !failedLoad && !wasScanFailed) {
+          this.environment.hot.send({
+            type: "custom",
+            event: NOTES_CHANGED,
+            data: { timestamp: context.timestamp },
+          });
+          return;
+        }
         const manifest = graph.getModuleById(`\0${prefix}manifest`);
         if (manifest) graph.invalidateModule(manifest);
         this.environment.hot.send({ type: "full-reload" });
