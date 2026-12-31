@@ -117,3 +117,19 @@ browserTest("reports a page error raised while measuring the slide", async () =>
     stderr: "decks inspect: Cannot capture slide 1 (01-first.mdx): Broken during measurement\n",
   });
 });
+
+browserTest("names the neighbour that threw while capturing a healthy slide", async () => {
+  const result = await inspect(
+    {
+      "slides/02-body.mdx": "# Body",
+      "slides/03-end.mdx": "<ClosingMessage />",
+      "components/ClosingMessage.tsx":
+        'export function ClosingMessage(){throw new Error("Missing closing copy")}',
+    },
+    ["--slide", "2"],
+  );
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("02-body.mdx");
+  expect(result.stderr).toContain("03-end.mdx");
+  expect(result.stderr).toContain("Missing closing copy");
+});

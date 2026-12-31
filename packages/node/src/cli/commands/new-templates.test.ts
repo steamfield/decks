@@ -5,7 +5,8 @@ import { promisify } from "node:util";
 import { expect, inject, it, onTestFinished } from "vitest";
 import { loadDeck } from "../../dev/config";
 import { build } from "../../dev/server";
-import { repoPath } from "../../dev/server.test-support";
+import { repoPath, skipBrowserTests } from "../../dev/server.test-support";
+import { runDecks } from "../cli-run.test-support";
 
 // tsc compiles the kit source through source resolution; on a loaded CI runner that exceeds the
 // default 30s limit. This only bounds a hang.
@@ -68,6 +69,13 @@ it.each([
     const deck = await loadDeck(join(dir, "decks", alias), alias);
     const outDir = join(dir, "site");
     await build(deck, { outDir });
+    if (alias === "conventional" && !skipBrowserTests) {
+      expect(await runDecks(dir, ["inspect", alias, "--built", "site", "--every-click"])).toEqual({
+        code: 0,
+        stdout: "no layout findings in 2 slides\n",
+        stderr: "",
+      });
+    }
     expect(await readFile(join(outDir, "index.html"), "utf8")).toContain(
       `<title>${deck.config.title}</title>`,
     );

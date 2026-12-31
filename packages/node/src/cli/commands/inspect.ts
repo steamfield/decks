@@ -183,13 +183,16 @@ async function inspectSlide(
         report.unmeasured = Math.max(report.unmeasured, contrast.unmeasured);
         report.faint.set(label, contrast.faint);
         report.findings += findings.length;
-        for (const { kind, pixels, side, selector, excerpt } of findings.slice(
-          0,
-          maxFindingsPerSlide,
-        ))
+        for (const finding of findings.slice(0, maxFindingsPerSlide)) {
+          if (finding.kind === "image") {
+            report.lines.push(`${label}: image failed to load: ${JSON.stringify(finding.src)}`);
+            continue;
+          }
+          const { kind, pixels, side, selector, excerpt } = finding;
           report.lines.push(
             `${label}: ${kind} by ${Math.round(pixels)}px ${side}: ${selector} ${JSON.stringify(excerpt)}`,
           );
+        }
         const omitted = findings.length - maxFindingsPerSlide;
         if (omitted > 0) report.lines.push(`... and ${omitted} more on ${position}`);
       } catch (cause) {

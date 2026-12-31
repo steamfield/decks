@@ -103,3 +103,29 @@ test("Config title edits restart the server and recover the same slide and click
   await expect(page.getByRole("listitem")).toHaveText(["First point", "Second point"]);
   await expect(page).toHaveURL(`${editableDeck.url}#/2?clicks=2`);
 });
+
+test("The open presenter follows note edits without losing its click or reloading.", async ({
+  page,
+  editableDeck,
+}) => {
+  const file = join(editableDeck.dir, "slides/02-steps.mdx");
+  const original = await readFile(file, "utf8");
+  const url = `${editableDeck.url}#/presenter/2?clicks=2`;
+  await page.goto(url);
+  const notes = page.getByRole("region", { name: "Notes" });
+  await expect(notes.getByText("Second point.")).toBeVisible();
+  await page.evaluate(() => {
+    window.e2eDocument = "before notes";
+  });
+  await writeFile(file, original.replace("Second point.", "Read the new cue."));
+  await expect(notes.getByText("Read the new cue.").locator("..")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await writeFile(file, original.split("<Notes>")[0] ?? "");
+  await expect(page.getByText("No notes for this slide")).toBeVisible();
+  await writeFile(file, original);
+  await expect(notes.getByText("Second point.")).toBeVisible();
+  await expect(page).toHaveURL(url);
+  expect(await page.evaluate(() => window.e2eDocument)).toBe("before notes");
+});

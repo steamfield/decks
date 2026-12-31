@@ -264,3 +264,29 @@ it.each([
   expect(command.output().stderr).toContain("Unknown option '--bogus'");
   expect(command.output().stderr).not.toContain(bugNotice);
 });
+
+it.skipIf(skipBrowserTests)(
+  "plays public video and resolves its poster under the build base",
+  async () => {
+    const { dir } = await fixture(onTestFinished, {
+      "slides/01-first.mdx":
+        '<Video src="/clip.mp4?preview" label="Clip" poster="/poster.svg" muted />',
+      "public/poster.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>',
+    });
+    await cp(repoPath("examples/parity/public/clip.mp4"), join(dir, "public/clip.mp4"));
+    const outDir = join(dir, "site");
+    await build(await loadDeck(dir), { outDir, base: "/talk/", ogImage: false });
+    const browser = await launchBrowser();
+    onTestFinished(() => browser.close());
+    const capture = await openBuiltDeck(browser, outDir, "/talk/", "?motion=instant#/1");
+    onTestFinished(capture.close);
+    const clip = capture.page.getByLabel("Clip", { exact: true });
+    expect(
+      await clip.evaluate((element: HTMLVideoElement) => [
+        new URL(element.currentSrc).pathname + new URL(element.currentSrc).search,
+        new URL(element.poster).pathname,
+        element.readyState >= element.HAVE_CURRENT_DATA,
+      ]),
+    ).toEqual(["/talk/clip.mp4?preview", "/talk/poster.svg", true]);
+  },
+);

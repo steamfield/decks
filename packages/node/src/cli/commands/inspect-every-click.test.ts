@@ -77,3 +77,52 @@ it("refuses a --slide past the last slide in decks shot's words", async () => {
     stderr: "decks inspect: Unknown slide 3. Use 1 through 2.\n",
   });
 });
+
+browserTest(
+  "inspects a prefixed build by its registered alias or directory",
+  { timeout: 90000 },
+  async () => {
+    const { dir } = await fixture(onTestFinished, {
+      "decks.json": JSON.stringify({ talk: { dir: "." } }),
+    });
+    const outDir = join(dir, "site");
+    await build(await loadDeck(dir), { outDir, base: "/talks/fall/", ogImage: false });
+    const inspectBuilt = (deck: string) => runDecks(dir, ["inspect", deck, "--built", "site"]);
+    expect(await inspectBuilt("talk")).toEqual({
+      code: 0,
+      stdout: "no layout findings in 1 slide\n",
+      stderr: "",
+    });
+    await build(await loadDeck(dir, "talk"), { outDir, base: "./", ogImage: false });
+    expect(await inspectBuilt(".")).toEqual({
+      code: 0,
+      stdout: "no layout findings in 1 slide\n",
+      stderr: "",
+    });
+  },
+);
+
+browserTest("rejects another deck's build before judging layout or motion", async () => {
+  const { dir } = await fixture(onTestFinished, {
+    "decks.json": JSON.stringify({ target: { dir: "." } }),
+  });
+  const other = await fixture(onTestFinished);
+  await build(await loadDeck(other.dir, "other"), {
+    outDir: join(other.dir, "site"),
+    ogImage: false,
+  });
+  for (const flag of ["--every-click", "--motion"]) {
+    const result = await runDecks(dir, [
+      "inspect",
+      "target",
+      "--built",
+      join(other.dir, "site"),
+      flag,
+    ]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("other");
+    expect(result.stderr).toContain("site");
+    expect(result.stderr).toContain("decks build target");
+  }
+});

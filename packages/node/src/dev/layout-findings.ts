@@ -1,13 +1,15 @@
 import type { Page } from "playwright-core";
 import { DeckError } from "./errors";
 
-interface LayoutFinding {
-  kind: "outside" | "clipped";
-  pixels: number;
-  side: "left" | "right" | "top" | "bottom";
-  selector: string;
-  excerpt: string;
-}
+type LayoutFinding =
+  | { kind: "image"; src: string }
+  | {
+      kind: "outside" | "clipped";
+      pixels: number;
+      side: "left" | "right" | "top" | "bottom";
+      selector: string;
+      excerpt: string;
+    };
 
 export async function layoutFindings(
   page: Page,

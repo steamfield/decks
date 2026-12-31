@@ -59,6 +59,9 @@ function expectCommand(line: string, requirePin: boolean) {
 }
 
 describe("every current command matches the CLI", () => {
+  it("gives the theme gallery a starter command that works on the published 1.6 CLI", () => {
+    expect(site.themeSwitch.command).toBe("bunx -p @steamfield/decks decks new my-talk");
+  });
   it("checks the guide, hero, every install tab and the setup file tree", () => {
     const files = new Set(shown.map((command) => command.file));
     for (const file of [

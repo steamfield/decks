@@ -215,3 +215,18 @@ it("prints a shell-safe next command for an alias containing spaces and quotes",
   ]);
   expect(stdout).toBe(`6\n${alias}`);
 });
+
+it.each([
+  ["talk", "other"],
+  ["extras", "demo"],
+])("refuses a registry collision for %s in %s before writing files", async (alias, directory) => {
+  const dir = await project();
+  expect((await run(dir, ["demo", "talk"])).code).toBe(0);
+  const before = await readFile(join(dir, "decks.json"), "utf8");
+  const result = await run(dir, [alias, directory]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("demo");
+  expect(result.stderr).toContain("decks/talk");
+  expect(await readFile(join(dir, "decks.json"), "utf8")).toBe(before);
+  expect(await readdir(join(dir, "decks"))).toEqual(["talk"]);
+});

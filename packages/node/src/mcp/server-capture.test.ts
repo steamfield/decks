@@ -50,3 +50,17 @@ describe.skipIf(skipBrowserTests)("screenshot_slide", () => {
     timeout,
   );
 });
+
+test("refuses a slide out of range in screenshot_slide's words", async () => {
+  const root = await folderWithDeck({});
+  const { call } = await connect(root);
+  const sentence = "Unknown slide 2. Use 1 through 1.";
+  expect(await call("screenshot_slide", { deck: "talk", slide: 2 })).toEqual({
+    isError: true,
+    text: expect.stringContaining(sentence),
+  });
+  expect(await call("review_slide", { deck: "talk", slide: 2 })).toEqual({
+    isError: true,
+    text: sentence,
+  });
+}, 60_000);

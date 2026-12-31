@@ -43,6 +43,9 @@ it.each([
   expect(result.context).toContain("slides/*.mdx");
   expect(result.context).toContain("layers/*.tsx");
   expect(result.context).not.toContain("slides.md");
+  expect(result.context).toContain("writing-slides/references/prose-patterns.md");
+  expect(result.context).toContain("deck-data/references/fact-check.md");
+  expect(result.context).not.toMatch(/fact-checking-a-deck|\.claude\/rules\//);
 });
 
 it.each([

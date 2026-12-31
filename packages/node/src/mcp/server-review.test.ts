@@ -152,6 +152,19 @@ async function reviewInProcess(files: Record<string, string>) {
 
 // Whichever test runs first also loads Vite, which is most of its time.
 describe.skipIf(skipBrowserTests)("review_slide", { timeout: 60_000 }, () => {
+  test("reports a broken visible image and keeps the captured frame", async () => {
+    const { isError, content } = await reviewInProcess({
+      "slides/02-map.mdx":
+        '<img src="/missing.svg" alt="Route map" />\n\n<img hidden src="/hidden.svg" alt="Hidden map" />',
+    });
+    expect(isError).toBe(false);
+    expect(content).toEqual([
+      "Slide 2, click 0 (arrival):",
+      expect.stringMatching(/^PNG /),
+      expect.stringMatching(/^1 problem\.[\s\S]*slide 2 click 0 .*missing\.svg/),
+    ]);
+  });
+
   test("returns an image at arrival and each click, then the findings of the same build, reporting each step", {
     timeout: fullReview,
   }, async () => {
@@ -277,17 +290,3 @@ describe.skipIf(skipBrowserTests)("review_slide", { timeout: 60_000 }, () => {
     expect(report).toContain(`decks inspect --every-click did not finish: ${cause}`);
   });
 });
-
-test("refuses a slide out of range in screenshot_slide's words", async () => {
-  const root = await folderWithDeck({});
-  const { call } = await connect(root);
-  const sentence = "Unknown slide 2. Use 1 through 1.";
-  expect(await call("screenshot_slide", { deck: "talk", slide: 2 })).toEqual({
-    isError: true,
-    text: expect.stringContaining(sentence),
-  });
-  expect(await call("review_slide", { deck: "talk", slide: 2 })).toEqual({
-    isError: true,
-    text: sentence,
-  });
-}, 60_000);
