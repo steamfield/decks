@@ -1,5 +1,7 @@
 # Themes
 
+Switching themes requires Decks 1.7.0 or later. With 1.6.0, use `decks new my-talk` to start a deck in the default style.
+
 A theme sets a deck's fonts, colours, slide layouts and motion. Name one in the deck's `theme.json`:
 
 ```json

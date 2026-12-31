@@ -64,8 +64,8 @@ export function Video(props: VideoProps): ReactElement {
       {/* biome-ignore lint/a11y/useMediaCaption: a deck's videos are demos with no captions track, a decision recorded in the plan. */}
       <video
         ref={video}
-        src={src}
-        poster={poster}
+        src={mediaPath(src)}
+        poster={poster && mediaPath(poster)}
         aria-label={label}
         playsInline
         preload={renderContext === "slide" ? "auto" : "metadata"}
@@ -87,6 +87,11 @@ export function Video(props: VideoProps): ReactElement {
       )}
     </div>
   );
+}
+
+// A leading slash names a file in this deck's public folder even on a nested deployment.
+function mediaPath(path: string): string {
+  return path.startsWith("/") && !path.startsWith("//") ? `.${path}` : path;
 }
 
 function PlayButton({ onPress }: { onPress: () => void }): ReactElement {

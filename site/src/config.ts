@@ -79,8 +79,8 @@ export const site = {
   themeSwitch: {
     heading: "Change one word in theme.json to restyle a whole deck.",
     lede: "The name after extends picks the theme. It sets the type, the colors, where things sit on each kind of slide and how they move.",
-    note: "Both decks here are built from the same slide files.",
-    command: run("bunx", "new my-talk --theme spot"),
+    note: "Both decks use the same slides. Switching themes requires Decks 1.7.0 or later.",
+    command: run("bunx", "new my-talk"),
     docs: { href: "/docs/themes/", label: "Choose a theme" },
     ownHeading: "Set your own colors and fonts on top",
     ownLede:

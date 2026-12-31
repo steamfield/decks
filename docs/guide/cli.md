@@ -2,6 +2,8 @@
 
 This page covers every `decks` command except `dev` and `build`: its flags, what it writes and when it fails.
 
+`new --theme`, `shot --live`, `film --seconds`, `stress` and `inspect --built` require Decks 1.7.0 or later. On 1.6.0, start with `decks new my-talk` and use the [1.6.0 CLI reference](https://github.com/steamfield/decks/blob/v1.6.0/docs/guide/cli.md).
+
 The `decks` command ships in `@steamfield/decks`. Run it from the directory that holds `decks.json` as `npx -p @steamfield/decks decks <command>`, or `bunx -p` with Bun. Keep the `-p` part, because `npx decks` alone fetches an unrelated package. `decks --help` lists the commands and `decks <command> --help` lists the flags of one.
 
 `decks dev` and `decks build` are in [getting-started.md](getting-started.md), `decks dev --live-term` is in [terminal.md](terminal.md) and `decks dev --remote` is in [presenting.md](presenting.md#remote-presenter). If you are a coding agent, start with [Working with an agent](agents.md#commands), which says which command answers which question.
@@ -20,7 +22,7 @@ Creates a deck under `decksDir` and registers it in `decks.json`, keeping every 
 | `--author` | The author's name, for the deck's config and cover. |
 | `--url` | The brand URL to add to `theme.json`. |
 
-The command writes nothing and fails if the alias is already registered or starts with `_`, if `dir` contains a slash or already exists, or if there is no theme with that name.
+The command writes nothing and fails if the alias is already registered or starts with `_`, if `dir` contains a slash or already exists, or if there is no theme with that name. An alias and another deck’s directory name must also differ.
 
 ## `decks check`
 
@@ -202,10 +204,12 @@ Builds the deck and reports text and elements that don't fit: each element whose
 | `--motion` | Report on movement instead of layout. Cannot be combined with `--every-click`, since it already covers every click. |
 | `--json` | With `--motion`, print the report as JSON. |
 | `--slide N` | Inspect only slide N. Works with every other flag. A number past the last slide fails as it does in `decks shot` (`Unknown slide 9. Use 1 through 8.`). |
-| `--built <dir>` | Inspect the folder `decks build` wrote instead of building the deck again. The folder is kept. After a change to the deck, build it again first. |
+| `--built <dir>` | Inspect the folder `decks build` wrote instead of building the deck again. Decks checks which deck the folder belongs to and serves it at the base used for the build. It leaves the folder untouched. Rebuild after editing the deck or if the build lacks identifying information. |
 | `--width`, `--height` | The viewport size. Default 1920 by 1080. |
 
-Each finding is one line with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines are printed per slide (per click with `--every-click`), but the summary counts all of them.
+A visible image that fails to load or decode gets a finding with its source. `review_slide` includes that finding with the screenshot.
+
+Each overflow finding is one line with the slide, its file, a short selector, the start of the text and the overflow in pixels. At most ten lines are printed per slide (per click with `--every-click`), but the summary counts all of them.
 
 Some things are never reported: screen-reader-only text, the inside of an SVG, `aria-hidden` decoration with no text, and anything cropped by an ancestor with `overflow: clip` (a `Camera` viewport, a text mask). Use `overflow: clip` when you crop something on purpose. Crops from `hidden`, `auto` and `scroll` are reported, so read each line before fixing it.
 

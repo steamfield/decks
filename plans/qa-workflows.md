@@ -22,15 +22,16 @@ Existing internal seams only. Use existing Vite hot updates, React lifecycle cle
 ## Phases
 
 ### Phase 1: Build, rehearse and inspect a portable talk
+Scaffold: 51495ac2790571ff37b68d62be9ce46d1a1ed8a4
 
 Demo: scaffold a conventional deck, edit the open presenter, inspect the deployed folder and compare MCP's verdict against a broken image.
 Test cases: add, edit and remove presenter cues without a reload or click change. Reject a different build in layout and motion, preserve alias/path reuse and use the build base. Show missing images in review while retaining a picture, ignore hidden images, attribute adjacent failures. Check both collision directions without writes, real hook references, starter contrast, video path under a prefix and stable site guidance.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | pending | | cues update in place |
-| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts | contracts, packages/node/src/dev/browser.ts | packages/node/src/cli/commands/inspect-every-click.test.ts | opus | pending | | artifact identity and base checked |
-| c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | pending | | accurate review diagnostics |
+| a | M | packages/node/src/dev/entry.ts, packages/node/src/dev/plugins.ts, packages/node/src/dev/virtual-modules.ts, packages/runtime/src/views/presenter-view.tsx, packages/runtime/src/views/presenter-view.test.tsx | contracts, packages/node/src/dev/plugins-slide-hmr.test.ts | e2e/editing.spec.ts | opus | running | deliver/qa-workflows-1a | cues update in place |
+| b | M | packages/node/src/cli/commands/inspect.ts, packages/node/src/dev/server.ts, packages/node/src/dev/built-deck.ts, packages/node/src/cli/registry.ts | contracts, packages/node/src/dev/browser.ts | packages/node/src/cli/commands/inspect-every-click.test.ts | opus | running | deliver/qa-workflows-1b | artifact identity and base checked |
+| c | M | packages/node/src/dev/layout-findings.ts, packages/node/src/dev/browser.ts, packages/node/src/mcp/review.ts, packages/node/src/mcp/review-report.ts | contracts, packages/node/src/cli/commands/inspect.ts | packages/node/src/mcp/server-review.test.ts | opus | running | deliver/qa-workflows-1c | accurate review diagnostics |
 
 #### Lane a brief
 
@@ -76,6 +77,8 @@ Test cases: add, edit and remove presenter cues without a reload or click change
 Base 13c3d7c9. The earlier manual review dropped the proposal to expand MCP guide access. Original checkout has unrelated AGENTS.md and .rr.yaml edits.
 
 Plan critique: moved #22 inline, separated capture errors from image diagnostics and kept standalone shot outside #21. Added the image contract before parallel work. Assigned artifact metadata to the build function and requested a lane review. Guarded presenter lazy loading. Moved the range test to the capture suite to stay below 300 lines. QA also covers the homepage, both collision orders, video under a subpath, prompt references and starter contrast. The project gate runs once at the end, so the final review starts on the integrated changes.
+
+Inline fixes verified with the published 1.6.0 starter command in a clean directory, real package scaffolding, nested video and poster loading, both registry collision directions, the hook, rendered credit contrast and an asynchronous exception from an adjacent slide. Preserve anonymous page errors with a neighbor caveat. The slide boundary reports its own file for React render failures.
 
 ## Follow-ups
 

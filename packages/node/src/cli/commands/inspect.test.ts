@@ -114,7 +114,8 @@ browserTest("reports a page error raised while measuring the slide", async () =>
   expect(result).toEqual({
     code: 1,
     stdout: "",
-    stderr: "decks inspect: Cannot capture slide 1 (01-first.mdx): Broken during measurement\n",
+    stderr:
+      "decks inspect: Cannot capture slide 1 (01-first.mdx): Broken during measurement\nThis page error may come from a mounted neighbor.\n",
   });
 });
 
@@ -132,4 +133,24 @@ browserTest("names the neighbour that threw while capturing a healthy slide", as
   expect(result.stderr).toContain("02-body.mdx");
   expect(result.stderr).toContain("03-end.mdx");
   expect(result.stderr).toContain("Missing closing copy");
+});
+
+browserTest("distinguishes a page exception from a failure in the requested file", async () => {
+  const result = await inspect(
+    {
+      "slides/02-body.mdx": "# Body",
+      "slides/03-end.mdx": "<ClosingMessage />",
+      "components/ClosingMessage.tsx": `
+        import { useEffect } from "react"
+        export function ClosingMessage() {
+          useEffect(() => { queueMicrotask(() => { throw new Error("Missing closing copy") }) }, [])
+          return null
+        }
+      `,
+    },
+    ["--slide", "2"],
+  );
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("Missing closing copy");
+  expect(result.stderr).toContain("mounted neighbor");
 });

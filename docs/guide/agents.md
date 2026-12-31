@@ -58,6 +58,8 @@ npx -p @steamfield/decks decks check
 
 `bunx -p` works the same way, and `--help` lists the commands. Keep the `-p @steamfield/decks` part: `npx decks` fetches an unrelated package with that name. The rest of this guide writes the command as `decks` for short.
 
+The live scene commands `shot --live`, `film --seconds` and `stress` require Decks 1.7.0 or later. On 1.6.0, use `decks dev` to watch the scene.
+
 | When the agent needs to | It runs |
 | --- | --- |
 | Start a talk | `decks new <alias>`, with `--story` for a story deck |

@@ -200,9 +200,17 @@ async function inspectSlide(
           capture?.errors.join("; ") || (cause instanceof Error ? cause.message : String(cause));
         const prefix = `Cannot capture ${preview.outDir}: `;
         const detail = message.startsWith(prefix) ? message.slice(prefix.length) : message;
-        report.error = new DeckError(`Cannot capture ${label}: ${detail}`, undefined, undefined, {
-          cause,
-        });
+        const origin = capture?.uncaught.length
+          ? "\nThis page error may come from a mounted neighbor."
+          : "";
+        report.error = new DeckError(
+          `Cannot capture ${label}: ${detail}${origin}`,
+          undefined,
+          undefined,
+          {
+            cause,
+          },
+        );
         return report;
       }
     }

@@ -1,6 +1,6 @@
 import { constants, existsSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { THEME_NAMES } from "@react-decks/core";
 import { defineCommand } from "citty";
@@ -58,6 +58,13 @@ export const newDeck = defineCommand({
       const registry = await readRegistry();
       if (registry.decks.some((deck) => deck.alias === alias))
         throw new DeckError(`Alias "${alias}" is already registered.`);
+      const collision = registry.decks.find(
+        (deck) => deck.alias === dir || basename(deck.dir) === alias,
+      );
+      if (collision)
+        throw new DeckError(
+          `Name "${collision.alias === dir ? dir : alias}" conflicts with ${collision.alias} -> ${collision.dir}. Choose another ${collision.alias === dir ? "directory" : "alias"}.`,
+        );
       const deckDir = join(registry.defaults.decksDir, dir);
       if (existsSync(deckDir))
         throw new DeckError(`${deckDir} already exists. Choose another directory.`);

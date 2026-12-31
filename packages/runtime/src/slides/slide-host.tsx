@@ -103,7 +103,11 @@ export function SlideHost({
             renderedClick,
           ]}
           onReset={() => setComponentStack(undefined)}
-          onError={(_error, info) => setComponentStack(info.componentStack)}
+          onError={(error, info) => {
+            // A neighbouring slide can fail while the browser is capturing the active one.
+            console.error(`Slide ${no} (${value.meta.file}) failed to render`, error);
+            setComponentStack(info.componentStack);
+          }}
           fallbackRender={({ error }) => (
             <>
               <ReloadFailedSlide />

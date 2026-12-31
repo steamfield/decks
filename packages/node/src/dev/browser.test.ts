@@ -280,13 +280,15 @@ it.skipIf(skipBrowserTests)(
     onTestFinished(() => browser.close());
     const capture = await openBuiltDeck(browser, outDir, "/talk/", "?motion=instant#/1");
     onTestFinished(capture.close);
-    const clip = capture.page.getByLabel("Clip", { exact: true });
     expect(
-      await clip.evaluate(`element => [
-        new URL(element.currentSrc).pathname + new URL(element.currentSrc).search,
-        new URL(element.poster).pathname,
-        element.readyState >= element.HAVE_CURRENT_DATA,
-      ]`),
+      await capture.page.evaluate(`(() => {
+        const clip = document.querySelector("video");
+        return [
+          new URL(clip.currentSrc).pathname + new URL(clip.currentSrc).search,
+          new URL(clip.poster).pathname,
+          clip.readyState >= clip.HAVE_CURRENT_DATA,
+        ];
+      })()`),
     ).toEqual(["/talk/clip.mp4?preview", "/talk/poster.svg", true]);
   },
 );

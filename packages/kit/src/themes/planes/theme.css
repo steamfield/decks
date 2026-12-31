@@ -490,6 +490,11 @@
   color: var(--od-canvas);
 }
 
+/* The last plane extends under the credit. Keep the lettering legible on violet. */
+[data-deck-slide]:has(> .od-slide > :is(ul, ol).od-body:last-child) .rd-credit {
+  opacity: 1;
+}
+
 /* ── Kit pieces ── */
 [data-deck-slide] .od-brand-name {
   font-size: var(--od-type-small);

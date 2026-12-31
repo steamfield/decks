@@ -166,6 +166,8 @@ Press `k` to play or pause it. You can also control it from the presenter window
 
 A viewer whose system asks for reduced motion gets a "Play video" button instead of autoplay. With `?motion=instant` in the URL, the video never starts.
 
+In `<Video>`, both `/launch.mp4` and `launch.mp4` refer to the deck's own `public/launch.mp4`, even when you serve the deck under a path like `/talks/spring/`. The same rule applies to `poster`. For plain HTML elements such as `<img>`, use relative paths like `src="map.svg"` on a nested site.
+
 A literal `src` with no file under `public/` fails `decks dev`, `decks build` and `decks check` with the slide's file and line. An invalid prop (an empty `label`, `start` after `end`, a `start` past the file's length) shows an error on the slide.
 
 `decks export --html` inlines the video into the single file, and warns when the videos it inlines add up to more than 50 MB.

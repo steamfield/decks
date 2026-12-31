@@ -846,7 +846,7 @@ A 3D scene, a simulation or a shader background has more to handle, because it c
 - Two ways in. Pressing to a click and opening the deck there have to end in the same picture.
 - Leaving. Stop the loop when the slide isn't active, and either free the context or keep the scene for the next slide that uses it. A browser allows about sixteen contexts on a page.
 
-`decks stress` shows you the scene reached by a press and by opening it there, without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
+In Decks 1.7.0 and later, `decks stress` shows you the scene reached by a press and by opening it there, without WebGL, with its context lost, on a slow load, in a hidden window, on a slow machine and at other window sizes. For the rest, look at the overview and at `decks inspect --every-click`, film the deck with `decks film --all`, and go back and forth in `decks dev`. The commands work on any canvas. See the [CLI reference](cli.md).
 
 ### `useLiveCanvas`
 
