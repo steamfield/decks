@@ -172,7 +172,7 @@ interface Case {
   findings: Awaited<ReturnType<typeof layoutFindings>>;
 }
 
-type Finding = Case["findings"][number];
+type Finding = Exclude<Case["findings"][number], { kind: "image" }>;
 const outside = (pixels: number, side: Finding["side"], selector: string, excerpt: string) =>
   ({ kind: "outside", pixels, side, selector, excerpt }) satisfies Finding;
 const clipped = (pixels: number, side: Finding["side"], selector: string, excerpt: string) =>
