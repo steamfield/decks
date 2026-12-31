@@ -33,6 +33,9 @@ import { manifestModule, notesModule } from "./virtual-modules";
 
 const prefix = "virtual:react-decks/";
 
+/** Longer than the 50 ms in which Vite's file watcher drops a second change to the same file. */
+const MISSED_SAVE_MS = 75;
+
 /** Whether a `vite.server.host` value binds the dev server to loopback only. */
 const isLoopback = (host: string) =>
   host === "localhost" || host === "::1" || (isIP(host) === 4 && host.startsWith("127."));
@@ -70,6 +73,24 @@ export function createDeckPlugins(
       if (cause instanceof DeckError) failures.set(file, cause);
       throw cause;
     }
+  };
+  const saveChecks = new Map<string, ReturnType<typeof setTimeout>>();
+  const stopSaveChecks = () => {
+    for (const timer of saveChecks.values()) clearTimeout(timer);
+    saveChecks.clear();
+  };
+  // Reads the slide once more after the watcher's quiet window, and reports a save it dropped.
+  const checkForMissedSave = (server: ViteDevServer, file: string, seen: string) => {
+    if (closing) return;
+    clearTimeout(saveChecks.get(file));
+    const timer = setTimeout(async () => {
+      // A slide deleted in the meantime has its own unlink event.
+      const source = await readSource(file).catch(() => seen);
+      if (saveChecks.get(file) !== timer) return;
+      saveChecks.delete(file);
+      if (source !== seen) server.watcher.emit("change", file);
+    }, MISSED_SAVE_MS);
+    saveChecks.set(file, timer);
   };
   let metadata = new Map<string, string>();
   let componentsCode: string | undefined;
@@ -344,6 +365,7 @@ export function createDeckPlugins(
     },
     closeBundle() {
       clearTimeout(reloadTimer);
+      stopSaveChecks();
       changedModules.clear();
     },
     async hotUpdate(context) {
@@ -400,12 +422,14 @@ export function createDeckPlugins(
         if (parent !== `${deckDir}/slides` || !file.endsWith(".mdx") || context.type !== "update")
           return;
         const key = file.slice(deckDir.length + 1);
+        const source = await readChangedSource(file);
+        checkForMissedSave(context.server, file, source);
         const {
           clicks: total,
           composition,
           fingerprint: next,
         } = readSlide(
-          await readChangedSource(file),
+          source,
           file,
           totals.get(key),
           motionNames,
@@ -496,6 +520,7 @@ export function createDeckPlugins(
       closing = true;
       await configRestart.stop();
       clearTimeout(reloadTimer);
+      stopSaveChecks();
       changedModules.clear();
     },
   };
