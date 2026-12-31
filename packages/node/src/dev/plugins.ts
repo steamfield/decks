@@ -85,7 +85,11 @@ export function createDeckPlugins(
     clearTimeout(saveChecks.get(file));
     const timer = setTimeout(async () => {
       // A slide deleted in the meantime has its own unlink event.
-      const source = await readSource(file).catch(() => seen);
+      const source = await readSource(file).catch((error: unknown) => {
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
+          server.config.logger.error(`Cannot recheck ${file}: ${String(error)}`);
+        return seen;
+      });
       if (saveChecks.get(file) !== timer) return;
       saveChecks.delete(file);
       if (source !== seen) server.watcher.emit("change", file);
