@@ -79,10 +79,18 @@ export async function startPreview(outDir: string, base: string) {
   return { url, outDir, base, close: () => server.close() };
 }
 
+/** Keeps the URL of every `<img>` that fails, even one the slide has since removed or replaced. */
+const recordFailedImages = `window.__decksFailedImages = [];
+window.addEventListener("error", ({ target }) => {
+  if (target instanceof HTMLImageElement) window.__decksFailedImages.push(target.currentSrc);
+}, true);`;
+
 /**
  * Opens `path` on a running preview. The page is loaded but not waited on; `beforeLoad` runs
  * before navigation (to install a clock, say). `errors` collects page errors and console errors
- * as they happen, and `uncaught` the page errors alone. `close()` closes the page; the preview stays up for the next one.
+ * as they happen, and `uncaught` the page errors alone. `errorsBesidesImages()` leaves out the
+ * failed loads of `<img>` elements, for a caller that reports those as layout findings.
+ * `close()` closes the page; the preview stays up for the next one.
  */
 export async function openPreviewPage(
   browser: Browser,
@@ -96,6 +104,8 @@ export async function openPreviewPage(
     const errors: string[] = [];
     const warnings: string[] = [];
     const uncaught: string[] = [];
+    /** The URL behind a console error, by the error's index in `errors`. */
+    const errorUrls = new Map<number, string>();
     if (/^https?:\/\//.test(base)) {
       const assets = new URL(base);
       const local = new URL(url);
@@ -120,11 +130,13 @@ export async function openPreviewPage(
       uncaught.push(error.message);
     });
     page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
+      if (message.type() === "error")
+        errorUrls.set(errors.push(message.text()) - 1, message.location().url);
       // Chrome's own notes on how the scene uses the GPU come and go, and say nothing of the slide.
       if (message.type() === "warning" && !message.text().includes("GL Driver Message"))
         warnings.push(message.text());
     });
+    await page.addInitScript(recordFailedImages);
     await beforeLoad?.(page);
     // An exception before mount means window.__deck never appears; fail with it, not a timeout.
     const startupError = new Promise<never>((_, reject) =>
@@ -141,7 +153,14 @@ export async function openPreviewPage(
     const ready = page.waitForFunction("window.__deck !== undefined");
     ready.catch(() => {});
     await Promise.race([ready, startupError]);
-    return { page, errors, warnings, uncaught, close: () => page.close() };
+    const errorsBesidesImages = async () => {
+      const failedImages = new Set(await page.evaluate<string[]>("window.__decksFailedImages"));
+      return errors.filter((_, index) => {
+        const url = errorUrls.get(index);
+        return !url || !failedImages.has(url);
+      });
+    };
+    return { page, errors, errorsBesidesImages, warnings, uncaught, close: () => page.close() };
   } catch (cause) {
     await page.close();
     throw cause;

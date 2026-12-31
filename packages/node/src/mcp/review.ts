@@ -176,9 +176,10 @@ async function serveBuild(
 
 /**
  * Opens click `click` of `slide` on a fresh page of a running preview, waits for it to settle
- * and returns it as a PNG. The page closes either way.
+ * and returns it as a PNG. The page closes either way. An image that fails to load stays in the
+ * picture, because inspect names it in the same report.
  *
- * @throws {DeckError} When the page logs an error before it settles, or does not settle.
+ * @throws {DeckError} When the page logs any other error before it settles, or does not settle.
  */
 async function shootClick(
   browser: Browser,
@@ -187,9 +188,15 @@ async function shootClick(
   click: number,
 ): Promise<Buffer> {
   const path = `?motion=instant#/${slide}?clicks=${click}`;
-  const { page, errors, close } = await openPreviewPage(browser, preview, path, imageSize);
+  const { page, errorsBesidesImages, close } = await openPreviewPage(
+    browser,
+    preview,
+    path,
+    imageSize,
+  );
   try {
     await waitForCapture(page);
+    const errors = await errorsBesidesImages();
     if (errors.length)
       throw new DeckError(`Cannot capture slide ${slide} click ${click}: ${errors.join("; ")}`);
     return await page.screenshot({ type: "png" });
