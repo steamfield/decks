@@ -54,7 +54,9 @@ Put it around everything on a slide, and use it on every slide of a talk or
 on none, since a single moving slide looks like a mistake. Keep the default
 size unless the user asks for more. Look at the close pose of each slide for
 text near an edge. In a scene with its own camera, call `useDrift` and run
-the move there.
+the move there. If that scene stays up across slides, go on from where the
+camera is at the same slow speed. Don't catch up to the next slide's `from`,
+which shows as a quick zoom on every slide change.
 
 ## ShapeMorph
 

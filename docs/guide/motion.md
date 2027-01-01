@@ -848,7 +848,7 @@ const poseAt = createDrift(path);
 const { zoom, x, y } = poseAt(secondsOnThisSlide);
 ```
 
-The range takes `wide` and `close` (the two zooms), `pan` (how far the close pose leans, `[x, y]`), `seconds`, `easeIn` and `easeOut`. For a slide number of your own, `driftFor(slide, range)` gives the same path without a hook. When one scene stays up across slides, blend from the old pose to the new slide's, or the picture jumps. `examples/agent-experience/scene/camera.ts` does this.
+The range takes `wide` and `close` (the two zooms), `pan` (how far the close pose leans, `[x, y]`), `seconds`, `easeIn` and `easeOut`. For a slide number of your own, `driftFor(slide, range)` gives the same path without a hook. When one scene stays up across slides, begin each slide's move from where the camera is and head for its `to`, no faster than the move itself. Starting at `from` makes the picture jump, and catching up to it in a second or two shows as a quick zoom on every slide change. `examples/agent-experience/scene/camera.ts` does this.
 
 ## `ShapeMorph`
 

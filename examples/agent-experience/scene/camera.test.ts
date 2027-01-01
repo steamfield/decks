@@ -14,22 +14,36 @@ it("is where the slide's move starts on the first frame of the talk", () => {
   expect(camera.step(0)).toEqual(path.from);
 });
 
-it("gets from one slide's move onto the next without a jump, and then follows it", () => {
+it.each([1, 5, 20, 45, 90])(
+  "moves no faster than a slide's own move when slides change every %i seconds",
+  (held) => {
+    const own = createCamera();
+    own.follow(driftFor(1));
+    const fastest = (poses: { zoom: number; x: number; y: number }[], key: "zoom" | "x" | "y") =>
+      Math.max(...poses.slice(1).map((pose, k) => Math.abs(pose[key] - (poses[k]?.[key] ?? 0))));
+    const alone = run(own, 60);
+    const camera = createCamera();
+    const talk = Array.from({ length: 9 }, (_, k) => {
+      camera.follow(driftFor(k + 1));
+      return run(camera, held);
+    }).flat();
+    for (const key of ["zoom", "x", "y"] as const)
+      expect(fastest(talk, key)).toBeLessThanOrEqual(fastest(alone, key) + 1e-9);
+  },
+);
+
+it("heads the other way from where the last slide got to, and turns back at the end", () => {
   const camera = createCamera();
   camera.follow(driftFor(1));
-  const before = run(camera, 10).slice(-1);
-  const next = driftFor(4);
-  camera.follow(next);
-  const joining = [...before, ...run(camera, 2.2)];
-  // 30 pixels over 2.2 seconds: a frame is at most a few hundredths of the way.
-  for (const [frame, pose] of joining.slice(1).entries()) {
-    expect(Math.abs(pose.x - (joining[frame]?.x ?? 0))).toBeLessThan(2);
-    expect(Math.abs(pose.y - (joining[frame]?.y ?? 0))).toBeLessThan(2);
-    expect(Math.abs(pose.zoom - (joining[frame]?.zoom ?? 0))).toBeLessThan(0.005);
-  }
-  const arrived = run(camera, 57.8).at(-1);
-  expect(arrived?.zoom).toBeCloseTo(next.to.zoom, 6);
-  expect(arrived?.x).toBeCloseTo(next.to.x, 6);
+  const left = run(camera, 20).at(-1)?.zoom ?? 0;
+  camera.follow(driftFor(2));
+  const out = run(camera, 60).map(({ zoom }) => zoom);
+  expect(out[0]).toBeCloseTo(left, 3);
+  const end = out.indexOf(Math.min(...out));
+  expect(out[end]).toBeCloseTo(1, 4);
+  expect(end).toBeGreaterThan(0);
+  expect(out.at(-1)).toBeGreaterThan(1.01);
+  expect(Math.max(...out)).toBeLessThanOrEqual(1.05);
 });
 
 it("goes on from where the still is when it takes over from one, to where the slide was headed", () => {
@@ -39,7 +53,8 @@ it("goes on from where the still is when it takes over from one, to where the sl
   const still = { zoom: 1.01, x: 5, y: 2 };
   camera.land(still);
   expect(camera.step(0)).toEqual(still);
-  const arrived = run(camera, 60).at(-1);
+  // The still is a sixth of the way down, so five sixths of the minute are left.
+  const arrived = run(camera, 50).at(-1);
   expect(arrived?.zoom).toBeCloseTo(path.to.zoom, 6);
   expect(arrived?.y).toBeCloseTo(path.to.y, 6);
 });
