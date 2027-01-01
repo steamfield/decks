@@ -23,9 +23,8 @@ type DriftProps = Partial<DriftPath> & { readonly children?: ReactNode };
 export function useDrift(range?: DriftRange): DriftPath | undefined {
   const { no } = useSlide();
   const on = useDriftOn();
-  // A range written inline is a new object on every render.
-  const key = JSON.stringify(range ?? {});
-  return useMemo(() => (on ? driftFor(no, JSON.parse(key)) : undefined), [on, no, key]);
+  const path = useSame(driftFor(no, range));
+  return on ? path : undefined;
 }
 
 /**
@@ -41,11 +40,10 @@ export function Drift({ from, to, seconds, easeIn, easeOut, children }: DriftPro
   const layer = useRef<HTMLDivElement>(null);
   /** Seconds into the round trip. It outlives the effect, so a slide that is called back carries on. */
   const elapsed = useRef(0);
-  const times = driftFor(no, { seconds, easeIn, easeOut });
-  // Poses written inline are new objects on every render.
-  const key = JSON.stringify(from && to ? { ...times, from, to } : times);
-  const poseAt = useMemo(() => createDrift(JSON.parse(key)), [key]);
-  const round = 2 * times.seconds;
+  const own = driftFor(no, { seconds, easeIn, easeOut });
+  const path = useSame(from && to ? { ...own, from, to } : own);
+  const poseAt = useMemo(() => createDrift(path), [path]);
+  const round = 2 * path.seconds;
 
   // A slide on its way out holds its pose, and one off screen waits in its first.
   useLayoutEffect(() => {
@@ -87,11 +85,28 @@ export function Drift({ from, to, seconds, easeIn, easeOut, children }: DriftPro
   return (
     <div
       ref={layer}
+      data-deck-drifting=""
       // Its own layer, so type glides by fractions of a pixel instead of being set again each frame.
       style={{ width: "100%", height: "100%", willChange: on ? "transform" : undefined }}
     >
       {children}
     </div>
+  );
+}
+
+/** The path from the render before when nothing in it has changed: one written inline is always new. */
+function useSame({ from, to, seconds, easeIn, easeOut }: DriftPath): DriftPath {
+  const [fromZoom, fromX, fromY] = [from.zoom, from.x, from.y];
+  const [toZoom, toX, toY] = [to.zoom, to.x, to.y];
+  return useMemo(
+    () => ({
+      from: { zoom: fromZoom, x: fromX, y: fromY },
+      to: { zoom: toZoom, x: toX, y: toY },
+      seconds,
+      easeIn,
+      easeOut,
+    }),
+    [fromZoom, fromX, fromY, toZoom, toX, toY, seconds, easeIn, easeOut],
   );
 }
 

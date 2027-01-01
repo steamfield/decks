@@ -7,8 +7,13 @@ import { figurePose, typeOffset } from "./timing";
 export function displacement(el: Element, scale: number) {
   const matrix =
     el instanceof SVGGraphicsElement && el.ownerSVGElement ? el.getScreenCTM()?.inverse() : null;
+  // Inside a `Drift` a pixel of the element's own is bigger or smaller than one of the slide's.
+  const layer = el.closest<HTMLElement>("[data-deck-drifting]");
+  const zoom = layer ? layer.getBoundingClientRect().width / layer.offsetWidth / scale : 1;
   return (x: number, y: number) =>
-    matrix ? new DOMPoint(x * scale, y * scale, 0, 0).matrixTransform(matrix) : { x, y };
+    matrix
+      ? new DOMPoint(x * scale, y * scale, 0, 0).matrixTransform(matrix)
+      : { x: x / zoom, y: y / zoom };
 }
 
 function lineFraction({ el, box }: Piece) {

@@ -803,7 +803,7 @@ Props: `stops`, `at`, `children`.
 </Drift>
 ```
 
-With no props, slides take turns. An odd slide starts as it's laid out and goes in to 1.05 times its size over a minute. An even slide starts close and comes back out. Each pair of slides leans toward a different corner, by up to 24px across and 12px down. At the end of the minute the slide turns back, so it never goes further than that however long it's up. A click doesn't start it over.
+With no props, slides take turns. An odd slide starts as it's laid out and goes in to 1.05 times its size over a minute. An even slide starts close and comes back out. The close end leans toward a corner, by 24px across and 12px down, and no two slides in a row pan the same way. At the end of the minute the slide turns back, so it never goes further than that however long it's up. A click doesn't start it over.
 
 Props:
 
@@ -811,8 +811,8 @@ Props:
 | --- | --- | --- |
 | `from`, `to` | from the slide's number | The two poses, each `{ zoom, x, y }`. `zoom` is a multiple of the slide's size, and `x` and `y` are slide pixels to the right and down. Give both or neither. |
 | `seconds` | 60 | The time from one pose to the other. Coming back takes as long. |
-| `easeIn` | 3 | Seconds to get up to speed, at the start and after each turn. |
-| `easeOut` | 45 | Seconds to slow down before each turn. `easeIn` and `easeOut` together fit in `seconds`. |
+| `easeIn` | 5% of `seconds` | Seconds to get up to speed, at the start and after each turn. |
+| `easeOut` | 75% of `seconds` | Seconds to slow down before each turn. `easeIn` and `easeOut` together have to fit in `seconds`. |
 
 To choose the direction yourself, here to end on something in the top right:
 

@@ -8,13 +8,14 @@ const JOIN = 2.2;
 export interface Camera {
   /** Begins a slide's move from wherever the camera is, or brings it to rest when there is none. */
   follow(path: DriftPath | undefined): void;
-  /** Starts the move over with nothing to make up: the slide's own still was on screen. */
-  land(): void;
+  /** Takes the move over from the slide's own still, which has got as far as `still`. */
+  land(still: DriftPose): void;
   /** Moves on by `seconds` and returns where the camera is. */
   step(seconds: number): DriftPose;
 }
 
 export function createCamera(): Camera {
+  let path: DriftPath | undefined;
   let poseAt: (elapsed: number) => DriftPose = () => STILL;
   let elapsed = 0;
   let shown: DriftPose | undefined;
@@ -22,14 +23,16 @@ export function createCamera(): Camera {
   let behind = { zoom: 0, x: 0, y: 0 };
 
   return {
-    follow(path) {
+    follow(next) {
+      path = next;
       poseAt = path ? createDrift(path) : () => STILL;
       elapsed = 0;
       const start = poseAt(0);
       const from = shown ?? start;
       behind = { zoom: from.zoom - start.zoom, x: from.x - start.x, y: from.y - start.y };
     },
-    land() {
+    land(still) {
+      if (path) poseAt = createDrift({ ...path, from: still });
       elapsed = 0;
       behind = { zoom: 0, x: 0, y: 0 };
     },

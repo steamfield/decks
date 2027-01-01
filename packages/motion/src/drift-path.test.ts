@@ -11,23 +11,34 @@ const across: DriftPath = {
   easeOut: 20,
 };
 
-it("slides take turns going in and coming out, and each pair leans to another corner", () => {
-  const poses = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((slide) => {
-    const { from, to } = driftFor(slide);
-    return [from, to];
-  });
+it("slides take turns going in and coming out, and no two in a row pan the same way", () => {
   const near = (x: number, y: number) => ({ zoom: 1.05, x, y });
-  expect(poses).toEqual([
+  const moves = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((slide) => driftFor(slide));
+  expect(moves.map(({ from, to }) => [from, to])).toEqual([
     [still, near(24, 12)],
     [near(24, 12), still],
-    [still, near(-24, -12)],
-    [near(-24, -12), still],
     [still, near(-24, 12)],
     [near(-24, 12), still],
+    [still, near(-24, -12)],
+    [near(-24, -12), still],
     [still, near(24, -12)],
     [near(24, -12), still],
     [still, near(24, 12)],
   ]);
+  const pans = moves.map(({ from, to }) => `${to.x - from.x}, ${to.y - from.y}`);
+  for (const [slide, pan] of pans.slice(1).entries()) expect(pan).not.toBe(pans[slide]);
+});
+
+it.each([
+  [{}, 3, 45],
+  [{ seconds: 20 }, 1, 15],
+  [{ easeIn: 40 }, 40, 20],
+  [{ easeOut: 60 }, 0, 60],
+  [{ seconds: 20, easeIn: 0, easeOut: 2 }, 0, 2],
+])("gives %o eases that fit its time", (range, easeIn, easeOut) => {
+  const path = driftFor(1, range);
+  expect(path).toMatchObject({ easeIn, easeOut });
+  expect(createDrift(path)(path.seconds)).toEqual(path.to);
 });
 
 it("a range sets how far the move goes and how long it takes", () => {

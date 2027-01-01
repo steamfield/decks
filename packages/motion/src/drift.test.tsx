@@ -116,3 +116,10 @@ it("throws when only one of its two poses is given", async () => {
   const view = await setupMotion(() => <Drift to={path.to} />, { error: true });
   expect(view.errors).toEqual([new Error("Drift needs both from and to, or neither.")]);
 });
+
+it("names a time that can't be used as it was given", async () => {
+  const view = await setupMotion(() => <Drift seconds={Number.POSITIVE_INFINITY} />, {
+    error: true,
+  });
+  expect(view.errors).toEqual([new Error("Drift seconds must be above 0, got Infinity")]);
+});

@@ -7,7 +7,7 @@
  * the floor and where the haze lights up. Words painted across a hole are flush with the wall's face
  * and keep light out of the room: a second drawing, `uPassing`, is the holes less those words.
  */
-import { PAGE, REGION } from "../scene";
+import { AHEAD, PAGE, REGION } from "../scene";
 
 const float = (n: number) => n.toFixed(1);
 
@@ -39,7 +39,7 @@ const float DEEP = 2600.0;   // how far into the room light is followed
 const vec2 PAGE = vec2(${float(PAGE.width)}, ${float(PAGE.height)});
 const vec4 REGION = vec4(${float(REGION.x)}, ${float(REGION.y)}, ${float(REGION.width)}, ${float(REGION.height)});
 const float ABOVE = ${float(REGION.y + 10)}; // higher than this no hole can be
-const vec2 AHEAD = vec2(960.0, 430.0);
+const vec2 AHEAD = vec2(${float(AHEAD.x)}, ${float(AHEAD.y)});
 /** Sunlight falling square on a surface, for each unit of the sun's colour. */
 const float SUN = 12.0;
 const float SKY = 3.2;

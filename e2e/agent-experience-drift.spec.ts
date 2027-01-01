@@ -1,0 +1,124 @@
+/** The agent-experience deck's slow camera move, in the live room and on the stills behind it. */
+import { expect, type Page } from "@playwright/test";
+import { loadDeck } from "@steamfield/decks/node";
+import { test as base } from "./fixtures/deck.fixture";
+import { deckServer } from "./fixtures/deck-server";
+
+declare global {
+  interface Window {
+    /** The zoom and the offset across of each frame the room drew. */
+    drawn?: { zoom: number; x: number }[];
+  }
+}
+
+const test = base.extend<object, { url: string }>({
+  // The room is drawn without a GPU on CI, and a small one leaves less for the next test to wait on.
+  viewport: { width: 640, height: 360 },
+  url: [
+    async ({ browser }, use) => {
+      const deck = await loadDeck("examples/agent-experience");
+      const htmlAttrs = { ...deck.config.htmlAttrs, "data-deck-drift": "on" };
+      const moving = { ...deck, config: { ...deck.config, htmlAttrs } };
+      const server = await deckServer(browser, moving, "?motion=instant");
+      await use(server.url);
+      await server.close();
+    },
+    { scope: "worker" },
+  ],
+});
+
+/** Keeps what the room draws each frame, and skips the shading, which takes seconds without a GPU. */
+async function recordRoom(page: Page) {
+  await page.addInitScript(() => {
+    const drawn: { zoom: number; x: number }[] = [];
+    window.drawn = drawn;
+    const names = new WeakMap<WebGLUniformLocation, string>();
+    const gl = WebGL2RenderingContext.prototype;
+    const { getUniformLocation, uniform1f, uniform4f } = gl;
+    let x = 0;
+    gl.drawArrays = () => {};
+    gl.getUniformLocation = function (program, name) {
+      const location = getUniformLocation.call(this, program, name);
+      if (location) names.set(location, name);
+      return location;
+    };
+    gl.uniform4f = function (location, ...values) {
+      if (location && names.get(location) === "uView") x = values[1];
+      uniform4f.call(this, location, ...values);
+    };
+    gl.uniform1f = function (location, value) {
+      if (location && names.get(location) === "uZoom") drawn.push({ zoom: value, x });
+      uniform1f.call(this, location, value);
+    };
+  });
+}
+const lastDrawn = (page: Page) => page.evaluate(() => window.drawn?.at(-1));
+const stillZoom = (page: Page) =>
+  page
+    .locator("[data-deck-active] [data-deck-drifting]")
+    .evaluate((layer) => new DOMMatrix(getComputedStyle(layer).transform).a);
+
+test("the live room goes in on one slide and comes back out on the next", async ({
+  page,
+  motionClock,
+  url,
+}) => {
+  await recordRoom(page);
+  await page.goto(`${url}#/3`);
+  await expect(page.locator("canvas")).toBeVisible();
+  await motionClock.pauseAt();
+  const before = await lastDrawn(page);
+  await motionClock.step(8_000);
+  const near = await lastDrawn(page);
+  expect(near?.zoom).toBeGreaterThan((before?.zoom ?? 2) + 0.004);
+  expect(near?.x).not.toBe(before?.x);
+  await page.keyboard.press("End");
+  // The room takes up to 2.2 seconds to get onto the next slide's move.
+  await motionClock.step(3_000);
+  const arrived = await lastDrawn(page);
+  await motionClock.step(5_000);
+  const later = await lastDrawn(page);
+  expect(later?.zoom).toBeLessThan((arrived?.zoom ?? 0) - 0.004);
+  expect(later?.x).not.toBe(arrived?.x);
+});
+
+test("a room that opens late takes the picture over where its still has got to", async ({
+  page,
+  motionClock,
+  url,
+}) => {
+  await recordRoom(page);
+  // Its pictures would time out when the clock jumps, and its fonts don't.
+  const fonts = Promise.withResolvers<void>();
+  await page.route(/\.woff2/, async (route) => {
+    await fonts.promise;
+    await route.continue();
+  });
+  await page.goto(`${url}#/1`);
+  await expect(page.locator("[data-deck-active] img")).toHaveCSS("opacity", "1");
+  await motionClock.pauseAt();
+  await motionClock.step(15_000);
+  const still = await stillZoom(page);
+  expect(still).toBeGreaterThan(0.99);
+  fonts.resolve();
+  await expect(async () => {
+    await motionClock.step(50);
+    expect(await page.evaluate(() => window.drawn?.length)).toBeGreaterThan(0);
+  }).toPass();
+  const first = await page.evaluate(() => window.drawn?.[0]?.zoom);
+  expect(first).toBeGreaterThanOrEqual(still - 0.0005);
+  expect(first).toBeLessThan(still + 0.005);
+});
+
+test("without WebGL the stills move instead", async ({ page, motionClock, url }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "WebGL2RenderingContext");
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto(`${url}#/1`);
+  await expect(page.locator("[data-deck-active] img")).toHaveCSS("opacity", "1");
+  await motionClock.pauseAt();
+  const before = await stillZoom(page);
+  await motionClock.step(20_000);
+  expect(await stillZoom(page)).toBeGreaterThan(before + 0.01);
+});

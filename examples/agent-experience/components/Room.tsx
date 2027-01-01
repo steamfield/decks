@@ -20,6 +20,14 @@ const RANGE: DriftRange = { wide: 0.985, close: 1.035, pan: [16, 8] };
 /** A live room moves its own camera, so the page over it stays where it was measured. */
 const HELD: DriftPose = { zoom: 1, x: 0, y: 0 };
 
+/** Where a still has drifted to, read from the layer that `Drift` moves. */
+function poseOf(page: HTMLElement | null): DriftPose {
+  const layer = page?.parentElement;
+  if (!layer) return HELD;
+  const { a, e, f } = new DOMMatrix(getComputedStyle(layer).transform);
+  return { zoom: a, x: e, y: f };
+}
+
 const mounted = new WeakMap<Element, () => Scene>();
 
 /**
@@ -68,7 +76,7 @@ export function Room({
     };
   }, [id, parts, wall, sunrise]);
 
-  useLayoutEffect(() => room?.drift(drift), [room, drift]);
+  useLayoutEffect(() => room?.drift(drift, () => poseOf(page.current)), [room, drift]);
 
   // The parts register in their own layout effects, which run before this one.
   useLayoutEffect(() => {

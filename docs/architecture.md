@@ -464,6 +464,7 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-deck-motion` | `<html>` | `live`, `instant` |
 | `data-deck-motion-style` | `<html>`, with `motion: "classic"` | `classic` |
 | `data-deck-drift` | `<html>`, set by a deck's `htmlAttrs` | `off` holds every `Drift` still |
+| `data-deck-drifting` | the layer a `Drift` moves | empty; `carry` looks through it to the slide's own pieces |
 | `data-deck-idle` | `<html>`, in the play view after 3 s without pointer movement | |
 | `data-deck-nav` | `<html>`, during a transition | `forward`, `backward` |
 | `data-deck-transition` | `<html>`, during a transition; under a live change, until the new slide's entrance may start | a slide transition name, or `step` |

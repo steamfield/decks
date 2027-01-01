@@ -73,3 +73,58 @@ test("a deck served for any other test holds its slides still in live motion", a
   await motionClock.step(20_000);
   expect(near(await box(page, "The pier"), laidOut)).toEqual(laidOut);
 });
+
+const shop = (left: number, top: number) => `<Drift>
+  <div style={{ width: "100%", height: "100%", background: "#123" }}>
+    <div style={{ position: "absolute", left: ${left}, top: ${top}, width: 500 }}>
+      <Morph name="total">1,200 tickets</Morph>
+    </div>
+  </div>
+</Drift>
+`;
+const carried = base.extend<object, { shopURL: string }>({
+  shopURL: [
+    async ({ deckServer }, use) => {
+      const server = await kitFixture(deckServer, {
+        "slides/01-first.mdx": slide("Tickets"),
+        "slides/02-before.mdx": shop(100, 200),
+        "slides/03-after.mdx": shop(1300, 700),
+        "deck.config.ts":
+          'export default { title: "Drift", transition: "carry", htmlAttrs: { "data-deck-drift": "on" } };',
+      });
+      await use(server.url);
+      await server.close();
+    },
+    { scope: "worker" },
+  ],
+});
+
+carried(
+  "a shared element lands on its mark when carry takes it out of a slide that is zoomed in",
+  async ({ page, motionClock, shopURL }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`${shopURL}#/2`);
+    await motionClock.pauseAt();
+    await motionClock.settle();
+    await page.evaluate(() => window.__deck?.preload(3));
+    await page.keyboard.press("ArrowRight");
+    const path: number[] = [];
+    for (let frame = 0; frame < 120; frame++) {
+      await motionClock.step(16);
+      const seen = await page
+        .locator('[data-deck-morph="total"]')
+        .evaluateAll((els) =>
+          els
+            .filter((el) => el.checkVisibility({ opacityProperty: true }))
+            .map((el) => el.getBoundingClientRect().x),
+        );
+      path.push(...seen);
+    }
+    const jumps = path.slice(1).map((x, k) => Math.abs(x - (path[k] ?? x)));
+    const landed = path.findLastIndex((x) => Math.abs(x - (path.at(-1) ?? x)) > 2);
+    expect(path[0]).toBeLessThan(200);
+    expect(path.at(-1)).toBeGreaterThan(1200);
+    // It slows down to land, so the last of its frames that moves it covers little ground.
+    expect(jumps[landed]).toBeLessThan(15);
+  },
+);
