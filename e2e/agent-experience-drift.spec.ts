@@ -85,10 +85,11 @@ test("the live room goes in on one slide and comes back out on the next", async 
   expect(near?.zoom).toBeGreaterThan((before?.zoom ?? 2) + 0.01);
   expect(near?.x).not.toBe(before?.x);
   await page.keyboard.press("End");
-  // The walls change in about two seconds. The camera must not change its framing as fast.
+  // It sets off outward from where it was. Hurrying to the slide's own first pose would go in first.
   await motionClock.step(2_500);
   const arrived = await lastDrawn(page);
-  expect(Math.abs((arrived?.zoom ?? 0) - (near?.zoom ?? 0))).toBeLessThan(0.005);
+  expect(arrived?.zoom).toBeLessThanOrEqual(near?.zoom ?? 0);
+  expect(arrived?.zoom).toBeGreaterThan((near?.zoom ?? 2) - 0.02);
   await motionClock.step(5_000);
   const later = await lastDrawn(page);
   expect(later?.zoom).toBeLessThan((arrived?.zoom ?? 0) - 0.002);

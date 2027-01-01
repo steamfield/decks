@@ -15,8 +15,13 @@ import { PAGE, type Scene } from "../scene/scene";
 import { type Part, RoomParts } from "./parts";
 import styles from "./Room.module.css";
 
-/** The wall goes on past the slide, so the camera can also stand back and words keep their margins. */
-const RANGE: DriftRange = { wide: 0.985, close: 1.035, pan: [16, 8] };
+/**
+ * The wall goes on past the slide, so most of the move is the camera standing back. Going in further
+ * would bring words to the edge.
+ */
+const RANGE: DriftRange = { wide: 0.9, close: 1.02, pan: [20, 10], seconds: 30 };
+/** A still ends at the slide's edge, so it never gets smaller than the slide. */
+const STILLS: DriftRange = { ...RANGE, wide: 1, close: 1.04 };
 /** A live room moves its own camera, so the page over it stays where it was measured. */
 const HELD: DriftPose = { zoom: 1, x: 0, y: 0 };
 
@@ -60,6 +65,7 @@ export function Room({
   const { id, clicks, isActive } = useSlide();
   const { state, scene: room, ref: screen } = useLiveCanvas(liveRoom);
   const drift = useDrift(RANGE);
+  const stillDrift = useDrift(STILLS);
   const [parts] = useState(() => new Set<() => Part>());
   const page = useRef<HTMLDivElement>(null);
   const key = `${id}:${clicks}`;
@@ -98,7 +104,7 @@ export function Room({
   return (
     <RoomParts value={parts}>
       <div className={styles.room} data-state={state}>
-        <Drift {...(state === "still" && drift ? drift : { from: HELD, to: HELD })}>
+        <Drift {...(state === "still" && stillDrift ? stillDrift : { from: HELD, to: HELD })}>
           {plate && state !== "live" && <img className={styles.plate} src={plate} alt="" />}
           <div ref={screen} className={styles.screen} aria-hidden="true" />
           <div ref={page} className={styles.page}>
