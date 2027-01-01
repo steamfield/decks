@@ -1,6 +1,12 @@
 /** A slide's root. It measures the parts on the page and lights them, or shows the state's still. */
 import { useSlide } from "@steamfield/decks";
-import { useLiveCanvas } from "@steamfield/decks/motion";
+import {
+  Drift,
+  type DriftPose,
+  type DriftRange,
+  useDrift,
+  useLiveCanvas,
+} from "@steamfield/decks/motion";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { liveRoom } from "../scene/live-room";
 import { measureLines, type PageBox } from "../scene/measure";
@@ -8,6 +14,11 @@ import { plateUrl } from "../scene/plates";
 import { PAGE, type Scene } from "../scene/scene";
 import { type Part, RoomParts } from "./parts";
 import styles from "./Room.module.css";
+
+/** The wall goes on past the slide, so the camera can also stand back and words keep their margins. */
+const RANGE: DriftRange = { wide: 0.985, close: 1.035, pan: [16, 8] };
+/** A live room moves its own camera, so the page over it stays where it was measured. */
+const HELD: DriftPose = { zoom: 1, x: 0, y: 0 };
 
 const mounted = new WeakMap<Element, () => Scene>();
 
@@ -40,6 +51,7 @@ export function Room({
 }) {
   const { id, clicks, isActive } = useSlide();
   const { state, scene: room, ref: screen } = useLiveCanvas(liveRoom);
+  const drift = useDrift(RANGE);
   const [parts] = useState(() => new Set<() => Part>());
   const page = useRef<HTMLDivElement>(null);
   const key = `${id}:${clicks}`;
@@ -55,6 +67,8 @@ export function Room({
       mounted.delete(slide);
     };
   }, [id, parts, wall, sunrise]);
+
+  useLayoutEffect(() => room?.drift(drift), [room, drift]);
 
   // The parts register in their own layout effects, which run before this one.
   useLayoutEffect(() => {
@@ -76,11 +90,13 @@ export function Room({
   return (
     <RoomParts value={parts}>
       <div className={styles.room} data-state={state}>
-        {plate && state !== "live" && <img className={styles.plate} src={plate} alt="" />}
-        <div ref={screen} className={styles.screen} aria-hidden="true" />
-        <div ref={page} className={styles.page}>
-          {children}
-        </div>
+        <Drift {...(state === "still" && drift ? drift : { from: HELD, to: HELD })}>
+          {plate && state !== "live" && <img className={styles.plate} src={plate} alt="" />}
+          <div ref={screen} className={styles.screen} aria-hidden="true" />
+          <div ref={page} className={styles.page}>
+            {children}
+          </div>
+        </Drift>
       </div>
     </RoomParts>
   );

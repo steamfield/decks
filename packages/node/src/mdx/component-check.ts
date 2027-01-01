@@ -14,6 +14,7 @@ const provided = [
   "Camera",
   "RouteMarker",
   "ShapeMorph",
+  "Drift",
   "Center",
   "Cover",
   "Section",

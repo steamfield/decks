@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Package (`@steamfield/decks`)
+
+- `Drift` moves a whole slide very slowly for as long as it's up. Slides take turns going in and coming out, lean to different corners, and turn back after a minute. `from`, `to`, `seconds`, `easeIn` and `easeOut` set the move. `useDrift` and `createDrift` give a canvas scene the same move for its own camera.
+- `htmlAttrs: { "data-deck-drift": "off" }` in `deck.config.ts` holds every slide still, for a deck that browser tests measure.
+
+### Plugin
+
+- The `deck-motion` skill covers `Drift`.
+
 ## 1.7.0
 
 ### Package (`@steamfield/decks`)

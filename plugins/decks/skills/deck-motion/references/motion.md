@@ -46,6 +46,16 @@ moves as the diagram resizes. The first match wins. For a fixed shot use
 CSS pixels in the picture, converting SVG viewBox units first. Start with
 the whole map so a long pan has context.
 
+## Drift
+
+`Drift` keeps a slide moving very slowly, in on one slide and out on the
+next, and turns back after a minute. It needs a version after Decks 1.7.0.
+Put it around everything on a slide, and use it on every slide of a talk or
+on none, since a single moving slide looks like a mistake. Keep the default
+size unless the user asks for more. Look at the close pose of each slide for
+text near an edge. In a scene with its own camera, call `useDrift` and run
+the move there.
+
 ## ShapeMorph
 
 Use `ShapeMorph` when the outline changes. Use `Draw` for construction or

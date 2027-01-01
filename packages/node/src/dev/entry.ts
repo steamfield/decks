@@ -53,7 +53,7 @@ export function entryModule(
   const math = mathStylesheet(deck.config);
   // The theme goes first, so `setup.ts` can read it and the deck's stylesheet wins over it.
   return `${deck.theme ? 'import { theme } from "virtual:react-decks/theme";\n' : ""}${existsSync(join(deck.dir, "setup.ts")) ? 'import "/setup.ts";\n' : ""}import { mountDeck, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video } from "${PUBLIC_SPECIFIERS.runtime}";
-import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, RouteMarker, ShapeMorph } from "${PUBLIC_SPECIFIERS.motion}";
+import { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, CodeBlock, Mark, MagicMove, Camera, RouteMarker, ShapeMorph, Drift } from "${PUBLIC_SPECIFIERS.motion}";
 ${math ? `import ${JSON.stringify(math)};\n` : ""}${hasStyles ? 'import "/styles/index.css";' : ""}
 ${NOTES_LOADER}
 Promise.all([
@@ -62,7 +62,7 @@ Promise.all([
   import("virtual:react-decks/layers")
 ]).then(([{ manifest, slides, frontmatter }, { components }, { layers }]) => {
 mountDeck({ manifest, slides, frontmatter, layers,${deck.theme ? " theme," : ""}
-  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, RouteMarker, ShapeMorph, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video, ...components },
+  components: { Step, Steps, Stagger, TextReveal, Highlight, CountUp, Draw, Morph, Mark, MagicMove, Camera, RouteMarker, ShapeMorph, Drift, pre: CodeBlock, Center, Cover, Section, TwoCol, ImageSide, Toc, Link, Video, ...components },
   loadNotes
 }${options});
 }).catch(error => {

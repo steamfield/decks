@@ -17,7 +17,7 @@ If you are a coding agent, read [agents.md](agents.md) first. It lists the comma
 | [agents.md](agents.md) | How do I set up a coding agent, which commands does it run to see and check its own slides, and how do I prompt it? |
 | [slides.md](slides.md) | How do I write a slide: frontmatter, notes, components, layouts, `useDeck()` and `useSlide()`? |
 | [canvas.md](canvas.md) | How big is a slide, how does it fit the window, and how do I size text and lay out for screens that are not 16:9? |
-| [motion.md](motion.md) | How do clicks work, which motion components and hooks exist, how do slide transitions, `Morph`, `Camera` and `ShapeMorph` work, and how do I write custom motion graphics with gsap? |
+| [motion.md](motion.md) | How do clicks work, which motion components and hooks exist, how do slide transitions, `Morph`, `Camera`, `Drift` and `ShapeMorph` work, and how do I write custom motion graphics with gsap? |
 | [motion-templates.md](motion-templates.md) | Which ready-made motion graphics can I fill in (titles, stats, timelines, quotes, section breaks), and where in a talk does one fit? |
 | [data-templates.md](data-templates.md) | Which ready-made animated charts can I fill in (trends, waterfalls, funnels, tables, market sizes), which one fits which point, and how do I theme them? |
 | [code-blocks.md](code-blocks.md) | How do I show highlighted code and step through lines? |

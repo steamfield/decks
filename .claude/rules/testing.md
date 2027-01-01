@@ -31,7 +31,7 @@ Use these before writing anything of your own; add to them rather than beside th
 | Need | Helper |
 | --- | --- |
 | Go to a slide and click, press keys, wait for motion to finish | `deckDriver(page)` (`goto`, `press`, `settled`) and `settled(page)` in `e2e/fixtures/deck-driver.ts` |
-| A warmed dev server for a deck, port 0, colour-safe URL | `deckServer(browser, dir)` in `e2e/fixtures/deck-server.ts` |
+| A warmed dev server for a deck, port 0, colour-safe URL | `deckServer(browser, dir)` in `e2e/fixtures/deck-server.ts`. It holds `Drift` still; a test about drifting gives its deck `htmlAttrs: { "data-deck-drift": "on" }` |
 | Prove motion happened and check its shape | `record(...)` then `log()`, `expectMonotone(values, start, end)` in `e2e/fixtures/motion-recorder.ts` |
 | Prove no blank frame between two slides | `noBlankFrame(page, from, to, key)` in the same file |
 | Step gsap in the browser | `motionClock(page)` in `e2e/fixtures/motion-clock.ts` |

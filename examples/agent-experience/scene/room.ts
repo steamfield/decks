@@ -1,5 +1,6 @@
-/** A live room: its idle drift and the view it is drawn from. What it shows is `moves.ts`. */
-import type { LiveScene } from "@steamfield/decks/motion";
+/** A live room: its idle sway and the view it is drawn from. What it shows is `moves.ts`. */
+import type { DriftPath, LiveScene } from "@steamfield/decks/motion";
+import { createCamera } from "./camera";
 import { drawHoles, drawNiches, drawWords } from "./draw";
 import type { Graphics } from "./graphics";
 import { type Pose, sortSurface } from "./move";
@@ -11,7 +12,10 @@ import type { Surfaces } from "./surfaces";
 /** How long the view keeps leaning toward a pointer that has stopped moving. */
 const LEAN_SECONDS = 2.5;
 
-export interface Room extends LiveScene, Pick<Moves, "show" | "restate"> {}
+export interface Room extends LiveScene, Pick<Moves, "show" | "restate"> {
+  /** Starts the camera's slow move for the slide that now has the room, or holds it still. */
+  drift(path: DriftPath | undefined): void;
+}
 
 /** @throws {Error} when a shader does not build, with the driver's message. */
 export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
@@ -26,13 +30,14 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
       renderer.niches((context) => drawNiches(context, surface));
     },
   });
+  const camera = createCamera();
   /** The time of the last frame, for a pointer that moves between two. */
   let drawnAt = 0;
   const upright = { x: 0, y: 0, toX: 0, toY: 0, until: 0 };
   const lean = { ...upright };
 
   /** The sun and the viewer are never quite still, and the view leans toward a moving pointer. */
-  function drift(now: Pose, time: number): Pose {
+  function sway(now: Pose, time: number): Pose {
     if (time > lean.until) {
       lean.toX = 0;
       lean.toY = 0;
@@ -70,6 +75,7 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
       if (!seen) return;
       // The slide has already said what to show, and that began a move.
       moves.land();
+      camera.land();
       // The pointer that picked this slide in the overview moved over the tiles, not the room.
       Object.assign(lean, upright);
     },
@@ -77,20 +83,29 @@ export function openRoom(graphics: Graphics, surfaces: Surfaces): Room {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
     },
-    draw(seconds) {
+    draw(seconds, step) {
       const now = moves.pose();
       if (!now) return false;
       drawnAt = seconds;
       const width = Math.max(PAGE.width, (canvas.width / canvas.height) * PAGE.height);
       const height = (width * canvas.height) / canvas.width;
-      renderer.render(drift(now, seconds), {
-        view: { width, left: (width - PAGE.width) / 2, top: (height - PAGE.height) / 2 },
-        seconds,
-        grain: 1,
-        paint: 1,
-      });
+      const { zoom, x, y } = camera.step(step);
+      const swayed = sway(now, seconds);
+      const [ahead, level] = swayed.light.eye;
+      // The viewer goes along with the camera, so the sides of the holes and the floor turn with it.
+      const light = { ...swayed.light, eye: [ahead - x, level - y] as const };
+      renderer.render(
+        { ...swayed, light, zoom: swayed.zoom * zoom },
+        {
+          view: { width, left: (width - PAGE.width) / 2 + x, top: (height - PAGE.height) / 2 + y },
+          seconds,
+          grain: 1,
+          paint: 1,
+        },
+      );
       return true;
     },
+    drift: camera.follow,
     show: moves.show,
     restate: moves.restate,
   };
