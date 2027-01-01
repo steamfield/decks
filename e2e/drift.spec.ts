@@ -1,5 +1,6 @@
 /** Slides drift in a deck that asks for it, and hold still in every other browser test. */
 import { expect, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
 import { test as base } from "./fixtures/deck.fixture";
 import { kitFixture } from "./fixtures/kit.fixture";
 import { near } from "./fixtures/near";
@@ -75,13 +76,18 @@ test("a deck served for any other test holds its slides still in live motion", a
 });
 
 const shop = (left: number, top: number) => `<Drift>
-  <div style={{ width: "100%", height: "100%", background: "#123" }}>
+  <div style={{ width: "100%", height: "100%", background: "linear-gradient(90deg, #a00 5%, #00a 5%)" }}>
     <div style={{ position: "absolute", left: ${left}, top: ${top}, width: 500 }}>
       <Morph name="total">1,200 tickets</Morph>
     </div>
   </div>
 </Drift>
 `;
+/** The red and blue of the page at a point, as the screen shows it. */
+async function paintAt(page: Page, x: number, y: number) {
+  const { data } = PNG.sync.read(await page.screenshot({ clip: { x, y, width: 1, height: 1 } }));
+  return { red: data[0] ?? 0, blue: data[2] ?? 0 };
+}
 const carried = base.extend<object, { shopURL: string }>({
   shopURL: [
     async ({ deckServer }, use) => {
@@ -126,5 +132,25 @@ carried(
     expect(path.at(-1)).toBeGreaterThan(1200);
     // It slows down to land, so the last of its frames that moves it covers little ground.
     expect(jumps[landed]).toBeLessThan(15);
+  },
+);
+
+carried(
+  "a slide's own background holds its place when carry starts on a slide that is zoomed in",
+  async ({ page, motionClock, shopURL }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`${shopURL}#/2`);
+    await motionClock.pauseAt();
+    await motionClock.settle();
+    await page.evaluate(() => window.__deck?.preload(3));
+    // Laid out, the red ends at 96. Zoomed in and moved, it ends at 77.
+    const before = await paintAt(page, 86, 1000);
+    expect(before.blue).toBeGreaterThan(150);
+    await page.keyboard.press("ArrowRight");
+    await motionClock.step(32);
+    await expect(page.locator("html")).toHaveAttribute("data-deck-transition");
+    const after = await paintAt(page, 86, 1000);
+    expect(after.blue).toBeGreaterThan(130);
+    expect(after.red).toBeLessThan(40);
   },
 );

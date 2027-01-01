@@ -35,6 +35,7 @@ it.each([
   [{ easeIn: 40 }, 40, 20],
   [{ easeOut: 60 }, 0, 60],
   [{ seconds: 20, easeIn: 0, easeOut: 2 }, 0, 2],
+  [{ seconds: 0.9, easeIn: 0.3 }, 0.3, 0.9 - 0.3],
 ])("gives %o eases that fit its time", (range, easeIn, easeOut) => {
   const path = driftFor(1, range);
   expect(path).toMatchObject({ easeIn, easeOut });
@@ -57,6 +58,13 @@ it("a range sets how far the move goes and how long it takes", () => {
     easeIn: 1,
     easeOut: 9,
   });
+});
+
+it.each([
+  [{ easeIn: Number.NaN }, "Drift easeIn must be 0 or more seconds, got NaN"],
+  [{ easeOut: Number.NaN }, "Drift easeOut must be 0 or more seconds, got NaN"],
+])("names the ease that was given when it can't be used (%o)", (range, message) => {
+  expect(() => createDrift(driftFor(1, range))).toThrow(new Error(message));
 });
 
 it("goes from one pose to the other, turns back, and sets off again", () => {

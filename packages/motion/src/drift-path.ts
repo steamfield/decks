@@ -56,8 +56,10 @@ export function driftFor(
   slide: number,
   { wide = 1, close = 1.05, pan = [24, 12], seconds = 60, ...set }: DriftRange = {},
 ): DriftPath {
-  const easeIn = set.easeIn ?? Math.max(0, Math.min(seconds / 20, seconds - (set.easeOut ?? 0)));
-  const easeOut = set.easeOut ?? Math.max(0, Math.min(seconds * 0.75, seconds - easeIn));
+  // A time that can't be used is left for `createDrift` to name, and the other ease ignores it.
+  const room = (taken = 0) => (Number.isFinite(taken) ? Math.max(0, seconds - taken) : seconds);
+  const easeIn = set.easeIn ?? Math.min(seconds / 20, room(set.easeOut));
+  const easeOut = set.easeOut ?? Math.min(seconds * 0.75, room(set.easeIn));
   const [across, down] = LEANS[Math.floor((slide - 1) / 2) % LEANS.length] ?? LEANS[0];
   const far = { zoom: wide, x: 0, y: 0 };
   const near = { zoom: close, x: across * pan[0], y: down * pan[1] };
@@ -113,7 +115,8 @@ function check({ from, to, seconds, easeIn, easeOut }: DriftPath): void {
   for (const [name, value] of Object.entries({ easeIn, easeOut }))
     if (!Number.isFinite(value) || value < 0)
       throw new Error(`Drift ${name} must be 0 or more seconds, got ${value}`);
-  if (easeIn + easeOut > seconds)
+  // Eases worked out from `seconds` can come to a rounding error more than it.
+  if (easeIn + easeOut > seconds + 1e-9)
     throw new Error(
       `Drift easeIn and easeOut must fit in its ${seconds} seconds, got ${easeIn} and ${easeOut}`,
     );

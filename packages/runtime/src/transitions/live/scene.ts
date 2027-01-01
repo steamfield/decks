@@ -116,7 +116,7 @@ function measure(
     if (!drawable(el) || paired.has(el) || !visible(el) || el.matches("script,style,defs")) return;
     if (
       el === wrapper ||
-      el.matches(DRIFTING) ||
+      (el.matches(DRIFTING) && !painted(el)) ||
       (!painted(el) &&
         (el.matches("[data-deck-layout],ul,ol") ||
           (el.matches("div,section") &&
@@ -132,7 +132,13 @@ function measure(
   }
   for (const child of children) visit(child);
   const layers = wrapper ? [root, wrapper] : [root];
-  const backgrounds = layers.map((el) => getComputedStyle(el).background);
+  const backgrounds = layers.map((el) => ({
+    background: getComputedStyle(el).background,
+    // A wrapper's picture is where its `Drift` has moved it.
+    transform: el.parentElement?.matches(DRIFTING)
+      ? getComputedStyle(el.parentElement).transform
+      : "none",
+  }));
   const scene: Scene = { root, ground: document.createElement("div"), pieces };
   return { scene, layers, backgrounds };
 }
@@ -214,7 +220,7 @@ export function paintGrounds(
     layers.forEach((el, index) => {
       const paint = document.createElement("div");
       paint.style.cssText = "position:absolute;inset:0";
-      paint.style.background = backgrounds[index] ?? "";
+      Object.assign(paint.style, backgrounds[index]);
       ground.append(paint);
       restore(el, ["background-color", "background-image"]);
       el.style.setProperty("background-color", "transparent", "important");
@@ -222,5 +228,5 @@ export function paintGrounds(
     });
     scene.root.parentElement?.prepend(ground);
   }
-  return scenes.from.backgrounds.join() !== scenes.to.backgrounds.join();
+  return JSON.stringify(scenes.from.backgrounds) !== JSON.stringify(scenes.to.backgrounds);
 }
