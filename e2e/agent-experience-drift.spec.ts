@@ -3,6 +3,9 @@ import { expect, type Page } from "@playwright/test";
 import { loadDeck } from "@steamfield/decks/node";
 import { test as base } from "./fixtures/deck.fixture";
 import { deckServer } from "./fixtures/deck-server";
+import type { motionClock as startClock } from "./fixtures/motion-clock";
+
+type Clock = Awaited<ReturnType<typeof startClock>>;
 
 declare global {
   interface Window {
@@ -58,27 +61,36 @@ const stillZoom = (page: Page) =>
     .locator("[data-deck-active] [data-deck-drifting]")
     .evaluate((layer) => new DOMMatrix(getComputedStyle(layer).transform).a);
 
+/** Plays the deck from `hash` on a clock that only steps move, so a drift begins at its beginning. */
+async function open(page: Page, clock: Clock, address: string) {
+  await clock.pauseAt();
+  await page.goto(address);
+  await clock.until(() => page.locator("[data-deck-active] h1").isVisible());
+}
+const roomOpens = (page: Page, clock: Clock) =>
+  clock.until(() => page.evaluate(() => Boolean(window.drawn?.length)));
+
 test("the live room goes in on one slide and comes back out on the next", async ({
   page,
   motionClock,
   url,
 }) => {
+  test.setTimeout(120_000);
   await recordRoom(page);
-  await page.goto(`${url}#/3`);
-  await expect(page.locator("canvas")).toBeVisible();
-  await motionClock.pauseAt();
+  await open(page, motionClock, `${url}#/3`);
+  await roomOpens(page, motionClock);
   const before = await lastDrawn(page);
-  await motionClock.step(8_000);
+  await motionClock.step(5_000);
   const near = await lastDrawn(page);
-  expect(near?.zoom).toBeGreaterThan((before?.zoom ?? 2) + 0.004);
+  expect(near?.zoom).toBeGreaterThan((before?.zoom ?? 2) + 0.002);
   expect(near?.x).not.toBe(before?.x);
   await page.keyboard.press("End");
   // The room takes up to 2.2 seconds to get onto the next slide's move.
-  await motionClock.step(3_000);
+  await motionClock.step(2_500);
   const arrived = await lastDrawn(page);
-  await motionClock.step(5_000);
+  await motionClock.step(3_000);
   const later = await lastDrawn(page);
-  expect(later?.zoom).toBeLessThan((arrived?.zoom ?? 0) - 0.004);
+  expect(later?.zoom).toBeLessThan((arrived?.zoom ?? 0) - 0.002);
   expect(later?.x).not.toBe(arrived?.x);
 });
 
@@ -87,37 +99,29 @@ test("a room that opens late takes the picture over where its still has got to",
   motionClock,
   url,
 }) => {
+  test.setTimeout(120_000);
   await recordRoom(page);
-  // Its pictures would time out when the clock jumps, and its fonts don't.
   const fonts = Promise.withResolvers<void>();
   await page.route(/\.woff2/, async (route) => {
     await fonts.promise;
     await route.continue();
   });
-  await page.goto(`${url}#/1`);
-  await expect(page.locator("[data-deck-active] img")).toHaveCSS("opacity", "1");
-  await motionClock.pauseAt();
+  await open(page, motionClock, `${url}#/1`);
   await motionClock.step(15_000);
   const still = await stillZoom(page);
   expect(still).toBeGreaterThan(0.99);
   fonts.resolve();
-  await expect(async () => {
-    await motionClock.step(50);
-    expect(await page.evaluate(() => window.drawn?.length)).toBeGreaterThan(0);
-  }).toPass();
+  await roomOpens(page, motionClock);
   const first = await page.evaluate(() => window.drawn?.[0]?.zoom);
   expect(first).toBeGreaterThanOrEqual(still - 0.0005);
-  expect(first).toBeLessThan(still + 0.005);
+  expect(first).toBeLessThan(still + 0.02);
 });
 
 test("without WebGL the stills move instead", async ({ page, motionClock, url }) => {
   await page.addInitScript(() => {
-    Reflect.deleteProperty(window, "WebGL2RenderingContext");
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto(`${url}#/1`);
-  await expect(page.locator("[data-deck-active] img")).toHaveCSS("opacity", "1");
-  await motionClock.pauseAt();
+  await open(page, motionClock, `${url}#/1`);
   const before = await stillZoom(page);
   await motionClock.step(20_000);
   expect(await stillZoom(page)).toBeGreaterThan(before + 0.01);

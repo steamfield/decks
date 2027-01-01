@@ -45,8 +45,9 @@ test("a slide grows slowly and the next one shrinks back, and neither holds up s
 }) => {
   await page.goto(`${drifting}?motion=instant#/1`);
   const laidOut = await box(page, "The harbour");
-  await page.goto(`${drifting}#/1`);
   await motionClock.pauseAt();
+  await page.goto(`${drifting}#/1`);
+  await motionClock.until(() => page.getByRole("heading", { name: "The harbour" }).isVisible());
   await motionClock.settle();
   await motionClock.step(60_000);
   const close = await box(page, "The harbour");
@@ -68,8 +69,9 @@ test("a deck served for any other test holds its slides still in live motion", a
 }) => {
   await page.goto(`${held}?motion=instant#/2`);
   const laidOut = await box(page, "The pier");
-  await page.goto(`${held}#/2`);
   await motionClock.pauseAt();
+  await page.goto(`${held}#/2`);
+  await motionClock.until(() => page.getByRole("heading", { name: "The pier" }).isVisible());
   await motionClock.settle();
   await motionClock.step(20_000);
   expect(near(await box(page, "The pier"), laidOut)).toEqual(laidOut);
@@ -109,8 +111,9 @@ carried(
   "a shared element lands on its mark when carry takes it out of a slide that is zoomed in",
   async ({ page, motionClock, shopURL }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto(`${shopURL}#/2`);
     await motionClock.pauseAt();
+    await page.goto(`${shopURL}#/2`);
+    await motionClock.until(() => page.getByText("1,200 tickets").first().isVisible());
     await motionClock.settle();
     await page.evaluate(() => window.__deck?.preload(3));
     await page.keyboard.press("ArrowRight");
@@ -139,8 +142,9 @@ carried(
   "a slide's own background holds its place when carry starts on a slide that is zoomed in",
   async ({ page, motionClock, shopURL }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto(`${shopURL}#/2`);
     await motionClock.pauseAt();
+    await page.goto(`${shopURL}#/2`);
+    await motionClock.until(() => page.getByText("1,200 tickets").first().isVisible());
     await motionClock.settle();
     await page.evaluate(() => window.__deck?.preload(3));
     // Laid out, the red ends at 96. Zoomed in and moved, it ends at 77.

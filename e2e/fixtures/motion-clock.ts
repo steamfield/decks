@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { settled } from "./deck-driver";
 
 export async function motionClock(page: Page) {
@@ -11,6 +11,13 @@ export async function motionClock(page: Page) {
     // A fixed future point avoids a Date.now()/protocol round-trip racing the running clock.
     pauseAt: async (time = 86_400_000) => page.clock.pauseAt(time),
     step,
+    /** Steps until `ready`, for what loads at its own pace on a clock paused before the page opened. */
+    async until(ready: () => Promise<boolean>) {
+      await expect(async () => {
+        await step(50);
+        expect(await ready()).toBe(true);
+      }).toPass({ intervals: [20], timeout: 30_000 });
+    },
     async settle() {
       let done = false;
       let failure: unknown;
