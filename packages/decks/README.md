@@ -15,7 +15,7 @@ With npm, `npm i @steamfield/decks react react-dom` and `npx -p @steamfield/deck
 | Import | What it has |
 | --- | --- |
 | `@steamfield/decks` | Hooks (`useDeck`, `useSlide`), layouts, views, deck types |
-| `@steamfield/decks/motion` | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Mark`, `Morph`, `Camera`, `ShapeMorph`, `RouteMarker`, `CodeBlock`, `useTween`, `useTimeline`, `defineTransition` (a slide change of your own), and gsap with SplitText, MorphSVG, MotionPath, DrawSVG and CustomEase registered |
+| `@steamfield/decks/motion` | `Step`, `Steps`, `Stagger`, `TextReveal`, `Highlight`, `CountUp`, `Draw`, `Mark`, `Morph`, `Camera`, `Drift`, `ShapeMorph`, `RouteMarker`, `CodeBlock`, `useTween`, `useTimeline`, `defineTransition` (a slide change of your own), and gsap with SplitText, MorphSVG, MotionPath, DrawSVG and CustomEase registered |
 | `@steamfield/decks/kit` | The theme, story stages (`StoryStage`, `StoryCard`, `useStage`), Ink marks, `OpenChart`, `ChartSteps`, `Graph3D`, `Scene3D`, and `MotionTemplate` (26 fill-in motion graphics) |
 | `@steamfield/decks/kit/styles.css` | The kit stylesheet and self-hosted Inter, for a deck that names no theme in its `theme.json` |
 | `@steamfield/decks/node` | `defineDeck` for `deck.config.ts`, and the programmatic `dev` and `build` |

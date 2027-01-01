@@ -791,6 +791,65 @@ One click forward or back moves the camera from where it is now to the new stop,
 
 Props: `stops`, `at`, `children`.
 
+## `Drift`
+
+`Drift` moves a whole slide very slowly for as long as it's up, like a camera that's never quite still in film footage. It's new after Decks 1.7.0. Put it around everything on the slide, the layout included:
+
+```mdx
+<Drift>
+  <Center>
+    # The harbour at low tide
+  </Center>
+</Drift>
+```
+
+With no props, slides take turns. An odd slide starts as it's laid out and goes in to 1.05 times its size over a minute. An even slide starts close and comes back out. The close end leans toward a corner, by 24px across and 12px down, and no two slides in a row pan the same way. At the end of the minute the slide turns back, so it never goes further than that however long it's up. A click doesn't start it over.
+
+Props:
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `from`, `to` | from the slide's number | The two poses, each `{ zoom, x, y }`. `zoom` is a multiple of the slide's size, and `x` and `y` are slide pixels to the right and down. Give both or neither. |
+| `seconds` | 60 | The time from one pose to the other. Coming back takes as long. |
+| `easeIn` | 5% of `seconds` | Seconds to get up to speed, at the start and after each turn. |
+| `easeOut` | 75% of `seconds` | Seconds to slow down before each turn. `easeIn` and `easeOut` together have to fit in `seconds`. |
+
+To choose the direction yourself, here to end on something in the top right:
+
+```mdx
+<Drift from={{ zoom: 1, x: 0, y: 0 }} to={{ zoom: 1.06, x: -40, y: 20 }} seconds={40} easeIn={4} easeOut={25}>
+  <Center>
+    # The harbour at low tide
+  </Center>
+</Drift>
+```
+
+Before you put it on every slide:
+
+- Check the close pose. At 1.05 the slide loses 2.5% on each side, plus the pan, so text near the edge gets closer to it.
+- Keep a full-slide picture or background past the edges. There's no gap while `x` is at most `(zoom - 1) * 960` either way and `y` at most `(zoom - 1) * 540`. A `zoom` under 1 always shows what's behind the slide.
+- Keep it slow. If you notice the movement while you read the slide, lower the zoom or raise `seconds`.
+- Don't put a `Drift` inside a `Camera`, or around a canvas that has its own camera. Use `useDrift` there.
+
+It moves only in the play view with live motion. The presenter window, the overview, the PDF, `decks shot` and `?motion=instant` show the slide as it's laid out. It doesn't hold up `settled()`. To turn it off for a whole deck, or in the deck your browser tests open, set `htmlAttrs: { "data-deck-drift": "off" }` in `deck.config.ts`.
+
+### `useDrift(range?)`
+
+`useDrift` returns the same move as data, for a scene that runs it in its own camera. Text drawn on a canvas stays sharp that way, and near things can move more than far ones. It returns `{ from, to, seconds, easeIn, easeOut }`, or `undefined` where nothing should drift. `createDrift` turns that into a function from seconds to a pose.
+
+```tsx
+import { createDrift, useDrift } from "@steamfield/decks/motion";
+
+const drift = useDrift({ wide: 1, close: 1.04, pan: [16, 8] });
+useLayoutEffect(() => scene?.drift(drift), [scene, drift]);
+
+// In the scene, where `path` is what drift() was given:
+const poseAt = createDrift(path);
+const { zoom, x, y } = poseAt(secondsOnThisSlide);
+```
+
+The range takes `wide` and `close` (the two zooms), `pan` (how far the close pose leans, `[x, y]`), `seconds`, `easeIn` and `easeOut`. For a slide number of your own, `driftFor(slide, range)` gives the same path without a hook. When one scene stays up across slides, blend from the old pose to the new slide's, or the picture jumps. `examples/agent-experience/scene/camera.ts` does this.
+
 ## `ShapeMorph`
 
 `ShapeMorph` is one SVG `<path>` that morphs from one outline to the next on each click. Put it inside an `<svg>` and set the fill or stroke there.

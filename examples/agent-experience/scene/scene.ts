@@ -5,6 +5,8 @@
 
 /** The 16:9 page every slide is laid out on. */
 export const PAGE = { width: 1920, height: 1080 } as const;
+/** The point of the wall straight ahead of the viewer. The room zooms about it. */
+export const AHEAD = { x: 960, y: 430 } as const;
 /** The stretch of wall that can let light in: the page, and what other window shapes show around it. */
 export const REGION = { x: -480, y: -300, width: 2880, height: 1620 } as const;
 /** How far the camera walks from one wall to the next. Wider than any window's view of the wall. */

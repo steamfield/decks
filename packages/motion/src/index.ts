@@ -15,6 +15,14 @@ export { afterTransition, arrivedByBack } from "./after-transition";
 export { Camera, type CameraStop } from "./camera";
 export { CodeBlock } from "./code-block";
 export { CountUp } from "./count-up";
+export { Drift, useDrift } from "./drift";
+export {
+  createDrift,
+  type DriftPath,
+  type DriftPose,
+  type DriftRange,
+  driftFor,
+} from "./drift-path";
 export {
   createLiveCanvas,
   type LiveCanvas,

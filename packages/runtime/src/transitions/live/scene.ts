@@ -1,6 +1,9 @@
 /** Read geometry in frame coordinates before the transition writes any styles. */
 import type { Piece, Scene, SlideChange } from "./registry";
 
+/** The layer a `Drift` moves. It has no paint, so what it holds takes part by itself. */
+const DRIFTING = "[data-deck-drifting]";
+
 type Drawable = Piece["el"];
 function drawable(el: Element): el is Drawable {
   return el instanceof HTMLElement || el instanceof SVGElement;
@@ -66,9 +69,15 @@ function painted(el: Element) {
   );
 }
 
+function onlyChild(el: Element) {
+  const children = [...el.children].filter((child) => !child.hasAttribute("data-deck-layer"));
+  return children.length === 1 ? children[0] : undefined;
+}
+
 function wrapperOf(root: HTMLElement) {
-  const children = [...root.children].filter((el) => !el.hasAttribute("data-deck-layer"));
-  const only = children.length === 1 ? children[0] : undefined;
+  const outer = onlyChild(root);
+  // A slow camera move around the slide is not the slide's own wrapper.
+  const only = outer?.matches(DRIFTING) ? onlyChild(outer) : outer;
   return only instanceof HTMLElement &&
     only.matches("div,section,main,article") &&
     only.children.length &&
@@ -107,6 +116,7 @@ function measure(
     if (!drawable(el) || paired.has(el) || !visible(el) || el.matches("script,style,defs")) return;
     if (
       el === wrapper ||
+      (el.matches(DRIFTING) && !painted(el)) ||
       (!painted(el) &&
         (el.matches("[data-deck-layout],ul,ol") ||
           (el.matches("div,section") &&
@@ -122,7 +132,13 @@ function measure(
   }
   for (const child of children) visit(child);
   const layers = wrapper ? [root, wrapper] : [root];
-  const backgrounds = layers.map((el) => getComputedStyle(el).background);
+  const backgrounds = layers.map((el) => ({
+    background: getComputedStyle(el).background,
+    // A wrapper's picture is where its `Drift` has moved it.
+    transform: el.parentElement?.matches(DRIFTING)
+      ? getComputedStyle(el.parentElement).transform
+      : "none",
+  }));
   const scene: Scene = { root, ground: document.createElement("div"), pieces };
   return { scene, layers, backgrounds };
 }
@@ -204,7 +220,7 @@ export function paintGrounds(
     layers.forEach((el, index) => {
       const paint = document.createElement("div");
       paint.style.cssText = "position:absolute;inset:0";
-      paint.style.background = backgrounds[index] ?? "";
+      Object.assign(paint.style, backgrounds[index]);
       ground.append(paint);
       restore(el, ["background-color", "background-image"]);
       el.style.setProperty("background-color", "transparent", "important");
@@ -212,5 +228,5 @@ export function paintGrounds(
     });
     scene.root.parentElement?.prepend(ground);
   }
-  return scenes.from.backgrounds.join() !== scenes.to.backgrounds.join();
+  return JSON.stringify(scenes.from.backgrounds) !== JSON.stringify(scenes.to.backgrounds);
 }

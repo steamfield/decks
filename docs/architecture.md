@@ -463,6 +463,8 @@ Kit CSS, deck CSS, tests and tooling select on these and nothing else from the f
 | `data-deck-view` | `<html>` | `play`, `presenter`, `overview`, `print` |
 | `data-deck-motion` | `<html>` | `live`, `instant` |
 | `data-deck-motion-style` | `<html>`, with `motion: "classic"` | `classic` |
+| `data-deck-drift` | `<html>`, set by a deck's `htmlAttrs` | `off` holds every `Drift` still |
+| `data-deck-drifting` | the layer a `Drift` moves | empty; `carry` looks through it to the slide's own pieces |
 | `data-deck-idle` | `<html>`, in the play view after 3 s without pointer movement | |
 | `data-deck-nav` | `<html>`, during a transition | `forward`, `backward` |
 | `data-deck-transition` | `<html>`, during a transition; under a live change, until the new slide's entrance may start | a slide transition name, or `step` |
@@ -1237,6 +1239,13 @@ These waits affect only `settled()` and never appear in `busy()`.
   `TextReveal`, `Draw`, `CountUp`, `Highlight`, and `useStepState`, with built-in presets
   (`fade`, `rise`, `drop`, `scale`, `blur`, `wipe`, `mask`) and any name the deck's CSS styles.
 - `Morph`: assigns a `view-transition-name` while its slide is active (section 5.2).
+- `Drift`, `useDrift`, `driftFor`, `createDrift` (`drift.tsx`, `drift-path.ts`): a slow camera
+  move for as long as a slide is up. `drift-path.ts` is pure: a slide's number gives its two
+  poses, and `createDrift` gives the pose at any second, easing in and out and turning back at
+  each end. `Drift` runs it as a CSS transform on a repeating gsap tween, which the settle probe
+  ignores. `useDrift` hands the path to a canvas scene that has a camera. Nothing drifts outside
+  the play view, in `instant` motion, or with `data-deck-drift="off"` on `<html>`, which the
+  browser tests' `deckServer` sets so that no other test measures a moving slide.
 - `CodeBlock`: what a fenced code block renders as (section 6.3).
 - `useTimeline((tl, beat) => void, deps?)`: a gsap timeline with one label per click; plays
   forward, reverses backward, jumps when motion is `instant`.
@@ -1720,7 +1729,7 @@ a slide, and a `morphSteps` that is not a boolean.
 
 The generated entry provides the motion package's components to every slide, so a new deck
 uses `<Step>` with no import and no re-export file: `Step`, `Steps`, `Stagger`,
-`TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, and `pre` mapped to `CodeBlock`
+`TextReveal`, `Highlight`, `CountUp`, `Draw`, `Morph`, `Drift`, and `pre` mapped to `CodeBlock`
 (below). A deck component with the same name replaces the framework's for that deck. `Mermaid`
 is imported only into slides with a mermaid fence (section 6.9).
 
